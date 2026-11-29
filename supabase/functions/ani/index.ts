@@ -206,6 +206,7 @@ async function checkImage(url: string, job: any, kind: "end" | "start") {
       prompt: `Quality check for a green-screen overlay (${kind} frame). ${kind === "end" && job.schrift ? `The lettering must read exactly "${job.schrift}".` : ""}
 Fail if: any blurry, ghosted, duplicated or floating extra element; text misspelled or garbled; object cut off by the frame edge;
 lettering closer than about 12 % of the image width to the left or right edge;
+${kind === "start" ? "the image already shows a finished emblem, shield, frame or any lettering (the start frame must be a small compact object like a bud);" : ""}
 ${kind === "end" ? "object smaller than about 60 % of the frame width;" : ""} background not flat green; green inside the object.
 Answer only JSON {"ok":true} or {"ok":false,"fix":"<short English instruction to fix it>"}.`,
     });
@@ -287,7 +288,7 @@ async function onFal(url: URL, body: any) {
             const input: any = { prompt: c.end_prompt + RULES + fix, aspect_ratio: job.format, output_format: "png", resolution: "2K", num_images: 1 };
             if (job.ref_img) await falQueue(job, "end", M.edit, { ...input, image_urls: [job.ref_img] }); else await falQueue(job, "end", M.img, input);
           } else {
-            await falQueue(job, "start", M.edit, startInput(job, job.end_img, c, fix));
+            await falQueue(job, "start", M.img, startInput(job, job.end_img, c, fix));
           }
           return json({ ok: true, recheck: true });
         }
@@ -300,7 +301,7 @@ async function onFal(url: URL, body: any) {
         await upd(id, { start_img: end, status: "animation", progress: 40 });
         await falQueue({ ...job }, "video", M.video, videoInput(job, end, end, c));
       } else {
-        await falQueue(job, "start", M.edit, startInput(job, end, c, ""));
+        await falQueue(job, "start", M.img, startInput(job, end, c, ""));
       }
     } else if (step === "start") {
       const start = await keep(p.images?.[0]?.url, `${dir}/start.png`, "image/png");
@@ -328,10 +329,11 @@ async function onFal(url: URL, body: any) {
   }
   return json({ ok: true });
 }
-function startInput(job: any, end: string, c: any, fix: string) {
+function startInput(job: any, _end: string, c: any, fix: string) {
+  // eigenes Bild aus Text (nicht als Bearbeitung des Endbilds: die Bearbeitung gab im Test das Endbild unverändert zurück)
   return {
-    prompt: `Using the attached image only as reference for materials, colors and lighting, create the START frame of the animation: ${c.start_prompt} It must look clearly different from the reference (no final lettering, no final silhouette, much smaller and compact).${RULES} Same camera angle.${fix}`,
-    image_urls: [end], aspect_ratio: job.format, output_format: "png", resolution: "2K", num_images: 1,
+    prompt: `${c.start_prompt} It is a completely different, much smaller and compact object than a finished emblem: no lettering, no shield, no frame.${RULES}${fix}`,
+    aspect_ratio: job.format, output_format: "png", resolution: "2K", num_images: 1,
   };
 }
 function videoInput(job: any, start: string, end: string, c: any) {
