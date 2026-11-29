@@ -1803,7 +1803,7 @@ function openShare(){
 async function copyTxt(t, msg){ try{ await navigator.clipboard.writeText(t); toast(msg); } catch(e){ toast("Kopieren ging nicht. Bitte den Text markieren und kopieren."); } }
 
 /* ---------- Level-System: XP, Stufen, Hook des Tages, Impuls der Woche, Backstage, Monatsziel ---------- */
-const LEVELS = [[0,"Newcomer"],[300,"Rookie"],[1000,"Rising Star"],[2500,"Performer"],[5000,"Pro"],[9000,"Elite"],[15000,"Legend"]];
+const LEVELS = [[0,"Newcomer"],[800,"Rookie"],[2500,"Rising Star"],[5000,"Performer"],[9000,"Pro"],[15000,"Elite"],[25000,"Legend"]];
 const XP_LABEL = { login:"Tagesbonus", streak:"7-Tage-Bonus", hook:"Hook des Tages", impuls:"Impuls der Woche", iq1:"Impuls-Frage", iq2:"Impuls-Frage", iq3:"Impuls-Frage", camp:"Kampagne gelesen", extra:"Akademie-Inhalt" };
 const fmtN = n => Number(n||0).toLocaleString("de-DE");
 const hnorm = h => lc(String(h||"").replace(/^@/,""));
