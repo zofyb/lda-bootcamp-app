@@ -2507,9 +2507,10 @@ async function sendQuestion(){
 }
 
 /* ---------- Fenster (Sheet) ---------- */
-function sheet(html){
+function sheet(html, center){
   let w=$("#sheet");
   if (!w){ w=document.createElement("div"); w.id="sheet"; w.className="sheetwrap"; document.body.appendChild(w); }
+  w.classList.toggle("center", !!center);
   w.innerHTML=`<div class="sheet panel stack" role="dialog" aria-modal="true"><button class="x" id="sheet-x" aria-label="Schließen">✕</button>${html}</div>`;
   requestAnimationFrame(()=>w.classList.add("show")); document.body.classList.add("noscroll");
   hydrate().catch(console.error);
@@ -3079,7 +3080,7 @@ async function mpDel(id){
   await refresh(); render(true); toast("Inserat gelöscht.");
 }
 
-const followCall = () => S.noUpd24 || S.me.role!=="creator" ? "" : `<button class="fcall" data-tab="geschenke"><span>💜</span><span><b>Folgt euch gegenseitig!</b><small>Tipp bei anderen auf „Folgen“. Folgt ihr euch beide, könnt ihr euch einmal am Tag ein kleines Geschenk schicken.</small></span></button>`;
+const followCall = () => S.noUpd24 || S.me.role!=="creator" ? "" : `<button class="fcall" data-tab="geschenke"><span>💜</span><span><b>Folgt euch gegenseitig!</b><small>Tipp bei anderen auf „Folgen“. Wem du folgst, dem kannst du jeden Tag ein kleines Geschenk schicken. Folgt er dir zurück, kann er dir auch eins schicken.</small></span></button>`;
 const WKIND = { erfolg:["🏆","Erfolg"], tipp:["💡","Tipp"], level:["🚀","Level-Aufstieg"] };
 function mwandView(){
   if (S.noUpd16 || S.noUpd24) return `<div class="stack"><span class="eyebrow">Nur für Manager und Leitung</span><h1>Manager-<em>Wand</em></h1>${S.real.role==="lead"?`<div class="panel"><p class="err" style="margin:0">Zuerst update-24-manager-wand.sql in Supabase ausführen.</p></div>`:`<p class="muted">Kommt mit dem nächsten Update.</p>`}</div>`;
@@ -3261,7 +3262,7 @@ function jubilees(mgr){
 function jubileeCards(mgr){
   return jubilees(mgr).map(({c,m})=>`<div class="remind jub"><span class="kic">🎂</span><div><b>${esc(label(c))} ist seit ${m===12?"1 Jahr":m===24?"2 Jahren":m+" Monaten"} in der App</b><small>Ein guter Moment für einen kurzen Glückwunsch</small></div><button class="rgo" data-creator="${esc(c.email)}" aria-label="Öffnen">${ic("i-chev")}</button><button class="rx" data-jubx="${esc(c.email+"|"+m)}" aria-label="Ausblenden">${ic("i-check")}</button></div>`).join("");
 }
-/* ---------- Geschenke: 1 pro Tag, ohne Punkte. Agenten: an Agenten + eigene Creator. Creator: an Creator, denen sie gegenseitig folgen ---------- */
+/* ---------- Geschenke: 1 pro Empfänger und Tag, ohne Punkte. Agenten: an Agenten + eigene Creator. Creator: an Creator, denen sie folgen (Zurückfolgen nicht nötig) ---------- */
 const GIFTS = [["kaffee","Kaffee","☕"],["rose","Rose","🌹"],["donut","Donut","🍩"],["teddy","Teddy","🧸"],["ballon","Ballon","🎈"],["stern","Glücksstern","⭐"],["klee","Kleeblatt","🍀"],["pokal","Mini-Pokal","🏆"]];
 const GIFT_ANI = new Set([]);   // Geschenke mit eigener Animation in gifts/<name>.webp (von Zofy), sonst Linien-Grafik
 const giftName = k => GIFTS.find(g=>g[0]===k)?.[1]||"Geschenk";
@@ -3286,8 +3287,7 @@ const followsMe = e => (S.follows||[]).some(f=>f.follower===e && f.followee===S.
 const mutual = e => iFollow(e) && followsMe(e);
 function followBtn(email){
   if (S.noUpd24 || !email || email===S.me.email || S.me.role!=="creator" || member(email)?.role!=="creator") return "";
-  if (mutual(email)) return `<button class="chip fol on" data-tab="geschenke" data-gto="${esc(email)}">💜 Ihr folgt euch · 🎁</button>`;
-  if (iFollow(email)) return `<span class="chip fol">✓ Du folgst${followsMe(email)?"":" · wartet auf Zurückfolgen"}</span>`;
+  if (iFollow(email)) return `<button class="chip fol on" data-tab="geschenke" data-gto="${esc(email)}">${mutual(email)?"💜 Ihr folgt euch":"✓ Du folgst"} · 🎁</button>`;
   return `<button class="chip fol go" data-follow="${esc(email)}">${followsMe(email)?"Zurückfolgen":"Folgen"}</button>`;
 }
 async function doFollow(email){
@@ -3295,44 +3295,45 @@ async function doFollow(email){
   const r=await sb.from("follows").insert({ follower:S.me.email, followee:email }); if (r.error && !/duplicate/i.test(r.error.message)) return fail(r.error);
   await refresh(); render(true);
   const m=member(email), h=cleanH(m?.handle), both=followsMe(email);
-  sheet(`<div class="stack fsheet"><span class="eyebrow">${both?"Ihr folgt euch jetzt":"Du folgst jetzt"}</span><h2>${both?`Ihr könnt euch Geschenke schicken 🎁`:`${esc(label(m))} in der App`}</h2>
-    <p class="muted">${both?"Ab sofort könnt ihr euch einmal am Tag ein kleines Geschenk schicken.":"Folgt sie dir zurück, könnt ihr euch Geschenke schicken."} Folgt euch am besten auch auf TikTok, dann seht ihr euch in den Lives!</p>
+  sheet(`<div class="stack fsheet"><span class="eyebrow">${both?"Ihr folgt euch jetzt":"Du folgst jetzt"}</span><h2>${both?`Ihr könnt euch Geschenke schicken 🎁`:`Du kannst ${esc(label(m))} Geschenke schicken 🎁`}</h2>
+    <p class="muted">${both?"Ab sofort könnt ihr euch jeden Tag gegenseitig ein kleines Geschenk schicken.":"Ab sofort kannst du jeden Tag ein kleines Geschenk schicken. Folgt sie dir zurück, kann sie dir auch welche schicken."} Folgt euch am besten auch auf TikTok, dann seht ihr euch in den Lives!</p>
     ${h?`<a class="btn" href="https://www.tiktok.com/@${encodeURIComponent(h)}" target="_blank" rel="noopener">Auch auf TikTok folgen</a>`:""}
-    ${both?`<button class="btn ghost" data-tab="geschenke" data-gto="${esc(email)}">Geschenk schicken</button>`:""}</div>`);
+    <button class="btn ghost" data-tab="geschenke" data-gto="${esc(email)}">Geschenk schicken</button></div>`);
 }
 const giftsIn = () => (S.gifts||[]).filter(g=>g.to_email===S.me.email);
 const giftsOut = () => (S.gifts||[]).filter(g=>g.from_email===S.me.email);
 const giftNew = () => giftsIn().filter(g=>!g.opened_at);
 const berlinDay = d => new Date(d).toLocaleDateString("sv-SE",{ timeZone:"Europe/Berlin" });
-const sentToday = () => giftsOut().find(g=>berlinDay(g.created_at)===berlinDay(new Date()));
+const sentToday = () => giftsOut().filter(g=>berlinDay(g.created_at)===berlinDay(new Date()));
 function giftTargets(){
   const me=S.me.email, staff=S.members.filter(m=>m.role!=="creator" && m.email!==me && !m.preview);
-  if (S.me.role==="creator") return allCreators().filter(c=>c.email!==me && mutual(c.email));
+  if (S.me.role==="creator") return allCreators().filter(c=>c.email!==me && iFollow(c.email));
   const own = S.me.role==="lead" ? allCreators() : peopleOf(me);
   return [...staff, ...own];
 }
 function giftsView(){
-  if (S.noUpd24) return `<div class="stack"><span class="eyebrow">Einmal am Tag</span><h1><em>Geschenke</em></h1><p class="muted">Kommt mit dem nächsten Update.</p></div>`;
-  const fresh=giftNew(), today=sentToday(), tg=giftTargets(), pick=S.gPick||"teddy", to=S.gTo&&tg.some(m=>m.email===S.gTo)?S.gTo:"";
+  if (S.noUpd24) return `<div class="stack"><span class="eyebrow">Jeden Tag neu</span><h1><em>Geschenke</em></h1><p class="muted">Kommt mit dem nächsten Update.</p></div>`;
+  const fresh=giftNew(), today=sentToday(), done=new Set(today.map(g=>g.to_email)), all=giftTargets(), tg=all.filter(m=>!done.has(m.email)), pick=S.gPick||"teddy", to=S.gTo&&tg.some(m=>m.email===S.gTo)?S.gTo:"";
+  const doneTxt=today.length?`<small class="muted">Heute schon beschenkt: ${today.map(g=>esc(firstName(member(g.to_email))||label(member(g.to_email)))).join(", ")}. Jede Person kann pro Tag ein Geschenk von dir bekommen.</small>`:"";
   const got={}; giftsIn().forEach(g=>{ got[g.kind]=(got[g.kind]||0)+1; });
   const cr=S.me.role==="creator";
-  return `<div class="stack"><span class="eyebrow">Einmal am Tag</span><h1>Kleine <em>Geschenke</em></h1>
-    <p class="muted">Schick jeden Tag jemandem ein kleines Geschenk mit ein paar netten Worten. Punkte gibt es dafür keine, nur gute Laune. Jedes Geschenk, das du bekommst, landet als Sammelobjekt in deinem Regal.</p></div>
+  return `<div class="stack"><span class="eyebrow">Jeden Tag neu</span><h1>Kleine <em>Geschenke</em></h1>
+    <p class="muted">Schick jeden Tag kleine Geschenke mit ein paar netten Worten, an jede Person einmal am Tag. Punkte gibt es dafür keine, nur gute Laune. Jedes Geschenk, das du bekommst, landet als Sammelobjekt in deinem Regal.</p></div>
     ${fresh.length?`<div class="list">${fresh.map(g=>`<button class="remind gnew" data-gopen="${esc(g.id)}"><span class="kic">🎁</span><div><b>Geschenk von ${esc(firstName(member(g.from_email))||label(member(g.from_email)))}</b><small>Antippen zum Auspacken</small></div><span class="rgo">${ic("i-chev")}</span></button>`).join("")}</div>`:""}
     <div class="panel stack">
       <h2>Geschenk verschicken</h2>
-      ${today?`<p class="muted" style="margin:0">Heute hast du schon ${esc(giftName(today.kind))} an ${esc(firstName(member(today.to_email))||label(member(today.to_email)))} geschickt. Morgen kannst du wieder etwas verschenken.</p>`
-      : !tg.length?`<p class="muted" style="margin:0">${cr?"Du kannst Creatorn ein Geschenk schicken, denen du in der App folgst und die dir zurückfolgen. Tipp auf der Erfolge-Wand oder in der Match-Börse bei anderen auf „Folgen“. Folgen sie dir zurück, kannst du ihnen hier etwas schicken.":"Noch niemand zum Beschenken da."}</p>
+      ${all.length&&!tg.length?`<p class="muted" style="margin:0">Heute hast du schon allen etwas geschickt, die du beschenken kannst. Morgen geht es wieder.</p>${doneTxt}`
+      : !tg.length?`<p class="muted" style="margin:0">${cr?"Du kannst Creatorn ein Geschenk schicken, denen du in der App folgst. Tipp auf der Erfolge-Wand, in der Match-Börse oder im Memory bei anderen auf „Folgen“. Danach kannst du ihnen hier etwas schicken.":"Noch niemand zum Beschenken da."}</p>
         ${cr?`<div class="btns"><button class="btn small ghost" data-tab="erfolge">Zur Erfolge-Wand</button><button class="btn small ghost" data-tab="match">Zur Match-Börse</button></div>`:""}`
       : `<div class="gpick">${GIFTS.map(([k,n])=>`<button class="gbtn ${k===pick?"on":""}" data-gpick="${k}" aria-pressed="${k===pick}">${giftArt(k)}<span>${n}</span></button>`).join("")}</div>
         <label class="f" for="g-to">An wen?<select id="g-to"><option value="">Bitte auswählen</option>${tg.map(m=>`<option value="${esc(m.email)}" ${m.email===to?"selected":""}>${esc(m.role==="creator"?label(m):m.name)}${m.role!=="creator"?" (Team)":""}</option>`).join("")}</select></label>
         <label class="f" for="g-msg">Kleine Nachricht (optional)<input id="g-msg" type="text" maxlength="80" placeholder="z. B. Danke für deine Hilfe heute!"></label>
         <button class="btn" id="g-send">${ic("i-gift")} Geschenk schicken</button>
-        ${cr?`<small class="muted">Hier stehen alle Creator, denen du folgst und die dir zurückfolgen.</small>`:""}`}
+        ${cr?`<small class="muted">Hier stehen alle Creator, denen du in der App folgst.</small>`:""}${doneTxt}`}
     </div>
     <div class="sec"><span>Dein Regal</span><small>${Object.keys(got).length} von ${GIFTS.length}</small></div>
     <div class="shelf">${GIFTS.map(([k,n])=>`<div class="sitem ${got[k]?"":"off"}">${giftArt(k)}<small>${got[k]?`${esc(n)}${got[k]>1?` · ${got[k]}×`:""}`:"noch offen"}</small></div>`).join("")}</div>
-    ${cr?`<div class="panel stack"><span class="eyebrow">So geht's</span><p style="margin:0">Folgt euch gegenseitig hier in der App! Auf der Erfolge-Wand und in der Match-Börse steht bei allen ein Knopf „Folgen“. Folgt die Person dir zurück, steht dort „Ihr folgt euch“, und ihr könnt euch Geschenke schicken. Eine Liste aller Creator gibt es bewusst nicht.</p></div>`:""}`;
+    ${cr?`<div class="panel stack"><span class="eyebrow">So geht's</span><p style="margin:0">Folgt euch hier in der App! Auf der Erfolge-Wand, in der Match-Börse und im Memory steht ein Knopf „Folgen“. Wem du folgst, dem kannst du Geschenke schicken. Damit die Person dir auch eins schicken kann, muss sie dir zurückfolgen. Eine Liste aller Creator gibt es bewusst nicht.</p></div>`:""}`;
 }
 async function giftSend(){
   if (S.viewAs || S.me.preview) return toast("In der Vorschau wird nichts gespeichert.");
@@ -3340,7 +3341,7 @@ async function giftSend(){
   if (!to) return toast("Wähl aus, wem du das Geschenk schicken möchtest.");
   $("#g-send").disabled=true;
   const r=await sb.from("gifts").insert({ from_email:S.me.email, to_email:to, kind, msg });
-  if (r.error){ $("#g-send").disabled=false; return /Heute schon/.test(r.error.message)?toast("Heute hast du schon ein Geschenk verschickt."):/folgen/.test(r.error.message)?toast("Ihr müsst euch erst gegenseitig folgen."):fail(r.error); }
+  if (r.error){ $("#g-send").disabled=false; return /Heute schon/.test(r.error.message)?toast("Diese Person hat heute schon ein Geschenk von dir bekommen."):/folgen/.test(r.error.message)?toast("Du musst der Person erst in der App folgen."):fail(r.error); }
   const who=member(to); giftShow(kind, `${giftName(kind)} ist unterwegs`, `zu ${firstName(who)||label(who)}${msg?` · „${msg}“`:""}`, false);
   S.gTo=null; await refresh(); render(true);
 }
@@ -3410,7 +3411,7 @@ async function memFlip(i){
     setTimeout(async()=>{ a.got=b.got=true; m.open=[]; m.lock=false; m.pairs++;
       const isNew=!(S.album||[]).some(x=>x.email===a.p.email); m.last={ ...a.p, isNew };
       if (isNew){ S.album=[...(S.album||[]), a.p]; if (!S.viewAs && !S.me.preview) sb.from("memory_album").insert({ owner:S.me.email, person:a.p.email }).then(()=>{}); }
-      render(true); sheet(memProfile(m.last)); if (m.pairs===m.ppl.length) confetti?.(); }, 450);
+      render(true); sheet(memProfile(m.last), true); if (m.pairs===m.ppl.length) confetti?.(); }, 450);
   } else setTimeout(()=>{ m.open=[]; m.lock=false; render(true); }, 950);
 }
 const memBadges = email => S.noUpd24 || email!==S.me.email || !S.album ? [] : [["i-people","Netzwerker","10 Leute im Memory-Album",10],["i-team","Kennt jeden","25 Leute im Memory-Album",25],["i-heart","Herz der Agentur","50 Leute im Memory-Album",50]].map(([ic,t,how,n])=>({ ic, t, how, on:S.album.length>=n }));

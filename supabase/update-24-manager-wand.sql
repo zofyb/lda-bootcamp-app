@@ -94,7 +94,7 @@ end $$;
 revoke all on function public.usage_info() from public, anon;
 grant execute on function public.usage_info() to authenticated;
 
--- Folgen (in der App gemerkt) und Geschenke (1 pro Tag, ohne Punkte)
+-- Folgen (in der App gemerkt) und Geschenke (1 pro Empfänger und Tag, ohne Punkte)
 create table if not exists public.follows (
   follower   text not null references public.members(email) on update cascade on delete cascade,
   followee   text not null references public.members(email) on update cascade on delete cascade,
@@ -128,14 +128,14 @@ begin
   new.from_email := me; new.created_at := now(); new.opened_at := null;
   select role into tr from public.members where email = new.to_email;
   if tr is null then raise exception 'Empfänger unbekannt'; end if;
-  if exists (select 1 from public.gifts where from_email = me
+  if exists (select 1 from public.gifts where from_email = me and to_email = new.to_email
              and (created_at at time zone 'Europe/Berlin')::date = (now() at time zone 'Europe/Berlin')::date) then
-    raise exception 'Heute schon ein Geschenk verschickt';
+    raise exception 'Heute schon ein Geschenk an diese Person verschickt';
   end if;
   if r in ('lead','manager') then
     if not (tr in ('lead','manager') or public.manages(new.to_email) or r = 'lead') then raise exception 'Empfänger nicht erlaubt'; end if;
   else
-    if not (tr = 'creator' and public.mutual_follow(me, new.to_email)) then raise exception 'Ihr müsst euch erst gegenseitig folgen'; end if;
+    if not (tr = 'creator' and exists (select 1 from public.follows where follower = me and followee = new.to_email)) then raise exception 'Du musst der Person erst folgen'; end if;
   end if;
   return new;
 end $$;
