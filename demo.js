@@ -173,8 +173,9 @@ window.supabase = { createClient(){ return {
   rpc:async(n,a)=>{
     if (n==="answer_talk"){ const t=(db.talks||[]).find(x=>x.id===a.tid); if (t&&t.status==="offen") t.status=a.ok?"ok":"nein"; return { data:"ok", error:null }; }
     if (n==="top5") return { data:top5(), error:null };
-    if (n==="memory_people"){ const me=window.LDA_APP?.S?.me?.email; return { data:db.members.filter(m=>m.avatar && m.email!==me).sort(()=>Math.random()-.5).slice(0,Math.min(a?.n||6,8)).map(m=>({ email:m.email, handle:m.handle||null, name:String(m.name||"").split(" ")[0], avatar:m.avatar, role:m.role })), error:null }; }
-    if (n==="my_album"){ const me=window.LDA_APP?.S?.me?.email; return { data:(db.memory_album||[]).filter(x=>x.owner===me).map(x=>{ const m=db.members.find(y=>y.email===x.person)||{}; return { email:m.email, handle:m.handle||null, name:String(m.name||"").split(" ")[0], avatar:m.avatar, role:m.role, found_at:x.created_at }; }), error:null }; }
+    if (n==="memory_people"){ const me=window.LDA_APP?.S?.me?.email; return { data:db.members.filter(m=>m.avatar && m.email!==me).sort(()=>Math.random()-.5).slice(0,Math.min(a?.n||6,8)).map(m=>({ email:m.email, handle:m.handle||null, name:m.name||"", avatar:m.avatar, role:m.role })), error:null }; }
+    if (n==="peer_people"){ return { data:db.members.filter(m=>(a?.emails||[]).includes(m.email)).map(m=>({ email:m.email, handle:m.handle||null, name:m.name||"", avatar:m.avatar||null, role:m.role })), error:null }; }
+    if (n==="my_album"){ const me=window.LDA_APP?.S?.me?.email; return { data:(db.memory_album||[]).filter(x=>x.owner===me).map(x=>{ const m=db.members.find(y=>y.email===x.person)||{}; return { email:m.email, handle:m.handle||null, name:m.name||"", avatar:m.avatar, role:m.role, found_at:x.created_at }; }), error:null }; }
     if (n==="my_role") return { data:"lead", error:null };
     if (n==="import_roster"){ const rows=a.rows||[]; if(a.replace_all) db.roster=db.roster.filter(r=>rows.some(x=>x.handle===r.handle));
       rows.forEach(x=>{ const r=db.roster.find(y=>y.handle===x.handle); if(r){ if(x.manager_email) r.manager_email=x.manager_email; if(x.bootcamp!==undefined) r.bootcamp=x.bootcamp; } else db.roster.push({ handle:x.handle, manager_email:x.manager_email||null, bootcamp:!!x.bootcamp }); });
