@@ -1485,17 +1485,20 @@ async function cancelMine(id){
 function termStaff(){
   const me=S.me, lead=S.real.role==="lead" && !S.viewAs, rules=(S.av||[]).filter(a=>a.owner_email===me.email).sort((a,b)=>a.weekday-b.weekday||toMin(a.t_from)-toMin(b.t_from));
   const opt=(v,l,sel)=>`<option value="${v}" ${sel?"selected":""}>${l}</option>`;
+  const ed=S.avEdit?rules.find(a=>String(a.id)===String(S.avEdit)):null; if (!ed) S.avEdit=null;
   const rulesPanel=`<div class="panel stack"><h2>Meine festen Zeiten</h2>
     <p class="muted" style="margin:0">Zum Beispiel montags 11 bis 13 Uhr. Daraus macht die App Termine im Kalender, die deine Creator buchen können.</p>
-    ${rules.length?`<div class="trules">${rules.map(a=>`<div class="trule"><b>${WDL[a.weekday-1]}</b><span>${hm(a.t_from)}–${hm(a.t_to)} Uhr · ${a.minutes} Min. · ${esc(a.how)}</span><button class="tx" data-avdel="${esc(a.id)}" aria-label="Zeit löschen">×</button></div>`).join("")}</div>`:""}
-    <div class="tform">
-      <label class="f" for="av-wd">Wochentag<select id="av-wd">${WDL.map((w,i)=>opt(i+1,w,i===0)).join("")}</select></label>
-      <label class="f" for="av-from">Von<input id="av-from" type="time" value="11:00" step="900"></label>
-      <label class="f" for="av-to">Bis<input id="av-to" type="time" value="13:00" step="900"></label>
-      <label class="f" for="av-min">Termin-Länge<select id="av-min">${[15,20,30,45,60].map(m=>opt(m,m+" Min.",m===30)).join("")}</select></label>
-      <label class="f" for="av-how">Wie<select id="av-how">${HOW.map(x=>opt(x,x)).join("")}</select></label>
+    ${rules.length?`<div class="trules">${rules.map(a=>`<div class="trule"><b>${WDL[a.weekday-1]}</b><span>${hm(a.t_from)}–${hm(a.t_to)} Uhr · ${a.minutes} Min. · ${esc(a.how)}</span><span class="tbtns"><button class="tx" data-avedit="${esc(a.id)}" aria-label="Zeit bearbeiten">✎</button><button class="tx" data-avdel="${esc(a.id)}" aria-label="Zeit löschen">×</button></span></div>`).join("")}</div>`:""}
+    ${ed?`<p class="tedit">Du bearbeitest: <b>${WDL[ed.weekday-1]} ${hm(ed.t_from)}–${hm(ed.t_to)} Uhr</b>. Bereits gebuchte Termine bleiben bestehen.</p>`:""}
+    <div class="tform" id="av-form">
+      <label class="f" for="av-wd">Wochentag<select id="av-wd">${WDL.map((w,i)=>opt(i+1,w,ed?+ed.weekday===i+1:i===0)).join("")}</select></label>
+      <label class="f" for="av-from">Von<input id="av-from" type="time" value="${ed?hm(ed.t_from):"11:00"}" step="900"></label>
+      <label class="f" for="av-to">Bis<input id="av-to" type="time" value="${ed?hm(ed.t_to):"13:00"}" step="900"></label>
+      <label class="f" for="av-min">Termin-Länge<select id="av-min">${[15,20,30,45,60].map(m=>opt(m,m+" Min.",ed?+ed.minutes===m:m===30)).join("")}</select></label>
+      <label class="f" for="av-how">Wie<select id="av-how">${HOW.map(x=>opt(x,x,ed&&ed.how===x)).join("")}</select></label>
     </div>
-    <button class="btn small" id="av-add">${ic("i-clock")} Zeit hinzufügen</button></div>`;
+    ${ed?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" id="av-add">${ic("i-check")} Änderung speichern</button><button class="btn small ghost" id="av-cancel">Abbrechen</button></div>`
+      :`<button class="btn small" id="av-add">${ic("i-clock")} Zeit hinzufügen</button>`}</div>`;
   let h=`<div class="stack"><span class="eyebrow">1:1-Termine</span><h1>Meine <em>Termine</em></h1>
     <p class="muted">Tipp auf einen Tag, um deine Termine zu sehen. Einzelne Tage kannst du sperren, zum Beispiel im Urlaub.</p></div>`;
   if (!rules.length) h+=rulesPanel;
@@ -1527,8 +1530,9 @@ async function addRule(){
   if (!t_from || !t_to) return toast("Bitte Von und Bis eintragen.");
   if (toMin(t_to)-toMin(t_from) < minutes) return toast("Bis muss mindestens eine Termin-Länge nach Von liegen.");
   $("#av-add").disabled=true;
-  const r=await sb.from("avail").insert({ owner_email:S.real.email, weekday, t_from, t_to, minutes, how }); if (r.error){ fail(r.error); return render(true); }
-  toast(`${WDL[weekday-1]} ${t_from}–${t_to} Uhr gespeichert.`); await refresh(); render(true);
+  const eid=S.avEdit, row={ weekday, t_from, t_to, minutes, how };
+  const r=eid?await sb.from("avail").update(row).eq("id",eid):await sb.from("avail").insert({ owner_email:S.real.email, ...row }); if (r.error){ fail(r.error); return render(true); }
+  S.avEdit=null; toast(`${WDL[weekday-1]} ${t_from}–${t_to} Uhr ${eid?"geändert":"gespeichert"}.`); await refresh(); render(true);
 }
 async function delRule(id){
   if (S.viewAs) return toast("In der Vorschau wird nichts gespeichert.");
@@ -3485,6 +3489,8 @@ document.addEventListener("click", async e => {
   if (t.dataset.tbook) return openBook(t.dataset.tbook);
   if (t.dataset.bkcancel) return cancelMine(t.dataset.bkcancel);
   if (t.dataset.avdel) return delRule(t.dataset.avdel);
+  if (t.dataset.avedit){ S.avEdit=t.dataset.avedit; S.confirmDelete=null; render(true); return setTimeout(()=>$("#av-form")?.scrollIntoView({behavior:"smooth",block:"center"}),60); }
+  if (t.id==="av-cancel"){ S.avEdit=null; return render(true); }
   if (t.dataset.avoff) return toggleOff(t.dataset.avoff);
   if (t.dataset.bkfree) return freeBooking(t.dataset.bkfree);
   if (t.dataset.tt){ award("extra", t.dataset.tt); return; }
