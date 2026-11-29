@@ -1151,6 +1151,7 @@ const initialOf = m => (String(m?.name || m?.handle || "?").trim()[0] || "?").to
 const TYPE_IC = { matcher:"i-sword", gastgeber:"i-heart", entertainer:"i-spark", gamer:"i-game", kuenstler:"i-palette", begleiter:"i-cup", ruhepol:"i-moon", experte:"i-bulb", talkmaster:"i-mic", abenteurer:"i-compass",
   alltag:"i-home", humor:"i-smile", beauty:"i-gem", kreativ:"i-palette", gaming:"i-game", wissen:"i-bulb", fitness:"i-dumbbell", liebe:"i-heart", tiere:"i-paw", reisen:"i-plane" };
 const BADGE_IC = { first:"i-rocket", week1:"i-star", streak:"i-fire", half:"i-learn", pass:"i-crown", all:"i-trophy", snap:"i-cam" };
+const BADGE_HOW = { first:"Gib die Aufgabe zu deinem ersten Bootcamp-Thema ab.", week1:"Gib alle Themen aus Woche 1 ab.", streak:"Sei an 3 Tagen hintereinander in der App aktiv.", half:"Gib 4 Bootcamp-Themen ab.", pass:"Sammle im Bootcamp mindestens 10 Punkte. Damit hast du bestanden.", all:"Gib zu allen Bootcamp-Themen deine Aufgabe ab.", snap:"Lade dein Vorher- und dein Nachher-Bild im Bootcamp hoch." };
 const BADGE_SHORT = { first:"Erste Abgabe", week1:"Woche 1", streak:"3 Tage am Stück", half:"Halbzeit", pass:"Bestanden", all:"Alles abgegeben", snap:"Vorher-Nachher" };
 function titleChips(email, own){
   return QZ().map(q=>{ const r=qzRes(email,q.id), t=r&&qzType(q.id,r.result);
@@ -1161,13 +1162,18 @@ function titleChips(email, own){
 function allBadges(email){
   const m=member(email)||S.me, out=[];
   for (const q of QZ()){ const r=qzRes(email,q.id), t=r&&qzType(q.id,r.result);
-    out.push(t ? { ic:TYPE_IC[t.key]||"i-star", t:t.name, on:true, p:true, qz:q.id, who:email } : { ic:"i-quiz", t:q.title, on:false, qz:q.id, play:true }); }
-  if (inBootcamp(m)) for (const b of badgesFor(email)) out.push({ ic:BADGE_IC[b.k]||"i-star", t:BADGE_SHORT[b.k]||b.t, on:b.on, k:b.k });
+    out.push(t ? { ic:TYPE_IC[t.key]||"i-star", t:t.name, on:true, p:true, qz:q.id, who:email } : { ic:"i-quiz", t:q.title, on:false, qz:q.id, play:true, how:`Mach das Quiz „${q.title}“. Dein Ergebnis wird dann zu deinem Abzeichen.` }); }
+  if (inBootcamp(m)) for (const b of badgesFor(email)) out.push({ ic:BADGE_IC[b.k]||"i-star", t:BADGE_SHORT[b.k]||b.t, on:b.on, k:b.k, how:BADGE_HOW[b.k]||b.t });
   out.push(...giftBadges(email), ...memBadges(email));
   return out;
 }
+const bInfo = b => `data-bd="${esc(JSON.stringify({ ic:b.ic, t:b.t, how:b.how||"", on:!!b.on }))}"`;
+function badgeInfo(b){
+  return `<div class="bdinfo"><span class="bd big ${b.on?"":"off"}"><span class="hx">${ic(b.ic)}</span></span><span class="eyebrow">${b.on?"Abzeichen erreicht":"Noch offen · so bekommst du es"}</span><h2>${esc(b.t)}</h2>
+    <p>${esc(b.how||"")}</p>${b.on?`<span class="bdst on">✓ Hast du schon</span>`:""}</div>`;
+}
 function hexBadge(b){
-  const attr = b.qz ? (b.on ? `data-qzshow="${b.qz}" data-who="${esc(b.who||"")}"` : (S.me.role==="creator" ? `data-qz="${b.qz}"` : "disabled")) : "disabled";
+  const attr = b.qz ? (b.on ? `data-qzshow="${b.qz}" data-who="${esc(b.who||"")}"` : (S.me.role==="creator" ? `data-qz="${b.qz}"` : bInfo(b))) : bInfo(b);
   return `<button class="bd ${b.p?"p":""} ${b.on?"":"off"}" ${attr} title="${esc(b.t)}${b.on?"":" (noch offen)"}"><span class="hx">${ic(b.on?b.ic:(b.play?"i-quiz":b.ic))}</span><small>${esc(b.t)}</small></button>`;
 }
 function nextCard(e){
@@ -3876,6 +3882,7 @@ document.addEventListener("click", async e => {
   if (t.dataset.avoff) return toggleOff(t.dataset.avoff);
   if (t.dataset.bkfree) return freeBooking(t.dataset.bkfree);
   if (t.dataset.tt){ award("extra", t.dataset.tt); return; }
+  if (t.dataset.bd){ try { sheet(badgeInfo(JSON.parse(t.dataset.bd)), true); } catch(_){} return; }
   if (t.dataset.qzshow){ const q=QZ().find(x=>x.id===t.dataset.qzshow), r=qzRes(t.dataset.who||S.me.email, q?.id); if (q&&r) return sheet(quizResult(q, r.result, false, r.scores?._second)); return; }
   if (t.dataset.learn){ S.learn=t.dataset.learn; S.qz=null; return render(); }
   if (t.id==="rw-open") return sheet(`<div class="stack">${rewardsBlock(S.me.email)}</div>`);

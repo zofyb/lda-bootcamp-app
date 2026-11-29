@@ -1149,3 +1149,12 @@ a.tmc:active{transform:scale(.98)}
 .gshow.ani.play:not(.end) .gtxt{opacity:0;transform:translateY(10px)}
 .gshow.ani.end .gtxt{transition-delay:.5s}
 .gshow.ani .gcv{transition:opacity .4s}.gshow.ani.end .gcv{opacity:0}
+
+/* Abzeichen-Erklärung */
+.bdinfo{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:6px 4px 4px}
+.bdinfo h2{margin:0}
+.bdinfo p{margin:0;color:var(--soft);max-width:30ch}
+.bd.big{cursor:default;margin-bottom:4px}
+.bd.big .hx{transform:scale(1.6);margin:18px 0 14px}
+.bdst{font:600 12px/1 var(--body);padding:7px 12px;border-radius:99px;background:rgba(255,255,255,.08);color:var(--soft);margin-top:4px}
+.bdst.on{background:rgba(255,215,106,.14);color:#ffd76a}
