@@ -292,7 +292,9 @@ async function refresh(){
   const [mp,ml,wi,wr]=await Promise.all([ sb.from("match_posts").select("*").gte("until", new Date().toISOString()).order("live_at"), sb.from("match_likes").select("*").gte("created_at", new Date(Date.now()-16*DAY).toISOString()), sb.from("wins").select("*").order("created_at",{ ascending:false }).limit(120), sb.from("win_reacts").select("*") ]);
   S.noUpd16=!!(mp.error||ml.error||wi.error||wr.error); S.mp=mp.data||[]; S.ml=ml.data||[]; S.wins=wi.data||[]; S.wr=wr.data||[];
   if (S.real?.role==="lead"){ const us=await sb.rpc("usage_info"); S.usage=us.error?null:us.data; }
-  if (S.me?.role!=="creator"){ const wc=await sb.from("win_comments").select("*").order("created_at"); S.noUpd24=!!wc.error; S.wc=wc.data||[]; } else { S.noUpd24=true; S.wc=[]; }
+  { const [fo,gi]=await Promise.all([ sb.from("follows").select("*"), sb.from("gifts").select("*").order("created_at",{ ascending:false }) ]);
+    S.noUpd24=!!(fo.error||gi.error); S.follows=fo.data||[]; S.gifts=gi.data||[]; }
+  if (S.me?.role!=="creator"){ const wc=await sb.from("win_comments").select("*").order("created_at"); S.wc=wc.error?[]:(wc.data||[]); } else S.wc=[];
   const [tk,mt,md]=await Promise.all([ sb.from("talks").select("*").order("day",{ ascending:false }), sb.from("mtasks").select("*").order("week",{ ascending:false }), sb.from("mtask_done").select("*") ]);
   S.noUpd19=!!(tk.error||mt.error||md.error); S.talks=tk.data||[]; S.mt=mt.data||[]; S.md=md.data||[];
   const ba=await sb.from("boot_apps").select("*").order("created_at",{ ascending:false }); S.noUpd21=!!ba.error; S.bapps=ba.data||[];
@@ -416,7 +418,7 @@ async function verifyCode(){
 
 /* ---------- Rahmen ---------- */
 const ic = (n, cls="") => `<svg class="ico ${cls}" aria-hidden="true"><use href="#${n}"/></svg>`;
-const LEAD_MORE = ["mwand","lvrank","team","fragen","personen","themenedit","akademie","recruit","anim","match","erfolge","mteam","rw","reg","bapps"];
+const LEAD_MORE = ["geschenke","mwand","lvrank","team","fragen","personen","themenedit","akademie","recruit","anim","match","erfolge","mteam","rw","reg","bapps"];
 function navItems(){
   const me=S.me;
   if (me.role==="creator") return [["start","i-home","Start"],["lernen","i-learn","Lernen"],["kalender","i-cal","Kalender"],["anim","i-spark","Animation"],...(S.noUpd5?[]:[["@kk","i-mail","Sag's uns"]]),["profil","i-user","Profil"]];
@@ -459,7 +461,7 @@ function render(keepScroll){
   if (me.role==="creator"){
     if (S.tab==="themen"){ S.tab="lernen"; S.learn="bootcamp"; }
     if (S.tab==="akademie"){ S.tab="lernen"; S.learn=S.learn==="quiz"?"quiz":"akademie"; }
-    if (!["start","lernen","kalender","profil","anim","termine","match","erfolge","team"].includes(S.tab)) S.tab="start";
+    if (!["start","lernen","kalender","profil","anim","termine","match","erfolge","team","geschenke"].includes(S.tab)) S.tab="start";
   } else if (["start","lernen","profil","themen"].includes(S.tab) || (S.tab==="fuehrung" && S.real.role!=="lead") || S.tab==="mehr") S.tab = "uebersicht";
   if (me.role==="lead" && S.tab==="mehr") S.tab="uebersicht";
   { const tmp=document.createElement("div"); tmp.innerHTML=navHtml(); const old=bnav.querySelector(".bn"); if (old) old.replaceWith(tmp.firstElementChild); else bnav.appendChild(tmp.firstElementChild); }
@@ -467,14 +469,14 @@ function render(keepScroll){
   document.querySelector(".wrap").classList.toggle("wide", me.role !== "creator");
   let html;
   if (S.qz && !S.creator) html = quizView();
-  else if (me.role==="creator") html = S.openArea ? topicView(S.areas.find(a=>a.n===S.openArea)) : ({ lernen:learnView, kalender:calendarView, profil:()=>profileView(me.email), anim:animView, termine:termView, match:matchView, erfolge:()=>winsView(false), team:teamView }[S.tab] || startView)();
+  else if (me.role==="creator") html = S.openArea ? topicView(S.areas.find(a=>a.n===S.openArea)) : ({ lernen:learnView, kalender:calendarView, profil:()=>profileView(me.email), anim:animView, termine:termView, match:matchView, erfolge:()=>winsView(false), team:teamView, geschenke:giftsView }[S.tab] || startView)();
   else if (S.creator) html = creatorDetail(S.creator);
   else if (S.pend) html = pendingDetail(S.pend);
   else if (S.tab==="akademie") html = academyView();
   else if (S.tab==="kalender") html = calendarView();
   else if (S.tab==="termine") html = termView();
   else if (S.tab==="fuehrung" && S.real.role==="lead") html = leadView();
-  else html = ({ bewerten:pendingView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:()=>winsView(false), mwand:mwandView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView }[S.tab] || pendingView)();
+  else html = ({ bewerten:pendingView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:()=>winsView(false), mwand:mwandView, geschenke:giftsView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView }[S.tab] || pendingView)();
   if (!S.openArea && !S.creator && !S.pend && !S.qz && !navItems().some(x=>x[0]===S.tab))
     html = `<button class="btn ghost small back" data-tab="${me.role==="creator"?"start":"uebersicht"}">← Zurück</button>`+html;
   view.innerHTML = html;
@@ -1160,6 +1162,7 @@ function allBadges(email){
   for (const q of QZ()){ const r=qzRes(email,q.id), t=r&&qzType(q.id,r.result);
     out.push(t ? { ic:TYPE_IC[t.key]||"i-star", t:t.name, on:true, p:true, qz:q.id, who:email } : { ic:"i-quiz", t:q.title, on:false, qz:q.id, play:true }); }
   if (inBootcamp(m)) for (const b of badgesFor(email)) out.push({ ic:BADGE_IC[b.k]||"i-star", t:BADGE_SHORT[b.k]||b.t, on:b.on, k:b.k });
+  out.push(...giftBadges(email));
   return out;
 }
 function hexBadge(b){
@@ -1230,6 +1233,7 @@ function startView(){
     ${tile("i-quiz","Quizze",'data-tab="lernen" data-learn="quiz"',dot(openQz))}
     ${tile("i-cal","Kalender",'data-tab="kalender"',dot(now.length))}
     ${S.noUpd16?"":tile("i-sword","Match-Börse",'data-tab="match"',dot(matchDot()))+tile("i-trophy","Erfolge-Wand",'data-tab="erfolge"',dot(winDot()))}
+    ${S.noUpd24||S.me.preview?"":tile("i-gift","Geschenke",'data-tab="geschenke"',dot(giftNew().length))}
     ${S.noUpd14||S.me.preview?"":tile("i-clock","1:1-Termin",'data-tab="termine"',myBooking()?`<i class="dot">✓</i>`:"")}
     ${boot?tile("i-gift","Belohnungen",'id="rw-open"',ok?`<i class="dot">!</i>`:`<small class="tl">ab 10 P</small>`):""}
     ${tile("i-user","Profil",'data-tab="profil"')}
@@ -1275,7 +1279,7 @@ function profileView(email){
 }
 function moreTiles(){
   const qn=S.questions.filter(qNew).length;
-  const it=[["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
+  const it=[["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(S.noUpd24?[]:[["geschenke","i-gift","Geschenke",giftNew().length]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
   return `<div class="tiles">${it.map(([k,i,l,n])=>`<button class="tile" data-tab="${k}"><span class="tic">${ic(i)}</span>${l}${n?`<i class="dot">${n}</i>`:""}</button>`).join("")}<a class="tile" href="${esc(MERCH_URL())}" target="_blank" rel="noopener"><span class="tic">${ic("i-heart")}</span>Merch-Shop</a>${waTile()}${partnerTiles()}</div>`;
 }
 function leadStart(){ if (S.me.role==="manager") return mgrStart(); const own=S.me.role==="lead" && !S.viewAs;
@@ -1589,6 +1593,7 @@ function myReminders(){
     bks.filter(b=>[t,tm].includes(isoDay(bkAt(b)))).forEach(b=>{ const o=member(me.role==="creator"?b.owner_email:b.creator_email);
       out.push({ id:"bk"+b.id, t:`${when(isoDay(bkAt(b)))}, ${fmtTime(bkAt(b))} Uhr: 1:1 mit ${esc(o?(me.role==="creator"?firstName(o):label(o)):"")}`, s:esc(b.how)+(me.role!=="creator"&&b.topic?" · „"+esc(b.topic)+"“":""), go:`data-tab="termine"` }); });
   }
+  if (!S.noUpd24) giftNew().forEach(g=>out.unshift({ id:"gift"+g.id, t:`Du hast ein Geschenk von ${esc(firstName(member(g.from_email))||label(member(g.from_email)))} 🎁`, s:"Antippen zum Auspacken", go:`data-gopen="${esc(g.id)}"` }));
   if (!S.noUpd14 && me.role==="manager" && !(S.av||[]).some(a=>a.owner_email===me.email))
     out.unshift({ id:"avset"+t, hot:true, t:"Trag deine festen Zeiten für 1:1-Termine ein", s:"Erst dann können deine Creator ein Gespräch bei dir buchen.", go:`data-tab="termine"` });
   if (!S.noUpd7){
@@ -1631,7 +1636,7 @@ function mgrStart(){
     ${mgrBlock(me.email)}
     ${mBadgeBlock(me.email)}
     <div class="sec"><span>Bereiche</span></div>
-    <div class="tiles">${tile("creator","i-people","Meine Creator")}${tile("bewerten","i-check","Bewerten")}${S.noUpd14?"":tile("termine","i-clock","1:1-Termine")}${tile("kalender","i-cal","Kalender")}${tile("akademie","i-learn","Akademie")}${S.noUpd22?"":tile("team","i-team","Unser Team")}${S.noUpd16?"":tile("mwand","i-trophy","Manager-Wand"+(mwDot()?` <i class="dot">${mwDot()}</i>`:""))}</div>`;
+    <div class="tiles">${tile("creator","i-people","Meine Creator")}${tile("bewerten","i-check","Bewerten")}${S.noUpd14?"":tile("termine","i-clock","1:1-Termine")}${tile("kalender","i-cal","Kalender")}${tile("akademie","i-learn","Akademie")}${S.noUpd22?"":tile("team","i-team","Unser Team")}${S.noUpd16?"":tile("mwand","i-trophy","Manager-Wand"+(mwDot()?` <i class="dot">${mwDot()}</i>`:""))}${S.noUpd24?"":tile("geschenke","i-gift","Geschenke"+(giftNew().length?` <i class="dot">${giftNew().length}</i>`:""))}</div>`;
 }
 
 /* ---------- Unser Team: Manager + Agenturleitung mit Bild, Name, @TikTok (Tippen öffnet das Profil). Leitung pflegt alles. ---------- */
@@ -3018,7 +3023,7 @@ function matchView(){
   if (!S.viewAs) storeSet("ldb-mseen-"+S.me.email, Date.now());
   const list=openMatches(), def=new Date(Date.now()+36e5), now=new Date();
   return `<div class="stack"><span class="eyebrow">Zusammen live</span><h1>Match-<em>Börse</em></h1>
-    <p class="muted">Sag Bescheid, wann du live bist und Lust auf ein Match hast. Wer auch Lust hat, tippt „Bin dabei“. Dann folgt euch auf TikTok und legt los.</p></div>
+    <p class="muted">Sag Bescheid, wann du live bist und Lust auf ein Match hast. Wer auch Lust hat, tippt „Bin dabei“. Dann folgt euch auf TikTok und legt los.</p></div>${followCall()}
     ${S.mpForm ? `<div class="panel stack">
       <h2>Neues Inserat</h2>
       <div class="two"><label class="f" for="mp-day">Tag<input id="mp-day" type="date" value="${isoDay(def)}" min="${isoDay(now)}" max="${isoDay(new Date(Date.now()+13*DAY))}"></label>
@@ -3039,7 +3044,7 @@ function matchCard(p){
     ${p.days?.length?`<p class="mrep">🔁 ${daysTxt(p.days)} um ${fmtTime(new Date(p.live_at))} Uhr</p>`:""}
     ${p.rules?`<p class="mrules">${ic("i-sword")}<span>${esc(p.rules)}</span></p>`:""}
     ${p.note?`<p class="mnote">${esc(p.note)}</p>`:""}
-    <div class="mact">${mine?`<span class="chip">Dein Inserat</span>`:`<button class="chip mlike ${iLike?"on":""}" data-mlike="${esc(p.id)}">${iLike?"✓ Bin dabei":"Bin dabei"}</button>`}
+    <div class="mact">${mine?`<span class="chip">Dein Inserat</span>`:`<button class="chip mlike ${iLike?"on":""}" data-mlike="${esc(p.id)}">${iLike?"✓ Bin dabei":"Bin dabei"}</button>${followBtn(p.author_email)}`}
       ${canDel?`<button class="chip" data-mdel="${esc(p.id)}">${S.confirmDelete==="mp"+p.id?"Wirklich löschen?":"Löschen"}</button>`:""}</div>
     ${likes.length?`<div class="mlikes"><small>Dabei:</small>${likes.map(l=>whoLink(l.handle,l.email,"chip")).join("")}</div>`:""}
   </div>`;
@@ -3073,6 +3078,7 @@ async function mpDel(id){
   await refresh(); render(true); toast("Inserat gelöscht.");
 }
 
+const followCall = () => S.noUpd24 || S.me.role!=="creator" ? "" : `<button class="fcall" data-tab="geschenke"><span>💜</span><span><b>Folgt euch gegenseitig!</b><small>Tipp bei anderen auf „Folgen“. Folgt ihr euch beide, könnt ihr euch einmal am Tag ein kleines Geschenk schicken.</small></span></button>`;
 const WKIND = { erfolg:["🏆","Erfolg"], tipp:["💡","Tipp"], level:["🚀","Level-Aufstieg"] };
 function mwandView(){
   if (S.noUpd16 || S.noUpd24) return `<div class="stack"><span class="eyebrow">Nur für Manager und Leitung</span><h1>Manager-<em>Wand</em></h1>${S.real.role==="lead"?`<div class="panel"><p class="err" style="margin:0">Zuerst update-24-manager-wand.sql in Supabase ausführen.</p></div>`:`<p class="muted">Kommt mit dem nächsten Update.</p>`}</div>`;
@@ -3085,7 +3091,7 @@ function winsView(staff=false){
   const head = staff ? `<div class="stack"><span class="eyebrow">Nur für Manager und Leitung</span><h1>Manager-<em>Wand</em></h1>
     <p class="muted">Feiert die Erfolge eurer Creator, teilt Tipps, die bei euch funktioniert haben, und Level-Aufstiege. Creator sehen diese Wand nicht.</p></div>`
     : `<div class="stack"><span class="eyebrow">Gemeinsam feiern</span><h1>Erfolge-<em>Wand</em></h1>
-    <p class="muted">Neuer Rekord, erstes Geschenk, Top 5 im Match? Teil deinen Erfolg mit einem Screenshot und feier die anderen mit.</p></div>`;
+    <p class="muted">Neuer Rekord, erstes Geschenk, Top 5 im Match? Teil deinen Erfolg mit einem Screenshot und feier die anderen mit.</p></div>${followCall()}`;
   return `${head}
     ${S.wForm ? `<div class="panel stack">
       <h2>${staff?"Beitrag teilen":"Erfolg teilen"}</h2>
@@ -3105,6 +3111,7 @@ function winCard(w, staff=false){
     ${w.path?`<img class="wimg" data-win="${esc(w.path)}" alt="Screenshot von ${esc(whoOf(w.handle,w.author_email))}">`:""}
     <div class="wre">${EMOJIS.map(e=>{ const n=rs.filter(r=>r.emoji===e).length, me=rs.some(r=>r.emoji===e && r.email===S.me.email);
       return `<button class="wemo ${me?"on":""}" data-wreact="${esc(w.id)}" data-emo="${e}" aria-label="${e} ${n}">${e}${n?`<b>${n}</b>`:""}</button>`; }).join("")}
+      ${staff?"":followBtn(w.author_email)}
       ${canDel?`<button class="chip wdel" data-wdel="${esc(w.id)}">${S.confirmDelete==="wi"+w.id?"Wirklich löschen?":"Löschen"}</button>`:""}</div>
     ${staff?`<div class="wcom">${cs.map(c=>`<p><b>${esc(firstName(member(c.email))||c.name||"")}</b> ${esc(c.body)}${c.email===S.me.email||S.me.role==="lead"?` <button class="lnk" data-wcdel="${esc(c.id)}" aria-label="Kommentar löschen">×</button>`:""}</p>`).join("")}
       <div class="wcin"><input id="wc-${esc(w.id)}" type="text" maxlength="300" placeholder="Kommentieren …" aria-label="Kommentar"><button class="chip" data-wcsend="${esc(w.id)}">Senden</button></div></div>`:""}
@@ -3253,6 +3260,111 @@ function jubilees(mgr){
 function jubileeCards(mgr){
   return jubilees(mgr).map(({c,m})=>`<div class="remind jub"><span class="kic">🎂</span><div><b>${esc(label(c))} ist seit ${m===12?"1 Jahr":m===24?"2 Jahren":m+" Monaten"} in der App</b><small>Ein guter Moment für einen kurzen Glückwunsch</small></div><button class="rgo" data-creator="${esc(c.email)}" aria-label="Öffnen">${ic("i-chev")}</button><button class="rx" data-jubx="${esc(c.email+"|"+m)}" aria-label="Ausblenden">${ic("i-check")}</button></div>`).join("");
 }
+/* ---------- Geschenke: 1 pro Tag, ohne Punkte. Agenten: an Agenten + eigene Creator. Creator: an Creator, denen sie gegenseitig folgen ---------- */
+const GIFTS = [["kaffee","Kaffee","☕"],["rose","Rose","🌹"],["donut","Donut","🍩"],["teddy","Teddy","🧸"],["ballon","Ballon","🎈"],["stern","Glücksstern","⭐"],["klee","Kleeblatt","🍀"],["pokal","Mini-Pokal","🏆"]];
+const GIFT_ANI = new Set([]);   // Geschenke mit eigener Animation in gifts/<name>.webp (von Zofy), sonst Linien-Grafik
+const giftName = k => GIFTS.find(g=>g[0]===k)?.[1]||"Geschenk";
+const GIFT_SVG = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="ggl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset=".55" stop-color="#ff7cc4"/><stop offset="1" stop-color="#b57bff"/></linearGradient>
+  <filter id="gglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <symbol id="g-kaffee" viewBox="0 0 48 48"><path d="M10 20h22v10a10 10 0 0 1-10 10h-2a10 10 0 0 1-10-10z"/><path d="M32 23h3a5 5 0 0 1 0 10h-4"/><path d="M17 8c-2 3 2 4 0 8M23 6c-2 3 2 5 0 10M29 8c-2 3 2 4 0 8"/></symbol>
+  <symbol id="g-rose" viewBox="0 0 48 48"><path d="M24 22c-7 0-10-5-9-11 4 1 6 3 6 3s1-5 3-6c2 1 3 6 3 6s2-2 6-3c1 6-2 11-9 11z"/><path d="M24 22v20"/><path d="M24 33c-4-1-7-4-8-8 5 0 7 2 8 4M24 30c3-1 6-3 7-7-4 0-6 2-7 4"/></symbol>
+  <symbol id="g-donut" viewBox="0 0 48 48"><circle cx="24" cy="25" r="15"/><circle cx="24" cy="25" r="5"/><path d="M11 22c3-4 6-2 9-4s5-3 8-1 6 0 9 2"/><path d="M15 15l1 2M30 13l-1 2M35 24l2 0M19 33l-1 2M31 33l1 2"/></symbol>
+  <symbol id="g-teddy" viewBox="0 0 48 48"><circle cx="14" cy="12" r="5"/><circle cx="34" cy="12" r="5"/><circle cx="24" cy="18" r="10"/><path d="M15 26c-4 3-5 8-3 13 3 4 21 4 24 0 2-5 1-10-3-13"/><circle cx="20" cy="17" r=".8"/><circle cx="28" cy="17" r=".8"/><path d="M22 22c1 1 3 1 4 0"/></symbol>
+  <symbol id="g-ballon" viewBox="0 0 48 48"><path d="M24 6c8 0 13 6 13 13 0 9-8 15-13 15s-13-6-13-15c0-7 5-13 13-13z"/><path d="M22 34l2 3 2-3"/><path d="M24 37c-3 3 3 5 0 9"/><path d="M17 14c1-3 3-4 5-4"/></symbol>
+  <symbol id="g-stern" viewBox="0 0 48 48"><path d="M24 6l5.5 11.5 12.5 1.8-9 8.8 2.1 12.4L24 34.6l-11.1 5.9 2.1-12.4-9-8.8 12.5-1.8z"/><path d="M38 6v5M35.5 8.5h5M9 32v4M7 34h4"/></symbol>
+  <symbol id="g-klee" viewBox="0 0 48 48"><path d="M24 22c-3-6-12-6-11 1 0 4 6 5 11-1z"/><path d="M24 22c6-3 6-12-1-11-4 0-5 6 1 11z"/><path d="M24 22c3 6 12 6 11-1 0-4-6-5-11 1z"/><path d="M24 22c-6 3-6 12 1 11 4 0 5-6-1-11z"/><path d="M24 22c3 8 4 14 9 20"/></symbol>
+  <symbol id="g-pokal" viewBox="0 0 48 48"><path d="M15 8h18v9a9 9 0 0 1-18 0z"/><path d="M15 11H9c0 6 3 9 7 9M33 11h6c0 6-3 9-7 9"/><path d="M24 26v7M17 40h14M19 40l2-7h6l2 7"/></symbol></defs></svg>`;
+function giftArt(k, big){
+  if (!document.getElementById("ggl")) document.body.insertAdjacentHTML("beforeend", GIFT_SVG);
+  if (big && GIFT_ANI.has(k)) return `<img class="gart" src="gifts/${k}.webp" alt="${esc(giftName(k))}">`;
+  return `<svg class="gart" viewBox="0 0 48 48" aria-hidden="true"><use href="#g-${k}" fill="none" stroke="url(#ggl)" stroke-width="${big?2.2:2.4}" stroke-linecap="round" stroke-linejoin="round" filter="url(#gglow)"/></svg>`;
+}
+const iFollow = e => (S.follows||[]).some(f=>f.follower===S.me.email && f.followee===e);
+const followsMe = e => (S.follows||[]).some(f=>f.follower===e && f.followee===S.me.email);
+const mutual = e => iFollow(e) && followsMe(e);
+function followBtn(email){
+  if (S.noUpd24 || !email || email===S.me.email || S.me.role!=="creator" || member(email)?.role!=="creator") return "";
+  if (mutual(email)) return `<button class="chip fol on" data-tab="geschenke" data-gto="${esc(email)}">💜 Ihr folgt euch · 🎁</button>`;
+  if (iFollow(email)) return `<span class="chip fol">✓ Du folgst${followsMe(email)?"":" · wartet auf Zurückfolgen"}</span>`;
+  return `<button class="chip fol go" data-follow="${esc(email)}">${followsMe(email)?"Zurückfolgen":"Folgen"}</button>`;
+}
+async function doFollow(email){
+  if (S.viewAs || S.me.preview) return toast("In der Vorschau wird nichts gespeichert.");
+  const r=await sb.from("follows").insert({ follower:S.me.email, followee:email }); if (r.error && !/duplicate/i.test(r.error.message)) return fail(r.error);
+  await refresh(); render(true);
+  const m=member(email), h=cleanH(m?.handle), both=followsMe(email);
+  sheet(`<div class="stack fsheet"><span class="eyebrow">${both?"Ihr folgt euch jetzt":"Du folgst jetzt"}</span><h2>${both?`Ihr könnt euch Geschenke schicken 🎁`:`${esc(label(m))} in der App`}</h2>
+    <p class="muted">${both?"Ab sofort könnt ihr euch einmal am Tag ein kleines Geschenk schicken.":"Folgt sie dir zurück, könnt ihr euch Geschenke schicken."} Folgt euch am besten auch auf TikTok, dann seht ihr euch in den Lives!</p>
+    ${h?`<a class="btn" href="https://www.tiktok.com/@${encodeURIComponent(h)}" target="_blank" rel="noopener">Auch auf TikTok folgen</a>`:""}
+    ${both?`<button class="btn ghost" data-tab="geschenke" data-gto="${esc(email)}">Geschenk schicken</button>`:""}</div>`);
+}
+const giftsIn = () => (S.gifts||[]).filter(g=>g.to_email===S.me.email);
+const giftsOut = () => (S.gifts||[]).filter(g=>g.from_email===S.me.email);
+const giftNew = () => giftsIn().filter(g=>!g.opened_at);
+const berlinDay = d => new Date(d).toLocaleDateString("sv-SE",{ timeZone:"Europe/Berlin" });
+const sentToday = () => giftsOut().find(g=>berlinDay(g.created_at)===berlinDay(new Date()));
+function giftTargets(){
+  const me=S.me.email, staff=S.members.filter(m=>m.role!=="creator" && m.email!==me && !m.preview);
+  if (S.me.role==="creator") return allCreators().filter(c=>c.email!==me && mutual(c.email));
+  const own = S.me.role==="lead" ? allCreators() : peopleOf(me);
+  return [...staff, ...own];
+}
+function giftsView(){
+  if (S.noUpd24) return `<div class="stack"><span class="eyebrow">Einmal am Tag</span><h1><em>Geschenke</em></h1><p class="muted">Kommt mit dem nächsten Update.</p></div>`;
+  const fresh=giftNew(), today=sentToday(), tg=giftTargets(), pick=S.gPick||"teddy", to=S.gTo&&tg.some(m=>m.email===S.gTo)?S.gTo:"";
+  const got={}; giftsIn().forEach(g=>{ got[g.kind]=(got[g.kind]||0)+1; });
+  const cr=S.me.role==="creator";
+  return `<div class="stack"><span class="eyebrow">Einmal am Tag</span><h1>Kleine <em>Geschenke</em></h1>
+    <p class="muted">Schick jeden Tag jemandem ein kleines Geschenk mit ein paar netten Worten. Punkte gibt es dafür keine, nur gute Laune. Jedes Geschenk, das du bekommst, landet als Sammelobjekt in deinem Regal.</p></div>
+    ${fresh.length?`<div class="list">${fresh.map(g=>`<button class="remind gnew" data-gopen="${esc(g.id)}"><span class="kic">🎁</span><div><b>Geschenk von ${esc(firstName(member(g.from_email))||label(member(g.from_email)))}</b><small>Antippen zum Auspacken</small></div><span class="rgo">${ic("i-chev")}</span></button>`).join("")}</div>`:""}
+    <div class="panel stack">
+      <h2>Geschenk verschicken</h2>
+      ${today?`<p class="muted" style="margin:0">Heute hast du schon ${esc(giftName(today.kind))} an ${esc(firstName(member(today.to_email))||label(member(today.to_email)))} geschickt. Morgen kannst du wieder etwas verschenken.</p>`
+      : !tg.length?`<p class="muted" style="margin:0">${cr?"Du kannst Creatorn ein Geschenk schicken, denen du in der App folgst und die dir zurückfolgen. Tipp auf der Erfolge-Wand oder in der Match-Börse bei anderen auf „Folgen“. Folgen sie dir zurück, kannst du ihnen hier etwas schicken.":"Noch niemand zum Beschenken da."}</p>
+        ${cr?`<div class="btns"><button class="btn small ghost" data-tab="erfolge">Zur Erfolge-Wand</button><button class="btn small ghost" data-tab="match">Zur Match-Börse</button></div>`:""}`
+      : `<div class="gpick">${GIFTS.map(([k,n])=>`<button class="gbtn ${k===pick?"on":""}" data-gpick="${k}" aria-pressed="${k===pick}">${giftArt(k)}<span>${n}</span></button>`).join("")}</div>
+        <label class="f" for="g-to">An wen?<select id="g-to"><option value="">Bitte auswählen</option>${tg.map(m=>`<option value="${esc(m.email)}" ${m.email===to?"selected":""}>${esc(m.role==="creator"?label(m):m.name)}${m.role!=="creator"?" (Team)":""}</option>`).join("")}</select></label>
+        <label class="f" for="g-msg">Kleine Nachricht (optional)<input id="g-msg" type="text" maxlength="80" placeholder="z. B. Danke für deine Hilfe heute!"></label>
+        <button class="btn" id="g-send">${ic("i-gift")} Geschenk schicken</button>
+        ${cr?`<small class="muted">Hier stehen alle Creator, denen du folgst und die dir zurückfolgen.</small>`:""}`}
+    </div>
+    <div class="sec"><span>Dein Regal</span><small>${Object.keys(got).length} von ${GIFTS.length}</small></div>
+    <div class="shelf">${GIFTS.map(([k,n])=>`<div class="sitem ${got[k]?"":"off"}">${giftArt(k)}<small>${got[k]?`${esc(n)}${got[k]>1?` · ${got[k]}×`:""}`:"noch offen"}</small></div>`).join("")}</div>
+    ${cr?`<div class="panel stack"><span class="eyebrow">So geht's</span><p style="margin:0">Folgt euch gegenseitig hier in der App! Auf der Erfolge-Wand und in der Match-Börse steht bei allen ein Knopf „Folgen“. Folgt die Person dir zurück, steht dort „Ihr folgt euch“, und ihr könnt euch Geschenke schicken. Eine Liste aller Creator gibt es bewusst nicht.</p></div>`:""}`;
+}
+async function giftSend(){
+  if (S.viewAs || S.me.preview) return toast("In der Vorschau wird nichts gespeichert.");
+  const to=$("#g-to")?.value, kind=S.gPick||"teddy", msg=($("#g-msg")?.value||"").trim()||null;
+  if (!to) return toast("Wähl aus, wem du das Geschenk schicken möchtest.");
+  $("#g-send").disabled=true;
+  const r=await sb.from("gifts").insert({ from_email:S.me.email, to_email:to, kind, msg });
+  if (r.error){ $("#g-send").disabled=false; return /Heute schon/.test(r.error.message)?toast("Heute hast du schon ein Geschenk verschickt."):/folgen/.test(r.error.message)?toast("Ihr müsst euch erst gegenseitig folgen."):fail(r.error); }
+  const who=member(to); giftShow(kind, `${giftName(kind)} ist unterwegs`, `zu ${firstName(who)||label(who)}${msg?` · „${msg}“`:""}`, false);
+  S.gTo=null; await refresh(); render(true);
+}
+async function giftOpen(id){
+  const g=(S.gifts||[]).find(x=>String(x.id)===String(id)); if (!g) return;
+  const from=member(g.from_email);
+  giftShow(g.kind, `${giftName(g.kind)} von ${firstName(from)||label(from)}`, g.msg||"Einfach so, weil du toll bist.", true);
+  if (!S.viewAs && !S.me.preview){ const r=await sb.from("gifts").update({ opened_at:new Date().toISOString() }).eq("id",g.id); if (r.error) return fail(r.error); await refresh(); render(true); }
+}
+function giftShow(kind, title, text, box){
+  document.querySelector(".gshow")?.remove();
+  const el=document.createElement("div"); el.className="gshow"+(box?"":" sent"); el.setAttribute("role","dialog"); el.setAttribute("aria-label",title);
+  el.innerHTML=`<div class="gstage">${box?`<div class="gbox"><svg viewBox="0 0 120 120" aria-hidden="true"><g class="gbody"><rect x="18" y="50" width="84" height="62" rx="8" fill="#2a1232" stroke="url(#ggl)" stroke-width="2.5"/><rect x="53" y="50" width="14" height="62" fill="url(#ggl)" opacity=".85"/></g><g class="glid"><rect x="12" y="36" width="96" height="18" rx="6" fill="#33163c" stroke="url(#ggl)" stroke-width="2.5"/><rect x="53" y="36" width="14" height="18" fill="url(#ggl)"/><path d="M60 36c-8-14-24-14-22-4 2 6 14 5 22 4zM60 36c8-14 24-14 22-4-2 6-14 5-22 4z" fill="none" stroke="url(#ggl)" stroke-width="3"/></g></svg></div>`:""}
+    <div class="gpop">${giftArt(kind,true)}</div>${Array.from({length:14},(_,i)=>{ const a=i/14*Math.PI*2, r=90+Math.random()*60; return `<i class="gsp" style="--x:${Math.round(Math.cos(a)*r)}px;--y:${Math.round(Math.sin(a)*r)}px;animation-delay:${(box?1:.2)+Math.random()*.3}s"></i>`; }).join("")}</div>
+    <div class="gtxt"><b>${esc(title)}</b><span>${esc(text)}</span></div><small class="gclose">Antippen zum Schließen</small>`;
+  if (!document.getElementById("ggl")) document.body.insertAdjacentHTML("beforeend", GIFT_SVG);
+  document.body.appendChild(el); requestAnimationFrame(()=>el.classList.add("go"));
+  el.addEventListener("click",()=>el.remove());
+}
+function giftBadges(email){
+  if (S.noUpd24 || email!==S.me.email) return [];
+  const out=giftsOut().length, kinds=new Set(giftsIn().map(g=>g.kind)).size;
+  return [["i-gift","Erstes Geschenk","1 Geschenk verschickt",out>=1],["i-gift","Schenker","10 Geschenke verschickt",out>=10],["i-heart","Großes Herz","50 Geschenke verschickt",out>=50],
+    ["i-gem","Sammler","4 verschiedene Geschenke bekommen",kinds>=4],["i-crown","Volles Regal","Alle 8 Geschenke bekommen",kinds>=GIFTS.length]].map(([ic,t,how,on])=>({ ic, t, how, on:!!on }));
+}
 /* Manager-Abzeichen */
 function mBadges(mgr){
   const talks=S.talks.filter(t=>t.manager_email===mgr && counted(t)).length, tasks=S.mt.filter(t=>t.manager_email===mgr).length, ppl=peopleOf(mgr), lv=S.noUpd9?[]:ppl.map(c=>levelOf(xpOf(c.email)).n);
@@ -3270,7 +3382,7 @@ function mBadges(mgr){
     ["i-rocket","Talent-Scout","Einen neuen Streamer rekrutiert",recOk(mgr)>=1],
     ["i-trophy","Wand-Starter","Ersten Beitrag auf der Manager-Wand geteilt",posts>=1],
     ["i-heart","Teamplayer","10 Reaktionen auf der Manager-Wand verteilt",reacts>=10]
-  ].map(([ic,t,how,on])=>({ ic, t, how, on:!!on }));
+  ].map(([ic,t,how,on])=>({ ic, t, how, on:!!on })).concat(mgr===S.me.email?giftBadges(mgr):[]);
 }
 function mBadgeBlock(mgr){
   if (S.noUpd19) return "";
@@ -3591,7 +3703,7 @@ document.addEventListener("click", async e => {
   if (t.id==="to-register"){ S._loginMode="register"; return loginView($("#email")?.value||""); }
   if (t.id==="to-login"){ S._loginMode="login"; return loginView($("#email")?.value||""); }
   if (t.id==="logout"){ S._bye=true; storeSet("ldb-kicked",null); await sb.auth.signOut({ scope:"local" }); Object.assign(S,{me:null,real:null,viewAs:"",tab:null,creator:null,openArea:null,ringShown:false,localProg:{}}); return loginView(); }
-  if (t.dataset.tab){ closeSheet(); S.qz=null; S.tab=t.dataset.tab; if (t.dataset.learn) S.learn=t.dataset.learn; S.creator=null; S.pend=null; S.editMember=null; return render(); }
+  if (t.dataset.tab){ closeSheet(); S.qz=null; if (t.dataset.gto) S.gTo=t.dataset.gto; S.tab=t.dataset.tab; if (t.dataset.learn) S.learn=t.dataset.learn; S.creator=null; S.pend=null; S.editMember=null; return render(); }
   if (t.dataset.area){
     const st=t.dataset.state;
     if (st==="lock") return toast("Gib zuerst das Thema davor ab.");
@@ -3658,6 +3770,10 @@ document.addEventListener("click", async e => {
   if (t.id==="w-add") return wAdd();
   if (t.dataset.wreact) return wReact(t.dataset.wreact, t.dataset.emo);
   if (t.dataset.wdel) return wDel(t.dataset.wdel);
+  if (t.dataset.follow) return doFollow(t.dataset.follow);
+  if (t.dataset.gpick){ S.gPick=t.dataset.gpick; const to=$("#g-to")?.value, m=$("#g-msg")?.value; S.gTo=to; render(true); if (m && $("#g-msg")) $("#g-msg").value=m; return; }
+  if (t.id==="g-send") return giftSend();
+  if (t.dataset.gopen) return giftOpen(t.dataset.gopen);
   if (t.dataset.ext){ window.open(t.dataset.ext, "_blank", "noopener"); return; }
   if (t.dataset.wkind){ S.wKind=t.dataset.wkind; const v=$("#w-text")?.value; render(true); if (v && $("#w-text")) $("#w-text").value=v; return; }
   if (t.dataset.wcsend) return wcSend(t.dataset.wcsend);

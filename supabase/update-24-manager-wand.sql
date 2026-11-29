@@ -93,3 +93,76 @@ begin
 end $$;
 revoke all on function public.usage_info() from public, anon;
 grant execute on function public.usage_info() to authenticated;
+
+-- Folgen (in der App gemerkt) und Geschenke (1 pro Tag, ohne Punkte)
+create table if not exists public.follows (
+  follower   text not null references public.members(email) on update cascade on delete cascade,
+  followee   text not null references public.members(email) on update cascade on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (follower, followee),
+  check (follower <> followee)
+);
+create table if not exists public.gifts (
+  id         uuid primary key default gen_random_uuid(),
+  from_email text not null references public.members(email) on update cascade on delete cascade,
+  to_email   text not null references public.members(email) on update cascade on delete cascade,
+  kind       text not null check (kind in ('kaffee','rose','donut','teddy','ballon','stern','klee','pokal')),
+  msg        text check (char_length(msg) <= 80),
+  created_at timestamptz not null default now(),
+  opened_at  timestamptz,
+  check (from_email <> to_email)
+);
+create index if not exists gifts_to_idx on public.gifts(to_email);
+
+create or replace function public.mutual_follow(a text, b text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.follows where follower = a and followee = b)
+     and exists (select 1 from public.follows where follower = b and followee = a)
+$$;
+
+create or replace function public.gift_check() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare me text := public.my_email(); r text := public.my_role(); tr text;
+begin
+  if r is null then raise exception 'kein Zugang'; end if;
+  new.from_email := me; new.created_at := now(); new.opened_at := null;
+  select role into tr from public.members where email = new.to_email;
+  if tr is null then raise exception 'Empfänger unbekannt'; end if;
+  if exists (select 1 from public.gifts where from_email = me
+             and (created_at at time zone 'Europe/Berlin')::date = (now() at time zone 'Europe/Berlin')::date) then
+    raise exception 'Heute schon ein Geschenk verschickt';
+  end if;
+  if r in ('lead','manager') then
+    if not (tr in ('lead','manager') or public.manages(new.to_email) or r = 'lead') then raise exception 'Empfänger nicht erlaubt'; end if;
+  else
+    if not (tr = 'creator' and public.mutual_follow(me, new.to_email)) then raise exception 'Ihr müsst euch erst gegenseitig folgen'; end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists gift_check on public.gifts;
+create trigger gift_check before insert on public.gifts for each row execute function public.gift_check();
+
+create or replace function public.follow_stamp() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if public.my_role() is null then raise exception 'kein Zugang'; end if;
+  new.follower := public.my_email(); new.created_at := now(); return new;
+end $$;
+drop trigger if exists follow_stamp on public.follows;
+create trigger follow_stamp before insert on public.follows for each row execute function public.follow_stamp();
+
+grant select, insert, delete on public.follows to authenticated;
+grant select, insert, update on public.gifts to authenticated;
+revoke all on public.follows, public.gifts from anon;
+alter table public.follows enable row level security;
+alter table public.gifts   enable row level security;
+drop policy if exists fo_read on public.follows; drop policy if exists fo_add on public.follows; drop policy if exists fo_del on public.follows;
+drop policy if exists gi_read on public.gifts;   drop policy if exists gi_add on public.gifts;   drop policy if exists gi_open on public.gifts;
+create policy fo_read on public.follows for select to authenticated using (follower = public.my_email() or followee = public.my_email());
+create policy fo_add  on public.follows for insert to authenticated with check (follower = public.my_email());
+create policy fo_del  on public.follows for delete to authenticated using (follower = public.my_email());
+create policy gi_read on public.gifts for select to authenticated using (from_email = public.my_email() or to_email = public.my_email());
+create policy gi_add  on public.gifts for insert to authenticated with check (from_email = public.my_email());
+create policy gi_open on public.gifts for update to authenticated using (to_email = public.my_email()) with check (to_email = public.my_email());
+revoke update on public.gifts from authenticated;
+grant update (opened_at) on public.gifts to authenticated;
