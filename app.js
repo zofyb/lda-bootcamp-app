@@ -3265,7 +3265,7 @@ function jubileeCards(mgr){
 /* ---------- Geschenke: 1 pro Empfänger und Tag, ohne Punkte. Agenten: an Agenten + eigene Creator. Creator: an Creator, denen sie folgen (Zurückfolgen nicht nötig) ---------- */
 const GIFTS = [["traumglas","Traumglas"],["schluessel","Traumschlüssel"],["mondschaukel","Mondschaukel"],["baku","Baku"]];
 /* Bild: gifts/<name>.png. Animation (von Zofy, Kling auf Greenscreen, ausgestanzt): gifts/<name>.mp4, oben Farbe, unten Deckkraft */
-const GIFT_ANI = new Set(["schluessel","traumglas","mondschaukel"]);
+const GIFT_ANI = new Set(["schluessel","traumglas","mondschaukel","baku"]);
 const giftName = k => GIFTS.find(g=>g[0]===k)?.[1]||"Geschenk";
 const GIFT_SVG = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <linearGradient id="ggl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset=".55" stop-color="#ff7cc4"/><stop offset="1" stop-color="#b57bff"/></linearGradient>
