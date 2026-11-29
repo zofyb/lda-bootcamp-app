@@ -144,7 +144,12 @@ The result is a premium 3D overlay that will be keyed out of a green screen, so 
 - NO particles, sparkles, glitter, dust, smoke, mist, haze, glow, light rays, lens flares, transparency, motion blur trails, fades.
   Everything that moves is solid. Effects that would leave a veil on the green are forbidden.
 - If lettering is given, it must be spelled EXACTLY as given (same case, characters and spaces) and be clearly legible.
-- Look: high-end, rich materials (marble, gold, chrome, glass, enamel, velvet...), dramatic studio light on the object only.
+- Look: NEVER plain 3D lettering. The END frame is always a rich, ornate, layered EMBLEM composition like a luxury crest / game
+  achievement badge: a central shield, medallion or frame; a crowning top piece (crown, wings, star, gem, mask... fitting the theme);
+  symmetric side elements (columns, wings, flowers, weapons, ribbons, laurel...); a base piece (laurel, banner, plinth). The lettering or
+  number sits in the center as the hero, big and 3D. Many fine details, 3-5 rich materials (polished gold, white marble with veins,
+  red/purple enamel, velvet, crystal, chrome...), dramatic studio light on the object only, hyper-detailed, premium, symmetric.
+  Translate the creator's theme into the emblem (e.g. lilies + Italian baroque -> marble shield, golden fleur-de-lis, lilies, columns, crown).
 START frame: same camera and same materials, but a DRASTICALLY different initial state, so the animation shows a real, spectacular
 transformation (like a closed lily bud that bursts open into the full emblem). Choose one: a single closed bud / egg / crystal / seed
 in the same materials that will burst open into the final object; or the final object's parts folded tightly together into a small
