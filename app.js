@@ -1171,6 +1171,24 @@ function nextCard(e){
   if (q) return card("i-quiz", q.title, "Finde heraus, was zu dir passt", `data-qz="${q.id}"`);
   return card("i-learn","Akademie","Schulungen und Infos ansehen",'data-tab="lernen" data-learn="akademie"');
 }
+/* Creator: „Heute noch XP holen“ – was heute noch Punkte bringt */
+function xpTodayBlock(e){
+  const me=S.me; if (!me || me.preview || S.noUpd9) return "";
+  const has=(k,r)=>S.xp.some(x=>x.creator_email===e && x.kind===k && x.ref===r), rows=[];
+  if (hookToday() && !has("hook",todayKey())) rows.push(['id="hook-open"',"Hook des Tages ansehen",10]);
+  const im=impulsNow(), wk=weekKey();
+  if (im){ const got=["impuls","iq1","iq2","iq3"].filter(k=>has(k,wk)).length; if (got<4) rows.push(['id="imp-open"',got?"Impuls der Woche: Fragen beantworten":"Impuls der Woche ansehen",(has("impuls",wk)?0:20)+["iq1","iq2","iq3"].filter(k=>!has(k,wk)).length*10]); }
+  const t=me.manager_email && !S.noUpd19 ? weekTask(me.manager_email) : null;
+  if (t && !S.md.some(d=>d.task_id===t.id && d.creator_email===e)) rows.push(['data-goto=".mtask"',"Wochenaufgabe von deinem Manager",MXP.cdone]);
+  if (inBootcamp(me) && S.areas.length){ const i=S.areas.findIndex(a=>areaState(e,a)==="open"); if (i>=0) rows.push([`data-area="${S.areas[i].n}" data-state="open"`,`Bootcamp: Thema ${S.areas[i].n} abgeben`,50]); }
+  const qz=QZ().filter(q=>!qzRes(e,q.id)).length; if (qz) rows.push(['data-tab="lernen" data-learn="quiz"',qz===1?"1 Quiz machen":`${qz} Quizze machen`,qz*50]);
+  const camps=calItems("all").filter(c=>!has("camp",String(c.id))).length; if (camps) rows.push(['data-tab="kalender"',camps===1?"1 Kampagne lesen":`${camps} Kampagnen lesen`,camps*15]);
+  const ak=S.extras.filter(x=>x.kind!=="reward" && audOf(x)==="all" && !has("extra",String(x.id))).length; if (ak) rows.push(['data-tab="lernen" data-learn="akademie"',ak===1?"1 Akademie-Inhalt ansehen":`${ak} Akademie-Inhalte ansehen`,ak*15]);
+  rows.push(['id="inv-open"',"Streamer einladen (jederzeit)",REC_XP]);
+  const sum=rows.slice(0,-1).reduce((s,r)=>s+r[2],0);
+  return `<details class="dcat xpday ${sum?"hot":""}" ${storeGet("ldb-xpday-closed")?"":"open"}><summary><span class="kic">${ic("i-star")}</span><span class="dt"><b>Heute noch XP holen</b><small>${sum?`${rows.length-1} Möglichkeiten für dich`:"Für heute alles geholt 🎉"}</small></span><span class="dn">${sum?"+"+fmtN(sum):"✓"}</span></summary>
+    <div class="drows">${rows.map(([go,l,n])=>`<button class="drow" ${go}><b>+${fmtN(n)}</b><span>${l}</span>${ic("i-chev")}</button>`).join("")}</div></details>`;
+}
 function startView(){
   const e=S.me.email, me=S.me, boot=inBootcamp(me);
   const fresh=newBadges(e); if (fresh.size){ const bs=badgesFor(e); setTimeout(()=>toast("Neues Abzeichen: "+bs.filter(b=>fresh.has(b.k)).map(b=>b.ic+" "+b.t).join(", ")),600); }
@@ -1188,6 +1206,7 @@ function startView(){
   const hk=hookToday(), im=impulsNow(), hkDone=S.xp.some(x=>x.creator_email===e&&x.kind==="hook"&&x.ref===todayKey()), imDone=S.xp.some(x=>x.creator_email===e&&x.kind==="impuls"&&x.ref===weekKey());
   return `<div class="hi"><h1>${hello}, <em>${esc(firstName(me))}</em></h1><div class="hirow">${mt?`<button class="title" data-qzshow="${main.quiz}" data-who="${esc(e)}"><i>${ic(TYPE_IC[mt.key]||"i-star")}</i>${esc(mt.name)}</button>`:""}</div></div>
   ${remindRows(myReminders())}
+  ${xpTodayBlock(e)}
   ${S.noUpd9?"":lvHero(e,true)}
   ${S.noUpd9?"":rewardCard(e,true)}
   ${inviteBar()}
@@ -1337,29 +1356,32 @@ function monthReminders(){
     ["ro","Zugangsliste aktualisieren","Neue rein, Abgänge raus","personen",roDone]
   ].filter(r=>!r[4] && !hidden.includes(r[0])).map(r=>({ id:r[0], t:r[1], s:r[2], tab:r[3], key }));
 }
-function leadDash(){
+
+function dashCounts(){
   const t=isoDay(new Date()), lead=S.real?.role==="lead";
-  const rem=[...myReminders(), ...(lead?monthReminders():[])];
-  const qn=S.questions.filter(q=>!q.answer && !q.published).length, open=S.subs.filter(s=>s.points==null).length;
-  const rf=S.refs.filter(r=>r.status==="offen").length, drafts=(S.cal||[]).filter(c=>c.status==="draft").length;
-  const regs=allCreators().length, list=(S.roster||[]).length, live=(S.cal||[]).filter(c=>c.status!=="draft" && c.starts<=t && c.ends>=t).length;
-  const tasks=(S.tasks||[]).filter(x=>!x.done_at && x.due && x.due<=isoDay(new Date(Date.now()+3*DAY))).length;
-  const k=(i,n,l,tab,warn)=>`<button class="kpi ${warn&&n?"warn":""}" data-tab="${tab}"><span class="kring"><b>${n}</b><i>${ic(i)}</i></span><small>${l}</small></button>`;
+  return { lead, t,
+    qn:S.questions.filter(q=>!q.answer && !q.published).length, open:S.subs.filter(s=>s.points==null).length,
+    rf:S.refs.filter(r=>r.status==="offen").length, drafts:(S.cal||[]).filter(c=>c.status==="draft").length,
+    regs:allCreators().length, list:(S.roster||[]).length, live:(S.cal||[]).filter(c=>c.status!=="draft" && c.starts<=t && c.ends>=t).length,
+    tasks:(S.tasks||[]).filter(x=>!x.done_at && x.due && x.due<=isoDay(new Date(Date.now()+3*DAY))).length,
+    bapps:lead&&!S.noUpd21?S.bapps.filter(a=>a.status==="offen").length:0,
+    bk:S.noUpd14?0:upBk().filter(b=>b.owner_email===S.me.email).length };
+}
+function dCat(id,i,title,rows,emptyTxt,openIt){
+  rows=rows.filter(r=>r && r[2]); const sum=rows.reduce((s,r)=>s+(r[3]===false?0:r[2]),0);
+  return `<details class="dcat ${sum?"hot":""}" ${openIt&&sum?"open":""}><summary><span class="kic">${ic(i)}</span><span class="dt"><b>${title}</b><small>${rows.length?rows.map(r=>r[2]+" "+r[1]).slice(0,2).join(" · "):emptyTxt}</small></span><span class="dn">${sum||"✓"}</span></summary>
+    <div class="drows">${rows.length?rows.map(([go,l,n])=>`<button class="drow" ${go}><b>${n}</b><span>${l}</span>${ic("i-chev")}</button>`).join(""):`<p class="muted">${emptyTxt}</p>`}</div></details>`;
+}
+function leadDash(){
+  const c=dashCounts(), lead=c.lead, rem=[...myReminders(), ...(lead?monthReminders():[])], T=x=>`data-tab="${x}"`;
   return `<div class="stack"><span class="eyebrow">Agenturleitung</span><h1>Hallo, <em>${esc(firstName(S.real))}</em></h1></div>
     ${remindRows(rem)}
-    <div class="kpis">
-      ${k("i-check",open,"Bewerten","bewerten",1)}
-      ${k("i-mail",qn,"Sag's uns","fragen",1)}
-      ${k("i-rocket",rf,"Recruiting","recruit",1)}
-      ${lead&&!S.noUpd21?k("i-learn",S.bapps.filter(a=>a.status==="offen").length,"Bewerbungen","bapps",1):""}
-      ${!S.noUpd7?k("i-cal",drafts,"Freigeben","kalender",1):""}
-      ${lead&&!S.noUpd7?k("i-list",tasks,"Aufgaben fällig","fuehrung",1):""}
-      ${!S.noUpd14?k("i-clock",upBk().filter(b=>b.owner_email===S.me.email).length,"1:1 gebucht","termine"):""}
-      ${k("i-people",regs,"Registriert","personen")}
-      ${!S.noUpd7?k("i-fire",live,"Kampagnen live","kalender"):""}
+    <div class="dcats">
+    ${dCat("todo","i-check","Zu erledigen",[[T("bewerten"),"Abgaben bewerten",c.open],[T("fragen"),"Nachrichten bei Sag's uns",c.qn],[T("recruit"),"Recruiting bestätigen",c.rf],[T("bapps"),"Bootcamp-Bewerbungen",c.bapps],[T("kalender"),"Kampagnen freigeben",c.drafts],[T("fuehrung"),"Aufgaben fällig",c.tasks]],"Alles erledigt",true)}
+    ${dCat("cal","i-cal","Termine & Kampagnen",[[T("termine"),"1:1-Gespräche gebucht",c.bk],[T("kalender"),"Kampagnen laufen gerade",c.live]],"Gerade nichts geplant")}
+    ${dCat("cr","i-people","Creator",[[T("personen"),"Creator registriert",c.regs,false],[T("personen"),"auf der Liste, noch nicht in der App",Math.max(0,c.list-c.regs),false],[T("match"),"neue Match-Anfragen",matchDot()],[T("erfolge"),"neue Erfolge",winDot()]],"Noch keine Creator")}
     </div>`;
 }
-
 /* ---------- 1:1-Termine: feste Wochenzeiten (Leitung + Manager), Creator buchen im Kalender beim eigenen Manager ---------- */
 const HOW = ["WhatsApp-Anruf","Videoanruf","Telefon"];
 const WDL = ["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"];
@@ -1559,27 +1581,21 @@ function mgrNews(){
   return out.sort((a,b)=>new Date(b.at)-new Date(a.at)).slice(0,12);
 }
 function mgrStart(){
-  const me=S.me, people=myPeople(), pend=myPending(), mine=new Set(myCreators().map(c=>c.email));
+  const me=S.me, people=myPeople(), pend=myPending(), mine=new Set(myCreators().map(c=>c.email)), T=x=>`data-tab="${x}"`;
   const open=S.subs.filter(x=>x.points==null && mine.has(x.creator_email)).length, bk=S.noUpd14?0:upBk().filter(b=>b.owner_email===me.email).length;
   const untouched=S.noUpd13?0:people.filter(c=>guideCount(c.email)[0]===0).length, news=mgrNews();
-  const k=(i,n,l,tab,warn)=>`<button class="kpi ${warn&&n?"warn":""}" data-tab="${tab}"><span class="kring"><b>${n}</b><i>${ic(i)}</i></span><small>${l}</small></button>`;
-  const tile=(tab,i,l,n)=>`<button class="tile" data-tab="${tab}"><span class="tic">${ic(i)}</span>${l}${n?`<i class="dot">${n}</i>`:""}</button>`;
-  const ago=d=>{ const h=Math.round((Date.now()-new Date(d))/36e5); return h<1?"gerade eben":h<24?`vor ${h} Std.`:`vor ${Math.round(h/24)} Tg.`; };
+  const tile=(tab,i,l)=>`<button class="tile" data-tab="${tab}"><span class="tic">${ic(i)}</span>${l}</button>`;
   return `<div class="stack"><span class="eyebrow">Manager</span><h1>Hallo, <em>${esc(firstName(me))}</em></h1></div>
     ${remindRows(myReminders())}
     ${teamNudge()}
-    <div class="kpis">
-      ${k("i-people",people.length,"Meine Creator","creator")}
-      ${k("i-mail",pend.length,"Noch nicht in der App","creator",1)}
-      ${S.noUpd13?"":k("i-list",untouched,"Noch nicht betreut","creator",1)}
-      ${k("i-check",open,"Bewerten","bewerten",1)}
-      ${S.noUpd14?"":k("i-clock",bk,"1:1 gebucht","termine")}
+    <div class="dcats">
+    ${dCat("todo","i-check","Zu erledigen",[[T("bewerten"),"Abgaben bewerten",open],[T("creator"),"Creator noch nicht betreut",untouched],[T("creator"),"Creator noch nicht in der App",pend.length]],"Alles erledigt",true)}
+    ${dCat("news","i-bell","Neuigkeiten",news.map(n=>[n.go,n.t.replace(/<[^>]+>/g,""),1]),"Gerade nichts Neues von deinen Creatorn")}
+    ${dCat("cal","i-cal","Termine",[[T("termine"),"1:1-Gespräche gebucht",bk]],"Keine Termine gebucht")}
     </div>
     ${mgrBlock(me.email)}
-    <div class="sec"><span>Neuigkeiten</span><small>letzte 7 Tage</small></div>
-    ${news.length?`<div class="news">${news.map(n=>`<button class="nrow" ${n.go}><span class="kic">${ic(n.ic)}</span><span>${n.t}</span><small>${ago(n.at)}</small></button>`).join("")}</div>`:`<p class="muted">Gerade nichts Neues von deinen Creatorn.</p>`}
     <div class="sec"><span>Bereiche</span></div>
-    <div class="tiles">${tile("creator","i-people","Betreuung")}${tile("bewerten","i-check","Bewerten",open)}${S.noUpd14?"":tile("termine","i-clock","1:1-Termine",soonBooked())}${tile("kalender","i-cal","Kalender")}${tile("akademie","i-learn","Akademie")}${tile("fragen","i-mail","Sag's uns")}${S.noUpd16?"":tile("match","i-sword","Match-Börse",matchDot())+tile("erfolge","i-trophy","Erfolge-Wand",winDot())}${S.noUpd22?"":tile("team","i-team","Unser Team")}${waTile()}</div>`;
+    <div class="tiles">${tile("creator","i-people","Meine Creator")}${tile("bewerten","i-check","Bewerten")}${S.noUpd14?"":tile("termine","i-clock","1:1-Termine")}${tile("kalender","i-cal","Kalender")}${tile("akademie","i-learn","Akademie")}${S.noUpd22?"":tile("team","i-team","Unser Team")}</div>`;
 }
 
 /* ---------- Unser Team: Manager + Agenturleitung mit Bild, Name, @TikTok (Tippen öffnet das Profil). Leitung pflegt alles. ---------- */
@@ -3338,6 +3354,7 @@ async function mrAdd(){
 }
 
 document.addEventListener("click", async e => {
+  { const g=e.target.closest("[data-goto]"); if (g){ const el=$(g.dataset.goto); if (el){ el.scrollIntoView({ behavior:"smooth", block:"center" }); el.classList.add("flash"); setTimeout(()=>el.classList.remove("flash"),1600); } return; } }
   if (e.target.closest("#cert-png")) { dl(S._cert.url, S._cert.base+".png"); return; }
   if (e.target.closest("#cert-pdf")) { certPdf(); return; }
   if (e.target.closest("#win")) { $("#win").classList.remove("show","keep"); return; }
