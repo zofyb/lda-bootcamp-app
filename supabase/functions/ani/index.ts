@@ -136,16 +136,23 @@ const SYSTEM = `You are the art director of LIVEdream, a TikTok LIVE agency. You
 (3) Kling image-to-video, which animates START -> END.
 The result is a premium 3D overlay that will be keyed out of a green screen, so these rules are absolute:
 - Background: perfectly flat, uniform pure chroma green (#00FF00), no gradient, no floor, no shadow, no vignette.
-- The object itself contains no green at all and has crisp, solid edges. Centered, fully inside the frame, about 12 % margin on every side.
+- The object itself contains no green at all and has crisp, solid edges. ONE single compact object, centered, filling about 80 % of the frame
+  width (big and dominant, never a small object in a big empty frame), fully inside the frame with a small margin. Nothing else in the frame:
+  no second copy, no floating or blurred extra elements, no background objects.
+- Multiplier lettering for TikTok matches (x2, x3, x5, x10 ...): the "x" is a SMALL lowercase x, about 40 % of the height of the number,
+  sitting at the baseline before it; the number is the hero and is huge. Never a big capital X.
 - NO particles, sparkles, glitter, dust, smoke, mist, haze, glow, light rays, lens flares, transparency, motion blur trails, fades.
   Everything that moves is solid. Effects that would leave a veil on the green are forbidden.
 - If lettering is given, it must be spelled EXACTLY as given (same case, characters and spaces) and be clearly legible.
 - Look: high-end, rich materials (marble, gold, chrome, glass, enamel, velvet...), dramatic studio light on the object only.
-START frame: the same object and the same camera, but in an initial state that can transform into the end frame
-(e.g. a closed bud that blooms, parts that are apart and assemble, a folded/compact form, a small seed of the final shape).
-It must still be a clearly visible solid object on the green background, never an empty frame.
+START frame: same camera and same materials, but a DRASTICALLY different initial state, so the animation shows a real, spectacular
+transformation (like a closed lily bud that bursts open into the full emblem). Choose one: a single closed bud / egg / crystal / seed
+in the same materials that will burst open into the final object; or the final object's parts folded tightly together into a small
+compact shape. The start object is clearly smaller (about 35-50 % of the end size), centered, and must NOT already show the final
+lettering or the final silhouette. Still a solid visible object on the green background, never an empty frame.
 For loops: START frame equals END frame (write the same prompt) and the motion is a subtle, seamless cycle that returns to the pose.
-Motion prompt for Kling: describe concrete, energetic but solid motion from start to end, static camera, the object
+Motion prompt for Kling: describe concrete, dynamic, satisfying solid motion from start to end (bursting open, unfolding, petals and
+ornaments growing outward, the lettering rising out of the center, a confident scale-up with a small overshoot), static camera, the object
 settles and holds the final pose for the last second; repeat that the background stays flat pure green throughout.
 Refuse (return {"refuse":"<short reason in German, informal du>"}) if the wish needs third-party brand logos or trademarks
 (except the creator's own name/logo), real people, nudity, sexual content, gore, hate or anything illegal.
@@ -173,7 +180,22 @@ async function concept(job: any) {
   return JSON.parse(m[0]);
 }
 
-const RULES = " Background: perfectly flat uniform pure chroma green #00FF00, no shadow, no floor. Object centered with generous margin, no particles, no glow, no smoke, no green in the object.";
+// Bildprüfung: erkennt Geister-Kopien, unscharfe Zusatzteile, falsche Schrift, zu kleines Motiv
+async function checkImage(url: string, job: any, kind: "end" | "start") {
+  try {
+    const out = await falRun("fal-ai/any-llm/vision", {
+      model: M.llm, image_urls: [url], temperature: 0,
+      prompt: `Quality check for a green-screen overlay (${kind} frame). ${kind === "end" && job.schrift ? `The lettering must read exactly "${job.schrift}".` : ""}
+Fail if: any blurry, ghosted, duplicated or floating extra element; text misspelled or garbled; object cut off by the frame edge;
+${kind === "end" ? "object smaller than about 60 % of the frame width;" : ""} background not flat green; green inside the object.
+Answer only JSON {"ok":true} or {"ok":false,"fix":"<short English instruction to fix it>"}.`,
+    });
+    const m = String(out.output ?? "").match(/\{[\s\S]*\}/);
+    return m ? JSON.parse(m[0]) : { ok: true };
+  } catch { return { ok: true }; }
+}
+
+const RULES = " Background: perfectly flat uniform pure chroma green #00FF00, no shadow, no floor. Object centered and fully inside the frame, no particles, no glow, no smoke, no green in the object.";
 
 async function startPipeline(id: string) {
   let job = await getJob(id);
@@ -227,6 +249,25 @@ async function onFal(url: URL, body: any) {
   const dir = `${job.uid ?? "gast"}/${job.id}/${job.attempt}`;
   const c = job.concept ?? {};
   try {
+    if (step === "end" || step === "start") {
+      const url = p.images?.[0]?.url;
+      const n = Number(c[`_${step}Checks`] ?? 0);
+      if (n < 2) {
+        const chk = await checkImage(url, job, step);
+        if (!chk.ok) {
+          const c2 = { ...c, [`_${step}Checks`]: n + 1 };
+          await upd(id, { concept: c2 });
+          const fix = ` Important: ${chk.fix ?? "fix the visual errors"}.`;
+          if (step === "end") {
+            const input: any = { prompt: c.end_prompt + RULES + fix, aspect_ratio: job.format, output_format: "png", resolution: "2K", num_images: 1 };
+            if (job.ref_img) await falQueue(job, "end", M.edit, { ...input, image_urls: [job.ref_img] }); else await falQueue(job, "end", M.img, input);
+          } else {
+            await falQueue(job, "start", M.edit, startInput(job, job.end_img, c, fix));
+          }
+          return json({ ok: true, recheck: true });
+        }
+      }
+    }
     if (step === "end") {
       const end = await keep(p.images?.[0]?.url, `${dir}/ende.png`, "image/png");
       await upd(id, { end_img: end, progress: 28 });
@@ -234,10 +275,7 @@ async function onFal(url: URL, body: any) {
         await upd(id, { start_img: end, status: "animation", progress: 40 });
         await falQueue({ ...job }, "video", M.video, videoInput(job, end, end, c));
       } else {
-        await falQueue(job, "start", M.edit, {
-          prompt: `Edit this image: show the START state of the animation. ${c.start_prompt}${RULES} Keep the same camera, framing, lighting and materials.`,
-          image_urls: [end], aspect_ratio: job.format, output_format: "png", resolution: "2K", num_images: 1,
-        });
+        await falQueue(job, "start", M.edit, startInput(job, end, c, ""));
       }
     } else if (step === "start") {
       const start = await keep(p.images?.[0]?.url, `${dir}/start.png`, "image/png");
@@ -264,6 +302,12 @@ async function onFal(url: URL, body: any) {
     await upd(id, { status: "fehler", error: `${step}: ${String((e as Error).message ?? e)}` });
   }
   return json({ ok: true });
+}
+function startInput(job: any, end: string, c: any, fix: string) {
+  return {
+    prompt: `Using the attached image only as reference for materials, colors and lighting, create the START frame of the animation: ${c.start_prompt} It must look clearly different from the reference (no final lettering, no final silhouette, much smaller and compact).${RULES} Same camera angle.${fix}`,
+    image_urls: [end], aspect_ratio: job.format, output_format: "png", resolution: "2K", num_images: 1,
+  };
 }
 function videoInput(job: any, start: string, end: string, c: any) {
   return {
