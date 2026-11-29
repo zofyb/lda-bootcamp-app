@@ -1276,7 +1276,12 @@ function moreTiles(){
   const it=[["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
   return `<div class="tiles">${it.map(([k,i,l,n])=>`<button class="tile" data-tab="${k}"><span class="tic">${ic(i)}</span>${l}${n?`<i class="dot">${n}</i>`:""}</button>`).join("")}<a class="tile" href="${esc(MERCH_URL())}" target="_blank" rel="noopener"><span class="tic">${ic("i-heart")}</span>Merch-Shop</a>${waTile()}${partnerTiles()}</div>`;
 }
-function leadStart(){ if (S.me.role==="manager") return mgrStart(); return teamNudge() + leadDash() + (S.me.role==="lead" ? `<div class="sec"><span>Bereiche</span></div>${moreTiles()}` : ""); }
+function leadStart(){ if (S.me.role==="manager") return mgrStart(); return teamNudge() + leadDash() + (S.me.role==="lead" ? `<div class="sec"><span>Bereiche</span></div>${moreTiles()}${tourCards()}` : ""); }
+function tourCards(){
+  if (S.real?.role!=="lead" || S.viewAs) return "";
+  const c=(r,t,x)=>`<button class="tcard" data-tourprev="${r}"><span class="tci">${ic("i-compass")}</span><span><b>${t}</b><small>${x}</small></span><span class="tplay">${ic("i-play")}</span></button>`;
+  return `<div class="sec"><span>App-Touren ansehen</span></div><div class="tcards">${c("creator","Creator-Tour","So führt die App neue Creator herum")}${c("manager","Manager-Tour","So sehen deine Agenten die Einführung")}</div>`;
+}
 
 
 

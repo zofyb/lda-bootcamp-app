@@ -1029,3 +1029,12 @@ a.tmc:active{transform:scale(.98)}
 .remind .rhot{position:absolute;top:-9px;left:12px;background:linear-gradient(90deg,#ff4fb0,#c24fe0);color:#fff;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:999px}
 .tourbub.hot{border:1.5px solid #ff4fb0;box-shadow:0 0 0 3px rgba(255,79,176,.15),0 18px 40px rgba(0,0,0,.55)}
 .tourbub.hot h3{color:#ff8fcf}
+
+/* Leitung: App-Touren ansehen (bewusst anders als die Bereichs-Kacheln) */
+.tcards{display:grid;gap:10px;margin-bottom:8px}
+.tcard{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;text-align:left;width:100%;padding:14px 14px;border-radius:18px;border:1.5px dashed rgba(255,176,23,.55);background:transparent;color:#fff;cursor:pointer;font:inherit}
+.tcard b{display:block;font-size:15px}
+.tcard small{color:var(--muted);font-size:12.5px}
+.tcard .tci{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(255,176,23,.14);color:var(--gold)}
+.tcard .tplay{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#1b0d00}
+.tcard svg{width:18px;height:18px}
