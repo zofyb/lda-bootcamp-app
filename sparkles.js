@@ -116,7 +116,7 @@
     let drag = null;
     cl.addEventListener("pointerdown", e => {
       e.preventDefault(); cl.setPointerCapture(e.pointerId);
-      drag = { x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, moved: false };
+      drag = { x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, t0: Date.now() };
       cl.style.transition = "none"; lg.classList.add("drag");
     });
     cl.addEventListener("pointermove", e => {
@@ -127,11 +127,13 @@
       cl.style.transform = `translate(${dx}px,${dy}px) rotate(${ang}deg) scale(${1 + st},${1 - st * .6}) rotate(${-ang}deg)`;
     });
     const end = () => {
-      if (!drag) return; const moved = drag.moved; drag = null;
+      if (!drag) return; const moved = drag.moved, quick = Date.now() - drag.t0 < 450; drag = null;
       cl.style.transition = "transform .7s cubic-bezier(.34,1.56,.64,1)"; cl.style.transform = "";
       setTimeout(() => { lg.classList.remove("drag"); cl.style.transition = ""; }, 720);
-      if (!moved){ lg.classList.remove("boing"); void lg.offsetWidth; lg.classList.add("boing"); setTimeout(() => lg.classList.remove("boing"), 750); }
+      if (!moved){ lg.classList.remove("boing"); void lg.offsetWidth; lg.classList.add("boing"); setTimeout(() => lg.classList.remove("boing"), 750); if (quick) window.LDA_APP?.goHome?.(); }
     };
-    cl.addEventListener("pointerup", end); cl.addEventListener("pointercancel", end);
+    cl.addEventListener("pointerup", end); cl.addEventListener("pointercancel", () => { if (drag) drag.moved = true; end(); });
+    // Kurz auf den Schriftzug tippen = zurück zur Startseite
+    lg.querySelector(".ltxt")?.addEventListener("click", () => window.LDA_APP?.goHome?.());
   }
 })();

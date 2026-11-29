@@ -994,3 +994,4 @@ a.tmc:active{transform:scale(.98)}
 .flash{animation:flash 1.6s ease-out}
 @keyframes flash{0%,40%{box-shadow:0 0 0 2px var(--gold),0 0 24px rgba(255,176,23,.5)}100%{box-shadow:none}}
 .xpday .drow{grid-template-columns:54px 1fr auto}.xpday .drow b{font-size:14px;text-align:left}
+.tlogo .ltxt{pointer-events:auto;cursor:pointer}

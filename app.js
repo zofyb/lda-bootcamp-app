@@ -3570,7 +3570,7 @@ document.addEventListener("keydown", e => {
 });
 
 /* Brücke für tour.js */
-window.LDA_APP = { S, render:(...x)=>render(...x), closeSheet:()=>closeSheet(), storeGet, storeSet };
+window.LDA_APP = { S, goHome:()=>{ if (!S.me) return; closeSheet(); S.openArea=null; S.creator=null; S.pend=null; S.qz=null; S.tab=S.me.role==="creator"?"start":"uebersicht"; render(); }, render:(...x)=>render(...x), closeSheet:()=>closeSheet(), storeGet, storeSet };
 showLegal();
 boot();
 })();
