@@ -139,8 +139,9 @@ The result is a premium 3D overlay that will be keyed out of a green screen, so 
 - The object itself contains no green at all and has crisp, solid edges. ONE single compact object, centered, filling about 80 % of the frame
   width (big and dominant, never a small object in a big empty frame), fully inside the frame with a small margin. Nothing else in the frame:
   no second copy, no floating or blurred extra elements, no background objects.
-- Multiplier lettering for TikTok matches (x2, x3, x5, x10 ...): the "x" is a SMALL lowercase x, about 40 % of the height of the number,
-  sitting at the baseline before it; the number is the hero and is huge. Never a big capital X.
+- Multiplier lettering for TikTok matches (x2, x3, x5, x10 ...) means "times 2": render the x as a MULTIPLICATION SIGN "×"
+  (a symmetric diagonal cross made of two equal bars with flat ends, like on a calculator, NOT a serif/script letter x), about 45 % of the
+  height of the number, vertically centered next to it; the number is the hero and is huge. Never a big capital X.
 - NO particles, sparkles, glitter, dust, smoke, mist, haze, glow, light rays, lens flares, transparency, motion blur trails, fades.
   Everything that moves is solid. Effects that would leave a veil on the green are forbidden.
 - If lettering is given, it must be spelled EXACTLY as given (same case, characters and spaces) and be clearly legible.
