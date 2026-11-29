@@ -143,8 +143,11 @@ The result is a premium 3D overlay that will be keyed out of a green screen, so 
   (a symmetric diagonal cross of two equal bars, like on a calculator, NOT a serif/script letter x). Size: exactly like a lowercase x
   set in the same font size as the number, i.e. about 55-60 % of the number's height, same stroke weight and material as the number.
   Position: raised so its center sits at the vertical middle of the number (not on the baseline), directly left of the number.
-  The "×N" is the hero: huge, filling about 70-80 % of the shield/medallion width.
+  The "×N" is the hero: together "×" and number span about 40 % of the full image width (measured on the whole 9:16 screen,
+  not on the shield), the number about 30 % of the image height.
   Never a big capital X.
+- Lettering size (always, measured on the whole image, not on any shield/frame): a single short word or name spans about 60-70 %
+  of the image width; numbers/multipliers see above. The emblem is built around the lettering, never the other way round.
 - Legibility (always): the hero number/lettering must contrast strongly with the surface behind it (e.g. polished gold on white
   marble or on dark red/purple/black enamel, never gold on gold), so it is readable instantly even small on a phone.
 - NO particles, sparkles, glitter, dust, smoke, mist, haze, glow, light rays, lens flares, transparency, motion blur trails, fades.
