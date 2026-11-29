@@ -3356,10 +3356,11 @@ function giftShow(kind, title, text, box){
   const el=document.createElement("div"); el.className="gshow"+(box?"":" sent"); el.setAttribute("role","dialog"); el.setAttribute("aria-label",title);
   el.innerHTML=`<div class="gstage">${box?`<div class="gbox"><svg viewBox="0 0 120 120" aria-hidden="true"><g class="gbody"><rect x="18" y="50" width="84" height="62" rx="8" fill="#2a1232" stroke="url(#ggl)" stroke-width="2.5"/><rect x="53" y="50" width="14" height="62" fill="url(#ggl)" opacity=".85"/></g><g class="glid"><rect x="12" y="36" width="96" height="18" rx="6" fill="#33163c" stroke="url(#ggl)" stroke-width="2.5"/><rect x="53" y="36" width="14" height="18" fill="url(#ggl)"/><path d="M60 36c-8-14-24-14-22-4 2 6 14 5 22 4zM60 36c8-14 24-14 22-4-2 6-14 5-22 4z" fill="none" stroke="url(#ggl)" stroke-width="3"/></g></svg></div>`:""}
     <div class="gpop">${giftArt(kind,true)}</div>${Array.from({length:14},(_,i)=>{ const a=i/14*Math.PI*2, r=90+Math.random()*60; return `<i class="gsp" style="--x:${Math.round(Math.cos(a)*r)}px;--y:${Math.round(Math.sin(a)*r)}px;animation-delay:${(box?1:.2)+Math.random()*.3}s"></i>`; }).join("")}</div>
-    <div class="gtxt"><b>${esc(title)}</b><span>${esc(text)}</span></div><small class="gclose">Antippen zum Schließen</small>`;
+    <div class="gtxt"><b>${esc(title)}</b><span>${esc(text)}</span></div><button class="gx" aria-label="Schließen">✕</button>`;
   if (!document.getElementById("ggl")) document.body.insertAdjacentHTML("beforeend", GIFT_SVG);
-  document.body.appendChild(el); requestAnimationFrame(()=>el.classList.add("go"));
-  el.addEventListener("click",()=>el.remove());
+  document.body.appendChild(el); requestAnimationFrame(()=>el.classList.add("play"));
+  const close=()=>{ el.remove(); document.removeEventListener("keydown",esc_); }, esc_=e=>{ if (e.key==="Escape") close(); };
+  el.querySelector(".gx").addEventListener("click",close); document.addEventListener("keydown",esc_);
 }
 function giftBadges(email){
   if (S.noUpd24 || email!==S.me.email) return [];
