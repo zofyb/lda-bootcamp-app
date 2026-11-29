@@ -1145,5 +1145,7 @@ a.tmc:active{transform:scale(.98)}
 .gshow .gcv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .gshow.ani .gpop{animation:none!important}
 .gshow.ani.end .gpop{animation:gpopin .8s cubic-bezier(.2,1.5,.4,1) forwards!important}
-.gshow.ani .gtxt{position:absolute;left:16px;right:16px;margin:0 auto;bottom:calc(48px + env(safe-area-inset-bottom));transition-delay:.6s;text-shadow:0 2px 12px rgba(0,0,0,.8)}
-.gshow.ani:not(.end) .gstage{visibility:hidden}
+.gshow.ani:not(.end) .gstage,.gshow.ani:not(.end) .gtxt{visibility:hidden}
+.gshow.ani.play:not(.end) .gtxt{opacity:0;transform:translateY(10px)}
+.gshow.ani.end .gtxt{transition-delay:.5s}
+.gshow.ani .gcv{transition:opacity .4s}.gshow.ani.end .gcv{opacity:0}
