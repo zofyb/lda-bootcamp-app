@@ -414,7 +414,7 @@ async function verifyCode(){
 
 /* ---------- Rahmen ---------- */
 const ic = (n, cls="") => `<svg class="ico ${cls}" aria-hidden="true"><use href="#${n}"/></svg>`;
-const LEAD_MORE = ["team","fragen","personen","themenedit","akademie","recruit","anim","match","erfolge","mteam","rw","reg","bapps"];
+const LEAD_MORE = ["lvrank","team","fragen","personen","themenedit","akademie","recruit","anim","match","erfolge","mteam","rw","reg","bapps"];
 function navItems(){
   const me=S.me;
   if (me.role==="creator") return [["start","i-home","Start"],["lernen","i-learn","Lernen"],["kalender","i-cal","Kalender"],["anim","i-spark","Animation"],...(S.noUpd5?[]:[["@kk","i-mail","Sag's uns"]]),["profil","i-user","Profil"]];
@@ -472,7 +472,7 @@ function render(keepScroll){
   else if (S.tab==="kalender") html = calendarView();
   else if (S.tab==="termine") html = termView();
   else if (S.tab==="fuehrung" && S.real.role==="lead") html = leadView();
-  else html = ({ bewerten:pendingView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:winsView, mteam:mteamView, rw:rwView, reg:regView, team:teamView }[S.tab] || pendingView)();
+  else html = ({ bewerten:pendingView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:winsView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView }[S.tab] || pendingView)();
   if (!S.openArea && !S.creator && !S.pend && !S.qz && !navItems().some(x=>x[0]===S.tab))
     html = `<button class="btn ghost small back" data-tab="${me.role==="creator"?"start":"uebersicht"}">← Zurück</button>`+html;
   view.innerHTML = html;
@@ -1233,6 +1233,7 @@ function startView(){
   ${camps.length?`<div class="sec"><span>${now.length?"Läuft gerade":"Kommt bald"}</span><button class="lnk" data-tab="kalender">Alle ansehen</button></div>
     <div class="camps">${camps.map(c=>`<button class="camp k-${c.kind}" data-cal="${esc(c.id)}"><b>${esc(c.title)}</b><small>${c.starts>t?"ab "+fmtDate(c.starts).replace(/\.\d{4}$/,"."):"bis "+fmtDate(c.ends).replace(/\.\d{4}$/,".")}</small></button>`).join("")}</div>`:""}
   ${topLists()}
+  ${lvRankBlock()}
   ${recCard(e,true)}
   ${boot?topBlock():""}`;
 }
@@ -1267,7 +1268,7 @@ function profileView(email){
 }
 function moreTiles(){
   const qn=S.questions.filter(q=>!q.answer && !q.published).length;
-  const it=[["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
+  const it=[["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
   return `<div class="tiles">${it.map(([k,i,l,n])=>`<button class="tile" data-tab="${k}"><span class="tic">${ic(i)}</span>${l}${n?`<i class="dot">${n}</i>`:""}</button>`).join("")}<a class="tile" href="${esc(MERCH_URL())}" target="_blank" rel="noopener"><span class="tic">${ic("i-heart")}</span>Merch-Shop</a>${waTile()}${partnerTiles()}</div>`;
 }
 function leadStart(){ if (S.me.role==="manager") return mgrStart(); return teamNudge() + leadDash() + (S.me.role==="lead" ? `<div class="sec"><span>Bereiche</span></div>${moreTiles()}` : ""); }
@@ -1374,6 +1375,7 @@ function dCat(id,i,title,rows,emptyTxt,openIt){
     <div class="drows">${rows.length?rows.map(([go,l,n])=>`<button class="drow" ${go}><b>${n}</b><span>${l}</span>${ic("i-chev")}</button>`).join(""):`<p class="muted">${emptyTxt}</p>`}</div></details>`;
 }
 function leadDash(){
+  setTimeout(lvRankSave, 500);
   const c=dashCounts(), lead=c.lead, rem=[...myReminders(), ...(lead?monthReminders():[])], T=x=>`data-tab="${x}"`;
   return `<div class="stack"><span class="eyebrow">Agenturleitung</span><h1>Hallo, <em>${esc(firstName(S.real))}</em></h1></div>
     ${remindRows(rem)}
@@ -2273,6 +2275,36 @@ function topLists(){
     <div class="panel top2">${col("Diamanten","i-gem",L("d"))}${col("Fleißigste","i-fire",L("t"))}</div>`;
 }
 
+/* ---------- App-Rangliste nach Erfahrungspunkten: Leitung berechnet, Top 10 wird für alle in settings.lvrank gespeichert ---------- */
+function lvRankAll(){
+  return allCreators().filter(m=>m.handle).map(m=>{ const x=xpOf(m.email); return { e:m.email, h:String(m.handle).replace(/^@/,""), x, l:levelOf(x).i }; })
+    .sort((a,b)=>b.x-a.x || a.h.localeCompare(b.h));
+}
+function lvRankTop(){
+  if (window.__DEMO || (S.real?.role!=="creator")) return lvRankAll().slice(0,10).map(r=>({ h:r.h, l:r.l }));
+  try { return JSON.parse(S.settings.lvrank||"{}").top || []; } catch { return []; }
+}
+let lvRankSaved=false;
+function lvRankSave(){
+  if (lvRankSaved || window.__DEMO || S.real?.role!=="lead" || S.viewAs) return; lvRankSaved=true;
+  const top=lvRankAll().slice(0,10).map(r=>({ h:r.h, l:r.l }));
+  let old=null; try { old=JSON.parse(S.settings.lvrank||"null"); } catch {}
+  if (old && JSON.stringify(old.top)===JSON.stringify(top) && old.at===isoDay(new Date())) return;
+  const v=JSON.stringify({ at:isoDay(new Date()), top });
+  sb.from("settings").upsert({ key:"lvrank", value:v }, { onConflict:"key" }).then(r=>{ if (!r.error) S.settings.lvrank=v; else console.warn(r.error); });
+}
+function lvRankBlock(){
+  const top=lvRankTop(); if (top.length<3) return "";
+  const medal=["🥇","🥈","🥉"], meH=S.me?.handle?String(S.me.handle).replace(/^@/,"").toLowerCase():"";
+  return `<div class="sec"><span>App-Rangliste</span><small>nach Erfahrungspunkten</small></div>
+    <div class="panel"><ol class="lvrank">${top.map((r,i)=>`<li class="${r.h.toLowerCase()===meH?"me":""}"><span class="pl">${medal[i]||i+1}</span>${lvHex(r.l,26)}<b>@${esc(r.h)}</b><small>${esc(LEVELS[r.l]?.[1]||"")}</small></li>`).join("")}</ol></div>`;
+}
+function lvRankView(){
+  const all=lvRankAll();
+  return `<div class="sh"><span class="eyebrow">Alle Creator</span><h2>App-<em>Rangliste</em></h2></div>
+    <p class="muted">Sortiert nach Erfahrungspunkten. Creator sehen nur die Top 10 mit Stufe, ohne Zahlen.</p>
+    <div class="panel"><ol class="lvrank full">${all.map((r,i)=>`<li><span class="pl">${i+1}</span>${lvHex(r.l,26)}<b>@${esc(r.h)}</b><small>${esc(LEVELS[r.l][1])} · ${fmtN(r.x)} EP</small></li>`).join("")||`<p class="muted">Noch keine Creator registriert.</p>`}</ol></div>`;
+}
 /* Monatsziel */
 const goalOf = (email, ym=ymNow()) => S.goals.find(g=>g.creator_email===email && g.month===ym);
 function goalCard(email, mine){
