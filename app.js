@@ -1255,7 +1255,7 @@ function profileView(email){
     <small class="muted">${m.handle?"@"+esc(String(m.handle).replace(/^@/,"")):""}${mg?` · Manager: ${esc(mg.name)}`:""}</small>
     ${S.noUpd9?"":lvPill(email)}<div class="titles">${titleChips(email, own && S.me.role==="creator")}</div></div>
   ${S.noUpd9?"":mixRow(xpParts(email), me2)}
-  <div class="stats"><div><b>${fmtN(xpOf(email))}</b><small>EP</small></div>${boot?`<div><b>${total(email)}</b><small>Bootcamp-Punkte</small></div>`:""}<div><b>${on}</b><small>Abzeichen</small></div><button class="stk" data-streak="${esc(email)}"><b>🔥 ${streakInfo(email).cur}</b><small>Tage am Stück ⓘ</small></button></div>
+  <div class="facts">${boot?`<span><b>${total(email)}</b>Bootcamp-Punkte</span>`:""}<span><b>${on}</b>Abzeichen</span><button data-streak="${esc(email)}"><b>🔥 ${streakInfo(email).cur}</b><span>Tage am Stück <i>ⓘ</i></span></button></div>
   ${goalCard(email, own)}
   ${liveStand(email)}
   ${recCard(email, own && S.me.role==="creator")}
@@ -1947,7 +1947,8 @@ function lvHero(email, mine){
   return `<div class="lvhero" style="${lvVars(L.i)}">
     <div class="lvtop"><button class="ringbtn" data-lvsheet="${esc(email)}" aria-label="Level-Details">${lvRing(email,116)}</button>
       <div class="lvtxt"><span class="eyebrow">Stufe ${L.n} von ${LEVELS.length}</span><b class="lvname">${esc(L.name)}</b>
-      <small><b>${fmtN(xp)}</b> EP${L.next!=null?` · noch ${fmtN(L.next-xp)} bis ${esc(L.nextName)}`:" · höchste Stufe"}</small></div></div>
+      <small><b>${fmtN(xp)}</b> EP${L.next!=null?` · noch ${fmtN(L.next-xp)} bis ${esc(L.nextName)}`:" · höchste Stufe"}</small>
+      ${mine?`<button class="flame" data-streak="${esc(email)}">🔥 <b>${streakInfo(email).cur}</b> ${streakInfo(email).cur===1?"Tag":"Tage"} am Stück <i>ⓘ</i></button>`:""}</div></div>
     ${nx?`<div class="nextun">${lvHex(L.i+1,30)}<div>Als Nächstes: <b>${esc(nx.rw)}</b><small>bei ${esc(L.nextName)}</small></div></div>`:""}
     ${mixRow(xpParts(email), mine)}
     <button class="lnk lvmore" data-lvsheet="${esc(email)}">${mine?"Wie bekomme ich mehr Erfahrungspunkte?":"Alle Stufen ansehen"} ›</button>

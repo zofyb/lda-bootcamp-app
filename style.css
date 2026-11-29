@@ -1007,3 +1007,15 @@ a.tmc:active{transform:scale(.98)}
 .stats .stk:hover{border-color:var(--line2)}
 .stats .stk b{background:none;-webkit-background-clip:initial;background-clip:initial;color:#fff}
 .stats:has(> :nth-child(4)) b{font-size:17px}.stats:has(> :nth-child(4)) small{font-size:10.5px}
+/* Profil-Zahlen als ruhige Zeile statt Kacheln */
+.facts{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 0;padding:4px 0}
+.facts>*{display:flex;flex-direction:column;align-items:center;gap:2px;padding:2px 14px;font:500 11.5px var(--body);color:var(--muted);background:none;border:0;text-align:center}
+.facts>*+*{border-left:1px solid var(--line2)}
+.facts b{font:800 18px var(--head);color:#fff}
+.facts button{cursor:pointer;font-family:var(--body)}
+.facts i{font-style:normal;opacity:.7}
+.flame{align-self:flex-start;margin-top:6px;display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:99px;border:1px solid rgba(255,176,23,.35);background:rgba(255,176,23,.08);color:var(--soft);font:500 12px var(--body);cursor:pointer}
+.flame b{color:var(--gold);font-weight:700}
+.flame i{font-style:normal;opacity:.7}
+.facts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0}
+.facts>*{padding:2px 6px;white-space:nowrap;font-size:11px}
