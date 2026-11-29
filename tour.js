@@ -1,0 +1,123 @@
+/* LIVEdream Academy – geführte App-Tour (Creator und Manager).
+   Startet einmal nach der ersten Anmeldung, danach jederzeit über „App-Tour“ (Creator: Profil, Manager: Konto oben rechts).
+   Jeder Schritt: tab = Ansicht, die geöffnet wird; sel = Element, das hervorgehoben wird (fehlt es, wird der Schritt übersprungen). */
+(() => {
+const L = () => window.LDA_APP || {};
+const CREATOR = [
+  { t:"Willkommen in der LIVEdream Academy! 💜", x:"In einer Minute zeigen wir dir, wo du was findest. Du kannst die Tour jederzeit beenden und später wieder starten." },
+  { tab:"start", sel:"#who .avabtn", t:"Dein Profil", x:"Tippe oben rechts auf deinen Kreis. Dort findest du dein Profil, dein Level und deine Abzeichen." },
+  { tab:"profil", sel:".avup", t:"Als Erstes: Profilbild", x:"Lade ein Foto hoch, auf dem man dein Gesicht gut erkennt. So erkennen dich dein Manager und das Team sofort." },
+  { tab:"start", sel:".next", t:"Als Nächstes", x:"Hier steht immer, was gerade für dich dran ist." },
+  { tab:"start", sel:".remind", t:"Erinnerungen", x:"Termine, Meetings und Gespräche mit deinem Manager tauchen hier auf. Mit dem Haken blendest du sie aus." },
+  { tab:"start", sel:".lvhero", t:"Level und XP", x:"Für alles, was du in der App machst, bekommst du XP und steigst auf. Jede Stufe hat eine Belohnung. Tipp auf den Kreis für Details." },
+  { tab:"start", sel:".daily", t:"Hook des Tages und Impuls der Woche", x:"Jeden Tag eine neue Hook-Idee für deine Videos, jede Woche ein Impuls. Beides gibt XP." },
+  { tab:"start", sel:".tiles", t:"Alle Bereiche", x:"Akademie, Quizze, Kalender, Match-Börse, Erfolge-Wand, 1:1-Termin mit deinem Manager, Unser Team und mehr. Einfach antippen." },
+  { tab:"start", sel:'.bn [data-tab="lernen"]', t:"Lernen", x:"Hier findest du das Bootcamp (wenn du dabei bist), die Akademie mit Schulungen und die Quizze." },
+  { tab:"start", sel:'.bn [data-tab="kalender"]', t:"Kalender", x:"Alle Kampagnen und Termine der Agentur. Hier buchst du auch dein 1:1-Gespräch mit deinem Manager." },
+  { tab:"start", sel:'.bn [data-tab="anim"]', t:"Animationen", x:"Du möchtest eine eigene Animation für deine Lives? Hier siehst du Beispiele und Preise und kannst direkt anfragen." },
+  { tab:"start", sel:"#kk-open", t:"Sag's uns", x:"Fragen, Wünsche oder Kritik? Schick sie uns hier, auf Wunsch anonym." },
+  { tab:"start", sel:"#inv-open", t:"Streamer einladen", x:"Kennst du jemanden, der zu uns passt? Teil deinen Link. Für jeden neuen Streamer gibt es eine Money Gun und XP." },
+  { tab:"start", sel:"#who .wabtn", t:"WhatsApp-Community", x:"Hier kommst du in unsere WhatsApp-Community." },
+  { t:"Fertig! 🎉", x:"Die Tour findest du jederzeit wieder unter Profil → „App-Tour“. Viel Spaß in der Academy!" }
+];
+const MANAGER = [
+  { t:"Willkommen, schön dass du dabei bist! 💜", x:"Wir zeigen dir kurz, wie du deine Creator in der App betreust. Du kannst die Tour jederzeit beenden und später wieder starten." },
+  { tab:"uebersicht", sel:"#pw-open", t:"Dein Konto", x:"Tippe oben rechts auf deinen Kreis: Dort lädst du dein Profilbild hoch, legst ein Passwort fest und startest diese Tour wieder." },
+  { tab:"uebersicht", sel:'.next[data-tab="team"]', t:"Dein Team-Profil", x:"Trag Profilbild und TikTok-Namen ein, damit deine Creator dich unter „Unser Team“ finden." },
+  { tab:"uebersicht", sel:".kpis", t:"Deine Zahlen auf einen Blick", x:"Wie viele Creator du hast, wer noch nicht in der App ist, wen du noch nicht betreut hast und was zu bewerten ist. Antippen öffnet die Liste." },
+  { tab:"uebersicht", sel:".remind", t:"Erinnerungen", x:"Fällige Aufgaben, gebuchte 1:1-Termine und Meetings stehen hier oben." },
+  { tab:"uebersicht", sel:".news", t:"Neuigkeiten", x:"Was deine Creator in den letzten 7 Tagen gemacht haben, zum Beispiel Abgaben, Quizze oder neue Registrierungen." },
+  { tab:"uebersicht", sel:'.bn [data-tab="creator"]', t:"Betreuung", x:"Alle deine Creator. Pro Creator hakst du den Leitfaden ab, trägst Gespräche ein und gibst eine Wochenaufgabe. Dafür bekommst du Punkte für deine Manager-Stufe." },
+  { tab:"uebersicht", sel:'.bn [data-tab="bewerten"]', t:"Bewerten", x:"Bootcamp-Abgaben deiner Creator: 1 oder 2 Punkte vergeben und kurzes Feedback schreiben." },
+  { tab:"uebersicht", sel:'.bn [data-tab="kalender"]', t:"Kalender und 1:1-Termine", x:"Kampagnen der Agentur und deine 1:1-Gespräche. Unter 1:1-Termine legst du fest, wann Creator bei dir buchen können." },
+  { tab:"uebersicht", sel:'.bn [data-tab="akademie"]', t:"Lernen", x:"Die Akademie mit allen Schulungen, genau wie deine Creator sie sehen." },
+  { tab:"uebersicht", sel:"#share-app", t:"App teilen", x:"Schick Creatorn, die noch nicht in der App sind, einfach den Link." },
+  { t:"Fertig! 🎉", x:"Die Tour findest du jederzeit wieder: oben rechts auf deinen Kreis tippen → „App-Tour“." }
+];
+const stepsFor = role => role==="creator" ? CREATOR : role==="manager" ? MANAGER : null;
+const key = () => "ldb-tour-"+L().S.me.role+"-"+L().S.me.email;
+let run=null, autoTried=false;
+
+function go(step){
+  if (!step.tab) return;
+  const want = step.tab;
+  if (L().S.tab!==want || L().S.openArea || L().S.creator || L().S.pend || L().S.qz){
+    L().S.openArea=null; L().S.creator=null; L().S.pend=null; L().S.qz=null; L().S.tab=want; L().render();
+  }
+}
+function find(step){
+  if (!step.sel) return null;
+  const el=[...document.querySelectorAll(step.sel)].find(e=>e.offsetParent!==null || getComputedStyle(e).position==="fixed");
+  return el||null;
+}
+function show(i, dir=1){
+  const steps=run.steps;
+  while (i>=0 && i<steps.length){
+    go(steps[i]);
+    if (!steps[i].sel || find(steps[i])) break;
+    i+=dir;
+  }
+  if (i<0) i=0;
+  if (i>=steps.length) return end(true);
+  run.i=i;
+  const st=steps[i], el=find(st), box=run.box, hole=run.hole;
+  box.innerHTML=`<div class="tourbub panel stack" role="dialog" aria-live="polite">
+    <div class="tourhead"><span class="eyebrow">App-Tour · Schritt ${i+1}</span><button class="lnk" data-tour="end">Beenden</button></div>
+    <h3>${st.t}</h3><p class="soft">${st.x}</p>
+    <div class="tourbtns">${i>0?`<button class="btn ghost small" data-tour="back">Zurück</button>`:""}<button class="btn small" data-tour="next">${i===steps.length-1?"Los geht's":"Weiter"}</button></div></div>`;
+  const place=()=>{
+    const bub=box.firstElementChild;
+    if (!el){ hole.style.cssText="display:none"; run.ov.classList.add("dim"); bub.style.top="50%"; bub.style.transform="translate(-50%,-50%)"; return; }
+    run.ov.classList.remove("dim");
+    const r=el.getBoundingClientRect(), p=8;
+    hole.style.cssText=`display:block;left:${r.left-p}px;top:${r.top-p}px;width:${r.width+2*p}px;height:${r.height+2*p}px`;
+    const bh=bub.offsetHeight, below=innerHeight-r.bottom, gap=16;
+    bub.style.transform="translateX(-50%)";
+    if (below>bh+gap+p) bub.style.top=(r.bottom+p+gap)+"px";
+    else if (r.top>bh+gap+p) bub.style.top=(r.top-p-gap-bh)+"px";
+    else bub.style.top=Math.max(12, innerHeight-bh-12)+"px";
+  };
+  if (el){
+    const r=el.getBoundingClientRect();
+    if (r.top<70 || r.bottom>innerHeight-90) el.scrollIntoView({block:"center"});
+  }
+  requestAnimationFrame(()=>requestAnimationFrame(place));
+  run.place=place;
+}
+function start(role){
+  const steps=stepsFor(role||L().S.me.role); if (!steps) return;
+  L().closeSheet?.();
+  end(false);
+  const ov=document.createElement("div"); ov.className="tour";
+  ov.innerHTML=`<div class="tourhole"></div><div class="tourbox"></div>`;
+  document.body.appendChild(ov); document.body.classList.add("noscroll");
+  run={ steps, i:0, ov, hole:ov.querySelector(".tourhole"), box:ov.querySelector(".tourbox") };
+  ov.addEventListener("click", e=>{
+    const b=e.target.closest("[data-tour]"); if (!b) return;
+    const a=b.dataset.tour;
+    if (a==="next") show(run.i+1, 1); else if (a==="back") show(run.i-1, -1); else end(true);
+  });
+  show(0);
+}
+function end(done){
+  if (!run) return;
+  run.ov.remove(); document.body.classList.remove("noscroll");
+  const steps=run.steps; run=null;
+  if (done && L().S.me && !L().S.viewAs && !window.__DEMO) L().storeSet(key(), new Date().toISOString());
+  if (done && L().S.me){ L().S.tab = L().S.me.role==="creator" ? "start" : "uebersicht"; L().render(); }
+}
+addEventListener("resize", ()=>run?.place?.());
+document.addEventListener("click", e=>{
+  if (e.target.closest("#tour-open")){ e.preventDefault(); start(); }
+});
+/* Wird nach jedem Rendern aufgerufen: startet die Tour einmal automatisch nach der ersten Anmeldung. */
+window.tourAuto = () => {
+  if (autoTried || run || !L().S.me || L().S.viewAs || window.__DEMO || !stepsFor(L().S.me.role)) return;
+  if (L().S.me.role!==L().S.real?.role) return;
+  if (L().storeGet(key())) { autoTried=true; return; }
+  autoTried=true;
+  const tryStart=(n)=>{ if (run) return; if (document.querySelector("#sheet.show") || L().S.openArea || L().S.qz){ if (n<20) setTimeout(()=>tryStart(n+1), 1500); return; } start(); };
+  setTimeout(()=>tryStart(0), 900);
+};
+window.tourStart = start;
+})();

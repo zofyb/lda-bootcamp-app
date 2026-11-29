@@ -386,6 +386,7 @@ function openPw(){
   const staff=S.real?.role!=="creator" && !S.viewAs;
   sheet(`${staff?`<div class="sh"><span class="eyebrow">${esc(S.real.name||"")}</span><h2>Dein <em>Konto</em></h2></div>
     <div class="acct"><span class="avabtn hav big">${avaInner(S.real)}</span><label class="btn ghost small" for="av-file">${ic("i-cam")} Profilbild ${S.real.avatar?"ändern":"hochladen"}<input id="av-file" type="file" accept="image/*" hidden></label></div>
+    ${S.me.role==="manager"?`<button class="btn ghost small" id="tour-open">${ic("i-compass")} App-Tour starten</button>`:""}
     <h3 style="margin:6px 0 0">Passwort festlegen</h3>`:`<div class="sh"><span class="eyebrow">Schneller anmelden</span><h2>Passwort <em>festlegen</em></h2></div>`}
     <p class="muted" style="margin:0">Danach meldest du dich mit E-Mail und Passwort an, ohne Code. Dein Handy oder Browser kann sich das Passwort merken.</p>
     <form class="stack" id="pw-set-form" onsubmit="return false">
@@ -477,6 +478,7 @@ function render(keepScroll){
   if (!keepScroll) window.scrollTo(0,0);
   afterRender(); watchAni(); fab();
   hydrate().catch(console.error);
+  window.tourAuto?.();
 }
 function initSortables(){
   if (!window.Sortable || S.viewAs || S.me?.role!=="lead") return;
@@ -1241,7 +1243,7 @@ function profileView(email){
   <div class="sec"><span>Abzeichen</span><small>${on} von ${bs.length}</small></div>
   <div class="hexes">${bs.map(hexBadge).join("")}</div>
   ${unlocksBlock(email)}
-  ${own && !S.viewAs ? `<div class="actions"><button class="btn ghost small" id="pw-open">${ic("i-lock")} Passwort festlegen</button><button class="btn ghost small" id="logout">${ic("i-out")} Abmelden</button></div>` : ""}`;
+  ${own ? `<div class="actions"><button class="btn ghost small" id="tour-open">${ic("i-compass")} App-Tour</button>${S.viewAs?"":`<button class="btn ghost small" id="pw-open">${ic("i-lock")} Passwort festlegen</button><button class="btn ghost small" id="logout">${ic("i-out")} Abmelden</button>`}</div>` : ""}`;
 }
 function moreTiles(){
   const qn=S.questions.filter(q=>!q.answer && !q.published).length;
@@ -3550,6 +3552,8 @@ document.addEventListener("keydown", e => {
   if (e.target.id==="an-wa") aniWaSave();
 });
 
+/* Brücke für tour.js */
+window.LDA_APP = { S, render:(...x)=>render(...x), closeSheet:()=>closeSheet(), storeGet, storeSet };
 showLegal();
 boot();
 })();

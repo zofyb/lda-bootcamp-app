@@ -962,3 +962,16 @@ a.tmc:active{transform:scale(.98)}
 .tmed .chip{cursor:pointer}.tmed .chip[disabled]{opacity:.35;cursor:default}
 .sec .ico{color:var(--gold);vertical-align:-.18em}
 .blk{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:2px 8px;border-radius:99px;font:600 10.5px var(--body);color:var(--err);background:rgba(255,122,138,.1);border:1px solid rgba(255,122,138,.3)}
+/* App-Tour */
+.tour{position:fixed;inset:0;z-index:200}
+.tour.dim{background:rgba(4,1,6,.78)}
+.tourhole{position:fixed;border-radius:18px;box-shadow:0 0 0 9999px rgba(4,1,6,.78),0 0 0 2px var(--gold),0 0 22px rgba(255,176,23,.45);transition:all .3s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.tourbox{position:fixed;inset:0;pointer-events:none}
+.tourbub{position:fixed;left:50%;width:min(360px,calc(100vw - 32px));pointer-events:auto;background:linear-gradient(180deg,var(--panel2),var(--panel));box-shadow:0 18px 40px rgba(0,0,0,.6);transition:top .3s cubic-bezier(.2,.8,.2,1)}
+.tourbub h3{font-size:17px}
+.tourbub p{font-size:14px;line-height:1.5}
+.tourhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tourhead .lnk{background:none;border:0;color:var(--muted);font:500 12.5px var(--body);cursor:pointer;padding:4px}
+.tourbtns{display:flex;gap:8px;justify-content:flex-end}
+.tourbtns .btn{width:auto}
+@media (prefers-reduced-motion:reduce){.tourhole,.tourbub{transition:none}}
