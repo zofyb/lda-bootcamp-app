@@ -452,7 +452,7 @@ function render(keepScroll){
   const sw=$("#switch"); sw.innerHTML = switcher(); sw.hidden = !sw.innerHTML.trim();
   const st = me.role==="creator" && !me.preview ? streakInfo(me.email).cur : 0;
   who.innerHTML = me.role==="creator"
-    ? `<button class="chip invchip" id="inv-open" aria-label="Streamer einladen">${ic("i-rocket")}<span>Einladen</span></button>${waBtn()}${st?`<span class="chip" title="Tage am Stück dabei">🔥 <b>${st}</b></span>`:""}${S.noUpd9?`<button class="avabtn" data-tab="profil" aria-label="Mein Profil">${esc(initialOf(me))}</button>`:`<button class="avabtn rg" data-tab="profil" aria-label="Mein Profil">${lvRing(me.email,46,{badge:false})}</button>`}`
+    ? `<button class="chip invchip" id="inv-open" aria-label="Streamer einladen">${ic("i-rocket")}<span>Einladen</span></button>${waBtn()}${S.noUpd9?`<button class="avabtn" data-tab="profil" aria-label="Mein Profil">${esc(initialOf(me))}</button>`:`<button class="avabtn rg" data-tab="profil" aria-label="Mein Profil">${lvRing(me.email,46,{badge:false})}</button>`}`
     : `${waBtn()}<button class="hbtn share" id="share-app" aria-label="App teilen" title="App teilen">${ic("i-share")}</button><button class="avabtn hav" id="pw-open" aria-label="Mein Konto" title="${esc(S.real.name)} · Passwort">${avaInner(S.real)}</button><button class="hbtn" id="logout" aria-label="Abmelden" title="Abmelden">${ic("i-power")}</button>`;
   if (me.role==="creator"){
     if (S.tab==="themen"){ S.tab="lernen"; S.learn="bootcamp"; }
@@ -1255,7 +1255,7 @@ function profileView(email){
     <small class="muted">${m.handle?"@"+esc(String(m.handle).replace(/^@/,"")):""}${mg?` · Manager: ${esc(mg.name)}`:""}</small>
     ${S.noUpd9?"":lvPill(email)}<div class="titles">${titleChips(email, own && S.me.role==="creator")}</div></div>
   ${S.noUpd9?"":mixRow(xpParts(email), me2)}
-  <div class="stats"><div><b>${fmtN(xpOf(email))}</b><small>EP</small></div>${boot?`<div><b>${total(email)}</b><small>Bootcamp-Punkte</small></div>`:""}<div><b>${on}</b><small>Abzeichen</small></div></div>
+  <div class="stats"><div><b>${fmtN(xpOf(email))}</b><small>EP</small></div>${boot?`<div><b>${total(email)}</b><small>Bootcamp-Punkte</small></div>`:""}<div><b>${on}</b><small>Abzeichen</small></div><button class="stk" data-streak="${esc(email)}"><b>🔥 ${streakInfo(email).cur}</b><small>Tage am Stück ⓘ</small></button></div>
   ${goalCard(email, own)}
   ${liveStand(email)}
   ${recCard(email, own && S.me.role==="creator")}
@@ -1851,6 +1851,14 @@ async function award(kind, ref){
 
 /* Tagesbonus: beim ersten Öffnen am Tag ein Fenster, Punkte abholen; am 7. Tag in Folge +25 extra */
 const DAILY_XP=5, WEEK_XP=25;
+function openStreak(email){
+  const { cur, best }=streakInfo(email), own=email===S.me.email;
+  sheet(`<div class="sh"><span class="eyebrow">Deine Serie</span><h2>🔥 ${cur} ${cur===1?"Tag":"Tage"} am <em>Stück</em></h2></div>
+    <p class="soft">Die Flamme zählt, an wie vielen Tagen hintereinander ${own?"du":"dieser Creator"} die App geöffnet ${own?"hast":"hat"}. Lässt man einen Tag aus, beginnt die Serie wieder bei 1.</p>
+    <div class="stats"><div><b>${cur}</b><small>gerade</small></div><div><b>${best}</b><small>Rekord</small></div></div>
+    <p class="muted">Jeder Tag in der App bringt ${DAILY_XP} Erfahrungspunkte Tagesbonus. Am 7. Tag am Stück gibt es zusätzlich ${WEEK_XP} Erfahrungspunkte.</p>`);
+}
+
 function dailyRun(email){
   const days=new Set(S.xp.filter(x=>x.creator_email===email && x.kind==="login").map(x=>x.ref));
   let run=0; const d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()-1);
@@ -3484,6 +3492,7 @@ document.addEventListener("click", async e => {
   if (t.id==="rw-open") return sheet(`<div class="stack">${rewardsBlock(S.me.email)}</div>`);
   if (t.dataset.qza) return quizAnswer(+t.dataset.qza);
   if (t.id==="qz-quit"){ S.qz=null; return render(); }
+  if (t.dataset.streak) return openStreak(t.dataset.streak);
   if (t.id==="hook-open") return openHook();
   if (t.id==="hook-copy"){ navigator.clipboard?.writeText(t.dataset.txt).then(()=>toast("Kopiert. Viel Erfolg mit deinem Video!"),()=>toast("Kopieren ging nicht, bitte markieren.")); return; }
   if (t.id==="imp-open") return openImpuls();

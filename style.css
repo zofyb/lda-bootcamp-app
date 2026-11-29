@@ -1003,3 +1003,7 @@ a.tmc:active{transform:scale(.98)}
 .lvrank b{font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lvrank small{color:var(--muted);font-size:12px;white-space:nowrap}
 .ranks{display:flex;flex-direction:column;gap:16px}.ranks:empty{display:none}
+.stats .stk{border-radius:16px;background:var(--panel2);border:1px solid var(--line);padding:11px 6px;text-align:center;color:inherit;font:inherit;cursor:pointer}
+.stats .stk:hover{border-color:var(--line2)}
+.stats .stk b{background:none;-webkit-background-clip:initial;background-clip:initial;color:#fff}
+.stats:has(> :nth-child(4)) b{font-size:17px}.stats:has(> :nth-child(4)) small{font-size:10.5px}
