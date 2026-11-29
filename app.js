@@ -1335,6 +1335,8 @@ function animView(){
     <p class="muted">Greenscreen-Einblendungen, Logo-Animationen und Hintergrund-Loops für dein Live. Alles individuell für dich gemacht.</p></div>
     ${lead?`<div class="panel stack"><b>WhatsApp-Nummer für Anfragen</b><p class="muted" style="margin:0">Nur du als Leitung siehst dieses Feld. Creator landen mit ihrer Anfrage direkt in deinem WhatsApp-Chat.</p>
       <div class="actions"><input id="an-wa" type="tel" inputmode="tel" placeholder="z. B. 0170 1234567" value="${esc(S.settings.anim_whatsapp||"")}" style="flex:1;min-width:0"><button class="btn small" id="an-wa-save">Speichern</button></div></div>`:""}
+    <a class="panel aigen" href="generator.html"><span class="eyebrow">Neu · Animations-Generator</span><b>Erstell deine Animation selbst</b><small>Wunsch eintippen, die KI entwirft und animiert, fertig freigestellt. 2 neue Versuche inklusive.</small><span class="btn gold small">${ic("i-spark")} Zum Generator</span></a>
+    <div class="sec"><span>Oder von Zofy von Hand gemacht</span></div>
     ${btn("")}
     <div class="sec"><span>Beispiele</span></div>
     <div class="agrid">${ANI.map(aniPhone).join("")}</div>

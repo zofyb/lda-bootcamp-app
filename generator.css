@@ -1,0 +1,56 @@
+/* Animations-Generator – baut auf style.css auf */
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}
+.btn .ic{margin-right:6px}
+a.btn{display:block;text-align:center;text-decoration:none;box-sizing:border-box}
+.ghero{padding:6px 0 2px}
+.ghero h1{font-size:28px}
+.gsteps{display:flex;flex-wrap:wrap;gap:6px}
+.gsteps span{font-size:11.5px;font-weight:600;color:var(--soft);background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:6px 11px}
+.gstep{position:absolute;top:14px;right:16px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--head);color:#1b0d00;background:var(--gold)}
+.gpills{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.gpills.three{grid-template-columns:repeat(3,1fr)}
+.gpill{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;font:600 13.5px var(--body);color:#fff;background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:11px 12px;cursor:pointer;min-width:0}
+.gpill small{font-weight:400;font-size:11.5px;color:var(--muted)}
+.gpill[aria-pressed="true"]{border-color:var(--gold);background:linear-gradient(180deg,rgba(255,176,23,.14),rgba(255,176,23,.04));box-shadow:0 0 0 1px var(--gold) inset}
+.gref{display:flex;align-items:center;gap:10px;padding:12px;border:1px dashed var(--line2);border-radius:14px;cursor:pointer;color:var(--soft);font-size:13px}
+.gref img{width:48px;height:48px;object-fit:contain;border-radius:8px;background:#0003}
+.gconsent{align-items:flex-start;font-size:12.5px;line-height:1.45;color:var(--soft)}
+.gconsent input{margin-top:3px;flex:none}
+.gsmall{font-size:12px}
+.gwarn{border:1px solid rgba(255,122,138,.35);color:#ffd0d6;border-radius:14px;padding:12px;font-size:13px}
+.gok{color:var(--ok);font-size:13.5px}
+.gjh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.gjh small{color:var(--muted);font-family:ui-monospace,monospace}
+.gprog{display:flex;flex-direction:column;gap:8px}
+.gpl{display:flex;justify-content:space-between;font-size:13px}
+.gpl b{color:var(--gold);font-family:var(--head)}
+.gbar{height:6px;border-radius:99px;background:var(--panel2);overflow:hidden}
+.gbar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--rose),var(--gold));transition:width .8s ease}
+.gchips{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.gchips span{display:flex;align-items:center;gap:3px}
+.gchips .done{color:var(--ok)}
+.gchips .cur{color:#fff}
+.gchips .ic{width:13px;height:13px;vertical-align:-2px}
+.gframes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gframes figure{margin:0}
+.gframes img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:12px;background:#0a040c;border:1px solid var(--line)}
+.gframes figcaption{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.gplay{width:100%;max-height:70vh;border-radius:16px;overflow:hidden;border:1px solid var(--line);margin:0 auto;
+  background:#0d0610 repeating-conic-gradient(#1a0f1e 0 25%,#120a16 0 50%) 0 0/22px 22px}
+.gplay video{width:100%;height:100%;object-fit:contain;display:block}
+.gbalbig{display:flex;flex-direction:column;gap:4px}
+.gbalbig b{font:800 30px var(--head);color:var(--gold)}
+.gbalbig small{color:var(--muted);font-size:12.5px}
+.gpacks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gpack{display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:14px 12px}
+.gpack>b{font:800 20px var(--head)}
+.gpack .ap{font:700 15px var(--head);color:var(--gold)}
+.gpack small{color:var(--muted);font-size:11.5px}
+.gpack .btn{margin-top:6px;width:100%;padding:10px 6px;font-size:11.5px}
+.glead{display:flex;flex-direction:column;gap:4px;padding:12px 14px}
+.gerr{color:var(--err)}
+.gsheet{position:fixed;inset:0;z-index:50;background:rgba(4,1,6,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.gsheet>.panel{width:100%;max-width:520px;max-height:90vh;overflow:auto;background:var(--panel)}
+.gx{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--soft);font-size:18px;cursor:pointer;z-index:1}
+.tabs button{font-size:12px}
+@media (max-width:420px){.gpacks{grid-template-columns:1fr}.gpack{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 10px}.gpack .btn{width:auto;margin:0 0 0 auto}}

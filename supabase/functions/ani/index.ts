@@ -1,0 +1,427 @@
+// LIVEdream · KI-Animationen (Generator mit Sekunden-Credits)
+//
+// Ablauf eines Auftrags (alles über fal.ai, jeder Schritt meldet sich per Webhook zurück):
+//   Konzept (Sprach-KI schreibt Bild- und Bewegungs-Prompts) → Endbild → Startbild
+//   → Animation (Kling, Start- + Endbild, Greenscreen) → Freistellen (VEED Green Screen) → Vorschau
+//   Nach "Akzeptieren": doppelte Bildrate (RIFE) → Freistellen → fertig (WebM mit Transparenz + MP4 auf Grün)
+// Bezahlen: Stripe Checkout, Stripe meldet die Zahlung per Webhook, dann wird das Guthaben gutgeschrieben.
+//
+// Geheimnisse (Supabase > Edge Functions > Secrets):
+//   FAL_KEY                 Pflicht. API-Schlüssel von fal.ai
+//   ANI_HOOK_SECRET         Pflicht. Beliebige lange Zufallszeichenfolge (sichert die fal-Webhooks ab)
+//   STRIPE_SECRET_KEY       für Credits-Kauf (sk_test_… zum Testen, später sk_live_…)
+//   STRIPE_WEBHOOK_SECRET   whsec_… vom Stripe-Webhook auf  …/functions/v1/ani?hook=stripe
+//   STRIPE_TAX_RATE         optional: txr_… (19 % MwSt, "inklusive"), damit die Rechnung die MwSt ausweist
+//   APP_URL                 optional, Standard https://lda-bootcamp.netlify.app
+//   ANI_ORIGINS             optional: weitere erlaubte Rücksprung-Adressen, mit Komma (z. B. die Agentur-Webseite)
+//   ANI_LLM, ANI_IMG, ANI_EDIT, ANI_VIDEO, ANI_KEY, ANI_RIFE   optional: andere fal-Modelle
+// SUPABASE_URL und SUPABASE_SERVICE_ROLE_KEY stellt Supabase selbst bereit.
+// Wichtig: In den Einstellungen der Funktion "Verify JWT" AUSschalten (fal und Stripe schicken kein Supabase-Login;
+// Nutzer werden hier im Code selbst geprüft).
+
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const env = (k: string, d = "") => Deno.env.get(k) ?? d;
+const SB = env("SUPABASE_URL");
+const db = createClient(SB, env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+const FAL = env("FAL_KEY");
+const HOOK_SECRET = env("ANI_HOOK_SECRET");
+const APP = env("APP_URL", "https://lda-bootcamp.netlify.app").replace(/\/$/, "");
+const SELF = `${SB}/functions/v1/ani`;
+const BUCKET = "ki-animationen";
+const M = {
+  llm: env("ANI_LLM", "google/gemini-2.5-flash"),
+  img: env("ANI_IMG", "fal-ai/nano-banana-pro"),
+  edit: env("ANI_EDIT", "fal-ai/nano-banana-pro/edit"),
+  video: env("ANI_VIDEO", "fal-ai/kling-video/v2.5-turbo/pro/image-to-video"),
+  key: env("ANI_KEY", "veed/video-background-removal/green-screen"),
+  rife: env("ANI_RIFE", "fal-ai/rife/video"),
+};
+const ARTS: Record<string, string> = {
+  match: "Match booster overlay for a TikTok LIVE battle (e.g. x2 / x3 / x5 multiplier emblem)",
+  logo: "Logo or team name reveal",
+  danke: "Thank-you / gift / follow celebration overlay",
+  loop: "Seamless looping overlay (the end pose equals the start pose)",
+  frei: "Free idea",
+};
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "content-type": "application/json" } });
+const bg = (p: Promise<unknown>) => {
+  const er = (globalThis as any).EdgeRuntime;
+  if (er?.waitUntil) er.waitUntil(p.catch((e) => console.error(e))); else p.catch((e) => console.error(e));
+};
+
+// ---------- kleine Helfer ----------
+async function hmacHex(secret: string, msg: string) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const s = await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(msg));
+  return [...new Uint8Array(s)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function same(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+async function balance(uid: string) {
+  const { data } = await db.from("ani_ledger").select("delta").eq("uid", uid);
+  return (data ?? []).reduce((s, r: any) => s + r.delta, 0);
+}
+async function isMember(email: string) {
+  const { data } = await db.from("members").select("email,role").eq("email", email.toLowerCase()).maybeSingle();
+  return data as { email: string; role: string } | null;
+}
+async function packs() {
+  const { data } = await db.from("settings").select("value").eq("key", "ani_packs").maybeSingle();
+  try { return JSON.parse(data?.value ?? "[]") as { id: string; sec: number; m: number; n: number }[]; } catch { return []; }
+}
+async function upd(id: string, patch: Record<string, unknown>) {
+  const { error } = await db.from("ani_jobs").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id);
+  if (error) throw error;
+}
+async function getJob(id: string) {
+  const { data, error } = await db.from("ani_jobs").select("*").eq("id", id).maybeSingle();
+  if (error) throw error;
+  return data as any;
+}
+
+// Datei von fal in unseren Speicher kopieren (fal-Links sind nicht dauerhaft)
+async function keep(url: string, path: string, type: string) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`Download fehlgeschlagen (${r.status})`);
+  const body = new Uint8Array(await r.arrayBuffer());
+  const up = await fetch(`${SB}/storage/v1/object/${BUCKET}/${path}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env("SUPABASE_SERVICE_ROLE_KEY")}`, "content-type": type, "x-upsert": "true" },
+    body,
+  });
+  if (!up.ok) throw new Error(`Speichern fehlgeschlagen: ${await up.text()}`);
+  return `${SB}/storage/v1/object/public/${BUCKET}/${path}`;
+}
+
+// ---------- fal.ai ----------
+async function falRun(model: string, input: unknown) {
+  const r = await fetch(`https://fal.run/${model}`, {
+    method: "POST", headers: { Authorization: `Key ${FAL}`, "content-type": "application/json" }, body: JSON.stringify(input),
+  });
+  const t = await r.text();
+  if (!r.ok) throw new Error(`fal ${model}: ${r.status} ${t.slice(0, 300)}`);
+  return JSON.parse(t);
+}
+async function falQueue(job: any, step: string, model: string, input: unknown) {
+  const sig = await hmacHex(HOOK_SECRET, `${job.id}.${step}.${job.attempt}`);
+  const hook = `${SELF}?hook=fal&job=${job.id}&step=${step}&att=${job.attempt}&sig=${sig}`;
+  const r = await fetch(`https://queue.fal.run/${model}?fal_webhook=${encodeURIComponent(hook)}`, {
+    method: "POST", headers: { Authorization: `Key ${FAL}`, "content-type": "application/json" }, body: JSON.stringify(input),
+  });
+  const t = await r.text();
+  if (!r.ok) throw new Error(`fal ${model}: ${r.status} ${t.slice(0, 300)}`);
+  const { request_id } = JSON.parse(t);
+  await upd(job.id, { fal_req: request_id });
+  return request_id;
+}
+
+// ---------- Konzept ----------
+const SYSTEM = `You are the art director of LIVEdream, a TikTok LIVE agency. You turn a creator's wish into prompts for
+(1) an image model that draws the END frame, (2) an image model that edits that END frame into the START frame,
+(3) Kling image-to-video, which animates START -> END.
+The result is a premium 3D overlay that will be keyed out of a green screen, so these rules are absolute:
+- Background: perfectly flat, uniform pure chroma green (#00FF00), no gradient, no floor, no shadow, no vignette.
+- The object itself contains no green at all and has crisp, solid edges. Centered, fully inside the frame, about 12 % margin on every side.
+- NO particles, sparkles, glitter, dust, smoke, mist, haze, glow, light rays, lens flares, transparency, motion blur trails, fades.
+  Everything that moves is solid. Effects that would leave a veil on the green are forbidden.
+- If lettering is given, it must be spelled EXACTLY as given (same case, characters and spaces) and be clearly legible.
+- Look: high-end, rich materials (marble, gold, chrome, glass, enamel, velvet...), dramatic studio light on the object only.
+START frame: the same object and the same camera, but in an initial state that can transform into the end frame
+(e.g. a closed bud that blooms, parts that are apart and assemble, a folded/compact form, a small seed of the final shape).
+It must still be a clearly visible solid object on the green background, never an empty frame.
+For loops: START frame equals END frame (write the same prompt) and the motion is a subtle, seamless cycle that returns to the pose.
+Motion prompt for Kling: describe concrete, energetic but solid motion from start to end, static camera, the object
+settles and holds the final pose for the last second; repeat that the background stays flat pure green throughout.
+Refuse (return {"refuse":"<short reason in German, informal du>"}) if the wish needs third-party brand logos or trademarks
+(except the creator's own name/logo), real people, nudity, sexual content, gore, hate or anything illegal.
+Answer ONLY with JSON: {"title":"<2-5 German words>","end_prompt":"...","start_prompt":"...","motion_prompt":"..."}
+Prompts in English.`;
+
+async function concept(job: any) {
+  const fb = (job.feedback ?? []) as any[];
+  const parts = [
+    `Kind: ${ARTS[job.art] ?? ARTS.frei}`,
+    `Format: ${job.format}, length ${job.seconds} s`,
+    job.schrift ? `Lettering (exact): "${job.schrift}"` : "Lettering: none",
+    `Wish of the creator (German): ${job.wish}`,
+    job.ref_img ? "A reference image (logo/template) is supplied and will be passed to the image model; refer to it as 'the reference image'." : "",
+  ];
+  if (fb.length) {
+    const last = fb[fb.length - 1];
+    parts.push(`The creator rejected the previous version. Reasons: ${(last.reasons ?? []).join(", ") || "-"}. Comment (German): ${last.note || "-"}.`);
+    if (job.concept) parts.push(`Previous concept (make a clearly different, better one that fixes the complaints): ${JSON.stringify(job.concept)}`);
+  }
+  const out = await falRun("fal-ai/any-llm", { model: M.llm, system_prompt: SYSTEM, prompt: parts.filter(Boolean).join("\n"), temperature: 0.8 });
+  const txt = String(out.output ?? "");
+  const m = txt.match(/\{[\s\S]*\}/);
+  if (!m) throw new Error("Konzept konnte nicht gelesen werden");
+  return JSON.parse(m[0]);
+}
+
+const RULES = " Background: perfectly flat uniform pure chroma green #00FF00, no shadow, no floor. Object centered with generous margin, no particles, no glow, no smoke, no green in the object.";
+
+async function startPipeline(id: string) {
+  let job = await getJob(id);
+  try {
+    await upd(id, { status: "konzept", progress: 5, error: null, start_img: null, end_img: null, raw_video: null, preview: null });
+    const c = await concept(job);
+    if (c.refuse) {
+      if (job.attempt === 1 && !(job.feedback ?? []).length) {
+        await db.from("ani_ledger").upsert({ uid: job.uid, email: job.email, delta: job.seconds, kind: "erstattung", ref: `refuse-${id}`, note: "Wunsch nicht umsetzbar" }, { onConflict: "ref", ignoreDuplicates: true });
+        await upd(id, { status: "abgelehnt", error: String(c.refuse), progress: 0 });
+      } else {
+        await upd(id, { status: "fehler", error: String(c.refuse), tries_left: job.tries_left + 1 });
+      }
+      return;
+    }
+    await upd(id, { concept: c, status: "design", progress: 15 });
+    job = await getJob(id);
+    const input: any = { prompt: c.end_prompt + RULES, aspect_ratio: job.format, output_format: "png", resolution: "2K", num_images: 1 };
+    if (job.ref_img) await falQueue(job, "end", M.edit, { ...input, image_urls: [job.ref_img] });
+    else await falQueue(job, "end", M.img, input);
+  } catch (e) {
+    await upd(id, { status: "fehler", error: String((e as Error).message ?? e) });
+  }
+}
+
+async function finalize(id: string) {
+  const job = await getJob(id);
+  try {
+    await upd(id, { status: "finalisieren", progress: 10, error: null });
+    await falQueue(job, "rife", M.rife, { video_url: job.raw_video, num_frames: 1, use_calculated_fps: true, use_scene_detection: false });
+  } catch (e) {
+    await upd(id, { status: "fehler", error: String((e as Error).message ?? e) });
+  }
+}
+
+// Ein fal-Schritt ist fertig → nächsten starten
+async function onFal(url: URL, body: any) {
+  const id = url.searchParams.get("job") ?? "", step = url.searchParams.get("step") ?? "", att = url.searchParams.get("att") ?? "";
+  const sig = url.searchParams.get("sig") ?? "";
+  if (!HOOK_SECRET || !same(sig, await hmacHex(HOOK_SECRET, `${id}.${step}.${att}`))) return json({ ok: false }, 401);
+  const job = await getJob(id);
+  if (!job || String(job.attempt) !== att || (job.fal_req && body.request_id && job.fal_req !== body.request_id)) return json({ ok: true, stale: true });
+  if (body.status !== "OK") {
+    const msg = typeof body.error === "string" ? body.error : JSON.stringify(body.payload ?? body.error ?? "Fehler").slice(0, 400);
+    await upd(id, { status: "fehler", error: `${step}: ${msg}` });
+    return json({ ok: true });
+  }
+  const p = body.payload ?? {};
+  const dir = `${job.uid}/${job.id}/${job.attempt}`;
+  const c = job.concept ?? {};
+  try {
+    if (step === "end") {
+      const end = await keep(p.images?.[0]?.url, `${dir}/ende.png`, "image/png");
+      await upd(id, { end_img: end, progress: 28 });
+      if (job.art === "loop") {
+        await upd(id, { start_img: end, status: "animation", progress: 40 });
+        await falQueue({ ...job }, "video", M.video, videoInput(job, end, end, c));
+      } else {
+        await falQueue(job, "start", M.edit, {
+          prompt: `Edit this image: show the START state of the animation. ${c.start_prompt}${RULES} Keep the same camera, framing, lighting and materials.`,
+          image_urls: [end], aspect_ratio: job.format, output_format: "png", resolution: "2K", num_images: 1,
+        });
+      }
+    } else if (step === "start") {
+      const start = await keep(p.images?.[0]?.url, `${dir}/start.png`, "image/png");
+      await upd(id, { start_img: start, status: "animation", progress: 40 });
+      await falQueue(job, "video", M.video, videoInput(job, start, job.end_img, c));
+    } else if (step === "video") {
+      const raw = await keep(p.video?.url, `${dir}/gruen.mp4`, "video/mp4");
+      await upd(id, { raw_video: raw, status: "freistellen", progress: 85 });
+      await falQueue(job, "key", M.key, { video_url: raw, output_codec: "vp9", spill_suppression_strength: 0.8 });
+    } else if (step === "key") {
+      const v = Array.isArray(p.video) ? p.video[0] : p.video;
+      const prev = await keep(v?.url, `${dir}/vorschau.webm`, "video/webm");
+      await upd(id, { preview: prev, status: "vorschau", progress: 100, fal_req: null });
+    } else if (step === "rife") {
+      const mp4 = await keep(p.video?.url, `${dir}/final-gruen.mp4`, "video/mp4");
+      await upd(id, { final_mp4: mp4, progress: 55 });
+      await falQueue(job, "final", M.key, { video_url: mp4, output_codec: "vp9", spill_suppression_strength: 0.8 });
+    } else if (step === "final") {
+      const v = Array.isArray(p.video) ? p.video[0] : p.video;
+      const webm = await keep(v?.url, `${dir}/final.webm`, "video/webm");
+      await upd(id, { final_webm: webm, status: "fertig", progress: 100, fal_req: null });
+    }
+  } catch (e) {
+    await upd(id, { status: "fehler", error: `${step}: ${String((e as Error).message ?? e)}` });
+  }
+  return json({ ok: true });
+}
+function videoInput(job: any, start: string, end: string, c: any) {
+  return {
+    prompt: `${c.motion_prompt} The background stays a perfectly flat pure chroma green the whole time. Static camera. No particles, no smoke, no glow.`,
+    negative_prompt: "particles, sparkles, glitter, smoke, mist, fog, glow, light rays, lens flare, fade, blur, background change, shadow on background, camera cut, morphing text, misspelled text",
+    image_url: start, tail_image_url: end, duration: String(job.seconds), cfg_scale: 0.6,
+  };
+}
+
+// ---------- Stripe ----------
+function form(o: Record<string, string | number | undefined>) {
+  return Object.entries(o).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`).join("&");
+}
+function backUrl(b: string | undefined) {
+  const ok = [APP, ...env("ANI_ORIGINS").split(",").map((s) => s.trim()).filter(Boolean)];
+  return b && ok.some((o) => b.startsWith(o)) ? b : `${APP}/generator.html`;
+}
+async function checkout(user: any, body: any) {
+  const key = env("STRIPE_SECRET_KEY");
+  if (!key) return json({ error: "Bezahlen ist noch nicht eingerichtet." }, 400);
+  const pk = (await packs()).find((p) => p.id === body.pack);
+  if (!pk) return json({ error: "Paket nicht gefunden." }, 400);
+  const mem = await isMember(user.email);
+  const cent = mem ? pk.m : pk.n;
+  const back = backUrl(body.back);
+  const sep = back.includes("?") ? "&" : "?";
+  const params: Record<string, string | number | undefined> = {
+    mode: "payment", locale: "de", customer_email: user.email, client_reference_id: user.id,
+    "metadata[uid]": user.id, "metadata[email]": user.email, "metadata[sec]": pk.sec,
+    "line_items[0][quantity]": 1,
+    "line_items[0][price_data][currency]": "eur",
+    "line_items[0][price_data][unit_amount]": cent,
+    "line_items[0][price_data][product_data][name]": `${pk.sec} Sekunden KI-Animation (Credits)`,
+    "line_items[0][price_data][product_data][description]": "Guthaben für den LIVEdream Animations-Generator",
+    "line_items[0][tax_rates][0]": env("STRIPE_TAX_RATE") || undefined,
+    "invoice_creation[enabled]": "true",
+    "payment_intent_data[metadata][uid]": user.id,
+    success_url: `${back}${sep}kauf=ok`, cancel_url: `${back}${sep}kauf=abbruch`,
+  };
+  const r = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+    method: "POST", headers: { Authorization: `Bearer ${key}`, "content-type": "application/x-www-form-urlencoded" }, body: form(params),
+  });
+  const s = await r.json();
+  if (!r.ok) return json({ error: s.error?.message ?? "Stripe-Fehler" }, 400);
+  return json({ url: s.url });
+}
+async function onStripe(req: Request) {
+  const raw = await req.text();
+  const head = req.headers.get("stripe-signature") ?? "";
+  const parts = Object.fromEntries(head.split(",").map((x) => x.split("=") as [string, string]));
+  const t = parts.t ?? "";
+  const v1s = head.split(",").filter((x) => x.startsWith("v1=")).map((x) => x.slice(3));
+  const mine = await hmacHex(env("STRIPE_WEBHOOK_SECRET"), `${t}.${raw}`);
+  if (!t || !v1s.some((v) => same(v, mine)) || Math.abs(Date.now() / 1000 - Number(t)) > 600) return new Response("bad signature", { status: 400 });
+  const ev = JSON.parse(raw);
+  if (ev.type === "checkout.session.completed" || ev.type === "checkout.session.async_payment_succeeded") {
+    const s = ev.data.object;
+    if (s.payment_status === "paid") {
+      const { error } = await db.from("ani_ledger").upsert({
+        uid: s.metadata.uid, email: s.metadata.email, delta: Number(s.metadata.sec), kind: "kauf", ref: s.id, amount_cent: s.amount_total,
+        note: `Stripe ${s.payment_intent ?? ""}`,
+      }, { onConflict: "ref", ignoreDuplicates: true });
+      if (error) return new Response(error.message, { status: 500 });
+    }
+  }
+  return new Response("ok");
+}
+
+// ---------- Aktionen der Nutzer ----------
+async function order(user: any, b: any) {
+  const art = String(b.art ?? "frei"), format = String(b.format ?? "9:16"), seconds = Number(b.seconds);
+  const wish = String(b.wish ?? "").trim().slice(0, 1200), schrift = String(b.schrift ?? "").trim().slice(0, 40);
+  if (!ARTS[art] || !["9:16", "1:1", "16:9"].includes(format) || ![5, 10].includes(seconds)) return json({ error: "Ungültige Auswahl." }, 400);
+  if (wish.length < 5) return json({ error: "Bitte beschreib kurz, was du dir wünschst." }, 400);
+  if (!b.consent) return json({ error: "Bitte bestätige den Hinweis zum Widerrufsrecht." }, 400);
+  const ref = typeof b.ref_img === "string" && b.ref_img.startsWith(`${SB}/storage/v1/object/public/${BUCKET}/${user.id}/ref/`) ? b.ref_img : null;
+  const open = await db.from("ani_jobs").select("id", { count: "exact", head: true }).eq("uid", user.id).in("status", ["konzept", "design", "animation", "freistellen", "finalisieren"]);
+  if ((open.count ?? 0) >= 2) return json({ error: "Es laufen schon 2 Animationen. Warte kurz, bis eine fertig ist." }, 400);
+  if ((await balance(user.id)) < seconds) return json({ error: "Dein Guthaben reicht nicht.", need: seconds }, 400);
+  const { data: job, error } = await db.from("ani_jobs").insert({
+    uid: user.id, email: user.email, art, format, seconds, schrift: schrift || null, wish, ref_img: ref, consent_at: new Date().toISOString(),
+  }).select().single();
+  if (error) return json({ error: error.message }, 400);
+  const led = await db.from("ani_ledger").insert({ uid: user.id, email: user.email, delta: -seconds, kind: "auftrag", ref: `job-${job.id}`, note: wish.slice(0, 80) });
+  if (led.error) { await db.from("ani_jobs").delete().eq("id", job.id); return json({ error: led.error.message }, 400); }
+  // gleichzeitige Bestellungen: Guthaben nach dem Abbuchen nochmal prüfen
+  if ((await balance(user.id)) < 0) {
+    await db.from("ani_ledger").delete().eq("ref", `job-${job.id}`); await db.from("ani_jobs").delete().eq("id", job.id);
+    return json({ error: "Dein Guthaben reicht nicht." }, 400);
+  }
+  bg(startPipeline(job.id));
+  return json({ id: job.id });
+}
+async function ownJob(user: any, id: string) {
+  const j = await getJob(String(id ?? ""));
+  return j && j.uid === user.id ? j : null;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const url = new URL(req.url);
+  try {
+    if (url.searchParams.get("hook") === "fal") return await onFal(url, await req.json());
+    if (url.searchParams.get("hook") === "stripe") return await onStripe(req);
+
+    const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+    const { data: u } = await db.auth.getUser(token);
+    const user = u?.user;
+    if (!user?.email) return json({ error: "Bitte melde dich an." }, 401);
+    user.email = user.email.toLowerCase();
+    const b = await req.json().catch(() => ({}));
+
+    switch (b.action) {
+      case "info": {
+        const mem = await isMember(user.email);
+        return json({
+          balance: await balance(user.id), member: !!mem, lead: mem?.role === "lead",
+          packs: (await packs()).map((p) => ({ id: p.id, sec: p.sec, cent: mem ? p.m : p.n, normal: p.n })),
+          pay: !!env("STRIPE_SECRET_KEY"), ready: !!FAL && !!HOOK_SECRET,
+        });
+      }
+      case "checkout": return await checkout(user, b);
+      case "order": {
+        if (!FAL || !HOOK_SECRET) return json({ error: "Der Generator ist noch nicht eingerichtet." }, 400);
+        return await order(user, b);
+      }
+      case "retry": {
+        const j = await ownJob(user, b.id);
+        if (!j || j.status !== "vorschau") return json({ error: "Gerade nicht möglich." }, 400);
+        if (j.tries_left < 1) return json({ error: "Keine kostenlosen Versuche mehr übrig." }, 400);
+        const fb = [...(j.feedback ?? []), { at: new Date().toISOString(), reasons: (b.reasons ?? []).slice(0, 8).map(String), note: String(b.note ?? "").slice(0, 600), preview: j.preview }];
+        await upd(j.id, { tries_left: j.tries_left - 1, attempt: j.attempt + 1, feedback: fb, status: "konzept", progress: 0 });
+        bg(startPipeline(j.id));
+        return json({ ok: true });
+      }
+      case "accept": {
+        const j = await ownJob(user, b.id);
+        if (!j || j.status !== "vorschau") return json({ error: "Gerade nicht möglich." }, 400);
+        bg(finalize(j.id));
+        return json({ ok: true });
+      }
+      case "restart": {
+        // nach einem technischen Fehler: gleichen Versuch nochmal starten (kostet nichts)
+        const j = await ownJob(user, b.id);
+        if (!j || j.status !== "fehler") return json({ error: "Gerade nicht möglich." }, 400);
+        bg(j.preview && j.raw_video ? finalize(j.id) : startPipeline(j.id));
+        return json({ ok: true });
+      }
+      case "grant": {
+        // Leitung: Sekunden gutschreiben oder abziehen (z. B. Erstattung, Gewinnspiel)
+        const mem = await isMember(user.email);
+        if (mem?.role !== "lead") return json({ error: "Nur für die Leitung." }, 403);
+        const email = String(b.email ?? "").trim().toLowerCase(), sec = Math.trunc(Number(b.sec));
+        if (!email || !sec) return json({ error: "Bitte E-Mail und Sekunden angeben." }, 400);
+        const { data: list } = await db.auth.admin.listUsers({ page: 1, perPage: 1000 });
+        const tu = list?.users.find((x) => (x.email ?? "").toLowerCase() === email);
+        if (!tu) return json({ error: "Diese E-Mail hat sich noch nie angemeldet." }, 400);
+        const { error } = await db.from("ani_ledger").insert({ uid: tu.id, email, delta: sec, kind: sec > 0 ? "gutschrift" : "erstattung", note: String(b.note ?? "").slice(0, 120) || null });
+        if (error) return json({ error: error.message }, 400);
+        return json({ ok: true });
+      }
+      default: return json({ error: "Unbekannte Aktion" }, 400);
+    }
+  } catch (e) {
+    console.error(e);
+    return json({ error: String((e as Error).message ?? e) }, 500);
+  }
+});

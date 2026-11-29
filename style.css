@@ -1168,3 +1168,8 @@ a.tmc:active{transform:scale(.98)}
 .fnm b,.fnm small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fnm small{color:var(--soft)}
 .frow .chip{flex:none}
+/* Animationen: Karte zum KI-Generator */
+.aigen{display:flex;flex-direction:column;gap:6px;text-decoration:none;color:#fff}
+.aigen b{font:700 18px var(--head)}
+.aigen small{color:var(--soft);font-size:13px;line-height:1.45}
+.aigen .btn{align-self:flex-start;margin-top:6px}
