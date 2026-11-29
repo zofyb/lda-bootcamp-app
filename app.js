@@ -3309,7 +3309,7 @@ function followView(){
 }
 function followBtn(email){
   if (S.noUpd24 || !email || email===S.me.email || S.me.role!=="creator" || member(email)?.role!=="creator") return "";
-  if (iFollow(email)) return `<button class="chip fol on" data-tab="geschenke" data-gto="${esc(email)}">${mutual(email)?"💜 Ihr folgt euch":"✓ Du folgst"} · 🎁</button>`;
+  if (iFollow(email)) return `<button class="chip fol on" data-tab="geschenke" data-gto="${esc(email)}">${mutual(email)?"Ihr folgt euch":"Du folgst"}</button>`;
   return `<button class="chip fol go" data-follow="${esc(email)}">${followsMe(email)?"Zurückfolgen":"Folgen"}</button>`;
 }
 async function doFollow(email){
