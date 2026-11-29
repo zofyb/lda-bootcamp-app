@@ -1002,3 +1002,4 @@ a.tmc:active{transform:scale(.98)}
 .lvrank .pl{text-align:center;font:800 14px var(--head);color:var(--muted)}
 .lvrank b{font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lvrank small{color:var(--muted);font-size:12px;white-space:nowrap}
+.ranks{display:flex;flex-direction:column;gap:16px}.ranks:empty{display:none}

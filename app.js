@@ -1232,10 +1232,8 @@ function startView(){
   ${boot?reminderBlock(e):""}
   ${camps.length?`<div class="sec"><span>${now.length?"Läuft gerade":"Kommt bald"}</span><button class="lnk" data-tab="kalender">Alle ansehen</button></div>
     <div class="camps">${camps.map(c=>`<button class="camp k-${c.kind}" data-cal="${esc(c.id)}"><b>${esc(c.title)}</b><small>${c.starts>t?"ab "+fmtDate(c.starts).replace(/\.\d{4}$/,"."):"bis "+fmtDate(c.ends).replace(/\.\d{4}$/,".")}</small></button>`).join("")}</div>`:""}
-  ${topLists()}
-  ${lvRankBlock()}
   ${recCard(e,true)}
-  ${boot?topBlock():""}`;
+  <div class="ranks">${topLists()}${lvRankBlock()}${boot?topBlock():""}</div>`;
 }
 function learnView(){
   const canApply=S.me.role==="creator" && !inBootcamp(S.me) && !S.noUpd21;

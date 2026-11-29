@@ -13,6 +13,7 @@ const CREATOR = [
   { tab:"start", sel:".lvhero", t:"Level und Erfahrungspunkte", x:"Für alles, was du in der App machst, bekommst du Erfahrungspunkte (kurz EP) und steigst auf. Jede Stufe hat eine Belohnung. Tipp auf den Kreis für Details." },
   { tab:"start", sel:".daily", t:"Hook des Tages und Impuls der Woche", x:"Jeden Tag eine neue Hook-Idee für deine Videos, jede Woche ein Impuls. Beides gibt Erfahrungspunkte (kurz EP)." },
   { tab:"start", sel:".tiles", t:"Alle Bereiche", x:"Akademie, Quizze, Kalender, Match-Börse, Erfolge-Wand, 1:1-Termin mit deinem Manager, Unser Team und mehr. Einfach antippen." },
+  { tab:"start", sel:".ranks", t:"Ranglisten", x:"Ganz unten auf der Startseite: die Top 5 der Agentur aus dem Backstage (Diamanten und Fleißigste) und die App-Rangliste nach Erfahrungspunkten. Schaffst du es nach oben?" },
   { tab:"start", sel:'.bn [data-tab="lernen"]', t:"Lernen", x:"Hier findest du das Bootcamp (wenn du dabei bist), die Akademie mit Schulungen und die Quizze." },
   { tab:"start", sel:'.bn [data-tab="kalender"]', t:"Kalender", x:"Alle Kampagnen und Termine der Agentur. Hier buchst du auch dein 1:1-Gespräch mit deinem Manager." },
   { tab:"start", sel:'.bn [data-tab="anim"]', t:"Animationen", x:"Du möchtest eine eigene Animation für deine Lives? Hier siehst du Beispiele und Preise und kannst direkt anfragen." },
@@ -69,17 +70,23 @@ function show(i, dir=1){
     const bub=box.firstElementChild;
     if (!el){ hole.style.cssText="display:none"; run.ov.classList.add("dim"); bub.style.top="50%"; bub.style.transform="translate(-50%,-50%)"; return; }
     run.ov.classList.remove("dim");
-    const r=el.getBoundingClientRect(), p=8;
-    hole.style.cssText=`display:block;left:${r.left-p}px;top:${r.top-p}px;width:${r.width+2*p}px;height:${r.height+2*p}px`;
-    const bh=bub.offsetHeight, below=innerHeight-r.bottom, gap=16;
+    const r=el.getBoundingClientRect(), p=8, bh=bub.offsetHeight, gap=16;
     bub.style.transform="translateX(-50%)";
+    if (r.height > innerHeight*.5){ // hohes Element: sichtbaren Teil markieren, Erklärung unten
+      const top=Math.max(8, r.top-p), bot=Math.min(r.bottom+p, innerHeight-bh-12-gap);
+      hole.style.cssText=`display:block;left:${r.left-p}px;top:${top}px;width:${r.width+2*p}px;height:${Math.max(40,bot-top)}px`;
+      bub.style.top=(innerHeight-bh-12)+"px"; return;
+    }
+    hole.style.cssText=`display:block;left:${r.left-p}px;top:${r.top-p}px;width:${r.width+2*p}px;height:${r.height+2*p}px`;
+    const below=innerHeight-r.bottom;
     if (below>bh+gap+p) bub.style.top=(r.bottom+p+gap)+"px";
     else if (r.top>bh+gap+p) bub.style.top=(r.top-p-gap-bh)+"px";
     else bub.style.top=Math.max(12, innerHeight-bh-12)+"px";
   };
   if (el){
     const r=el.getBoundingClientRect();
-    if (r.top<70 || r.bottom>innerHeight-90) el.scrollIntoView({block:"center"});
+    if (r.height > innerHeight*.5){ el.scrollIntoView({block:"start"}); window.scrollBy(0,-20); }
+    else if (r.top<70 || r.bottom>innerHeight-90) el.scrollIntoView({block:"center"});
   }
   requestAnimationFrame(()=>requestAnimationFrame(place));
   run.place=place;
