@@ -1564,6 +1564,8 @@ function myReminders(){
     bks.filter(b=>[t,tm].includes(isoDay(bkAt(b)))).forEach(b=>{ const o=member(me.role==="creator"?b.owner_email:b.creator_email);
       out.push({ id:"bk"+b.id, t:`${when(isoDay(bkAt(b)))}, ${fmtTime(bkAt(b))} Uhr: 1:1 mit ${esc(o?(me.role==="creator"?firstName(o):label(o)):"")}`, s:esc(b.how)+(me.role!=="creator"&&b.topic?" · „"+esc(b.topic)+"“":""), go:`data-tab="termine"` }); });
   }
+  if (!S.noUpd14 && me.role==="manager" && !(S.av||[]).some(a=>a.owner_email===me.email))
+    out.unshift({ id:"avset"+t, t:"Trag deine festen Zeiten für 1:1-Termine ein", s:"Erst dann können deine Creator ein Gespräch bei dir buchen.", go:`data-tab="termine"` });
   if (!S.noUpd7){
     const items = me.role==="creator" ? calItems("all") : (S.cal||[]).filter(c=>!isDraft(c) && (c.audience==="all" || S.real?.role==="lead"));
     items.filter(c=>c.kind!=="tiktok" && (c.starts===t || c.starts===tm)).forEach(c=>
@@ -1594,7 +1596,7 @@ function mgrStart(){
     ${remindRows(myReminders())}
     ${teamNudge()}
     <div class="dcats">
-    ${dCat("todo","i-check","Zu erledigen",[[T("bewerten"),"Abgaben bewerten",open],[T("creator"),"Creator noch nicht betreut",untouched],[T("creator"),"Creator noch nicht in der App",pend.length]],"Alles erledigt",true)}
+    ${dCat("todo","i-check","Zu erledigen",[[T("bewerten"),"Abgaben bewerten",open],[T("creator"),"Creator noch nicht betreut",untouched],[T("creator"),"Creator noch nicht in der App",pend.length],[T("termine"),"Feste Zeiten für 1:1 eintragen",S.noUpd14||(S.av||[]).some(a=>a.owner_email===me.email)?0:1]],"Alles erledigt",true)}
     ${dCat("news","i-bell","Neuigkeiten",news.map(n=>[n.go,n.t.replace(/<[^>]+>/g,""),1]),"Gerade nichts Neues von deinen Creatorn")}
     ${dCat("cal","i-cal","Termine",[[T("termine"),"1:1-Gespräche gebucht",bk]],"Keine Termine gebucht")}
     </div>

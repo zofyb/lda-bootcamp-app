@@ -31,6 +31,7 @@ const MANAGER = [
   { tab:"uebersicht", sel:'.bn [data-tab="creator"]', t:"Betreuung", x:"Alle deine Creator. Pro Creator hakst du den Leitfaden ab, trägst Gespräche ein und gibst eine Wochenaufgabe. Dafür bekommst du Punkte für deine Manager-Stufe." },
   { tab:"uebersicht", sel:'.bn [data-tab="bewerten"]', t:"Bewerten", x:"Bootcamp-Abgaben deiner Creator: 1 oder 2 Punkte vergeben und kurzes Feedback schreiben." },
   { tab:"uebersicht", sel:'.bn [data-tab="kalender"]', t:"Kalender und 1:1-Termine", x:"Kampagnen der Agentur und deine 1:1-Gespräche. Unter 1:1-Termine legst du fest, wann Creator bei dir buchen können." },
+  { tab:"uebersicht", sel:'.tiles [data-tab="termine"]', t:"Wichtig: deine 1:1-Zeiten", x:"Trag hier gleich deine festen Zeiten ein, zum Beispiel montags 11 bis 13 Uhr. Erst dann können deine Creator ein Gespräch bei dir buchen. Ändern kannst du sie später mit dem Stift." },
   { tab:"uebersicht", sel:'.bn [data-tab="akademie"]', t:"Lernen", x:"Die Akademie mit allen Schulungen, genau wie deine Creator sie sehen." },
   { tab:"uebersicht", sel:"#share-app", t:"App teilen", x:"Schick Creatorn, die noch nicht in der App sind, einfach den Link." },
   { t:"Fertig! 🎉", x:"Die Tour findest du jederzeit wieder: oben rechts auf deinen Kreis tippen → „App-Tour“." }
