@@ -291,6 +291,7 @@ async function refresh(){
   const [av,ao,bk]=await Promise.all([ sb.from("avail").select("*").order("weekday"), sb.from("avail_off").select("*"), sb.from("bookings").select("*").gte("starts_at", new Date(Date.now()-DAY).toISOString()).order("starts_at") ]);
   const [mp,ml,wi,wr]=await Promise.all([ sb.from("match_posts").select("*").gte("until", new Date().toISOString()).order("live_at"), sb.from("match_likes").select("*").gte("created_at", new Date(Date.now()-16*DAY).toISOString()), sb.from("wins").select("*").order("created_at",{ ascending:false }).limit(120), sb.from("win_reacts").select("*") ]);
   S.noUpd16=!!(mp.error||ml.error||wi.error||wr.error); S.mp=mp.data||[]; S.ml=ml.data||[]; S.wins=wi.data||[]; S.wr=wr.data||[];
+  if (S.real?.role==="lead"){ const us=await sb.rpc("usage_info"); S.usage=us.error?null:us.data; }
   if (S.me?.role!=="creator"){ const wc=await sb.from("win_comments").select("*").order("created_at"); S.noUpd24=!!wc.error; S.wc=wc.data||[]; } else { S.noUpd24=true; S.wc=[]; }
   const [tk,mt,md]=await Promise.all([ sb.from("talks").select("*").order("day",{ ascending:false }), sb.from("mtasks").select("*").order("week",{ ascending:false }), sb.from("mtask_done").select("*") ]);
   S.noUpd19=!!(tk.error||mt.error||md.error); S.talks=tk.data||[]; S.mt=mt.data||[]; S.md=md.data||[];
@@ -1359,6 +1360,15 @@ function watchAni(){
 }
 
 /* ---------- Leitung: Übersicht mit Monats-Erinnerungen ---------- */
+/* Speicher-Warnung für die Leitung (kostenloser Supabase-Plan: 500 MB Datenbank, 1 GB Dateien) */
+const USAGE_URL="https://supabase.com/dashboard/project/pvdzircodmfojbhwimoc/settings/usage";
+function usageReminders(){
+  const u=S.usage; if (!u || S.viewAs) return [];
+  const mb=b=>Math.round(b/1048576), out=[], db=u.db/(500*1048576), fi=u.files/(1024*1048576);
+  if (db>=.7) out.push({ id:"usedb", hot:true, t:`Speicher wird knapp: Datenbank ${Math.round(db*100)} % voll`, s:`${mb(u.db)} von 500 MB belegt. Sag Claude Bescheid, dann räumen wir auf oder du wechselst auf den Pro-Plan.`, go:`data-ext="${USAGE_URL}"` });
+  if (fi>=.7) out.push({ id:"usefiles", hot:true, t:`Speicher wird knapp: Dateien ${Math.round(fi*100)} % voll`, s:`${mb(u.files)} MB von 1 GB belegt, meist durch Videos. Große Videos besser auf YouTube legen und hier löschen.`, go:`data-ext="${USAGE_URL}"` });
+  return out.map(x=>({ ...x, key:"ldb-usage-"+isoDay(new Date()) })).filter(x=>!(storeGet(x.key)||[]).includes(x.id));
+}
 function monthReminders(){
   const d=new Date(), day=d.getDate(), last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
   if (!(day>=Math.min(30,last) || day<=2)) return [];
@@ -1388,7 +1398,7 @@ function dCat(id,i,title,rows,emptyTxt,openIt){
 }
 function leadDash(){
   setTimeout(lvRankSave, 500);
-  const c=dashCounts(), lead=c.lead, rem=[...myReminders(), ...(lead?monthReminders():[])], T=x=>`data-tab="${x}"`;
+  const c=dashCounts(), lead=c.lead, rem=[...(lead?usageReminders():[]), ...myReminders(), ...(lead?monthReminders():[])], T=x=>`data-tab="${x}"`;
   return `<div class="stack"><span class="eyebrow">Agenturleitung</span><h1>Hallo, <em>${esc(firstName(S.real))}</em></h1></div>
     ${remindRows(rem)}
     ${lvUpCards()}${S.viewAs?"":jubileeCards(S.real.email)+recapCard(S.real.email)}
@@ -3648,6 +3658,7 @@ document.addEventListener("click", async e => {
   if (t.id==="w-add") return wAdd();
   if (t.dataset.wreact) return wReact(t.dataset.wreact, t.dataset.emo);
   if (t.dataset.wdel) return wDel(t.dataset.wdel);
+  if (t.dataset.ext){ window.open(t.dataset.ext, "_blank", "noopener"); return; }
   if (t.dataset.wkind){ S.wKind=t.dataset.wkind; const v=$("#w-text")?.value; render(true); if (v && $("#w-text")) $("#w-text").value=v; return; }
   if (t.dataset.wcsend) return wcSend(t.dataset.wcsend);
   if (t.dataset.wcdel) return wcDel(t.dataset.wcdel);

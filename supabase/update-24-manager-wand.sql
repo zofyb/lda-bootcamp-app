@@ -82,3 +82,14 @@ create policy wc_add  on public.win_comments for insert to authenticated with ch
   email = public.my_email() and exists (select 1 from public.wins w where w.id = win_id));
 create policy wc_del  on public.win_comments for delete to authenticated using (
   email = public.my_email() or public.is_lead());
+
+-- Speicher-Anzeige für die Leitung: Größe der Datenbank und aller hochgeladenen Dateien (Warnung in der App ab 70 %)
+create or replace function public.usage_info() returns jsonb
+language plpgsql stable security definer set search_path = public, storage as $$
+begin
+  if not public.is_lead() then return null; end if;
+  return jsonb_build_object('db', pg_database_size(current_database()),
+    'files', (select coalesce(sum((o.metadata->>'size')::bigint),0) from storage.objects o));
+end $$;
+revoke all on function public.usage_info() from public, anon;
+grant execute on function public.usage_info() to authenticated;
