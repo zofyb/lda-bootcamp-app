@@ -131,10 +131,10 @@ db.members.forEach(m=>{ if(m.role==="creator" && m.bootcamp===undefined) m.bootc
     {id:"w5", author_email:"max@demo", name:"Max", audience:"staff", kind:"tipp", body:"Match mit Kampagnen-Bonus am Sonntagabend hat bei meinen Creatorn richtig gezogen. Probiert es aus!", path:null, created_at:hAgo(9)},
     {id:"w6", author_email:"lena@demo", name:"Lena", audience:"staff", kind:"level", body:"@gamer_kevin hat Stufe 2 erreicht: Rookie 🎉", path:null, created_at:hAgo(26)});
   db.follows=[{follower:"c1@demo",followee:"c4@demo",created_at:hAgo(30)},{follower:"c4@demo",followee:"c1@demo",created_at:hAgo(20)},{follower:"c5@demo",followee:"c1@demo",created_at:hAgo(5)}];
-  db.gifts=[{id:"g1",from_email:"lena@demo",to_email:"demo@demo",kind:"kaffee",msg:"Danke für die schnelle Hilfe heute! ☕",created_at:hAgo(1),opened_at:null},
-    {id:"g2",from_email:"c4@demo",to_email:"c1@demo",kind:"rose",msg:"Starkes Match gestern!",created_at:hAgo(3),opened_at:null},
-    {id:"g3",from_email:"lena@demo",to_email:"c1@demo",kind:"stern",msg:null,created_at:hAgo(50),opened_at:hAgo(40)},
-    {id:"g4",from_email:"max@demo",to_email:"demo@demo",kind:"pokal",msg:"Für die beste Chefin",created_at:hAgo(60),opened_at:hAgo(55)}];
+  db.gifts=[{id:"g1",from_email:"lena@demo",to_email:"demo@demo",kind:"schluessel",msg:"Danke für die schnelle Hilfe heute!",created_at:hAgo(1),opened_at:null},
+    {id:"g2",from_email:"c4@demo",to_email:"c1@demo",kind:"traumglas",msg:"Starkes Match gestern!",created_at:hAgo(3),opened_at:null},
+    {id:"g3",from_email:"lena@demo",to_email:"c1@demo",kind:"mondschaukel",msg:null,created_at:hAgo(50),opened_at:hAgo(40)},
+    {id:"g4",from_email:"max@demo",to_email:"demo@demo",kind:"baku",msg:"Für die beste Chefin",created_at:hAgo(60),opened_at:hAgo(55)}];
   db.win_comments=[{id:"wc1", win_id:"w4", email:"max@demo", name:"Max", body:"Wahnsinn, Glückwunsch an euch beide! 🔥", created_at:hAgo(1)},{id:"wc2", win_id:"w5", email:"demo@demo", name:"Demo-Leitung", body:"Super Tipp, nehmen wir in die Akademie auf.", created_at:hAgo(5)}];
   db.win_reacts=[{win_id:"w4",email:"max@demo",emoji:"🔥"},{win_id:"w4",email:"demo@demo",emoji:"👏"},{win_id:"w5",email:"lena@demo",emoji:"💪"},{win_id:"w1",email:"c2@demo",emoji:"🔥"},{win_id:"w1",email:"c3@demo",emoji:"🔥"},{win_id:"w1",email:"c4@demo",emoji:"🎉"},{win_id:"w2",email:"c1@demo",emoji:"💪"},{win_id:"w3",email:"c1@demo",emoji:"😍"}];
 }

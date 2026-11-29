@@ -106,13 +106,16 @@ create table if not exists public.gifts (
   id         uuid primary key default gen_random_uuid(),
   from_email text not null references public.members(email) on update cascade on delete cascade,
   to_email   text not null references public.members(email) on update cascade on delete cascade,
-  kind       text not null check (kind in ('kaffee','rose','donut','teddy','ballon','stern','klee','pokal')),
+  kind       text not null,
   msg        text check (char_length(msg) <= 80),
   created_at timestamptz not null default now(),
   opened_at  timestamptz,
   check (from_email <> to_email)
 );
 create index if not exists gifts_to_idx on public.gifts(to_email);
+alter table public.gifts drop constraint if exists gifts_kind_check;
+alter table public.gifts drop constraint if exists gifts_kind_chk;
+alter table public.gifts add  constraint gifts_kind_chk check (kind in ('traumglas','schluessel','mondschaukel','baku'));
 
 create or replace function public.mutual_follow(a text, b text) returns boolean
 language sql stable security definer set search_path = public as $$

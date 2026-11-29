@@ -3263,8 +3263,9 @@ function jubileeCards(mgr){
   return jubilees(mgr).map(({c,m})=>`<div class="remind jub"><span class="kic">🎂</span><div><b>${esc(label(c))} ist seit ${m===12?"1 Jahr":m===24?"2 Jahren":m+" Monaten"} in der App</b><small>Ein guter Moment für einen kurzen Glückwunsch</small></div><button class="rgo" data-creator="${esc(c.email)}" aria-label="Öffnen">${ic("i-chev")}</button><button class="rx" data-jubx="${esc(c.email+"|"+m)}" aria-label="Ausblenden">${ic("i-check")}</button></div>`).join("");
 }
 /* ---------- Geschenke: 1 pro Empfänger und Tag, ohne Punkte. Agenten: an Agenten + eigene Creator. Creator: an Creator, denen sie folgen (Zurückfolgen nicht nötig) ---------- */
-const GIFTS = [["kaffee","Kaffee","☕"],["rose","Rose","🌹"],["donut","Donut","🍩"],["teddy","Teddy","🧸"],["ballon","Ballon","🎈"],["stern","Glücksstern","⭐"],["klee","Kleeblatt","🍀"],["pokal","Mini-Pokal","🏆"]];
-const GIFT_ANI = new Set([]);   // Geschenke mit eigener Animation in gifts/<name>.webp (von Zofy), sonst Linien-Grafik
+const GIFTS = [["traumglas","Traumglas"],["schluessel","Traumschlüssel"],["mondschaukel","Mondschaukel"],["baku","Baku"]];
+/* Bild: gifts/<name>.png. Animation (von Zofy, Kling auf Greenscreen, ausgestanzt): gifts/<name>.mp4, oben Farbe, unten Deckkraft */
+const GIFT_ANI = new Set(["schluessel"]);
 const giftName = k => GIFTS.find(g=>g[0]===k)?.[1]||"Geschenk";
 const GIFT_SVG = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <linearGradient id="ggl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset=".55" stop-color="#ff7cc4"/><stop offset="1" stop-color="#b57bff"/></linearGradient>
@@ -3277,10 +3278,9 @@ const GIFT_SVG = `<svg width="0" height="0" style="position:absolute" aria-hidde
   <symbol id="g-stern" viewBox="0 0 48 48"><path d="M24 6l5.5 11.5 12.5 1.8-9 8.8 2.1 12.4L24 34.6l-11.1 5.9 2.1-12.4-9-8.8 12.5-1.8z"/><path d="M38 6v5M35.5 8.5h5M9 32v4M7 34h4"/></symbol>
   <symbol id="g-klee" viewBox="0 0 48 48"><path d="M24 22c-3-6-12-6-11 1 0 4 6 5 11-1z"/><path d="M24 22c6-3 6-12-1-11-4 0-5 6 1 11z"/><path d="M24 22c3 6 12 6 11-1 0-4-6-5-11 1z"/><path d="M24 22c-6 3-6 12 1 11 4 0 5-6-1-11z"/><path d="M24 22c3 8 4 14 9 20"/></symbol>
   <symbol id="g-pokal" viewBox="0 0 48 48"><path d="M15 8h18v9a9 9 0 0 1-18 0z"/><path d="M15 11H9c0 6 3 9 7 9M33 11h6c0 6-3 9-7 9"/><path d="M24 26v7M17 40h14M19 40l2-7h6l2 7"/></symbol></defs></svg>`;
-function giftArt(k, big){
+function giftArt(k){
   if (!document.getElementById("ggl")) document.body.insertAdjacentHTML("beforeend", GIFT_SVG);
-  if (big && GIFT_ANI.has(k)) return `<img class="gart" src="gifts/${k}.webp" alt="${esc(giftName(k))}">`;
-  return `<svg class="gart" viewBox="0 0 48 48" aria-hidden="true"><use href="#g-${k}" fill="none" stroke="url(#ggl)" stroke-width="${big?2.2:2.4}" stroke-linecap="round" stroke-linejoin="round" filter="url(#gglow)"/></svg>`;
+  return `<img class="gart" src="gifts/${esc(k)}.png" alt="${esc(giftName(k))}" loading="lazy">`;
 }
 const iFollow = e => (S.follows||[]).some(f=>f.follower===S.me.email && f.followee===e);
 const followsMe = e => (S.follows||[]).some(f=>f.follower===e && f.followee===S.me.email);
@@ -3313,7 +3313,7 @@ function giftTargets(){
 }
 function giftsView(){
   if (S.noUpd24) return `<div class="stack"><span class="eyebrow">Jeden Tag neu</span><h1><em>Geschenke</em></h1><p class="muted">Kommt mit dem nächsten Update.</p></div>`;
-  const fresh=giftNew(), today=sentToday(), done=new Set(today.map(g=>g.to_email)), all=giftTargets(), tg=all.filter(m=>!done.has(m.email)), pick=S.gPick||"teddy", to=S.gTo&&tg.some(m=>m.email===S.gTo)?S.gTo:"";
+  const fresh=giftNew(), today=sentToday(), done=new Set(today.map(g=>g.to_email)), all=giftTargets(), tg=all.filter(m=>!done.has(m.email)), pick=S.gPick||"traumglas", to=S.gTo&&tg.some(m=>m.email===S.gTo)?S.gTo:"";
   const doneTxt=today.length?`<small class="muted">Heute schon beschenkt: ${today.map(g=>esc(firstName(member(g.to_email))||label(member(g.to_email)))).join(", ")}. Jede Person kann pro Tag ein Geschenk von dir bekommen.</small>`:"";
   const got={}; giftsIn().forEach(g=>{ got[g.kind]=(got[g.kind]||0)+1; });
   const cr=S.me.role==="creator";
@@ -3337,7 +3337,7 @@ function giftsView(){
 }
 async function giftSend(){
   if (S.viewAs || S.me.preview) return toast("In der Vorschau wird nichts gespeichert.");
-  const to=$("#g-to")?.value, kind=S.gPick||"teddy", msg=($("#g-msg")?.value||"").trim()||null;
+  const to=$("#g-to")?.value, kind=S.gPick||"traumglas", msg=($("#g-msg")?.value||"").trim()||null;
   if (!to) return toast("Wähl aus, wem du das Geschenk schicken möchtest.");
   $("#g-send").disabled=true;
   const r=await sb.from("gifts").insert({ from_email:S.me.email, to_email:to, kind, msg });
@@ -3351,22 +3351,50 @@ async function giftOpen(id){
   giftShow(g.kind, `${giftName(g.kind)} von ${firstName(from)||label(from)}`, g.msg||"Einfach so, weil du toll bist.", true);
   if (!S.viewAs && !S.me.preview){ const r=await sb.from("gifts").update({ opened_at:new Date().toISOString() }).eq("id",g.id); if (r.error) return fail(r.error); await refresh(); render(true); }
 }
+/* Spielt gifts/<k>.mp4 (obere Hälfte Farbe, untere Hälfte Deckkraft) durchsichtig auf einem Canvas ab */
+function playAlphaVideo(cv, src, onEnd){
+  const gl=cv.getContext("webgl",{ premultipliedAlpha:false, alpha:true }); if (!gl) return null;
+  const sh=(t,c)=>{ const o=gl.createShader(t); gl.shaderSource(o,c); gl.compileShader(o); return o; };
+  const pr=gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER,"attribute vec2 p;varying vec2 u;void main(){u=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}"));
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER,"precision mediump float;varying vec2 u;uniform sampler2D t;void main(){vec3 c=texture2D(t,vec2(u.x,u.y*.5)).rgb;float a=texture2D(t,vec2(u.x,.5+u.y*.5)).r;gl_FragColor=vec4(c,a);}"));
+  gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
+  const b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(pr,"p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  const tx=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,tx);
+  [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]].forEach(([k,v])=>gl.texParameteri(gl.TEXTURE_2D,k,v));
+  const v=document.createElement("video"); v.muted=true; v.playsInline=true; v.setAttribute("playsinline",""); v.preload="auto"; v.src=src;
+  let alive=true, raf=0;
+  const draw=()=>{ if (!alive) return;
+    if (v.readyState>=2 && v.videoWidth){ if (cv.width!==v.videoWidth){ cv.width=v.videoWidth; cv.height=v.videoHeight/2; gl.viewport(0,0,cv.width,cv.height); }
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,v); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); }
+    raf=requestAnimationFrame(draw); };
+  v.addEventListener("ended",()=>{ onEnd&&onEnd(); });
+  v.addEventListener("error",()=>{ alive=false; onEnd&&onEnd(true); });
+  v.play().then(()=>{ draw(); }).catch(()=>{ alive=false; onEnd&&onEnd(true); });
+  return { stop(){ alive=false; cancelAnimationFrame(raf); v.pause(); v.removeAttribute("src"); v.load(); } };
+}
 function giftShow(kind, title, text, box){
   document.querySelector(".gshow")?.remove();
-  const el=document.createElement("div"); el.className="gshow"+(box?"":" sent"); el.setAttribute("role","dialog"); el.setAttribute("aria-label",title);
-  el.innerHTML=`<div class="gstage">${box?`<div class="gbox"><svg viewBox="0 0 120 120" aria-hidden="true"><g class="gbody"><rect x="18" y="50" width="84" height="62" rx="8" fill="#2a1232" stroke="url(#ggl)" stroke-width="2.5"/><rect x="53" y="50" width="14" height="62" fill="url(#ggl)" opacity=".85"/></g><g class="glid"><rect x="12" y="36" width="96" height="18" rx="6" fill="#33163c" stroke="url(#ggl)" stroke-width="2.5"/><rect x="53" y="36" width="14" height="18" fill="url(#ggl)"/><path d="M60 36c-8-14-24-14-22-4 2 6 14 5 22 4zM60 36c8-14 24-14 22-4-2 6-14 5-22 4z" fill="none" stroke="url(#ggl)" stroke-width="3"/></g></svg></div>`:""}
-    <div class="gpop">${giftArt(kind,true)}</div>${Array.from({length:14},(_,i)=>{ const a=i/14*Math.PI*2, r=90+Math.random()*60; return `<i class="gsp" style="--x:${Math.round(Math.cos(a)*r)}px;--y:${Math.round(Math.sin(a)*r)}px;animation-delay:${(box?1:.2)+Math.random()*.3}s"></i>`; }).join("")}</div>
+  const ani=GIFT_ANI.has(kind) && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const el=document.createElement("div"); el.className="gshow"+(box?"":" sent")+(ani?" ani":""); el.setAttribute("role","dialog"); el.setAttribute("aria-label",title);
+  const sparks=Array.from({length:14},(_,i)=>{ const a=i/14*Math.PI*2, r=90+Math.random()*60; return `<i class="gsp" style="--x:${Math.round(Math.cos(a)*r)}px;--y:${Math.round(Math.sin(a)*r)}px;animation-delay:${(ani?.1:box?1:.2)+Math.random()*.3}s"></i>`; }).join("");
+  el.innerHTML=`${ani?`<canvas class="gcv" aria-hidden="true"></canvas>`:""}<div class="gstage">${box&&!ani?`<div class="gbox"><svg viewBox="0 0 120 120" aria-hidden="true"><g class="gbody"><rect x="18" y="50" width="84" height="62" rx="8" fill="#2a1232" stroke="url(#ggl)" stroke-width="2.5"/><rect x="53" y="50" width="14" height="62" fill="url(#ggl)" opacity=".85"/></g><g class="glid"><rect x="12" y="36" width="96" height="18" rx="6" fill="#33163c" stroke="url(#ggl)" stroke-width="2.5"/><rect x="53" y="36" width="14" height="18" fill="url(#ggl)"/><path d="M60 36c-8-14-24-14-22-4 2 6 14 5 22 4zM60 36c8-14 24-14 22-4-2 6-14 5-22 4z" fill="none" stroke="url(#ggl)" stroke-width="3"/></g></svg></div>`:""}
+    <div class="gpop">${giftArt(kind)}</div>${ani?"":sparks}</div>
     <div class="gtxt"><b>${esc(title)}</b><span>${esc(text)}</span></div><button class="gx" aria-label="Schließen">✕</button>`;
   if (!document.getElementById("ggl")) document.body.insertAdjacentHTML("beforeend", GIFT_SVG);
   document.body.appendChild(el); requestAnimationFrame(()=>el.classList.add("play"));
-  const close=()=>{ el.remove(); document.removeEventListener("keydown",esc_); }, esc_=e=>{ if (e.key==="Escape") close(); };
+  let player=null;
+  const done=()=>{ el.classList.add("end"); const st=el.querySelector(".gstage"); if (st && !st.querySelector(".gsp")) st.insertAdjacentHTML("beforeend", sparks); };
+  if (ani){ player=playAlphaVideo(el.querySelector(".gcv"), `gifts/${kind}.mp4`, done); if (!player) done(); }
+  const close=()=>{ player?.stop(); el.remove(); document.removeEventListener("keydown",esc_); }, esc_=e=>{ if (e.key==="Escape") close(); };
   el.querySelector(".gx").addEventListener("click",close); document.addEventListener("keydown",esc_);
 }
 function giftBadges(email){
   if (S.noUpd24 || email!==S.me.email) return [];
   const out=giftsOut().length, kinds=new Set(giftsIn().map(g=>g.kind)).size;
   return [["i-gift","Erstes Geschenk","1 Geschenk verschickt",out>=1],["i-gift","Schenker","10 Geschenke verschickt",out>=10],["i-heart","Großes Herz","50 Geschenke verschickt",out>=50],
-    ["i-gem","Sammler","4 verschiedene Geschenke bekommen",kinds>=4],["i-crown","Volles Regal","Alle 8 Geschenke bekommen",kinds>=GIFTS.length]].map(([ic,t,how,on])=>({ ic, t, how, on:!!on }));
+    ["i-gem","Sammler","2 verschiedene Geschenke bekommen",kinds>=2],["i-crown","Volles Regal",`Alle ${GIFTS.length} Geschenke bekommen`,kinds>=GIFTS.length]].map(([ic,t,how,on])=>({ ic, t, how, on:!!on }));
 }
 /* ---------- LIVEdream Memory: zufällige Leute mit eigenem Profilbild, gefundene landen im Sammelalbum ---------- */
 async function memRound(){
