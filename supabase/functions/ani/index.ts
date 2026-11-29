@@ -143,7 +143,10 @@ The result is a premium 3D overlay that will be keyed out of a green screen, so 
   (a symmetric diagonal cross of two equal bars, like on a calculator, NOT a serif/script letter x). Size: exactly like a lowercase x
   set in the same font size as the number, i.e. about 55-60 % of the number's height, same stroke weight and material as the number.
   Position: raised so its center sits at the vertical middle of the number (not on the baseline), directly left of the number.
-  The number is the hero and is huge. Never a big capital X.
+  The "×N" is the hero: huge, filling about 70-80 % of the shield/medallion width.
+  Never a big capital X.
+- Legibility (always): the hero number/lettering must contrast strongly with the surface behind it (e.g. polished gold on white
+  marble or on dark red/purple/black enamel, never gold on gold), so it is readable instantly even small on a phone.
 - NO particles, sparkles, glitter, dust, smoke, mist, haze, glow, light rays, lens flares, transparency, motion blur trails, fades.
   Everything that moves is solid. Effects that would leave a veil on the green are forbidden.
 - If lettering is given, it must be spelled EXACTLY as given (same case, characters and spaces) and be clearly legible.
@@ -173,6 +176,7 @@ async function concept(job: any) {
     `Kind: ${ARTS[job.art] ?? ARTS.frei}`,
     `Format: ${job.format}, length ${job.seconds} s`,
     job.schrift ? `Lettering (exact): "${job.schrift}"` : "Lettering: none",
+    multi(job) ? `This is a TikTok match multiplier "×${multi(job)}". Apply the multiplier rules exactly: multiplication sign × (not a letter), as big as a lowercase x of the number's font size, raised to the vertical middle of the number; the number huge and high-contrast.` : "",
     `Wish of the creator (German): ${job.wish}`,
     job.ref_img ? "A reference image (logo/template) is supplied and will be passed to the image model; refer to it as 'the reference image'." : "",
   ];
@@ -201,6 +205,12 @@ Answer only JSON {"ok":true} or {"ok":false,"fix":"<short English instruction to
     const m = String(out.output ?? "").match(/\{[\s\S]*\}/);
     return m ? JSON.parse(m[0]) : { ok: true };
   } catch { return { ok: true }; }
+}
+
+// x2 / X3 / ×5 / x 10 im Schriftzug (oder bei Match-Booster im Wunsch) erkennen
+function multi(job: any): string {
+  const m = String(job.schrift ?? "").trim().match(/^[x×*]\s?(\d{1,3})$/i) ?? (job.art === "match" ? String(job.wish ?? "").match(/\b[x×]\s?(\d{1,3})\b/i) : null);
+  return m ? m[1] : "";
 }
 
 const RULES = " Background: perfectly flat uniform pure chroma green #00FF00, no shadow, no floor. Object centered and fully inside the frame, no particles, no glow, no smoke, no green in the object.";
