@@ -169,7 +169,8 @@ compact shape. The start object is clearly smaller (about 35-50 % of the end siz
 lettering or the final silhouette. Still a solid visible object on the green background, never an empty frame.
 For loops: START frame equals END frame (write the same prompt) and the motion is a subtle, seamless cycle that returns to the pose.
 Motion prompt for Kling: describe concrete, dynamic, satisfying solid motion from start to end (bursting open, unfolding, petals and
-ornaments growing outward, the lettering rising out of the center, a confident scale-up with a small overshoot), static camera, the object
+ornaments growing outward, the lettering rising out of the center, a confident scale-up with a small overshoot). Lettering and numbers must NEVER morph or
+change shape: describe them as one solid finished piece that flies in / rises / flips into place in the second half, fully formed, static camera, the object
 settles and holds the final pose for the last second; repeat that the background stays flat pure green throughout.
 Refuse (return {"refuse":"<short reason in German, informal du>"}) if the wish needs third-party brand logos or trademarks
 (except the creator's own name/logo), real people, nudity, sexual content, gore, hate or anything illegal.
@@ -339,7 +340,7 @@ function startInput(job: any, _end: string, c: any, fix: string) {
 function videoInput(job: any, start: string, end: string, c: any) {
   return {
     prompt: `${c.motion_prompt} The background stays a perfectly flat pure chroma green the whole time. Static camera. No particles, no smoke, no glow.`,
-    negative_prompt: "particles, sparkles, glitter, smoke, mist, fog, glow, light rays, lens flare, fade, blur, background change, shadow on background, camera cut, morphing text, misspelled text",
+    negative_prompt: "particles, sparkles, glitter, smoke, mist, fog, glow, light rays, lens flare, fade, blur, background change, shadow on background, camera cut, morphing text, morphing numbers, changing digits, misspelled text",
     image_url: start, tail_image_url: end, duration: String(job.seconds), cfg_scale: 0.6,
   };
 }
