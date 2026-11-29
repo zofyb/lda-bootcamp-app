@@ -87,7 +87,7 @@ function show(i, dir=1){
 function start(role){
   const steps=stepsFor(role||L().S.me.role); if (!steps) return;
   L().closeSheet?.();
-  end(false);
+  if (run){ run.ov.remove(); run=null; }
   const ov=document.createElement("div"); ov.className="tour";
   ov.innerHTML=`<div class="tourhole"></div><div class="tourbox"></div>`;
   document.body.appendChild(ov); document.body.classList.add("noscroll");
@@ -102,13 +102,24 @@ function start(role){
 function end(done){
   if (!run) return;
   run.ov.remove(); document.body.classList.remove("noscroll");
-  const steps=run.steps; run=null;
+  const steps=run.steps, prev=run.prev; run=null;
+  if (prev){ const S=L().S; S.tourPrev=false; S.viewAs=prev.viewAs; S.tab=prev.tab; L().render(); return; }
   if (done && L().S.me && !L().S.viewAs && !window.__DEMO) L().storeSet(key(), new Date().toISOString());
   if (done && L().S.me){ L().S.tab = L().S.me.role==="creator" ? "start" : "uebersicht"; L().render(); }
 }
 addEventListener("resize", ()=>run?.place?.());
+/* Leitung: Tour so ansehen, wie ein Creator bzw. Manager sie sieht (auch in der Demo) */
+function preview(role){
+  const S=L().S, pick=S.members.filter(m=>m.role===role && (role!=="creator" || m.handle)), who=pick.find(m=>role!=="creator" || inBoot(m)) || pick[0];
+  if (!who) return;
+  const prev={ viewAs:S.viewAs, tab:S.tab };
+  L().closeSheet?.(); S.viewAs=who.email; S.tourPrev=true; S.tab=role==="creator"?"start":"uebersicht"; L().render();
+  start(role); if (run) run.prev=prev;
+}
+const inBoot = m => m.bootcamp!==false;
 document.addEventListener("click", e=>{
-  if (e.target.closest("#tour-open")){ e.preventDefault(); start(); }
+  if (e.target.closest("#tour-open")){ e.preventDefault(); start(); return; }
+  const p=e.target.closest("[data-tourprev]"); if (p){ e.preventDefault(); preview(p.dataset.tourprev); }
 });
 /* Wird nach jedem Rendern aufgerufen: startet die Tour einmal automatisch nach der ersten Anmeldung. */
 window.tourAuto = () => {

@@ -387,6 +387,7 @@ function openPw(){
   sheet(`${staff?`<div class="sh"><span class="eyebrow">${esc(S.real.name||"")}</span><h2>Dein <em>Konto</em></h2></div>
     <div class="acct"><span class="avabtn hav big">${avaInner(S.real)}</span><label class="btn ghost small" for="av-file">${ic("i-cam")} Profilbild ${S.real.avatar?"ändern":"hochladen"}<input id="av-file" type="file" accept="image/*" hidden></label></div>
     ${S.me.role==="manager"?`<button class="btn ghost small" id="tour-open">${ic("i-compass")} App-Tour starten</button>`:""}
+    ${S.real.role==="lead"?`<div class="actions"><button class="btn ghost small" data-tourprev="creator">${ic("i-compass")} Creator-Tour ansehen</button><button class="btn ghost small" data-tourprev="manager">${ic("i-compass")} Manager-Tour ansehen</button></div>`:""}
     <h3 style="margin:6px 0 0">Passwort festlegen</h3>`:`<div class="sh"><span class="eyebrow">Schneller anmelden</span><h2>Passwort <em>festlegen</em></h2></div>`}
     <p class="muted" style="margin:0">Danach meldest du dich mit E-Mail und Passwort an, ohne Code. Dein Handy oder Browser kann sich das Passwort merken.</p>
     <form class="stack" id="pw-set-form" onsubmit="return false">
@@ -1251,7 +1252,7 @@ function profileView(email){
   const bs=allBadges(email), on=bs.filter(b=>b.on).length;
   const me2=own && S.me.role==="creator";
   return `<div class="prof">${S.noUpd9?`<span class="ava">${esc(initialOf(m))}</span>`:`<button class="ringbtn" data-lvsheet="${esc(email)}" aria-label="Level-Details">${lvRing(email,170)}</button>`}
-    ${me2&&!S.viewAs?`<label class="avup" for="av-file">${ic("i-cam")} Profilbild ${m.avatar?"ändern":"hochladen"}<input id="av-file" type="file" accept="image/*" hidden></label>`:""}<b>${esc(m.name||label(m))}</b>
+    ${me2&&(!S.viewAs||S.tourPrev)?`<label class="avup" for="av-file">${ic("i-cam")} Profilbild ${m.avatar?"ändern":"hochladen"}<input id="av-file" type="file" accept="image/*" hidden></label>`:""}<b>${esc(m.name||label(m))}</b>
     <small class="muted">${m.handle?"@"+esc(String(m.handle).replace(/^@/,"")):""}${mg?` · Manager: ${esc(mg.name)}`:""}</small>
     ${S.noUpd9?"":lvPill(email)}<div class="titles">${titleChips(email, own && S.me.role==="creator")}</div></div>
   ${S.noUpd9?"":mixRow(xpParts(email), me2)}
