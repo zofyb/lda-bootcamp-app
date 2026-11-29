@@ -1002,14 +1002,15 @@ function exportCsv(){
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download=`Bootcamp-Punkte-${isoDay(new Date())}.csv`; a.click();
 }
 
+const qNew = q => !q.answer && !q.published && !q.answered_at;
 function feedbackView(){
   const lead=S.me.role==="lead";
   if (S.noUpd5) return `<div class="panel"><p class="err">Zuerst update-5.sql in Supabase ausführen.</p></div>`;
-  let h=`<div class="stack"><span class="eyebrow">Anonym</span><h1>Sag's <em>uns</em></h1><p class="muted">${lead?"Antworte und veröffentliche, dann sehen alle Creator Frage und Antwort. Oder beantworte sie gesammelt im Live.":"Die anonymen Nachrichten der Creator: Fragen, Kritik und Wünsche. Antworten veröffentlicht die Agenturleitung."}</p></div>`;
-  h += S.questions.length ? `<div class="list">${S.questions.map(q=>`<div class="row"><div class="head"><b>${esc(q.body)}</b><span class="actions"><span class="tag ${q.kind==="kritik"?"err":q.kind==="wunsch"?"gold":""}">${kkLabel(q.kind)}</span><span class="tag ${q.published?"ok":""}">${q.published?"veröffentlicht":"neu"}</span></span></div>
+  let h=`<div class="stack"><span class="eyebrow">Anonym</span><h1>Sag's <em>uns</em></h1><p class="muted">${lead?"Mit „Gelesen“ hakst du eine Nachricht ab, sie zählt dann nicht mehr als neu. „Veröffentlichen“ nur, wenn alle Creator Frage und Antwort sehen sollen.":"Die anonymen Nachrichten der Creator: Fragen, Kritik und Wünsche. Antworten veröffentlicht die Agenturleitung."}</p></div>`;
+  h += S.questions.length ? `<div class="list">${[...S.questions].sort((a,b)=>(lead?qNew(b)-qNew(a):0)).map(q=>`<div class="row"><div class="head"><b>${esc(q.body)}</b><span class="actions"><span class="tag ${q.kind==="kritik"?"err":q.kind==="wunsch"?"gold":""}">${kkLabel(q.kind)}</span><span class="tag ${q.published?"ok":qNew(q)?"gold":""}">${q.published?"veröffentlicht":qNew(q)?"neu":"gelesen"}</span></span></div>
       <small class="muted">${fmtAgo(q.created_at)}</small>
       ${lead?`<textarea id="qa-${q.id}" placeholder="Antwort (optional)">${esc(q.answer||"")}</textarea>
-      <div class="actions"><button class="btn small" data-qpub="${q.id}">${q.published?"Antwort speichern":"Veröffentlichen"}</button>${q.published?`<button class="btn small ghost" data-qsave="${q.id}">Verstecken</button>`:""}<button class="btn small danger" data-qdel="${q.id}">${S.confirmDelete===q.id?"Wirklich löschen?":"Löschen"}</button></div>`
+      <div class="actions">${q.published?"":`<button class="btn small ${qNew(q)?"":"ghost"}" data-qseen="${q.id}">${qNew(q)?ic("i-check")+" Gelesen":"Wieder als neu"}</button>`}<button class="btn small ${q.published?"":"ghost"}" data-qpub="${q.id}">${q.published?"Antwort speichern":"Veröffentlichen"}</button>${q.published?`<button class="btn small ghost" data-qsave="${q.id}">Verstecken</button>`:""}<button class="btn small danger" data-qdel="${q.id}">${S.confirmDelete===q.id?"Wirklich löschen?":"Löschen"}</button></div>`
       : q.answer?`<p class="feedback">${esc(q.answer)}</p>`:""}</div>`).join("")}</div>` : `<div class="panel"><p class="muted">Noch keine Nachrichten.</p></div>`;
   if (lead){
     const sv=S.survey, n=sv.length, avg=n?(sv.reduce((a,x)=>a+x.rating,0)/n).toFixed(1):"–";
@@ -1022,9 +1023,15 @@ function feedbackView(){
   }
   return h;
 }
+async function seenQ(id){
+  if (S.viewAs) return toast("In der Vorschau wird nichts gespeichert.");
+  const q=S.questions.find(x=>String(x.id)===String(id)), mark=q&&qNew(q);
+  const r=await sb.from("questions").update({ answered_at: mark?new Date().toISOString():null }).eq("id",id); if(r.error) return fail(r.error);
+  await refresh(); render(true); toast(mark?"Abgehakt. Zählt nicht mehr als neu.":"Wieder als neu markiert.");
+}
 async function answerQ(id, publish){
   const ans=($(`#qa-${id}`)?.value||"").trim()||null, q=S.questions.find(x=>x.id===id);
-  const row = publish===null ? { published:false } : { answer:ans, answered_at:ans?new Date().toISOString():null, published:true };
+  const row = publish===null ? { published:false, answered_at:q?.answered_at||new Date().toISOString() } : { answer:ans, answered_at:new Date().toISOString(), published:true };
   const r=await sb.from("questions").update(row).eq("id",id); if(r.error) return fail(r.error);
   await refresh(); render(true); toast(publish===null?"Versteckt.":q?.published?"Gespeichert.":"Veröffentlicht.");
 }
@@ -1265,7 +1272,7 @@ function profileView(email){
   ${own ? `<div class="actions"><button class="btn ghost small" id="tour-open">${ic("i-compass")} App-Tour</button>${S.viewAs?"":`<button class="btn ghost small" id="pw-open">${ic("i-lock")} Passwort festlegen</button><button class="btn ghost small" id="logout">${ic("i-out")} Abmelden</button>`}</div>` : ""}`;
 }
 function moreTiles(){
-  const qn=S.questions.filter(q=>!q.answer && !q.published).length;
+  const qn=S.questions.filter(qNew).length;
   const it=[["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
   return `<div class="tiles">${it.map(([k,i,l,n])=>`<button class="tile" data-tab="${k}"><span class="tic">${ic(i)}</span>${l}${n?`<i class="dot">${n}</i>`:""}</button>`).join("")}<a class="tile" href="${esc(MERCH_URL())}" target="_blank" rel="noopener"><span class="tic">${ic("i-heart")}</span>Merch-Shop</a>${waTile()}${partnerTiles()}</div>`;
 }
@@ -1360,7 +1367,7 @@ function monthReminders(){
 function dashCounts(){
   const t=isoDay(new Date()), lead=S.real?.role==="lead";
   return { lead, t,
-    qn:S.questions.filter(q=>!q.answer && !q.published).length, open:S.subs.filter(s=>s.points==null).length,
+    qn:S.questions.filter(qNew).length, open:S.subs.filter(s=>s.points==null).length,
     rf:S.refs.filter(r=>r.status==="offen").length, drafts:(S.cal||[]).filter(c=>c.status==="draft").length,
     regs:allCreators().length, list:(S.roster||[]).length, live:(S.cal||[]).filter(c=>c.status!=="draft" && c.starts<=t && c.ends>=t).length,
     tasks:(S.tasks||[]).filter(x=>!x.done_at && x.due && x.due<=isoDay(new Date(Date.now()+3*DAY))).length,
@@ -3539,6 +3546,7 @@ document.addEventListener("click", async e => {
   if (t.id==="sv-send") return sendSurvey();
   if (t.dataset.qpub) return answerQ(t.dataset.qpub, true);
   if (t.dataset.qsave) return answerQ(t.dataset.qsave, null);
+  if (t.dataset.qseen) return seenQ(t.dataset.qseen);
   if (t.dataset.qdel) return delQ(t.dataset.qdel);
   if (t.id==="home"){ S.openArea=null; return render(); }
   if (t.dataset.quiz) return answerQuiz(+t.dataset.quiz, +t.dataset.j);
