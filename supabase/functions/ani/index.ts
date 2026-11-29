@@ -140,8 +140,10 @@ The result is a premium 3D overlay that will be keyed out of a green screen, so 
   width (big and dominant, never a small object in a big empty frame), fully inside the frame with a small margin. Nothing else in the frame:
   no second copy, no floating or blurred extra elements, no background objects.
 - Multiplier lettering for TikTok matches (x2, x3, x5, x10 ...) means "times 2": render the x as a MULTIPLICATION SIGN "×"
-  (a symmetric diagonal cross made of two equal bars with flat ends, like on a calculator, NOT a serif/script letter x), about 45 % of the
-  height of the number, vertically centered next to it; the number is the hero and is huge. Never a big capital X.
+  (a symmetric diagonal cross of two equal bars, like on a calculator, NOT a serif/script letter x). Size: exactly like a lowercase x
+  set in the same font size as the number, i.e. about 55-60 % of the number's height, same stroke weight and material as the number.
+  Position: raised so its center sits at the vertical middle of the number (not on the baseline), directly left of the number.
+  The number is the hero and is huge. Never a big capital X.
 - NO particles, sparkles, glitter, dust, smoke, mist, haze, glow, light rays, lens flares, transparency, motion blur trails, fades.
   Everything that moves is solid. Effects that would leave a veil on the green are forbidden.
 - If lettering is given, it must be spelled EXACTLY as given (same case, characters and spaces) and be clearly legible.
