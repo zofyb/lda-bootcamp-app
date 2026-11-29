@@ -148,6 +148,9 @@ The result is a premium 3D overlay that will be keyed out of a green screen, so 
   Never a big capital X.
 - Lettering size (always, measured on the whole image, not on any shield/frame): a single short word or name spans about 60-70 %
   of the image width; numbers/multipliers see above. The emblem is built around the lettering, never the other way round.
+- Safe margin (always, most important): the lettering keeps at least 15 % of the image width free on the left and on the right
+  and never touches or gets cut by an edge. Long words or names get smaller (or two lines) instead of breaking this margin.
+  The whole object stays inside the frame with at least 6 % margin on every side.
 - Legibility (always): the hero number/lettering must contrast strongly with the surface behind it (e.g. polished gold on white
   marble or on dark red/purple/black enamel, never gold on gold), so it is readable instantly even small on a phone.
 - NO particles, sparkles, glitter, dust, smoke, mist, haze, glow, light rays, lens flares, transparency, motion blur trails, fades.
@@ -202,6 +205,7 @@ async function checkImage(url: string, job: any, kind: "end" | "start") {
       model: M.llm, image_urls: [url], temperature: 0,
       prompt: `Quality check for a green-screen overlay (${kind} frame). ${kind === "end" && job.schrift ? `The lettering must read exactly "${job.schrift}".` : ""}
 Fail if: any blurry, ghosted, duplicated or floating extra element; text misspelled or garbled; object cut off by the frame edge;
+lettering closer than about 12 % of the image width to the left or right edge;
 ${kind === "end" ? "object smaller than about 60 % of the frame width;" : ""} background not flat green; green inside the object.
 Answer only JSON {"ok":true} or {"ok":false,"fix":"<short English instruction to fix it>"}.`,
     });
