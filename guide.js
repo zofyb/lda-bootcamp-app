@@ -4,7 +4,7 @@ window.LDA_GUIDE = [
   { id:"start", title:"Start in der Agentur", icon:"i-home", items:[
     ["start1","Kennenlernen: Ziele, Erfahrung, wie oft und wann live"],
     ["start2","Academy-App gezeigt: registriert, Start, Lernen, Kalender, Profil"],
-    ["start3","Level und XP erklärt (Hook des Tages, Impuls der Woche)"],
+    ["start3","Level und Erfahrungspunkte erklärt (Hook des Tages, Impuls der Woche)"],
     ["start4","„Sag's uns“ gezeigt: anonym Fragen, Kritik, Wünsche schicken"],
     ["start5","Kampagnen-Kalender gezeigt"],
     ["start6","Einladen-Link und Recruiter-Programm erklärt (Money Gun)"],
@@ -42,7 +42,7 @@ window.LDA_GUIDE = [
     ["zeit1","Feste Live-Tage und Uhrzeiten vereinbart"],
     ["zeit2","Plan in der Bio"],
     ["zeit3","Empfehlung: mindestens 3 Lives pro Woche"],
-    ["zeit4","Gültige Live-Tage erklärt (zählen für Ranglisten und XP)"]
+    ["zeit4","Gültige Live-Tage erklärt (zählen für Ranglisten und Erfahrungspunkte)"]
   ]},
   { id:"auftritt", area:7, title:"Auftreten", icon:"i-mic", items:[
     ["auftritt1","Die ersten 60 Sekunden: klare Ansage, worum es heute geht"],

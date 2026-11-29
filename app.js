@@ -1171,7 +1171,7 @@ function nextCard(e){
   if (q) return card("i-quiz", q.title, "Finde heraus, was zu dir passt", `data-qz="${q.id}"`);
   return card("i-learn","Akademie","Schulungen und Infos ansehen",'data-tab="lernen" data-learn="akademie"');
 }
-/* Creator: „Heute noch XP holen“ – was heute noch Punkte bringt */
+/* Creator: „Heute Erfahrungspunkte sammeln“ – was heute noch Punkte bringt */
 function xpTodayBlock(e){
   const me=S.me; if (!me || me.preview || S.noUpd9) return "";
   const has=(k,r)=>S.xp.some(x=>x.creator_email===e && x.kind===k && x.ref===r), rows=[];
@@ -1186,7 +1186,7 @@ function xpTodayBlock(e){
   const ak=S.extras.filter(x=>x.kind!=="reward" && audOf(x)==="all" && !has("extra",String(x.id))).length; if (ak) rows.push(['data-tab="lernen" data-learn="akademie"',ak===1?"1 Akademie-Inhalt ansehen":`${ak} Akademie-Inhalte ansehen`,ak*15]);
   rows.push(['id="inv-open"',"Streamer einladen (jederzeit)",REC_XP]);
   const sum=rows.slice(0,-1).reduce((s,r)=>s+r[2],0);
-  return `<details class="dcat xpday ${sum?"hot":""}" ${storeGet("ldb-xpday-closed")?"":"open"}><summary><span class="kic">${ic("i-star")}</span><span class="dt"><b>Heute noch XP holen</b><small>${sum?`${rows.length-1} Möglichkeiten für dich`:"Für heute alles geholt 🎉"}</small></span><span class="dn">${sum?"+"+fmtN(sum):"✓"}</span></summary>
+  return `<details class="dcat xpday ${sum?"hot":""}" ${storeGet("ldb-xpday-closed")?"":"open"}><summary><span class="kic">${ic("i-star")}</span><span class="dt"><b>Heute Erfahrungspunkte sammeln</b><small>${sum?`${rows.length-1} Möglichkeiten für dich`:"Für heute alles geholt 🎉"}</small></span><span class="dn">${sum?"+"+fmtN(sum):"✓"}</span></summary>
     <div class="drows">${rows.map(([go,l,n])=>`<button class="drow" ${go}><b>+${fmtN(n)}</b><span>${l}</span>${ic("i-chev")}</button>`).join("")}</div></details>`;
 }
 function startView(){
@@ -1211,7 +1211,7 @@ function startView(){
   ${S.noUpd9?"":rewardCard(e,true)}
   ${inviteBar()}
   ${nextCard(e)}
-  ${hk||im?`<div class="daily">${hk?`<button class="dcard ${hkDone?"done":""}" id="hook-open"><span class="dic">${ic("i-spark")}</span><b>Hook des Tages</b><small>${hkDone?"Erledigt ✓":"+10 XP"}</small></button>`:""}${im?`<button class="dcard ${imDone?"done":""}" id="imp-open"><span class="dic">${ic("i-bulb")}</span><b>Impuls der Woche</b><small>${imDone?"Angesehen ✓":"bis +50 XP"}</small></button>`:""}</div>`:""}
+  ${hk||im?`<div class="daily">${hk?`<button class="dcard ${hkDone?"done":""}" id="hook-open"><span class="dic">${ic("i-spark")}</span><b>Hook des Tages</b><small>${hkDone?"Erledigt ✓":"+10 EP"}</small></button>`:""}${im?`<button class="dcard ${imDone?"done":""}" id="imp-open"><span class="dic">${ic("i-bulb")}</span><b>Impuls der Woche</b><small>${imDone?"Angesehen ✓":"bis +50 EP"}</small></button>`:""}</div>`:""}
   ${creatorMgrCards(e)}
   ${goalCard(e,true)}
   <div class="tiles">
@@ -1255,7 +1255,7 @@ function profileView(email){
     <small class="muted">${m.handle?"@"+esc(String(m.handle).replace(/^@/,"")):""}${mg?` · Manager: ${esc(mg.name)}`:""}</small>
     ${S.noUpd9?"":lvPill(email)}<div class="titles">${titleChips(email, own && S.me.role==="creator")}</div></div>
   ${S.noUpd9?"":mixRow(xpParts(email), me2)}
-  <div class="stats"><div><b>${fmtN(xpOf(email))}</b><small>XP</small></div>${boot?`<div><b>${total(email)}</b><small>Bootcamp-Punkte</small></div>`:""}<div><b>${on}</b><small>Abzeichen</small></div></div>
+  <div class="stats"><div><b>${fmtN(xpOf(email))}</b><small>EP</small></div>${boot?`<div><b>${total(email)}</b><small>Bootcamp-Punkte</small></div>`:""}<div><b>${on}</b><small>Abzeichen</small></div></div>
   ${goalCard(email, own)}
   ${liveStand(email)}
   ${recCard(email, own && S.me.role==="creator")}
@@ -1352,7 +1352,7 @@ function monthReminders(){
   const key="ldb-rem-"+isoDay(from), hidden=storeGet(key)||[];
   const bsDone=S.bs.some(b=>new Date(b.uploaded_at)>=from), roDone=(S.roster||[]).some(r=>new Date(r.added_at)>=from);
   return [
-    ["bs","Backstage-Export hochladen","Top 5, Live-Tage und XP","personen",bsDone],
+    ["bs","Backstage-Export hochladen","Top 5, Live-Tage und Erfahrungspunkte","personen",bsDone],
     ["ro","Zugangsliste aktualisieren","Neue rein, Abgänge raus","personen",roDone]
   ].filter(r=>!r[4] && !hidden.includes(r[0])).map(r=>({ id:r[0], t:r[1], s:r[2], tab:r[3], key }));
 }
@@ -1866,7 +1866,7 @@ function dailyPop(){
   sheet(`<div class="dpop stack"><span class="eyebrow">Tagesbonus</span><h2>Schön, dass du <em>da bist</em></h2>
     <p class="muted">Jeden Tag reinschauen und Punkte abholen. Am 7. Tag in Folge gibt es den Wochenbonus.</p>
     <div class="ddots">${[1,2,3,4,5,6,7].map(i=>`<span class="${i<pos?"on":i===pos?"now":""}${i===7?" big":""}"><b>${i===7?"🎁":i}</b><small>${i===7?"+"+(DAILY_XP+WEEK_XP):"+"+DAILY_XP}</small></span>`).join("")}</div>
-    <div class="dsum"><b>+${wk?DAILY_XP+WEEK_XP:DAILY_XP} XP</b><small>${wk?"Tagesbonus und Wochenbonus":`Tag ${pos} von 7`}</small></div>
+    <div class="dsum"><b>+${wk?DAILY_XP+WEEK_XP:DAILY_XP} EP</b><small>${wk?"Tagesbonus und Wochenbonus":`Tag ${pos} von 7`}</small></div>
     <button class="btn gold" id="daily-get">Punkte abholen</button></div>`);
 }
 async function dailyGet(){
@@ -1878,7 +1878,7 @@ async function dailyGet(){
   closeSheet();
   if (n){ confetti(); render(true); } else toast("Heute schon abgeholt.");
 }
-function xpToast(n){ const t=document.createElement("div"); t.className="xpfly"; t.textContent="+"+n+" XP"; document.body.appendChild(t); setTimeout(()=>t.remove(),1800); }
+function xpToast(n){ const t=document.createElement("div"); t.className="xpfly"; t.textContent="+"+n+" EP"; document.body.appendChild(t); setTimeout(()=>t.remove(),1800); }
 
 /* Level-Ring: eigene Farbwelt je Stufe, Ring ums Profilbild, persönliches XP-Kreisdiagramm */
 const LV_STYLE = [
@@ -1925,11 +1925,11 @@ function donut(P, size){
   if (tot) MIX.forEach(([k,,c])=>{ const v=P[k]||0; if (!v) return; const len=v/tot*C;
     seg+=`<circle cx="${h}" cy="${h}" r="${r.toFixed(1)}" fill="none" stroke="${c}" stroke-width="12" stroke-dasharray="${Math.max(.5,len-(n>1?3:0)).toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 ${h} ${h})"/>`; off+=len; });
   return `<svg class="donut" width="${size}" height="${size}" aria-hidden="true"><circle cx="${h}" cy="${h}" r="${r.toFixed(1)}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="12"/>${seg}
-    <text x="50%" y="48%" text-anchor="middle" class="dn">${fmtN(tot)}</text><text x="50%" y="64%" text-anchor="middle" class="du">XP</text></svg>`;
+    <text x="50%" y="48%" text-anchor="middle" class="dn">${fmtN(tot)}</text><text x="50%" y="64%" text-anchor="middle" class="du">EP</text></svg>`;
 }
 function mixRow(P, mine){
   const top=MIX.filter(([k])=>P[k]).sort((x,y)=>P[y[0]]-P[x[0]])[0];
-  const say=!top ? (mine?"Sammle deine ersten XP mit dem Hook des Tages.":"Noch keine XP gesammelt.")
+  const say=!top ? (mine?"Sammle deine ersten Erfahrungspunkte mit dem Hook des Tages.":"Noch keine Erfahrungspunkte gesammelt.")
     : `${mine?"Du wächst":"Wächst"} vor allem durch <b>${MIX_SAY[top[0]]}</b>.`;
   return `<div class="mixrow">${donut(P,96)}<div class="mixr"><div class="legend">${MIX.map(([k,l,c])=>`<span><i style="background:${c}"></i>${l} <b>${fmtN(P[k])}</b></span>`).join("")}</div><div class="typeline">${say}</div></div></div>`;
 }
@@ -1938,10 +1938,10 @@ function lvHero(email, mine){
   return `<div class="lvhero" style="${lvVars(L.i)}">
     <div class="lvtop"><button class="ringbtn" data-lvsheet="${esc(email)}" aria-label="Level-Details">${lvRing(email,116)}</button>
       <div class="lvtxt"><span class="eyebrow">Stufe ${L.n} von ${LEVELS.length}</span><b class="lvname">${esc(L.name)}</b>
-      <small><b>${fmtN(xp)}</b> XP${L.next!=null?` · noch ${fmtN(L.next-xp)} bis ${esc(L.nextName)}`:" · höchste Stufe"}</small></div></div>
+      <small><b>${fmtN(xp)}</b> EP${L.next!=null?` · noch ${fmtN(L.next-xp)} bis ${esc(L.nextName)}`:" · höchste Stufe"}</small></div></div>
     ${nx?`<div class="nextun">${lvHex(L.i+1,30)}<div>Als Nächstes: <b>${esc(nx.rw)}</b><small>bei ${esc(L.nextName)}</small></div></div>`:""}
     ${mixRow(xpParts(email), mine)}
-    <button class="lnk lvmore" data-lvsheet="${esc(email)}">${mine?"Wie bekomme ich mehr XP?":"Alle Stufen ansehen"} ›</button>
+    <button class="lnk lvmore" data-lvsheet="${esc(email)}">${mine?"Wie bekomme ich mehr Erfahrungspunkte?":"Alle Stufen ansehen"} ›</button>
   </div>`;
 }
 function lvPill(email){
@@ -1951,19 +1951,19 @@ function lvPill(email){
 function openLvSheet(email){
   const mine=email===S.me.email && S.me.role==="creator", m=member(email)||S.me;
   const xp=xpOf(email), L=levelOf(xp);
-  const ways=[["i-check","Tagesbonus abholen","5 XP pro Tag, am 7. Tag +25"],["i-spark","Hook des Tages öffnen","10 XP pro Tag"],["i-bulb","Impuls der Woche","20 XP + 10 je richtige Antwort"],
-    ["i-cal","Kampagne durchlesen","15 XP je Kampagne"],["i-play","Akademie-Inhalt ansehen","15 XP je Inhalt"],["i-quiz","Quiz machen","50 XP je Quiz"],
-    ["i-fire","Live gehen","10 XP je gültigem Live-Tag im Monat"],["i-trophy","Top 10 der Agentur","bis 300 XP im Monat"],["i-star","Monatsziel erreichen","250 XP"],["i-rocket","Streamer einladen","300 XP + Money Gun je neuem Streamer"]];
-  if (inBootcamp(m)) ways.push(["i-learn","Bootcamp","50 XP je Abgabe, 200 XP fürs Bestehen"]);
-  sheet(`<div class="sh lvsh" style="${lvVars(L.i)}">${lvRing(email,92)}<div><span class="eyebrow">Stufe ${L.n} · ${esc(L.name)}</span><h2>${fmtN(xp)} XP</h2>
+  const ways=[["i-check","Tagesbonus abholen","5 EP pro Tag, am 7. Tag +25"],["i-spark","Hook des Tages öffnen","10 EP pro Tag"],["i-bulb","Impuls der Woche","20 EP + 10 je richtige Antwort"],
+    ["i-cal","Kampagne durchlesen","15 EP je Kampagne"],["i-play","Akademie-Inhalt ansehen","15 EP je Inhalt"],["i-quiz","Quiz machen","50 EP je Quiz"],
+    ["i-fire","Live gehen","10 EP je gültigem Live-Tag im Monat"],["i-trophy","Top 10 der Agentur","bis 300 EP im Monat"],["i-star","Monatsziel erreichen","250 EP"],["i-rocket","Streamer einladen","300 EP + Money Gun je neuem Streamer"]];
+  if (inBootcamp(m)) ways.push(["i-learn","Bootcamp","50 EP je Abgabe, 200 EP fürs Bestehen"]);
+  sheet(`<div class="sh lvsh" style="${lvVars(L.i)}">${lvRing(email,92)}<div><span class="eyebrow">Stufe ${L.n} · ${esc(L.name)}</span><h2>${fmtN(xp)} EP</h2>
       <small class="muted">${L.next!=null?`noch ${fmtN(L.next-xp)} bis ${esc(L.nextName)}`:"höchste Stufe erreicht"}</small></div></div>
-    <div class="sec"><span>Woher ${mine?"deine":"die"} XP kommen</span></div>
+    <div class="sec"><span>Woher ${mine?"deine":"die"} Erfahrungspunkte kommen</span></div>
     ${mixRow(xpParts(email), mine)}
-    <div class="sec"><span>So ${mine?"bekommst du":"gibt es"} mehr XP</span></div>
+    <div class="sec"><span>So ${mine?"bekommst du":"gibt es"} mehr Erfahrungspunkte</span></div>
     <div class="ways">${ways.map(([i,t,x])=>`<div class="way"><span class="wic">${ic(i)}</span><div><b>${t}</b><small>${x}</small></div></div>`).join("")}</div>
     <div class="sec"><span>${mine?"Dein":"Der"} Weg</span><small>${LEVELS.length} Stufen</small></div>
     <div class="lvpath">${LEVELS.map((_,i)=>i).reverse().map(i=>{ const s=i<L.i?"done":i===L.i?"now":"locked";
-      return `<div class="lst ${s}" style="${lvVars(i)}">${lvHex(i,44,s==="locked")}<div><b>${esc(LEVELS[i][1])}${s==="now"?` <em>${mine?"Du bist hier":"Aktuell"}</em>`:""}</b><small>ab ${fmtN(LEVELS[i][0])} XP · ${esc(LV_STYLE[i].rw)}</small></div></div>`; }).join("")}</div>`);
+      return `<div class="lst ${s}" style="${lvVars(i)}">${lvHex(i,44,s==="locked")}<div><b>${esc(LEVELS[i][1])}${s==="now"?` <em>${mine?"Du bist hier":"Aktuell"}</em>`:""}</b><small>ab ${fmtN(LEVELS[i][0])} EP · ${esc(LV_STYLE[i].rw)}</small></div></div>`; }).join("")}</div>`);
 }
 async function shrinkImage(file, max=320){
   const url=URL.createObjectURL(file);
@@ -2007,7 +2007,7 @@ function recLevel(n){
   return { cur, next, idx: cur ? REC_LEVELS.indexOf(cur)+1 : 0 };
 }
 function inviteBar(){
-  return `<button class="invbar" id="inv-open"><span class="invic">${ic("i-rocket")}</span><span><b>Streamer einladen</b><small>Pro neuem Streamer: Money Gun + ${REC_XP} XP</small></span><span class="invgo">Link teilen</span></button>`;
+  return `<button class="invbar" id="inv-open"><span class="invic">${ic("i-rocket")}</span><span><b>Streamer einladen</b><small>Pro neuem Streamer: Money Gun + ${REC_XP} EP</small></span><span class="invgo">Link teilen</span></button>`;
 }
 function recCard(email, mine){
   if (S.noUpd11) return "";
@@ -2027,7 +2027,7 @@ function recCard(email, mine){
 function openInvite(){
   const url=INVITE_URL(), creator=S.me.role==="creator";
   sheet(`<div class="sh"><span class="eyebrow">LIVEdream Agency</span><h2>Streamer einladen</h2></div>
-    <p class="soft">Schick diesen Link an Streamer, die zu uns passen. Wer über dich zur Agentur kommt, bringt dir eine <b>Money Gun</b> und <b>${REC_XP} XP</b>, sobald wir es bestätigt haben.</p>
+    <p class="soft">Schick diesen Link an Streamer, die zu uns passen. Wer über dich zur Agentur kommt, bringt dir eine <b>Money Gun</b> und <b>${REC_XP} EP</b>, sobald wir es bestätigt haben.</p>
     <div class="invlink"><code>${esc(url)}</code></div>
     <div class="actions"><button class="btn" id="inv-share">${ic("i-rocket")} Link teilen</button><button class="btn ghost" id="inv-copy">Kopieren</button></div>
     ${creator && !S.noUpd11 && !S.viewAs ? `<div class="sec"><span>Jemand ist über dich gekommen?</span></div>
@@ -2073,7 +2073,7 @@ function recruitView(){
 }
 async function refDecide(h, status){
   const { error }=await sb.from("referrals").update({ status, decided_at:new Date().toISOString() }).eq("recruit_handle",h); if (error) return fail(error);
-  await refresh(); render(true); toast(status==="ok"?"Bestätigt. XP sind gutgeschrieben.":"Abgelehnt.");
+  await refresh(); render(true); toast(status==="ok"?"Bestätigt. Erfahrungspunkte sind gutgeschrieben.":"Abgelehnt.");
 }
 async function refGun(h, v){ const { error }=await sb.from("referrals").update({ gun_sent:v }).eq("recruit_handle",h); if (error) return fail(error); const r=S.refs.find(x=>x.recruit_handle===h); if (r) r.gun_sent=v; toast(v?"Money Gun abgehakt.":"Haken entfernt."); }
 async function refAdd(){
@@ -2093,7 +2093,7 @@ function ttCard(x){
 }
 function ttStrip(max, head="Tipps von uns auf TikTok"){
   const xs=ttVideos().slice(0,max||99); if (!xs.length) return "";
-  return `<div class="sec"><span>${esc(head)}</span><small>+15 XP je Video</small></div><div class="ttrow">${xs.map(x=>`<div class="ttcol">${ttCard(x)}</div>`).join("")}</div>`;
+  return `<div class="sec"><span>${esc(head)}</span><small>+15 EP je Video</small></div><div class="ttrow">${xs.map(x=>`<div class="ttcol">${ttCard(x)}</div>`).join("")}</div>`;
 }
 function ttAdmin(){
   return `<div class="panel stack"><h2>TikTok-Tippvideo hinzufügen</h2>
@@ -2250,7 +2250,7 @@ function openImpuls(){
   sheet(`<div class="sh"><span class="eyebrow">Impuls der Woche${im.src?` · ${esc(im.src)}`:""}</span><h2>${esc(im.title)}</h2></div>
     <div class="impbody">${im.text.map(p=>`<p>${esc(p)}</p>`).join("")}</div>
     ${im.note?`<p class="muted small">${esc(im.note)}</p>`:""}
-    <div class="wkh"><span>3 FRAGEN</span><small class="muted">je 10 XP</small></div>
+    <div class="wkh"><span>3 FRAGEN</span><small class="muted">je 10 EP</small></div>
     ${im.q.map((q,i)=>`<div class="impq"><b>${esc(q.q)}</b><div class="qa">${q.a.map((a,j)=>{ const st=A[i]; const cls=st==null?"":j===q.ok?"right":st===j?"wrong":"";
       return `<button class="iqopt ${cls}" data-iq="${i}" data-ia="${j}" ${st!=null?"disabled":""}>${esc(a)}</button>`; }).join("")}</div>
       ${A[i]!=null?`<small class="${A[i]===q.ok?"ok":"muted"}">${A[i]===q.ok?"Richtig!":"Leider nicht. Richtig ist: "+esc(q.a[q.ok])}</small>`:""}</div>`).join("")}`);
@@ -2277,7 +2277,7 @@ const goalOf = (email, ym=ymNow()) => S.goals.find(g=>g.creator_email===email &&
 function goalCard(email, mine){
   const g=goalOf(email); if (!g) return "";
   const pct=g.target ? Math.min(100, Math.round((g.current||0)/g.target*100)) : 0;
-  return `<div class="panel goal ${g.done?"done":""}"><div class="gh"><span class="gic">${ic(g.done?"i-trophy":"i-star")}</span><span><small class="muted">Monatsziel ${esc(ymLabel(g.month))}</small><b>${esc(g.title)}</b></span>${g.done?`<span class="tag gold">Geschafft · 250 XP</span>`:""}</div>
+  return `<div class="panel goal ${g.done?"done":""}"><div class="gh"><span class="gic">${ic(g.done?"i-trophy":"i-star")}</span><span><small class="muted">Monatsziel ${esc(ymLabel(g.month))}</small><b>${esc(g.title)}</b></span>${g.done?`<span class="tag gold">Geschafft · 250 EP</span>`:""}</div>
     ${g.target?`<span class="lvbar"><i style="width:${pct}%"></i></span><small class="muted">${fmtN(g.current)} von ${fmtN(g.target)} ${esc(g.unit||"")} · ${pct} %</small>`:""}
     ${mine && !g.done && !readOnly() && !S.me.preview ? `<div class="grow"><input id="gl-cur" type="number" inputmode="numeric" min="0" placeholder="Dein Stand" value="${g.current||""}"><button class="btn small" id="gl-save">Stand speichern</button></div>` : ""}</div>`;
 }
@@ -2367,7 +2367,7 @@ function backstagePanel(){
   const P=S.bsPrev, d=new Date(), def=d.getDate()<=10 ? new Date(d.getFullYear(), d.getMonth()-1, 1) : d, months=[...new Set(S.bs.map(b=>b.month))].sort().reverse();
   const known=new Set(S.members.filter(m=>m.role==="creator").map(m=>hnorm(m.handle)));
   return `<div class="panel stack"><h2>Backstage-Liste</h2>
-    <p class="muted">Export „Creator*innen verwalten“ aus dem LIVE Backstage hochladen. Die Zahlen gelten für die letzten 30 Tage, also am besten am 1. des Monats für den Vormonat. Daraus kommen die XP für Live-Tage, die Plätze und die zwei Top-5-Listen.${months.length?` Hochgeladen: ${months.map(ymLabel).join(", ")}.`:""}</p>
+    <p class="muted">Export „Creator*innen verwalten“ aus dem LIVE Backstage hochladen. Die Zahlen gelten für die letzten 30 Tage, also am besten am 1. des Monats für den Vormonat. Daraus kommen die EP für Live-Tage, die Plätze und die zwei Top-5-Listen.${months.length?` Hochgeladen: ${months.map(ymLabel).join(", ")}.`:""}</p>
     <div class="grid2"><label class="f" for="bs-month">Monat<input id="bs-month" type="month" value="${P?.month||`${def.getFullYear()}-${pad(def.getMonth()+1)}`}"></label>
     <label class="f" for="bs-file">Excel-Datei (.xlsx)<input id="bs-file" type="file" accept=".xlsx"></label></div>
     ${P?`<div class="bsprev"><p><b>${P.rows.length} Creator</b> erkannt, davon ${P.rows.filter(r=>known.has(r.handle)).length} mit Konto in der App.</p>
@@ -2870,7 +2870,7 @@ datenschutz: `<h1>Datenschutz&shy;erklärung</h1>
 <li><b>Abgaben:</b> die Dateien, die du hochlädst (Fotos, Videos, PDFs), deine Nachricht an deinen Manager, Punkte und Rückmeldungen. Dazu deine Vorher-Nachher-Screenshots, falls du welche hochlädst.</li>
 <li><b>Profilbild:</b> falls du eins hochlädst. Es wird vorher auf eine kleine Größe verkleinert.</li>
 <li><b>Quizze:</b> deine Ergebnisse (z. B. Streamer-Typ und Nische), die als Titel in deinem Profil erscheinen.</li>
-<li><b>Level und XP:</b> welche Aktionen dir XP gebracht haben (z. B. Einloggen, Hook des Tages, Impuls der Woche, gelesene Kampagnen) und deine Stufe.</li>
+<li><b>Level und Erfahrungspunkte:</b> welche Aktionen dir Erfahrungspunkte gebracht haben (z. B. Einloggen, Hook des Tages, Impuls der Woche, gelesene Kampagnen) und deine Stufe.</li>
 <li><b>Live-Daten aus dem TikTok-Backstage:</b> Die Agentur lädt monatlich die Backstage-Liste hoch. Daraus speichern wir zu deinem TikTok-Namen die gültigen Live-Tage, die Live-Stunden und die Diamanten der letzten 30 Tage sowie deine Plätze in den Agentur-Ranglisten.</li>
 <li><b>Monatsziel:</b> das Ziel, das du mit deinem Manager vereinbarst, und dein eingetragener Stand.</li>
 <li><b>Recruiter-Programm:</b> welche Streamer du geworben hast bzw. wer dich eingeladen hat, ob wir es bestätigt haben und ob deine Belohnung verschickt wurde.</li>
@@ -3174,7 +3174,7 @@ function creatorMgrCards(e){
       <div class="btns"><button class="btn small" data-tkok="${esc(x.id)}">Ja, hatten wir</button><button class="btn ghost small" data-tkno="${esc(x.id)}">Nein</button></div></div>`).join("")
     + (t?`<div class="panel stack mtask ${done?"done":""}"><span class="eyebrow">Wochenaufgabe von ${esc(firstName(mg))}</span>
       <p class="mtbody">${esc(t.body)}</p>
-      <button class="btn ${done?"ghost":"gold"} small" data-mtdone="${esc(t.id)}">${done?"✓ Erledigt":`Erledigt · +${MXP.cdone} XP`}</button></div>`:"");
+      <button class="btn ${done?"ghost":"gold"} small" data-mtdone="${esc(t.id)}">${done?"✓ Erledigt":`Erledigt · +${MXP.cdone} EP`}</button></div>`:"");
 }
 
 /* Live-Belohnungen der Agentur: min. 60 Std. Live-Zeit im Monat, dann zählt das Diamantenziel (Werte aus der Backstage-Liste) */
