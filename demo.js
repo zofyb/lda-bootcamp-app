@@ -80,8 +80,8 @@ const db = {
     {id:"t4", area:"Finanzen", title:"Auszahlungen November prüfen", owner_email:"demo@demo", priority:3, done_at:iso(now-D), created_at:iso(now-3*D)}
   ],
   survey: [{creator_email:"c5@demo", rating:5, helped:2, missing:"Mehr Beispiele für Hooks", wish:"Schulung zu Events", created_at:iso(now-D)}],
-  xp_events: [].concat(...["c1@demo","c3@demo","c5@demo"].map((e,j)=>Array.from({length:[12,5,8][j]},(_,i)=>({creator_email:e, kind:"login", ref:day(i), xp:5})))).concat([
-    {creator_email:"c1@demo", kind:"hook", ref:day(0), xp:10},{creator_email:"c1@demo", kind:"impuls", ref:"w", xp:20},{creator_email:"c1@demo", kind:"iq1", ref:"w", xp:10},
+  xp_events: [].concat(...["c1@demo","c3@demo","c5@demo"].map((e,j)=>Array.from({length:[12,5,8][j]},(_,i)=>({creator_email:e, kind:"login", ref:day(i), xp:5, created_at:new Date(Date.now()-i*864e5-36e5).toISOString()})))).concat([
+    {creator_email:"c1@demo", kind:"hook", ref:day(0), xp:10, created_at:new Date().toISOString()},{creator_email:"c1@demo", kind:"impuls", ref:"w", xp:20, created_at:new Date(Date.now()-2*864e5).toISOString()},{creator_email:"c1@demo", kind:"iq1", ref:"w", xp:10},
     {creator_email:"c1@demo", kind:"camp", ref:"k1", xp:15},{creator_email:"c1@demo", kind:"extra", ref:"e1", xp:15}]),
   backstage: [["luna.live",22,61.5,512340,1,1],["sofia.sings",18,40.2,380550,2,3],["gamer_kevin",20,72,231800,3,2],["tim.talks",9,14,12040,5,6],["jenny.mama",15,62.5,158800,4,4],["mia.vibes",12,18,4100,6,5]]
     .map(([h,dy,hr,dm,rd,rt])=>({ month:BSM, handle:h, days:dy, hours:hr, diamonds:dm, rank_d:rd, rank_t:rt })),
@@ -126,7 +126,12 @@ db.members.forEach(m=>{ if(m.role==="creator" && m.bootcamp===undefined) m.bootc
     {id:"w1", author_email:"c1@demo", handle:"luna.live", body:"Zum ersten Mal über 10.000 Diamanten in einem Live! 💜", path:"demo-w1", created_at:hAgo(3)},
     {id:"w2", author_email:"c4@demo", handle:"tim.talks", body:"Platz 1 im Match gegen 3 andere Streamer.", path:null, created_at:hAgo(20)},
     {id:"w3", author_email:"c5@demo", handle:"sofia.sings", body:"Mein Video hat 50.000 Aufrufe!", path:"demo-w2", created_at:hAgo(50)}];
-  db.win_reacts=[{win_id:"w1",email:"c2@demo",emoji:"🔥"},{win_id:"w1",email:"c3@demo",emoji:"🔥"},{win_id:"w1",email:"c4@demo",emoji:"🎉"},{win_id:"w2",email:"c1@demo",emoji:"💪"},{win_id:"w3",email:"c1@demo",emoji:"😍"}];
+  db.wins.push(
+    {id:"w4", author_email:"lena@demo", name:"Lena", audience:"staff", kind:"erfolg", body:"@luna.live hat zum ersten Mal über 500.000 Diamanten im Monat geschafft! 💎", path:null, created_at:hAgo(2)},
+    {id:"w5", author_email:"max@demo", name:"Max", audience:"staff", kind:"tipp", body:"Match mit Kampagnen-Bonus am Sonntagabend hat bei meinen Creatorn richtig gezogen. Probiert es aus!", path:null, created_at:hAgo(9)},
+    {id:"w6", author_email:"lena@demo", name:"Lena", audience:"staff", kind:"level", body:"@gamer_kevin hat Stufe 2 erreicht: Rookie 🎉", path:null, created_at:hAgo(26)});
+  db.win_comments=[{id:"wc1", win_id:"w4", email:"max@demo", name:"Max", body:"Wahnsinn, Glückwunsch an euch beide! 🔥", created_at:hAgo(1)},{id:"wc2", win_id:"w5", email:"demo@demo", name:"Demo-Leitung", body:"Super Tipp, nehmen wir in die Akademie auf.", created_at:hAgo(5)}];
+  db.win_reacts=[{win_id:"w4",email:"max@demo",emoji:"🔥"},{win_id:"w4",email:"demo@demo",emoji:"👏"},{win_id:"w5",email:"lena@demo",emoji:"💪"},{win_id:"w1",email:"c2@demo",emoji:"🔥"},{win_id:"w1",email:"c3@demo",emoji:"🔥"},{win_id:"w1",email:"c4@demo",emoji:"🎉"},{win_id:"w2",email:"c1@demo",emoji:"💪"},{win_id:"w3",email:"c1@demo",emoji:"😍"}];
 }
 const keys = { roster:["handle"], progress:["creator_email","area"], activity:["creator_email","day"], settings:["key"], snapshots:["creator_email","kind"], quiz_results:["creator_email","quiz"], goals:["creator_email","month"], referrals:["recruit_handle"], guide_checks:["creator_email","item"], guide_notes:["creator_email","chapter"] };
 function q(t){

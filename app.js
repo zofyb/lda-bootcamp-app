@@ -289,8 +289,9 @@ async function refresh(){
   S.noUpd11=!!rf.error; S.refs=rf.data||[];
   S.noUpd9=!!(xe.error||bs.error||gl.error); S.xp=xe.data||[]; S.bs=bs.data||[]; S.goals=gl.data||[]; S.bsTop=bt.error?[]:(bt.data||[]);
   const [av,ao,bk]=await Promise.all([ sb.from("avail").select("*").order("weekday"), sb.from("avail_off").select("*"), sb.from("bookings").select("*").gte("starts_at", new Date(Date.now()-DAY).toISOString()).order("starts_at") ]);
-  const [mp,ml,wi,wr]=await Promise.all([ sb.from("match_posts").select("*").gte("until", new Date().toISOString()).order("live_at"), sb.from("match_likes").select("*").gte("created_at", new Date(Date.now()-16*DAY).toISOString()), sb.from("wins").select("*").order("created_at",{ ascending:false }).limit(60), sb.from("win_reacts").select("*") ]);
+  const [mp,ml,wi,wr]=await Promise.all([ sb.from("match_posts").select("*").gte("until", new Date().toISOString()).order("live_at"), sb.from("match_likes").select("*").gte("created_at", new Date(Date.now()-16*DAY).toISOString()), sb.from("wins").select("*").order("created_at",{ ascending:false }).limit(120), sb.from("win_reacts").select("*") ]);
   S.noUpd16=!!(mp.error||ml.error||wi.error||wr.error); S.mp=mp.data||[]; S.ml=ml.data||[]; S.wins=wi.data||[]; S.wr=wr.data||[];
+  if (S.me?.role!=="creator"){ const wc=await sb.from("win_comments").select("*").order("created_at"); S.noUpd24=!!wc.error; S.wc=wc.data||[]; } else { S.noUpd24=true; S.wc=[]; }
   const [tk,mt,md]=await Promise.all([ sb.from("talks").select("*").order("day",{ ascending:false }), sb.from("mtasks").select("*").order("week",{ ascending:false }), sb.from("mtask_done").select("*") ]);
   S.noUpd19=!!(tk.error||mt.error||md.error); S.talks=tk.data||[]; S.mt=mt.data||[]; S.md=md.data||[];
   const ba=await sb.from("boot_apps").select("*").order("created_at",{ ascending:false }); S.noUpd21=!!ba.error; S.bapps=ba.data||[];
@@ -414,7 +415,7 @@ async function verifyCode(){
 
 /* ---------- Rahmen ---------- */
 const ic = (n, cls="") => `<svg class="ico ${cls}" aria-hidden="true"><use href="#${n}"/></svg>`;
-const LEAD_MORE = ["lvrank","team","fragen","personen","themenedit","akademie","recruit","anim","match","erfolge","mteam","rw","reg","bapps"];
+const LEAD_MORE = ["mwand","lvrank","team","fragen","personen","themenedit","akademie","recruit","anim","match","erfolge","mteam","rw","reg","bapps"];
 function navItems(){
   const me=S.me;
   if (me.role==="creator") return [["start","i-home","Start"],["lernen","i-learn","Lernen"],["kalender","i-cal","Kalender"],["anim","i-spark","Animation"],...(S.noUpd5?[]:[["@kk","i-mail","Sag's uns"]]),["profil","i-user","Profil"]];
@@ -465,14 +466,14 @@ function render(keepScroll){
   document.querySelector(".wrap").classList.toggle("wide", me.role !== "creator");
   let html;
   if (S.qz && !S.creator) html = quizView();
-  else if (me.role==="creator") html = S.openArea ? topicView(S.areas.find(a=>a.n===S.openArea)) : ({ lernen:learnView, kalender:calendarView, profil:()=>profileView(me.email), anim:animView, termine:termView, match:matchView, erfolge:winsView, team:teamView }[S.tab] || startView)();
+  else if (me.role==="creator") html = S.openArea ? topicView(S.areas.find(a=>a.n===S.openArea)) : ({ lernen:learnView, kalender:calendarView, profil:()=>profileView(me.email), anim:animView, termine:termView, match:matchView, erfolge:()=>winsView(false), team:teamView }[S.tab] || startView)();
   else if (S.creator) html = creatorDetail(S.creator);
   else if (S.pend) html = pendingDetail(S.pend);
   else if (S.tab==="akademie") html = academyView();
   else if (S.tab==="kalender") html = calendarView();
   else if (S.tab==="termine") html = termView();
   else if (S.tab==="fuehrung" && S.real.role==="lead") html = leadView();
-  else html = ({ bewerten:pendingView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:winsView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView }[S.tab] || pendingView)();
+  else html = ({ bewerten:pendingView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:()=>winsView(false), mwand:mwandView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView }[S.tab] || pendingView)();
   if (!S.openArea && !S.creator && !S.pend && !S.qz && !navItems().some(x=>x[0]===S.tab))
     html = `<button class="btn ghost small back" data-tab="${me.role==="creator"?"start":"uebersicht"}">← Zurück</button>`+html;
   view.innerHTML = html;
@@ -1273,10 +1274,11 @@ function profileView(email){
 }
 function moreTiles(){
   const qn=S.questions.filter(qNew).length;
-  const it=[["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
+  const it=[["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
   return `<div class="tiles">${it.map(([k,i,l,n])=>`<button class="tile" data-tab="${k}"><span class="tic">${ic(i)}</span>${l}${n?`<i class="dot">${n}</i>`:""}</button>`).join("")}<a class="tile" href="${esc(MERCH_URL())}" target="_blank" rel="noopener"><span class="tic">${ic("i-heart")}</span>Merch-Shop</a>${waTile()}${partnerTiles()}</div>`;
 }
-function leadStart(){ if (S.me.role==="manager") return mgrStart(); return teamNudge() + leadDash() + (S.me.role==="lead" ? `<div class="sec"><span>Bereiche</span></div>${moreTiles()}${tourCards()}` : ""); }
+function leadStart(){ if (S.me.role==="manager") return mgrStart(); const own=S.me.role==="lead" && !S.viewAs;
+  return teamNudge() + leadDash() + (own ? riserBlock(S.real.email) + mBadgeBlock(S.real.email) : "") + (S.me.role==="lead" ? `<div class="sec"><span>Bereiche</span></div>${moreTiles()}${tourCards()}` : ""); }
 function tourCards(){
   if (S.real?.role!=="lead" || S.viewAs) return "";
   const c=(r,t,x)=>`<button class="tcard" data-tourprev="${r}"><span class="tci">${ic("i-compass")}</span><span><b>${t}</b><small>${x}</small></span><span class="tplay">${ic("i-play")}</span></button>`;
@@ -1389,10 +1391,11 @@ function leadDash(){
   const c=dashCounts(), lead=c.lead, rem=[...myReminders(), ...(lead?monthReminders():[])], T=x=>`data-tab="${x}"`;
   return `<div class="stack"><span class="eyebrow">Agenturleitung</span><h1>Hallo, <em>${esc(firstName(S.real))}</em></h1></div>
     ${remindRows(rem)}
+    ${lvUpCards()}${S.viewAs?"":jubileeCards(S.real.email)+recapCard(S.real.email)}
     <div class="dcats">
     ${dCat("todo","i-check","Zu erledigen",[[T("bewerten"),"Abgaben bewerten",c.open],[T("fragen"),"Nachrichten bei Sag's uns",c.qn],[T("recruit"),"Recruiting bestätigen",c.rf],[T("bapps"),"Bootcamp-Bewerbungen",c.bapps],[T("kalender"),"Kampagnen freigeben",c.drafts],[T("fuehrung"),"Aufgaben fällig",c.tasks]],"Alles erledigt",true)}
     ${dCat("cal","i-cal","Termine & Kampagnen",[[T("termine"),"1:1-Gespräche gebucht",c.bk],[T("kalender"),"Kampagnen laufen gerade",c.live]],"Gerade nichts geplant")}
-    ${dCat("cr","i-people","Creator",[[T("personen"),"Creator registriert",c.regs,false],[T("personen"),"auf der Liste, noch nicht in der App",Math.max(0,c.list-c.regs),false],[T("match"),"neue Match-Anfragen",matchDot()],[T("erfolge"),"neue Erfolge",winDot()]],"Noch keine Creator")}
+    ${dCat("cr","i-people","Creator",[[T("personen"),"Creator registriert",c.regs,false],[T("personen"),"auf der Liste, noch nicht in der App",Math.max(0,c.list-c.regs),false],[T("match"),"neue Match-Anfragen",matchDot()],[T("erfolge"),"neue Erfolge",winDot()],[T("mwand"),"neu auf der Manager-Wand",mwDot()]],"Noch keine Creator")}
     </div>`;
 }
 /* ---------- 1:1-Termine: feste Wochenzeiten (Leitung + Manager), Creator buchen im Kalender beim eigenen Manager ---------- */
@@ -1597,6 +1600,7 @@ function mgrNews(){
   if (!S.noUpd14) (S.bk||[]).filter(b=>b.owner_email===S.me.email && b.created_at && +new Date(b.created_at)>since).forEach(b=>out.push({ at:b.created_at, ic:"i-clock", t:`${who(b.creator_email)} hat ein 1:1 gebucht: ${fmtDayS(bkAt(b))}, ${fmtTime(bkAt(b))} Uhr`, go:`data-tday="${isoDay(bkAt(b))}" data-tab2="termine"` }));
   (S.qres||[]).filter(q=>mine.has(q.creator_email) && q.created_at && +new Date(q.created_at)>since).forEach(q=>{ const t=qzType(q.quiz,q.result); out.push({ at:q.created_at, ic:"i-quiz", t:`${who(q.creator_email)} hat ein Quiz gemacht${t?": "+esc(t.name):""}`, go:`data-creator="${esc(q.creator_email)}"` }); });
   (S.goals||[]).filter(g=>mine.has(g.creator_email) && g.done && g.month===ymNow()).forEach(g=>out.push({ at:g.updated_at||new Date().toISOString(), ic:"i-trophy", t:`${who(g.creator_email)} hat das Monatsziel erreicht: ${esc(g.title)}`, go:`data-creator="${esc(g.creator_email)}"` }));
+  wallOf(true).filter(w=>w.author_email!==S.me.email && +new Date(w.created_at)>since).forEach(w=>out.push({ at:w.created_at, ic:"i-trophy", t:`${esc(firstName(member(w.author_email))||w.name||"")} auf der Manager-Wand: ${esc(String(w.body).slice(0,60))}${String(w.body).length>60?"…":""}`, go:`data-tab="mwand"` }));
   return out.sort((a,b)=>new Date(b.at)-new Date(a.at)).slice(0,12);
 }
 function mgrStart(){
@@ -1606,15 +1610,18 @@ function mgrStart(){
   const tile=(tab,i,l)=>`<button class="tile" data-tab="${tab}"><span class="tic">${ic(i)}</span>${l}</button>`;
   return `<div class="stack"><span class="eyebrow">Manager</span><h1>Hallo, <em>${esc(firstName(me))}</em></h1></div>
     ${remindRows(myReminders())}
+    ${lvUpCards()}${jubileeCards(me.email)}${recapCard(me.email)}
     ${teamNudge()}
     <div class="dcats">
     ${dCat("todo","i-check","Zu erledigen",[[T("bewerten"),"Abgaben bewerten",open],[T("creator"),"Creator noch nicht betreut",untouched],[T("creator"),"Creator noch nicht in der App",pend.length],[T("termine"),"Feste Zeiten für 1:1 eintragen",S.noUpd14||(S.av||[]).some(a=>a.owner_email===me.email)?0:1]],"Alles erledigt",true)}
     ${dCat("news","i-bell","Neuigkeiten",news.map(n=>[n.go,n.t.replace(/<[^>]+>/g,""),1]),"Gerade nichts Neues von deinen Creatorn")}
     ${dCat("cal","i-cal","Termine",[[T("termine"),"1:1-Gespräche gebucht",bk]],"Keine Termine gebucht")}
     </div>
+    ${riserBlock(me.email)}
     ${mgrBlock(me.email)}
+    ${mBadgeBlock(me.email)}
     <div class="sec"><span>Bereiche</span></div>
-    <div class="tiles">${tile("creator","i-people","Meine Creator")}${tile("bewerten","i-check","Bewerten")}${S.noUpd14?"":tile("termine","i-clock","1:1-Termine")}${tile("kalender","i-cal","Kalender")}${tile("akademie","i-learn","Akademie")}${S.noUpd22?"":tile("team","i-team","Unser Team")}</div>`;
+    <div class="tiles">${tile("creator","i-people","Meine Creator")}${tile("bewerten","i-check","Bewerten")}${S.noUpd14?"":tile("termine","i-clock","1:1-Termine")}${tile("kalender","i-cal","Kalender")}${tile("akademie","i-learn","Akademie")}${S.noUpd22?"":tile("team","i-team","Unser Team")}${S.noUpd16?"":tile("mwand","i-trophy","Manager-Wand"+(mwDot()?` <i class="dot">${mwDot()}</i>`:""))}</div>`;
 }
 
 /* ---------- Unser Team: Manager + Agenturleitung mit Bild, Name, @TikTok (Tippen öffnet das Profil). Leitung pflegt alles. ---------- */
@@ -2991,7 +2998,9 @@ function matchDot(){
   return open.filter(p=>p.author_email!==S.me.email && +new Date(p.created_at)>seen).length
        + S.ml.filter(l=>l.email!==S.me.email && +new Date(l.created_at)>seen && open.some(p=>p.id===l.post_id && p.author_email===S.me.email)).length;
 }
-function winDot(){ if (S.noUpd16) return 0; const seen=storeGet("ldb-wseen-"+S.me.email)||0; return S.wins.filter(w=>w.author_email!==S.me.email && +new Date(w.created_at)>seen).length; }
+const wallOf = staff => S.wins.filter(w=>staff ? w.audience==="staff" : w.audience!=="staff");
+function winDot(){ if (S.noUpd16) return 0; const seen=storeGet("ldb-wseen-"+S.me.email)||0; return wallOf(false).filter(w=>w.author_email!==S.me.email && +new Date(w.created_at)>seen).length; }
+function mwDot(){ if (S.noUpd16 || S.noUpd24) return 0; const seen=storeGet("ldb-mwseen-"+S.me.email)||0; return wallOf(true).filter(w=>w.author_email!==S.me.email && +new Date(w.created_at)>seen).length; }
 const soonUpd16 = (a,b) => `<div class="stack"><span class="eyebrow">LIVEdream</span><h1>${a} <em>${b}</em></h1><p class="muted">Kommt mit dem nächsten Update.</p></div>`;
 
 function matchView(){
@@ -3054,29 +3063,41 @@ async function mpDel(id){
   await refresh(); render(true); toast("Inserat gelöscht.");
 }
 
-function winsView(){
+const WKIND = { erfolg:["🏆","Erfolg"], tipp:["💡","Tipp"], level:["🚀","Level-Aufstieg"] };
+function mwandView(){
+  if (S.noUpd16 || S.noUpd24) return `<div class="stack"><span class="eyebrow">Nur für Manager und Leitung</span><h1>Manager-<em>Wand</em></h1>${S.real.role==="lead"?`<div class="panel"><p class="err" style="margin:0">Zuerst update-24-manager-wand.sql in Supabase ausführen.</p></div>`:`<p class="muted">Kommt mit dem nächsten Update.</p>`}</div>`;
+  return winsView(true);
+}
+function winsView(staff=false){
   if (S.noUpd16) return soonUpd16("Erfolge-","Wand");
-  if (!S.viewAs) storeSet("ldb-wseen-"+S.me.email, Date.now());
-  const ws=[...S.wins].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
-  return `<div class="stack"><span class="eyebrow">Gemeinsam feiern</span><h1>Erfolge-<em>Wand</em></h1>
-    <p class="muted">Neuer Rekord, erstes Geschenk, Top 5 im Match? Teil deinen Erfolg mit einem Screenshot und feier die anderen mit.</p></div>
+  if (!S.viewAs) storeSet((staff?"ldb-mwseen-":"ldb-wseen-")+S.me.email, Date.now());
+  const ws=wallOf(staff).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  const head = staff ? `<div class="stack"><span class="eyebrow">Nur für Manager und Leitung</span><h1>Manager-<em>Wand</em></h1>
+    <p class="muted">Feiert die Erfolge eurer Creator, teilt Tipps, die bei euch funktioniert haben, und Level-Aufstiege. Creator sehen diese Wand nicht.</p></div>`
+    : `<div class="stack"><span class="eyebrow">Gemeinsam feiern</span><h1>Erfolge-<em>Wand</em></h1>
+    <p class="muted">Neuer Rekord, erstes Geschenk, Top 5 im Match? Teil deinen Erfolg mit einem Screenshot und feier die anderen mit.</p></div>`;
+  return `${head}
     ${S.wForm ? `<div class="panel stack">
-      <h2>Erfolg teilen</h2>
-      <label class="f" for="w-text">Was hast du geschafft?<textarea id="w-text" maxlength="300" placeholder="z. B. Heute zum ersten Mal 10.000 Diamanten in einem Live!"></textarea></label>
+      <h2>${staff?"Beitrag teilen":"Erfolg teilen"}</h2>
+      ${staff?`<div class="wkinds"><button type="button" class="chip ${S.wKind!=="tipp"?"on":""}" data-wkind="erfolg">🏆 Erfolg</button><button type="button" class="chip ${S.wKind==="tipp"?"on":""}" data-wkind="tipp">💡 Tipp, der funktioniert hat</button></div>`:""}
+      <label class="f" for="w-text">${staff?(S.wKind==="tipp"?"Was hat bei dir funktioniert?":"Was hat dein Creator geschafft?"):"Was hast du geschafft?"}<textarea id="w-text" maxlength="300" placeholder="${staff?(S.wKind==="tipp"?"z. B. Match mit Kampagnen-Bonus hat bei meinen Creatorn richtig gezogen.":"z. B. @luna.live hat zum ersten Mal 50.000 Diamanten geschafft!"):"z. B. Heute zum ersten Mal 10.000 Diamanten in einem Live!"}"></textarea></label>
       <label class="f" for="w-img">Screenshot (optional)<input id="w-img" type="file" accept="image/*"></label>
       <div class="btns"><button class="btn small" id="w-add">Teilen</button><button class="btn ghost small" id="w-cancel">Abbrechen</button></div></div>`
-    : `<button class="btn" id="w-new">Erfolg teilen</button>`}
-    ${ws.length ? `<div class="wlist">${ws.map(winCard).join("")}</div>` : `<p class="muted">Noch keine Erfolge. Sei die erste Person!</p>`}`;
+    : `<button class="btn" id="w-new">${staff?"Erfolg oder Tipp teilen":"Erfolg teilen"}</button>`}
+    ${ws.length ? `<div class="wlist">${ws.map(w=>winCard(w,staff)).join("")}</div>` : `<p class="muted">${staff?"Noch keine Beiträge. Mach den Anfang!":"Noch keine Erfolge. Sei die erste Person!"}</p>`}`;
 }
-function winCard(w){
-  const rs=S.wr.filter(r=>r.win_id===w.id), canDel=w.author_email===S.me.email || S.me.role==="lead";
-  return `<div class="wcard">
-    <div class="wtop">${whoLink(w.handle,w.author_email,"mwho")}<small>${agoTxt(w.created_at)}</small></div>
+function winCard(w, staff=false){
+  const rs=S.wr.filter(r=>r.win_id===w.id), canDel=w.author_email===S.me.email || S.me.role==="lead", k=WKIND[w.kind]||WKIND.erfolg;
+  const cs=staff?(S.wc||[]).filter(c=>c.win_id===w.id):[];
+  return `<div class="wcard ${staff?"staff k-"+esc(w.kind||"erfolg"):""}">
+    <div class="wtop">${staff?`<span class="wkind">${k[0]} ${k[1]}</span><b class="mwho">${esc(member(w.author_email)?.name||w.name||"")}</b>`:whoLink(w.handle,w.author_email,"mwho")}<small>${agoTxt(w.created_at)}</small></div>
     <p class="wtext">${esc(w.body)}</p>
     ${w.path?`<img class="wimg" data-win="${esc(w.path)}" alt="Screenshot von ${esc(whoOf(w.handle,w.author_email))}">`:""}
     <div class="wre">${EMOJIS.map(e=>{ const n=rs.filter(r=>r.emoji===e).length, me=rs.some(r=>r.emoji===e && r.email===S.me.email);
       return `<button class="wemo ${me?"on":""}" data-wreact="${esc(w.id)}" data-emo="${e}" aria-label="${e} ${n}">${e}${n?`<b>${n}</b>`:""}</button>`; }).join("")}
       ${canDel?`<button class="chip wdel" data-wdel="${esc(w.id)}">${S.confirmDelete==="wi"+w.id?"Wirklich löschen?":"Löschen"}</button>`:""}</div>
+    ${staff?`<div class="wcom">${cs.map(c=>`<p><b>${esc(firstName(member(c.email))||c.name||"")}</b> ${esc(c.body)}${c.email===S.me.email||S.me.role==="lead"?` <button class="lnk" data-wcdel="${esc(c.id)}" aria-label="Kommentar löschen">×</button>`:""}</p>`).join("")}
+      <div class="wcin"><input id="wc-${esc(w.id)}" type="text" maxlength="300" placeholder="Kommentieren …" aria-label="Kommentar"><button class="chip" data-wcsend="${esc(w.id)}">Senden</button></div></div>`:""}
   </div>`;
 }
 async function shrinkShot(file){
@@ -3098,10 +3119,12 @@ async function wAdd(){
     let path=null;
     if (f){ toast("Bild wird hochgeladen …"); const blob=await shrinkShot(f); path=`${S.me.email}/${Date.now()}.jpg`;
       const u=await sb.storage.from("erfolge").upload(path,blob,{ contentType:"image/jpeg" }); if (u.error) throw u.error; }
-    const r=await sb.from("wins").insert({ author_email:S.me.email, handle:S.me.handle||null, name:S.me.name, path, body });
+    const staff=S.tab==="mwand", row={ author_email:S.me.email, handle:S.me.handle||null, name:S.me.name, path, body };
+    if (staff){ row.audience="staff"; row.kind=S.wKind==="tipp"?"tipp":"erfolg"; }
+    const r=await sb.from("wins").insert(row);
     if (r.error){ if (path) sb.storage.from("erfolge").remove([path]).catch(()=>{}); throw r.error; }
     S.wForm=false; await refresh(); render(true); toast("Geteilt! 🎉");
-  } catch(e){ $("#w-add") && ($("#w-add").disabled=false); /5 Erfolge/.test(e?.message||"")?toast("Heute hast du schon 5 Erfolge geteilt."):fail(e); }
+  } catch(e){ $("#w-add") && ($("#w-add").disabled=false); /5 Erfolge|20 Beiträge/.test(e?.message||"")?toast("Für heute ist das Limit erreicht."):fail(e); }
 }
 async function wReact(id, emo){
   if (S.viewAs) return toast("In der Vorschau wird nichts gespeichert.");
@@ -3119,6 +3142,133 @@ async function wDel(id){
   if (w?.path) sb.storage.from("erfolge").remove([w.path]).catch(()=>{});
   await refresh(); render(true); toast("Gelöscht.");
 }
+async function wcSend(id){
+  if (S.viewAs) return toast("In der Vorschau wird nichts gespeichert.");
+  const inp=$("#wc-"+CSS.escape(id)), body=(inp?.value||"").trim(); if (!body) return;
+  const r=await sb.from("win_comments").insert({ win_id:id, email:S.me.email, handle:S.me.handle||null, name:S.me.name, body }); if (r.error) return fail(r.error);
+  await refresh(); render(true);
+}
+async function wcDel(id){
+  if (S.viewAs) return toast("In der Vorschau wird nichts gespeichert.");
+  const r=await sb.from("win_comments").delete().eq("id",id); if (r.error) return fail(r.error);
+  await refresh(); render(true);
+}
+/* Level-Aufstiege der eigenen Creator: Nachricht auf der Startseite, mit einem Tipp auf der Manager-Wand teilen */
+function lvUps(){
+  if (S.viewAs || S.me.preview || S.noUpd9 || S.me.role==="creator" || !S.real) return [];
+  const me=S.real.email, k="ldb-clv-"+me, qk="ldb-clvq-"+me, seen=storeGet(k), now={};
+  let q=(storeGet(qk)||[]).filter(x=>Date.now()-x.at<21*DAY);
+  peopleOf(me).forEach(c=>{ now[c.email]=levelOf(xpOf(c.email)).n; });
+  if (seen) for (const [e,n] of Object.entries(now)) if (seen[e]!=null && n>seen[e]){ q=q.filter(x=>x.e!==e); q.push({ e, n, at:Date.now() }); }
+  storeSet(k, { ...(seen||{}), ...now }); storeSet(qk, q);
+  return q;
+}
+function lvUpCards(){
+  const q=lvUps(); if (!q.length) return "";
+  return q.map(x=>{ const c=member(x.e), L=LEVELS[x.n-1];
+    return `<div class="lvup"><span class="lvic">🎉</span><div><b>${esc(label(c)||"Dein Creator")} ist jetzt ${esc(L?.[1]||"Stufe "+x.n)}</b><small>Stufe ${x.n} erreicht · teil es mit den anderen Managern</small></div>
+      <button class="btn small" data-lvshare="${esc(x.e)}|${x.n}">Teilen</button><button class="rx" data-lvdrop="${esc(x.e)}|${x.n}" aria-label="Ausblenden">${ic("i-check")}</button></div>`; }).join("");
+}
+function lvDrop(key){ const [e]=key.split("|"), qk="ldb-clvq-"+S.real.email; storeSet(qk, (storeGet(qk)||[]).filter(x=>x.e!==e)); }
+async function lvShare(key){
+  if (S.viewAs) return toast("In der Vorschau wird nichts gespeichert.");
+  if (S.noUpd24) return toast("Die Manager-Wand kommt mit dem nächsten Update.");
+  const [e,n]=key.split("|"), c=member(e), L=LEVELS[+n-1];
+  const r=await sb.from("wins").insert({ author_email:S.me.email, handle:S.me.handle||null, name:S.me.name, path:null, audience:"staff", kind:"level", body:`${label(c)||"Mein Creator"} hat Stufe ${n} erreicht: ${L?.[1]||""} 🎉` });
+  if (r.error) return fail(r.error);
+  lvDrop(key); await refresh(); render(true); toast("Auf der Manager-Wand geteilt.");
+}
+/* Aufsteiger der Woche: wer von den eigenen Creatorn in 7 Tagen die meisten EP gesammelt hat */
+function xpSince(e, t){
+  return S.xp.filter(x=>x.creator_email===e && +new Date(x.created_at)>t).reduce((a,x)=>a+x.xp,0)
+    + S.subs.filter(x=>x.creator_email===e && +new Date(x.submitted_at)>t).length*50
+    + S.qres.filter(x=>x.creator_email===e && +new Date(x.created_at)>t).length*50
+    + S.md.filter(d=>d.creator_email===e && +new Date(d.at)>t).length*MXP.cdone;
+}
+function riserBlock(mgr){
+  if (S.noUpd9) return "";
+  const t=Date.now()-7*DAY, list=peopleOf(mgr).map(c=>({ c, x:xpSince(c.email,t) })).filter(r=>r.x>0).sort((a,b)=>b.x-a.x);
+  if (!list.length) return "";
+  const top=list[0], more=list.slice(1,3);
+  return `<div class="sec"><span>Aufsteiger der Woche</span><small>letzte 7 Tage</small></div>
+  <button class="panel riser" data-creator="${esc(top.c.email)}"><span class="rring">${lvRing(top.c.email,58,{ badge:false })}</span><span class="rt"><small>🚀 Die meisten Erfahrungspunkte</small><b>${esc(label(top.c))}</b><span>+${fmtN(top.x)} EP diese Woche · ${esc(levelOf(xpOf(top.c.email)).name)}</span></span></button>
+  ${more.length?`<div class="pendl">${more.map((r,i)=>`<button class="chip" data-creator="${esc(r.c.email)}">${i+2}. ${esc(label(r.c))} · +${fmtN(r.x)} EP</button>`).join("")}</div>`:""}`;
+}
+/* Monatsrückblick (letzte 3 Tage des Monats bis 5. des Folgemonats) */
+function recapMonth(){
+  const d=new Date(), last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+  if (d.getDate()>=last-2) return new Date(d.getFullYear(),d.getMonth(),1);
+  if (d.getDate()<=5) return new Date(d.getFullYear(),d.getMonth()-1,1);
+  return null;
+}
+function recapData(mgr, m0){
+  const ym=isoDay(m0).slice(0,7), a=+m0, b=+new Date(m0.getFullYear(),m0.getMonth()+1,1), inM=x=>{ const t=+new Date(x); return t>=a && t<b; };
+  const ppl=peopleOf(mgr), mine=new Set(ppl.map(c=>c.email));
+  return { mon:MONTHS[m0.getMonth()], ym,
+    talks:S.talks.filter(t=>t.manager_email===mgr && counted(t) && ymOf(t.day)===ym).length,
+    tasks:S.mt.filter(t=>t.manager_email===mgr && String(t.week).slice(0,7)===ym).length,
+    joined:ppl.filter(c=>c.created_at && inM(c.created_at)).length,
+    rec:S.refs.filter(r=>r.recruiter_email===mgr && r.status==="ok" && inM(r.created_at)).length,
+    ep:S.noUpd9?0:S.xp.filter(x=>mine.has(x.creator_email) && inM(x.created_at)).reduce((s,x)=>s+x.xp,0) };
+}
+function recapCard(mgr){
+  if (S.noUpd19 || S.viewAs || S.me.preview) return "";
+  const m0=recapMonth(); if (!m0) return "";
+  const r=recapData(mgr,m0), k="ldb-recap-"+mgr+"-"+r.ym; if (storeGet(k)) return "";
+  const it=[[r.talks,"Gespräche"],[r.tasks,"Wochenaufgaben"],[r.joined,"Creator neu in der App"],[r.rec,"neue Streamer"],[r.ep,"EP deiner Creator"]].filter(x=>x[0]>0);
+  if (!it.length) return "";
+  return `<div class="panel recap"><div class="rhead"><span class="eyebrow">Monatsrückblick</span><button class="rx" data-recapx="${esc(k)}" aria-label="Ausblenden">${ic("i-check")}</button></div>
+    <h2>Dein <em>${esc(r.mon)}</em></h2>
+    <div class="rnums">${it.map(([n,l])=>`<span><b>${fmtN(n)}</b><small>${l}</small></span>`).join("")}</div>
+    <button class="btn small" data-recapshare="${esc(r.ym)}">Auf der Manager-Wand teilen</button></div>`;
+}
+async function recapShare(ym){
+  if (S.viewAs) return toast("In der Vorschau wird nichts gespeichert.");
+  if (S.noUpd24) return toast("Die Manager-Wand kommt mit dem nächsten Update.");
+  const mgr=S.real.email, r=recapData(mgr, new Date(ym+"-01T00:00"));
+  const parts=[[r.talks,"Gespräche"],[r.tasks,"Wochenaufgaben"],[r.joined,"Creator neu in der App"],[r.rec,"neue Streamer"],[r.ep,"EP meiner Creator"]].filter(x=>x[0]>0).map(([n,l])=>fmtN(n)+" "+l);
+  const res=await sb.from("wins").insert({ author_email:S.me.email, handle:S.me.handle||null, name:S.me.name, path:null, audience:"staff", kind:"erfolg", body:`Mein ${r.mon}: ${parts.join(", ")} 💪` });
+  if (res.error) return fail(res.error);
+  storeSet("ldb-recap-"+mgr+"-"+ym, 1); await refresh(); render(true); toast("Auf der Manager-Wand geteilt.");
+}
+/* Jubiläen: Creator seit 3, 6, 12, 24 Monaten in der App (Hinweis 7 Tage lang) */
+function jubilees(mgr){
+  if (S.viewAs || S.me.preview) return [];
+  const hid=storeGet("ldb-jub-"+mgr)||[], out=[], now=new Date();
+  for (const c of peopleOf(mgr)){ if (!c.created_at) continue; const j=new Date(c.created_at);
+    for (const m of [3,6,12,24]){ const d=new Date(j); d.setMonth(d.getMonth()+m); const age=now-d;
+      if (age>=0 && age<7*DAY && !hid.includes(c.email+"|"+m)) out.push({ c, m }); } }
+  return out;
+}
+function jubileeCards(mgr){
+  return jubilees(mgr).map(({c,m})=>`<div class="remind jub"><span class="kic">🎂</span><div><b>${esc(label(c))} ist seit ${m===12?"1 Jahr":m===24?"2 Jahren":m+" Monaten"} in der App</b><small>Ein guter Moment für einen kurzen Glückwunsch</small></div><button class="rgo" data-creator="${esc(c.email)}" aria-label="Öffnen">${ic("i-chev")}</button><button class="rx" data-jubx="${esc(c.email+"|"+m)}" aria-label="Ausblenden">${ic("i-check")}</button></div>`).join("");
+}
+/* Manager-Abzeichen */
+function mBadges(mgr){
+  const talks=S.talks.filter(t=>t.manager_email===mgr && counted(t)).length, tasks=S.mt.filter(t=>t.manager_email===mgr).length, ppl=peopleOf(mgr), lv=S.noUpd9?[]:ppl.map(c=>levelOf(xpOf(c.email)).n);
+  const staffW=wallOf(true), posts=staffW.filter(w=>w.author_email===mgr).length, reacts=S.wr.filter(r=>r.email===mgr && staffW.some(w=>w.id===r.win_id)).length;
+  return [
+    ["i-chat","Erstes Gespräch","1 Gespräch eingetragen und bestätigt",talks>=1],
+    ["i-mic","Gesprächsprofi","25 Gespräche",talks>=25],
+    ["i-check","Alle gesprochen","In einem Monat mit allen deinen Creatorn gesprochen",(mxpParts(mgr).ziel||0)>0],
+    ["i-list","Aufgabensteller","Erste Wochenaufgabe gestellt",tasks>=1],
+    ["i-cup","Dranbleiber","10 Wochenaufgaben gestellt",tasks>=10],
+    ["i-clock","Immer erreichbar","Feste 1:1-Zeiten eingetragen",(S.av||[]).some(a=>a.owner_email===mgr)],
+    ["i-star","Rookie-Macher","Ein Creator von dir erreicht Rookie",lv.some(n=>n>=2)],
+    ["i-crown","Star-Macher","Ein Creator von dir erreicht Performer",lv.some(n=>n>=4)],
+    ["i-learn","Bootcamp-Coach","Ein Creator von dir besteht das Bootcamp",ppl.some(c=>c.bootcamp===true && passed(c.email))],
+    ["i-rocket","Talent-Scout","Einen neuen Streamer rekrutiert",recOk(mgr)>=1],
+    ["i-trophy","Wand-Starter","Ersten Beitrag auf der Manager-Wand geteilt",posts>=1],
+    ["i-heart","Teamplayer","10 Reaktionen auf der Manager-Wand verteilt",reacts>=10]
+  ].map(([ic,t,how,on])=>({ ic, t, how, on:!!on }));
+}
+function mBadgeBlock(mgr){
+  if (S.noUpd19) return "";
+  const bs=mBadges(mgr), on=bs.filter(b=>b.on).length;
+  return `<div class="sec"><span>Deine Manager-Abzeichen</span><small>${on} von ${bs.length}</small></div>
+    <div class="hexes mbadges">${bs.map(hexBadge).join("")}</div>
+    <details class="mhow"><summary>So bekommst du die Abzeichen</summary><ul>${bs.map(b=>`<li>${b.on?"✓ ":""}<b>${esc(b.t)}</b>: ${esc(b.how)}</li>`).join("")}</ul></details>`;
+}
 async function hydrateWins(){
   const imgs=[...document.querySelectorAll("img[data-win]:not([src])")]; if (!imgs.length) return;
   const need=[...new Set(imgs.map(i=>i.dataset.win))].filter(p=>!AVURL["w:"+p]);
@@ -3128,7 +3278,7 @@ async function hydrateWins(){
 
 /* ---------- Manager-Punkte: Gespräche, Wochenaufgabe, Stufen (nur Manager selbst + Leitung sehen das) ---------- */
 const MLEVELS = [[0,"Betreuer"],[1000,"Coach"],[3000,"Mentor"],[6500,"Senior-Coach"],[12000,"Head-Coach"]];
-const MXP = { talk:50, talkList:20, task:10, done:10, rec:300, camp:50, pass:100, goal:250, cdone:20 };
+const MXP = { wand:10, talk:50, talkList:20, task:10, done:10, rec:300, camp:50, pass:100, goal:250, cdone:20 };
 const ymOf = d => String(d||"").slice(0,7);
 const mondayKey = (d=new Date()) => { const x=new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate()-((x.getDay()+6)%7)); return isoDay(x); };
 const peopleOf = mgr => allCreators().filter(c=>c.manager_email===mgr);
@@ -3146,6 +3296,7 @@ function mxpParts(mgr){
   const tasks=S.mt.filter(t=>t.manager_email===mgr);
   p.aufgaben=tasks.length*MXP.task + tasks.reduce((a,t)=>a+doneOf(t.id).length*MXP.done,0);
   p.werben=recOk(mgr)*MXP.rec;
+  p.wand=new Set(wallOf(true).filter(w=>w.author_email===mgr).map(w=>isoDay(new Date(w.created_at)))).size*MXP.wand;
   const ppl=peopleOf(mgr); p.bootcamp=ppl.filter(c=>c.bootcamp===true).length*MXP.camp + ppl.filter(c=>c.bootcamp===true && passed(c.email)).length*MXP.pass;
   const team=teamKeys(mgr); if (team.length){ const months=new Set(S.talks.filter(t=>t.manager_email===mgr).map(t=>ymOf(t.day)));
     months.forEach(m=>{ const s=talkedSet(mgr,m); if (team.every(k=>s.has(k))) p.ziel+=MXP.goal; }); }
@@ -3184,6 +3335,7 @@ function mgrBlock(mgr){
         <li>Wochenaufgabe gestellt: <b>${MXP.task}</b>, plus <b>${MXP.done}</b> für jeden Creator, der sie erledigt</li>
         <li>Neuer Streamer rekrutiert, von der Leitung bestätigt: <b>${MXP.rec}</b></li>
         <li>Dein Creator macht im Bootcamp mit: <b>${MXP.camp}</b>, besteht: <b>${MXP.pass}</b></li>
+        <li>Beitrag auf der Manager-Wand: <b>${MXP.wand}</b> (1× pro Tag)</li>
         <li>Tagesbonus beim Öffnen der App: <b>${DAILY_XP}</b>, am 7. Tag in Folge <b>${WEEK_XP}</b> extra</li></ul>
         <small class="muted">Nur du und die Agenturleitung sehen deine Stufe.</small></details>
     </div>
@@ -3496,6 +3648,14 @@ document.addEventListener("click", async e => {
   if (t.id==="w-add") return wAdd();
   if (t.dataset.wreact) return wReact(t.dataset.wreact, t.dataset.emo);
   if (t.dataset.wdel) return wDel(t.dataset.wdel);
+  if (t.dataset.wkind){ S.wKind=t.dataset.wkind; const v=$("#w-text")?.value; render(true); if (v && $("#w-text")) $("#w-text").value=v; return; }
+  if (t.dataset.wcsend) return wcSend(t.dataset.wcsend);
+  if (t.dataset.wcdel) return wcDel(t.dataset.wcdel);
+  if (t.dataset.lvshare) return lvShare(t.dataset.lvshare);
+  if (t.dataset.recapshare) return recapShare(t.dataset.recapshare);
+  if (t.dataset.recapx){ storeSet(t.dataset.recapx,1); return render(true); }
+  if (t.dataset.jubx){ const k="ldb-jub-"+S.real.email; storeSet(k,[...(storeGet(k)||[]),t.dataset.jubx]); return render(true); }
+  if (t.dataset.lvdrop){ lvDrop(t.dataset.lvdrop); return render(true); }
   if (t.id==="av-add") return addRule();
   if (t.id==="sl-book") return bookSlot();
   if (t.dataset.tnav){ const m=tMonth(); S.tMonth=new Date(m.getFullYear(), m.getMonth()+ +t.dataset.tnav, 1); return render(true); }

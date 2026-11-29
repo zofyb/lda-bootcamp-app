@@ -32,6 +32,8 @@ const MANAGER = [
   { tab:"uebersicht", sel:'.next[data-tab="team"]', t:"Dein Team-Profil", x:"Trag Profilbild und TikTok-Namen ein, damit deine Creator dich unter „Unser Team“ finden." },
   { tab:"uebersicht", sel:".dcats", t:"Zu erledigen, Neuigkeiten, Termine", x:"Die Zahl rechts zeigt, wie viel gerade ansteht. Tippe auf eine Zeile, dann klappt sie auf und du siehst genau, was dahintersteckt. Ein Tipp darauf bringt dich direkt hin." },
   { tab:"uebersicht", sel:".remind:not(.hot)", t:"Erinnerungen", x:"Fällige Aufgaben, gebuchte 1:1-Termine und Meetings stehen oben auf der Startseite." },
+  { tab:"uebersicht", sel:'.tiles [data-tab="mwand"]', t:"Manager-Wand", x:"Nur für euch Manager und die Leitung: Teilt Erfolge eurer Creator, Tipps, die funktioniert haben, und Level-Aufstiege. Reagieren und kommentieren ausdrücklich erwünscht!" },
+  { tab:"uebersicht", sel:".mbadges", t:"Deine Manager-Abzeichen", x:"Für Gespräche, Wochenaufgaben, Aufsteiger und vieles mehr sammelst du Abzeichen. Unter „So bekommst du die Abzeichen“ steht, was dafür nötig ist." },
   { tab:"creator", sel:'.bn [data-tab="creator"]', t:"Betreuung", x:"Alle deine Creator. Pro Creator hakst du den Leitfaden ab, trägst Gespräche ein und gibst eine Wochenaufgabe. Dafür bekommst du Punkte für deine Manager-Stufe." },
   { tab:"bewerten", sel:'.bn [data-tab="bewerten"]', t:"Bewerten", x:"Bootcamp-Abgaben deiner Creator: 1 oder 2 Punkte vergeben und kurzes Feedback schreiben." },
   { tab:"kalender", sel:'.bn [data-tab="kalender"]', t:"Kalender und 1:1-Termine", x:"Kampagnen der Agentur und deine 1:1-Gespräche. Unter 1:1-Termine legst du fest, wann Creator bei dir buchen können." },
