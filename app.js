@@ -1565,7 +1565,7 @@ function myReminders(){
       out.push({ id:"bk"+b.id, t:`${when(isoDay(bkAt(b)))}, ${fmtTime(bkAt(b))} Uhr: 1:1 mit ${esc(o?(me.role==="creator"?firstName(o):label(o)):"")}`, s:esc(b.how)+(me.role!=="creator"&&b.topic?" · „"+esc(b.topic)+"“":""), go:`data-tab="termine"` }); });
   }
   if (!S.noUpd14 && me.role==="manager" && !(S.av||[]).some(a=>a.owner_email===me.email))
-    out.unshift({ id:"avset"+t, t:"Trag deine festen Zeiten für 1:1-Termine ein", s:"Erst dann können deine Creator ein Gespräch bei dir buchen.", go:`data-tab="termine"` });
+    out.unshift({ id:"avset"+t, hot:true, t:"Trag deine festen Zeiten für 1:1-Termine ein", s:"Erst dann können deine Creator ein Gespräch bei dir buchen.", go:`data-tab="termine"` });
   if (!S.noUpd7){
     const items = me.role==="creator" ? calItems("all") : (S.cal||[]).filter(c=>!isDraft(c) && (c.audience==="all" || S.real?.role==="lead"));
     items.filter(c=>c.kind!=="tiktok" && (c.starts===t || c.starts===tm)).forEach(c=>
@@ -1574,7 +1574,7 @@ function myReminders(){
   return out.filter(x=>!hidden.includes(x.id)).map(x=>({ ...x, key:"ldb-crem-"+me.email }));
 }
 function remindRows(list){
-  return list.map(r=>`<div class="remind">${`<span class="kic">${ic(r.go?.includes("termine")?"i-clock":"i-bell")}</span>`}<div><b>${r.t}</b><small>${r.s}</small></div><button class="rgo" ${r.go||`data-tab="${r.tab}"`} aria-label="Öffnen">${ic("i-chev")}</button><button class="rx" data-remhide="${r.id}" data-remkey="${r.key}" aria-label="Ausblenden">${ic("i-check")}</button></div>`).join("");
+  return list.map(r=>`<div class="remind${r.hot?" hot":""}">${r.hot?`<span class="rhot">Wichtig</span>`:""}${`<span class="kic">${ic(r.go?.includes("termine")?"i-clock":"i-bell")}</span>`}<div><b>${r.t}</b><small>${r.s}</small></div><button class="rgo" ${r.go||`data-tab="${r.tab}"`} aria-label="Öffnen">${ic("i-chev")}</button><button class="rx" data-remhide="${r.id}" data-remkey="${r.key}" aria-label="Ausblenden">${ic("i-check")}</button></div>`).join("");
 }
 
 /* ---------- Manager-Startseite: Übersicht, Erinnerungen, Neuigkeiten der eigenen Creator ---------- */

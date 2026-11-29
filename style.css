@@ -1021,3 +1021,11 @@ a.tmc:active{transform:scale(.98)}
 .flame i{font-style:normal;opacity:.7}
 .facts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0}
 .facts>*{padding:2px 6px;white-space:nowrap;font-size:11px}
+
+/* Wichtige Erinnerung + wichtiger Tour-Schritt */
+.remind.hot{position:relative;border:1.5px solid #ff4fb0;background:linear-gradient(135deg,rgba(255,79,176,.2),rgba(255,176,23,.1));box-shadow:0 0 0 3px rgba(255,79,176,.12),0 8px 26px rgba(255,79,176,.25);padding-top:18px;margin-top:6px}
+.remind.hot .kic{background:rgba(255,79,176,.22);color:#ff7cc4}
+.remind.hot b{font-size:15px}
+.remind .rhot{position:absolute;top:-9px;left:12px;background:linear-gradient(90deg,#ff4fb0,#c24fe0);color:#fff;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:999px}
+.tourbub.hot{border:1.5px solid #ff4fb0;box-shadow:0 0 0 3px rgba(255,79,176,.15),0 18px 40px rgba(0,0,0,.55)}
+.tourbub.hot h3{color:#ff8fcf}

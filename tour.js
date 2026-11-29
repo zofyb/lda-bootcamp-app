@@ -24,6 +24,7 @@ const CREATOR = [
 ];
 const MANAGER = [
   { t:"Willkommen, schön dass du dabei bist! 💜", x:"Wir zeigen dir kurz, wie du deine Creator in der App betreust. Du kannst die Tour jederzeit beenden und später wieder starten." },
+  { tab:"uebersicht", sel:'.remind.hot, .tiles [data-tab="termine"]', hot:true, t:"Wichtig: Trag deine 1:1-Zeiten ein!", x:"Als Erstes legst du unter 1:1-Termine deine festen Zeiten fest, zum Beispiel montags 11 bis 13 Uhr. Erst dann können deine Creator ein Gespräch bei dir buchen. Ändern kannst du sie später jederzeit mit dem Stift." },
   { tab:"uebersicht", sel:"#pw-open", t:"Dein Konto", x:"Tippe oben rechts auf deinen Kreis: Dort lädst du dein Profilbild hoch, legst ein Passwort fest und startest diese Tour wieder." },
   { tab:"uebersicht", sel:'.next[data-tab="team"]', t:"Dein Team-Profil", x:"Trag Profilbild und TikTok-Namen ein, damit deine Creator dich unter „Unser Team“ finden." },
   { tab:"uebersicht", sel:".dcats", t:"Zu erledigen, Neuigkeiten, Termine", x:"Die Zahl rechts zeigt, wie viel gerade ansteht. Tippe auf eine Zeile, dann klappt sie auf und du siehst genau, was dahintersteckt. Ein Tipp darauf bringt dich direkt hin." },
@@ -31,13 +32,13 @@ const MANAGER = [
   { tab:"uebersicht", sel:'.bn [data-tab="creator"]', t:"Betreuung", x:"Alle deine Creator. Pro Creator hakst du den Leitfaden ab, trägst Gespräche ein und gibst eine Wochenaufgabe. Dafür bekommst du Punkte für deine Manager-Stufe." },
   { tab:"uebersicht", sel:'.bn [data-tab="bewerten"]', t:"Bewerten", x:"Bootcamp-Abgaben deiner Creator: 1 oder 2 Punkte vergeben und kurzes Feedback schreiben." },
   { tab:"uebersicht", sel:'.bn [data-tab="kalender"]', t:"Kalender und 1:1-Termine", x:"Kampagnen der Agentur und deine 1:1-Gespräche. Unter 1:1-Termine legst du fest, wann Creator bei dir buchen können." },
-  { tab:"uebersicht", sel:'.tiles [data-tab="termine"]', t:"Wichtig: deine 1:1-Zeiten", x:"Trag hier gleich deine festen Zeiten ein, zum Beispiel montags 11 bis 13 Uhr. Erst dann können deine Creator ein Gespräch bei dir buchen. Ändern kannst du sie später mit dem Stift." },
   { tab:"uebersicht", sel:'.bn [data-tab="akademie"]', t:"Lernen", x:"Die Akademie mit allen Schulungen, genau wie deine Creator sie sehen." },
   { tab:"uebersicht", sel:"#share-app", t:"App teilen", x:"Schick Creatorn, die noch nicht in der App sind, einfach den Link." },
   { t:"Fertig! 🎉", x:"Die Tour findest du jederzeit wieder: oben rechts auf deinen Kreis tippen → „App-Tour“." }
 ];
 const stepsFor = role => role==="creator" ? CREATOR : role==="manager" ? MANAGER : null;
-const key = () => "ldb-tour-"+L().S.me.role+"-"+L().S.me.email;
+// Manager-Tour v2 (29.11.): neuer Schritt zu den 1:1-Zeiten, deshalb sehen Manager sie noch einmal.
+const key = () => "ldb-tour-"+L().S.me.role+(L().S.me.role==="manager"?"-v2":"")+"-"+L().S.me.email;
 let run=null, autoTried=false;
 
 function go(step){
@@ -63,7 +64,7 @@ function show(i, dir=1){
   if (i>=steps.length) return end(true);
   run.i=i;
   const st=steps[i], el=find(st), box=run.box, hole=run.hole;
-  box.innerHTML=`<div class="tourbub panel stack" role="dialog" aria-live="polite">
+  box.innerHTML=`<div class="tourbub panel stack${st.hot?" hot":""}" role="dialog" aria-live="polite">
     <div class="tourhead"><span class="eyebrow">App-Tour · Schritt ${i+1}</span><button class="lnk" data-tour="end">Beenden</button></div>
     <h3>${st.t}</h3><p class="soft">${st.x}</p>
     <div class="tourbtns">${i>0?`<button class="btn ghost small" data-tour="back">Zurück</button>`:""}<button class="btn small" data-tour="next">${i===steps.length-1?"Los geht's":"Weiter"}</button></div></div>`;
