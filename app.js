@@ -462,7 +462,7 @@ function render(keepScroll){
   if (me.role==="creator"){
     if (S.tab==="themen"){ S.tab="lernen"; S.learn="bootcamp"; }
     if (S.tab==="akademie"){ S.tab="lernen"; S.learn=S.learn==="quiz"?"quiz":"akademie"; }
-    if (!["start","lernen","kalender","profil","anim","termine","match","erfolge","team","geschenke","memory"].includes(S.tab)) S.tab="start";
+    if (!["start","lernen","kalender","profil","anim","termine","match","erfolge","team","geschenke","memory","folgen"].includes(S.tab)) S.tab="start";
   } else if (["start","lernen","profil","themen"].includes(S.tab) || (S.tab==="fuehrung" && S.real.role!=="lead") || S.tab==="mehr") S.tab = "uebersicht";
   if (me.role==="lead" && S.tab==="mehr") S.tab="uebersicht";
   { const tmp=document.createElement("div"); tmp.innerHTML=navHtml(); const old=bnav.querySelector(".bn"); if (old) old.replaceWith(tmp.firstElementChild); else bnav.appendChild(tmp.firstElementChild); }
@@ -470,7 +470,7 @@ function render(keepScroll){
   document.querySelector(".wrap").classList.toggle("wide", me.role !== "creator");
   let html;
   if (S.qz && !S.creator) html = quizView();
-  else if (me.role==="creator") html = S.openArea ? topicView(S.areas.find(a=>a.n===S.openArea)) : ({ lernen:learnView, kalender:calendarView, profil:()=>profileView(me.email), anim:animView, termine:termView, match:matchView, erfolge:()=>winsView(false), team:teamView, geschenke:giftsView, memory:memoryView }[S.tab] || startView)();
+  else if (me.role==="creator") html = S.openArea ? topicView(S.areas.find(a=>a.n===S.openArea)) : ({ lernen:learnView, kalender:calendarView, profil:()=>profileView(me.email), anim:animView, termine:termView, match:matchView, erfolge:()=>winsView(false), team:teamView, geschenke:giftsView, memory:memoryView, folgen:followView }[S.tab] || startView)();
   else if (S.creator) html = creatorDetail(S.creator);
   else if (S.pend) html = pendingDetail(S.pend);
   else if (S.tab==="akademie") html = academyView();
@@ -1240,7 +1240,7 @@ function startView(){
     ${tile("i-quiz","Quizze",'data-tab="lernen" data-learn="quiz"',dot(openQz))}
     ${tile("i-cal","Kalender",'data-tab="kalender"',dot(now.length))}
     ${S.noUpd16?"":tile("i-sword","Match-Börse",'data-tab="match"',dot(matchDot()))+tile("i-trophy","Erfolge-Wand",'data-tab="erfolge"',dot(winDot()))}
-    ${S.noUpd24||S.me.preview?"":tile("i-gift","Geschenke",'data-tab="geschenke"',dot(giftNew().length))+tile("i-game","Memory",'data-tab="memory"')}
+    ${S.noUpd24||S.me.preview?"":tile("i-gift","Geschenke",'data-tab="geschenke"',dot(giftNew().length))+tile("i-game","Memory",'data-tab="memory"')+tile("i-heart","Follower",'data-tab="folgen"',dot(newFollowers().length))}
     ${S.noUpd14||S.me.preview?"":tile("i-clock","1:1-Termin",'data-tab="termine"',myBooking()?`<i class="dot">✓</i>`:"")}
     ${boot?tile("i-gift","Belohnungen",'id="rw-open"',ok?`<i class="dot">!</i>`:`<small class="tl">ab 10 P</small>`):""}
     ${tile("i-user","Profil",'data-tab="profil"')}
@@ -3291,6 +3291,22 @@ function giftArt(k){
 const iFollow = e => (S.follows||[]).some(f=>f.follower===S.me.email && f.followee===e);
 const followsMe = e => (S.follows||[]).some(f=>f.follower===e && f.followee===S.me.email);
 const mutual = e => iFollow(e) && followsMe(e);
+const followersOf = () => (S.follows||[]).filter(f=>f.followee===S.me.email).map(f=>f.follower).filter(e=>member(e));
+const followingOf = () => (S.follows||[]).filter(f=>f.follower===S.me.email).map(f=>f.followee).filter(e=>member(e));
+const newFollowers = () => S.noUpd24 ? [] : followersOf().filter(e=>!iFollow(e));
+function followView(){
+  if (S.noUpd24) return `<div class="stack"><h1><em>Folgen</em></h1><p class="muted">Kommt mit dem nächsten Update.</p></div>`;
+  const row=e=>{ const m=member(e), h=cleanH(m?.handle);
+    return `<div class="frow"><span class="fav">${avaInner(m)}</span><span class="fnm"><b>${esc(h?"@"+h:label(m))}</b><small>${esc(m?.name||"")}</small></span>${followBtn(e)}</div>`; };
+  const ers=followersOf(), ing=followingOf();
+  return `<div class="stack"><span class="eyebrow">Deine Kontakte</span><h1>Follower & <em>Gefolgt</em></h1>
+    <p class="muted">Wem du in der App folgst, dem kannst du jeden Tag ein Geschenk schicken. Folgt dir jemand, kannst du mit einem Tipp zurückfolgen. Neue Leute findest du im Memory, auf der Erfolge-Wand und in der Match-Börse.</p></div>
+    <div class="sec"><span>Folgen dir</span><small>${ers.length}</small></div>
+    ${ers.length?`<div class="flist">${ers.map(row).join("")}</div>`:`<p class="muted">Noch niemand. Je mehr du mitmachst, desto eher folgen dir andere.</p>`}
+    <div class="sec"><span>Du folgst</span><small>${ing.length}</small></div>
+    ${ing.length?`<div class="flist">${ing.map(row).join("")}</div>`:`<p class="muted">Du folgst noch niemandem.</p>`}
+    <button class="btn ghost" data-tab="memory">Leute im Memory finden</button>`;
+}
 function followBtn(email){
   if (S.noUpd24 || !email || email===S.me.email || S.me.role!=="creator" || member(email)?.role!=="creator") return "";
   if (iFollow(email)) return `<button class="chip fol on" data-tab="geschenke" data-gto="${esc(email)}">${mutual(email)?"💜 Ihr folgt euch":"✓ Du folgst"} · 🎁</button>`;

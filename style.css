@@ -1158,3 +1158,13 @@ a.tmc:active{transform:scale(.98)}
 .bd.big .hx{transform:scale(1.6);margin:18px 0 14px}
 .bdst{font:600 12px/1 var(--body);padding:7px 12px;border-radius:99px;background:rgba(255,255,255,.08);color:var(--soft);margin-top:4px}
 .bdst.on{background:rgba(255,215,106,.14);color:#ffd76a}
+
+/* Folgen-Liste */
+.flist{display:flex;flex-direction:column;gap:8px}
+.frow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:var(--panel,#160a1b);border:1px solid rgba(230,168,247,.14)}
+.fav{position:relative;flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;overflow:hidden;background:linear-gradient(140deg,var(--rose),#2a1232);font-weight:700;color:#fff}
+.fav .avimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.fnm{flex:1;min-width:0;display:flex;flex-direction:column}
+.fnm b,.fnm small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fnm small{color:var(--soft)}
+.frow .chip{flex:none}
