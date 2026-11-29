@@ -328,7 +328,6 @@ function loginView(email="", sent=false, err="", mode){
       <label class="f" for="rg-name">Dein Name<input id="rg-name" type="text" autocomplete="name" value="${esc(r.name||"")}"></label>
       <label class="f" for="rg-handle">Dein TikTok-Name<input id="rg-handle" type="text" autocapitalize="none" autocomplete="off" placeholder="@deinname" value="${esc(r.handle||"")}"></label>
       <label class="f" for="email">E-Mail-Adresse<input id="email" type="email" autocomplete="email" value="${esc(email)}"></label>
-      <label class="f" for="rg-ref">Wer hat dich zu uns eingeladen? (TikTok-Name, optional)<input id="rg-ref" type="text" autocapitalize="none" autocomplete="off" placeholder="@name" value="${esc(r.ref||"")}"></label>
       <button class="btn" id="register">Registrieren</button>
       <button class="btn ghost" id="to-login">Ich habe schon ein Konto</button>`
     : `${kickNote}<p class="soft">Melde dich mit deinem Passwort an. Noch kein Passwort? Dann lass dir einen Code per E-Mail schicken und leg danach eins fest.</p>
