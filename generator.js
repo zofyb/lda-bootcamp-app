@@ -16,7 +16,13 @@
   const REASONS = ["Stil & Farben", "Schrift", "Zu wenig Action", "Effekte wirken billig", "Idee / Motiv", "Bildfehler"];
   const STEPS = [["konzept", "Konzept"], ["design", "Design"], ["animation", "Animation"], ["freistellen", "Freistellen"]];
   const RUNNING = ["konzept", "design", "animation", "freistellen", "finalisieren"];
-  const S = { user: null, info: null, jobs: [], all: [], form: { art: "match", format: "9:16", seconds: 10, schrift: "", wish: "", ref: null }, poll: null, tab: "neu" };
+  const S = { user: null, info: null, jobs: [], all: [], form: { art: "match", format: "9:16", seconds: 10, schrift: "", wish: "", ref: null }, poll: null, tab: "neu", pub: null };
+  const GKEY = "lda-ani-gast";
+  const gList = () => { try { return JSON.parse(localStorage.getItem(GKEY) || "[]"); } catch { return []; } };
+  const gSave = (id, t) => { try { const l = gList().filter((x) => x.id !== id); l.unshift({ id, t }); localStorage.setItem(GKEY, JSON.stringify(l.slice(0, 30))); } catch {} };
+  const gTok = (id) => (gList().find((x) => x.id === id) || {}).t;
+  const jcall = (action, id, extra = {}) => S.user ? call(action, { id, ...extra }) : call("guest_" + action, { id, t: gTok(id), ...extra });
+  const reload = () => (S.user ? load() : gload());
 
   function toast(t) { const el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (el.hidden = true), 3800); }
   let call = async function (action, body = {}) {
@@ -29,12 +35,14 @@
 
   // ---------- Login ----------
   function loginView(step = "mail", email = "") {
-    view.innerHTML = `${hero()}
+    const box = $("#g-tab") || view;
+    box.innerHTML = `
       <div class="panel stack" id="g-login">
         <h2>Anmelden</h2>
         ${step === "mail" ? `<p class="muted">Gib deine E-Mail ein. Du bekommst einen Code, ganz ohne Passwort. Als Creator der LIVEdream Agency nimm die E-Mail, mit der du in der Academy bist.</p>
           <label class="f" for="g-mail">E-Mail<input id="g-mail" type="email" autocomplete="email" placeholder="du@beispiel.de" value="${esc(email)}"></label>
-          <button class="btn" id="g-send">${ic("i-mail")} Code schicken</button>`
+          <button class="btn" id="g-send">${ic("i-mail")} Code schicken</button>
+          <p class="muted gsmall">Mit Konto kannst du Guthaben-Pakete kaufen und siehst alle deine Animationen auf jedem Gerät. Für eine einzelne Animation brauchst du kein Konto.</p>`
         : `<p class="muted">Wir haben dir einen Code an <b>${esc(email)}</b> geschickt. Schau auch im Spam-Ordner.</p>
           <label class="f" for="g-code">Code aus der E-Mail<input id="g-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>
           <button class="btn" id="g-verify">Anmelden</button><button class="btn ghost" id="g-back">Andere E-Mail</button>`}
@@ -71,11 +79,23 @@
     } catch (e) { toast(e.message); }
     render(); schedule();
   }
+  async function gload() {
+    try {
+      if (!S.pub) S.pub = await call("public");
+      const res = await Promise.all(gList().map((g) => call("guest_get", { id: g.id, t: g.t }).then((r) => r.job).catch(() => null)));
+      S.jobs = res.filter(Boolean);
+    } catch (e) { toast(e.message); }
+    render(); schedule();
+  }
   function schedule() {
     clearTimeout(S.poll);
-    if (S.jobs.some((j) => RUNNING.includes(j.status))) S.poll = setTimeout(refreshJobs, 4000);
+    if (S.jobs.some((j) => RUNNING.includes(j.status) || j.status === "bezahlung")) S.poll = setTimeout(refreshJobs, 4000);
   }
   async function refreshJobs() {
+    if (!S.user) {
+      const res = await Promise.all(S.jobs.map((j) => call("guest_get", { id: j.id, t: gTok(j.id) }).then((r) => r.job).catch(() => j)));
+      S.jobs = res; const box = $("#g-jobs"); if (box) box.innerHTML = jobsHtml(); bindJobs(); return schedule();
+    }
     const { data } = await sb.from("ani_jobs").select("*").eq("uid", S.user.id).order("created_at", { ascending: false }).limit(30);
     if (data) { S.jobs = data; const box = $("#g-jobs"); if (box) box.innerHTML = jobsHtml(); bindJobs(); }
     schedule();
@@ -86,7 +106,7 @@
   }
   function render() {
     who();
-    if (!S.user) return loginView();
+    if (!S.user) return guestRender();
     const i = S.info ?? { balance: 0, packs: [] };
     const tabs = [["neu", "Neu"], ["meine", `Meine${S.jobs.length ? ` (${S.jobs.length})` : ""}`], ["guthaben", "Guthaben"], ...(i.lead ? [["leitung", "Leitung"]] : [])];
     view.innerHTML = `<div class="stack ghero"><span class="eyebrow">Animations-Generator</span><h1>Deine <em>Animation</em></h1></div>
@@ -97,15 +117,28 @@
     if (S.tab === "neu") bindForm(); else if (S.tab === "meine") bindJobs(); else if (S.tab === "guthaben") bindCredits(); else bindLead();
   }
 
+  function guestRender() {
+    const p = S.pub ?? { single: {}, ready: true };
+    const tabs = [["neu", "Neu"], ...(S.jobs.length ? [["meine", `Meine (${S.jobs.length})`]] : []), ["konto", "Anmelden"]];
+    if (!tabs.some(([k]) => k === S.tab)) S.tab = "neu";
+    view.innerHTML = `${hero()}
+      ${p.ready === false ? `<div class="panel gwarn">Der Generator wird gerade eingerichtet. Bestellen geht in Kürze.</div>` : ""}
+      <div class="tabs" role="tablist">${tabs.map(([k, t]) => `<button data-tab="${k}" aria-pressed="${S.tab === k}">${esc(t)}</button>`).join("")}</div>
+      <div id="g-tab">${S.tab === "neu" ? formHtml(null) : S.tab === "meine" ? `<div id="g-jobs" class="stack">${jobsHtml()}</div>` : ""}</div>`;
+    view.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { S.tab = b.dataset.tab; render(); }));
+    if (S.tab === "neu") bindForm(); else if (S.tab === "meine") bindJobs(); else loginView();
+  }
+
   // ---------- Bestellen ----------
   function formHtml(i) {
-    const f = S.form, enough = i.balance >= f.seconds;
+    const f = S.form, guest = !i, enough = guest || i.balance >= f.seconds;
+    const price = guest ? (S.pub?.single ?? {})[f.seconds] : null;
     const pill = (name, val, label, sub = "") => `<button class="gpill" data-${name}="${esc(val)}" aria-pressed="${String(f[name]) === String(val)}"><b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</button>`;
     return `<div class="stack">
       <div class="panel stack"><span class="gstep">1</span><h2>Art &amp; Format</h2>
         <div class="gpills">${ARTS.map(([k, n, s]) => pill("art", k, n, s)).join("")}</div>
         <div class="sec"><span>Format</span></div><div class="gpills three">${FORMATS.map(([k, s]) => pill("format", k, k, s)).join("")}</div>
-        <div class="sec"><span>Länge</span><small>Verfügbar: ${i.balance} s</small></div><div class="gpills three">${[5, 10].map((s) => pill("seconds", s, `${s} s`)).join("")}</div>
+        <div class="sec"><span>Länge</span>${guest ? "" : `<small>Verfügbar: ${i.balance} s</small>`}</div><div class="gpills three">${[5, 10].map((s) => pill("seconds", s, `${s} s`, guest && S.pub?.single?.[s] ? eur(S.pub.single[s]) : "")).join("")}</div>
       </div>
       <div class="panel stack"><span class="gstep">2</span><h2>Dein Wunsch</h2>
         <label class="f" for="g-schrift">Schriftzug, genau so geschrieben (optional)<input id="g-schrift" type="text" maxlength="40" placeholder="z. B. X2 oder TEAM NOVA" value="${esc(f.schrift)}"></label>
@@ -113,7 +146,9 @@
         <label class="gref"><input type="file" id="g-ref" accept="image/png,image/jpeg,image/webp" hidden>
           ${f.ref ? `<img src="${esc(f.ref)}" alt="Referenzbild"><span>Referenzbild ✓ <u>ändern</u></span>` : `${ic("i-img")}<span>Logo, Farbvorlage oder Beispiel hinzufügen (optional)</span>`}</label>
         <label class="chk gconsent"><input type="checkbox" id="g-consent"> <span>Ich möchte, dass die Erstellung sofort beginnt. Mir ist klar, dass ich damit mein Widerrufsrecht für diese Animation verliere. <a href="agb-animationen.html" target="_blank">AGB</a></span></label>
-        ${enough ? `<button class="btn gold" id="g-order">${ic("i-spark")} Animation erstellen · ${f.seconds} s</button>
+        ${guest ? `<button class="btn gold" id="g-gbuy">${ic("i-spark")} Zahlungspflichtig bestellen${price ? ` · ${eur(price)}` : ""}</button>
+          <p class="muted gsmall">Ohne Konto: Du bezahlst über Stripe (Karte, PayPal, Apple Pay, Google Pay, Klarna), danach startet deine Animation sofort. Preis inkl. 19 % MwSt., 2 neue Versuche inklusive. Den Link zu deiner Animation bekommst du mit der Rechnung per E-Mail.</p>`
+        : enough ? `<button class="btn gold" id="g-order">${ic("i-spark")} Animation erstellen · ${f.seconds} s</button>
           <p class="muted gsmall">Die Sekunden werden beim Start von deinem Guthaben abgezogen. 2 neue Versuche sind inklusive.</p>`
         : `<button class="btn" id="g-tobuy">${ic("i-gem")} Guthaben aufladen</button><p class="muted gsmall">Für ${f.seconds} s brauchst du ${f.seconds - i.balance} s mehr Guthaben.</p>`}
       </div></div>`;
@@ -129,11 +164,27 @@
       const file = e.target.files[0]; if (!file) return;
       if (file.size > 10e6) return toast("Bitte ein Bild unter 10 MB.");
       keepText(); toast("Bild wird hochgeladen …");
+      if (!S.user) {
+        if (file.size > 6e6) return toast("Bitte ein Bild unter 6 MB.");
+        const data = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.readAsDataURL(file); });
+        try { f.ref = (await call("guest_ref", { type: file.type, data })).url; render(); } catch (er) { toast(er.message); }
+        return;
+      }
       const ext = (file.type.split("/")[1] || "png").replace("jpeg", "jpg");
       const path = `${S.user.id}/ref/${Date.now()}.${ext}`;
       const { error } = await sb.storage.from("ki-animationen").upload(path, file, { contentType: file.type });
       if (error) return toast("Hochladen hat nicht geklappt: " + error.message);
       f.ref = sb.storage.from("ki-animationen").getPublicUrl(path).data.publicUrl; render();
+    };
+    const gb = $("#g-gbuy"); if (gb) gb.onclick = async () => {
+      keepText();
+      if (f.wish.trim().length < 5) return toast("Beschreib kurz, was du dir wünschst.");
+      if (!$("#g-consent").checked) return toast("Bitte bestätige den Hinweis zum Widerrufsrecht.");
+      gb.disabled = true; gb.textContent = "Öffnet die Bezahlung …";
+      try {
+        const r = await call("guest_checkout", { art: f.art, format: f.format, seconds: f.seconds, schrift: f.schrift, wish: f.wish, ref_img: f.ref, consent: true, back: location.origin + location.pathname });
+        gSave(r.id, r.t); location.href = r.url;
+      } catch (e) { toast(e.message); gb.disabled = false; gb.textContent = "Zahlungspflichtig bestellen"; }
     };
     const tb = $("#g-tobuy"); if (tb) tb.onclick = () => { keepText(); S.tab = "guthaben"; render(); };
     const ob = $("#g-order"); if (ob) ob.onclick = async () => {
@@ -183,6 +234,8 @@
         body = `${player(j.final_webm, j.final_mp4, j.format)}
           <a class="btn gold" href="${esc(j.final_webm)}?download=${encodeURIComponent(nm)}.webm">${ic("i-down")} Herunterladen (freigestellt, WebM)</a>
           <a class="btn ghost" href="${esc(j.final_mp4)}?download=${encodeURIComponent(nm)}-greenscreen.mp4">${ic("i-down")} Als MP4 auf Greenscreen (für CapCut &amp; Handy)</a>`;
+      } else if (j.status === "bezahlung") {
+        body = `<div class="gwarn">Die Zahlung ist noch nicht angekommen. Wenn du gerade bezahlt hast, warte ein paar Sekunden. Sonst kannst du die Animation einfach neu bestellen.</div>`;
       } else if (j.status === "abgelehnt") {
         body = `<div class="gwarn">${esc(j.error || "Dieser Wunsch lässt sich leider nicht umsetzen.")} Deine Sekunden sind wieder gutgeschrieben.</div>`;
       } else if (j.status === "fehler") {
@@ -197,10 +250,10 @@
   }
   function bindJobs() {
     view.querySelectorAll("[data-accept]").forEach((b) => (b.onclick = async () => {
-      b.disabled = true; try { await call("accept", { id: b.dataset.accept }); await load(); toast("Super! Deine Animation wird jetzt fertiggestellt."); } catch (e) { toast(e.message); b.disabled = false; }
+      b.disabled = true; try { await jcall("accept", b.dataset.accept); await reload(); toast("Super! Deine Animation wird jetzt fertiggestellt."); } catch (e) { toast(e.message); b.disabled = false; }
     }));
     view.querySelectorAll("[data-restart]").forEach((b) => (b.onclick = async () => {
-      b.disabled = true; try { await call("restart", { id: b.dataset.restart }); await load(); } catch (e) { toast(e.message); b.disabled = false; }
+      b.disabled = true; try { await jcall("restart", b.dataset.restart); await reload(); } catch (e) { toast(e.message); b.disabled = false; }
     }));
     view.querySelectorAll("[data-retry]").forEach((b) => (b.onclick = () => retrySheet(b.dataset.retry)));
   }
@@ -220,7 +273,7 @@
       const reasons = [...el.querySelectorAll('[data-r][aria-pressed="true"]')].map((b) => b.dataset.r), note = el.querySelector("#g-note").value.trim();
       if (!reasons.length && !note) return toast("Wähl mindestens einen Grund oder schreib kurz, was anders sein soll.");
       e.target.disabled = true;
-      try { await call("retry", { id, reasons, note }); close(); await load(); toast("Neue Version entsteht ✓"); } catch (er) { toast(er.message); e.target.disabled = false; }
+      try { await jcall("retry", id, { reasons, note }); close(); await reload(); toast("Neue Version entsteht ✓"); } catch (er) { toast(er.message); e.target.disabled = false; }
     };
   }
 
@@ -249,7 +302,8 @@
   function demo() {
     const now = new Date().toISOString(), id = (n) => `d${n}000000-0000-0000-0000-000000000000`;
     S.user = { id: "demo" };
-    S.info = { balance: 25, member: true, lead: q.get("demo") === "lead", pay: true, ready: true, packs: [{ id: "s10", sec: 10, cent: 1500, normal: 1900 }, { id: "s30", sec: 30, cent: 3900, normal: 4900 }, { id: "s60", sec: 60, cent: 6900, normal: 8900 }] };
+    S.info = { balance: 25, member: true, lead: q.get("demo") === "lead", pay: true, ready: true, packs: [{ id: "s10", sec: 10, cent: 1300, normal: 1300 }, { id: "s30", sec: 30, cent: 3600, normal: 4500 }, { id: "s60", sec: 60, cent: 6800, normal: 8500 }, { id: "s120", sec: 120, cent: 12800, normal: 15900 }] };
+    S.pub = { single: { 5: 990, 10: 1790 }, ready: true };
     S.jobs = [
       { id: id(1), art: "match", format: "9:16", seconds: 10, schrift: "X2", wish: "X2 mit Lilien und italienischen Elementen, Gold und Marmor", status: "animation", progress: 40, updated_at: new Date(Date.now() - 50000).toISOString(), start_img: "gifts/schluessel.png", end_img: "ani/gs-x2.jpg", tries_left: 2 },
       { id: id(2), art: "danke", format: "9:16", seconds: 10, schrift: "DANKE", wish: "Goldenes Danke mit Herz, edel", status: "vorschau", preview: null, raw_video: "ani/gs-thankyou.mp4", tries_left: 2, updated_at: now },
@@ -257,6 +311,7 @@
     ];
     S.all = S.jobs.map((j) => ({ ...j, email: "creator@beispiel.de", attempt: 1 }));
     S.tab = q.get("tab") || "neu";
+    if (q.get("demo") === "gast") S.user = null;
     call = async () => { throw new Error("Das ist nur die Vorschau."); };
     render();
   }
@@ -289,13 +344,14 @@
   const q = new URLSearchParams(location.search);
   if (q.has("demo")) { demo(); return; }
   if (q.get("kauf")) S.tab = "guthaben";
+  if (q.get("job") && q.get("t")) { gSave(q.get("job"), q.get("t")); S.tab = "meine"; }
   sb.auth.onAuthStateChange((_ev, session) => {
     const u = session?.user ?? null;
     if (u?.id === S.user?.id) return;
     S.user = u; S.info = null;
-    if (u) load(); else render();
+    if (u) load(); else gload();
   });
   // nach dem Kauf das Guthaben ein paar Mal neu holen (Stripe meldet sich nach wenigen Sekunden)
   if (q.get("kauf") === "ok") [3000, 7000, 15000].forEach((t) => setTimeout(async () => { if (S.user) { try { S.info = await call("info"); render(); } catch {} } }, t));
-  sb.auth.getSession().then(({ data }) => { if (!data.session) render(); });
+  sb.auth.getSession().then(({ data }) => { if (!data.session) gload(); });
 })();

@@ -77,8 +77,13 @@ async function isMember(email: string) {
 }
 async function packs() {
   const { data } = await db.from("settings").select("value").eq("key", "ani_packs").maybeSingle();
-  try { return JSON.parse(data?.value ?? "[]") as { id: string; sec: number; m: number; n: number }[]; } catch { return []; }
+  try { return JSON.parse(data?.value ?? "[]") as { id: string; sec: number; m: number; n: number | null }[]; } catch { return []; }
 }
+async function single(): Promise<Record<string, number>> {
+  const { data } = await db.from("settings").select("value").eq("key", "ani_single").maybeSingle();
+  try { return JSON.parse(data?.value ?? "{}"); } catch { return {}; }
+}
+const token = () => [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, "0")).join("");
 async function upd(id: string, patch: Record<string, unknown>) {
   const { error } = await db.from("ani_jobs").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id);
   if (error) throw error;
@@ -176,7 +181,9 @@ async function startPipeline(id: string) {
     await upd(id, { status: "konzept", progress: 5, error: null, start_img: null, end_img: null, raw_video: null, preview: null });
     const c = await concept(job);
     if (c.refuse) {
-      if (job.attempt === 1 && !(job.feedback ?? []).length) {
+      if (job.attempt === 1 && !(job.feedback ?? []).length && !job.uid) {
+        await upd(id, { status: "abgelehnt", error: `${c.refuse} Wir erstatten dir den Betrag in den nächsten Tagen.`, progress: 0 });
+      } else if (job.attempt === 1 && !(job.feedback ?? []).length) {
         await db.from("ani_ledger").upsert({ uid: job.uid, email: job.email, delta: job.seconds, kind: "erstattung", ref: `refuse-${id}`, note: "Wunsch nicht umsetzbar" }, { onConflict: "ref", ignoreDuplicates: true });
         await upd(id, { status: "abgelehnt", error: String(c.refuse), progress: 0 });
       } else {
@@ -217,7 +224,7 @@ async function onFal(url: URL, body: any) {
     return json({ ok: true });
   }
   const p = body.payload ?? {};
-  const dir = `${job.uid}/${job.id}/${job.attempt}`;
+  const dir = `${job.uid ?? "gast"}/${job.id}/${job.attempt}`;
   const c = job.concept ?? {};
   try {
     if (step === "end") {
@@ -281,6 +288,7 @@ async function checkout(user: any, body: any) {
   if (!pk) return json({ error: "Paket nicht gefunden." }, 400);
   const mem = await isMember(user.email);
   const cent = mem ? pk.m : pk.n;
+  if (!cent) return json({ error: "Dieses Paket gibt es nur für Agentur-Creator." }, 400);
   const back = backUrl(body.back);
   const sep = back.includes("?") ? "&" : "?";
   const params: Record<string, string | number | undefined> = {
@@ -314,7 +322,13 @@ async function onStripe(req: Request) {
   const ev = JSON.parse(raw);
   if (ev.type === "checkout.session.completed" || ev.type === "checkout.session.async_payment_succeeded") {
     const s = ev.data.object;
-    if (s.payment_status === "paid") {
+    if (s.payment_status === "paid" && s.metadata?.job) {
+      const j = await getJob(s.metadata.job);
+      if (j && j.status === "bezahlung") {
+        await upd(j.id, { email: (s.customer_details?.email ?? "").toLowerCase() || null, paid_cent: s.amount_total, status: "konzept" });
+        bg(startPipeline(j.id));
+      }
+    } else if (s.payment_status === "paid") {
       const { error } = await db.from("ani_ledger").upsert({
         uid: s.metadata.uid, email: s.metadata.email, delta: Number(s.metadata.sec), kind: "kauf", ref: s.id, amount_cent: s.amount_total,
         note: `Stripe ${s.payment_intent ?? ""}`,
@@ -350,6 +364,86 @@ async function order(user: any, b: any) {
   bg(startPipeline(job.id));
   return json({ id: job.id });
 }
+function orderFields(b: any) {
+  const art = String(b.art ?? "frei"), format = String(b.format ?? "9:16"), seconds = Number(b.seconds);
+  const wish = String(b.wish ?? "").trim().slice(0, 1200), schrift = String(b.schrift ?? "").trim().slice(0, 40);
+  if (!ARTS[art] || !["9:16", "1:1", "16:9"].includes(format) || ![5, 10].includes(seconds)) return { err: "Ungültige Auswahl." };
+  if (wish.length < 5) return { err: "Bitte beschreib kurz, was du dir wünschst." };
+  if (!b.consent) return { err: "Bitte bestätige den Hinweis zum Widerrufsrecht." };
+  return { art, format, seconds, wish, schrift: schrift || null };
+}
+// Gast (ohne Konto): eine Animation direkt kaufen
+async function guestCheckout(b: any) {
+  const key = env("STRIPE_SECRET_KEY");
+  if (!key || !FAL || !HOOK_SECRET) return json({ error: "Der Generator wird gerade eingerichtet." }, 400);
+  const f = orderFields(b);
+  if ("err" in f) return json({ error: f.err }, 400);
+  const cent = (await single())[String(f.seconds)];
+  if (!cent) return json({ error: "Diese Länge gibt es gerade nicht." }, 400);
+  const ref = typeof b.ref_img === "string" && b.ref_img.startsWith(`${SB}/storage/v1/object/public/${BUCKET}/gast/ref/`) ? b.ref_img : null;
+  const t = token();
+  const { data: job, error } = await db.from("ani_jobs").insert({ ...f, ref_img: ref, guest_token: t, status: "bezahlung", consent_at: new Date().toISOString() }).select().single();
+  if (error) return json({ error: error.message }, 400);
+  const back = backUrl(b.back);
+  const link = `${back}${back.includes("?") ? "&" : "?"}job=${job.id}&t=${t}`;
+  const r = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+    method: "POST", headers: { Authorization: `Bearer ${key}`, "content-type": "application/x-www-form-urlencoded" },
+    body: form({
+      mode: "payment", locale: "de", "metadata[job]": job.id, client_reference_id: job.id,
+      "line_items[0][quantity]": 1, "line_items[0][price_data][currency]": "eur", "line_items[0][price_data][unit_amount]": cent,
+      "line_items[0][price_data][product_data][name]": `KI-Animation ${f.seconds} s (${f.format})`,
+      "line_items[0][price_data][product_data][description]": f.schrift ? `„${f.schrift}“ · 2 neue Versuche inklusive` : "2 neue Versuche inklusive",
+      "line_items[0][tax_rates][0]": env("STRIPE_TAX_RATE") || undefined,
+      "invoice_creation[enabled]": "true",
+      "invoice_creation[invoice_data][footer]": `Deine Animation findest du jederzeit hier: ${link}`,
+      "custom_text[submit][message]": "Nach der Zahlung startet deine Animation sofort. Den Link zu deiner Animation bekommst du auch mit der Rechnung per E-Mail.",
+      success_url: link, cancel_url: `${back}${back.includes("?") ? "&" : "?"}kauf=abbruch`,
+    }),
+  });
+  const s = await r.json();
+  if (!r.ok) { await db.from("ani_jobs").delete().eq("id", job.id); return json({ error: s.error?.message ?? "Stripe-Fehler" }, 400); }
+  return json({ url: s.url, id: job.id, t });
+}
+async function guestJob(b: any) {
+  const j = await getJob(String(b.id ?? "").slice(0, 40)).catch(() => null);
+  return j && j.guest_token && same(String(b.t ?? ""), j.guest_token) ? j : null;
+}
+// Gast: Referenzbild hochladen (als Base64, max. ca. 6 MB)
+async function guestRef(b: any) {
+  const type = String(b.type ?? ""), ext = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" }[type];
+  const data = String(b.data ?? "");
+  if (!ext || data.length > 8_500_000) return json({ error: "Bitte ein PNG/JPG/WebP unter 6 MB." }, 400);
+  const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+  const path = `gast/ref/${token()}.${ext}`;
+  const up = await fetch(`${SB}/storage/v1/object/${BUCKET}/${path}`, { method: "POST", headers: { Authorization: `Bearer ${env("SUPABASE_SERVICE_ROLE_KEY")}`, "content-type": type }, body: bytes });
+  if (!up.ok) return json({ error: "Hochladen hat nicht geklappt." }, 400);
+  return json({ url: `${SB}/storage/v1/object/public/${BUCKET}/${path}` });
+}
+const PUBLIC_JOB = ["id", "art", "format", "seconds", "schrift", "wish", "status", "progress", "tries_left", "attempt", "start_img", "end_img", "raw_video", "preview", "final_webm", "final_mp4", "error", "created_at", "updated_at"];
+const pub = (j: any) => Object.fromEntries(PUBLIC_JOB.map((k) => [k, j[k]]));
+async function jobAction(j: any, action: string, b: any) {
+  if (action === "retry") {
+    if (j.status !== "vorschau") return json({ error: "Gerade nicht möglich." }, 400);
+    if (j.tries_left < 1) return json({ error: "Keine kostenlosen Versuche mehr übrig." }, 400);
+    const fb = [...(j.feedback ?? []), { at: new Date().toISOString(), reasons: (b.reasons ?? []).slice(0, 8).map(String), note: String(b.note ?? "").slice(0, 600), preview: j.preview }];
+    await upd(j.id, { tries_left: j.tries_left - 1, attempt: j.attempt + 1, feedback: fb, status: "konzept", progress: 0 });
+    bg(startPipeline(j.id));
+    return json({ ok: true });
+  }
+  if (action === "accept") {
+    if (j.status !== "vorschau") return json({ error: "Gerade nicht möglich." }, 400);
+    bg(finalize(j.id));
+    return json({ ok: true });
+  }
+  if (action === "restart") {
+    // nach einem technischen Fehler: gleichen Versuch nochmal starten (kostet nichts)
+    if (j.status !== "fehler") return json({ error: "Gerade nicht möglich." }, 400);
+    bg(j.preview && j.raw_video ? finalize(j.id) : startPipeline(j.id));
+    return json({ ok: true });
+  }
+  return json({ error: "Unbekannte Aktion" }, 400);
+}
+
 async function ownJob(user: any, id: string) {
   const j = await getJob(String(id ?? ""));
   return j && j.uid === user.id ? j : null;
@@ -362,19 +456,30 @@ Deno.serve(async (req) => {
     if (url.searchParams.get("hook") === "fal") return await onFal(url, await req.json());
     if (url.searchParams.get("hook") === "stripe") return await onStripe(req);
 
-    const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
-    const { data: u } = await db.auth.getUser(token);
+    const b = await req.json().catch(() => ({}));
+    // ohne Konto (Gäste, z. B. auf der Webseite)
+    if (b.action === "public") return json({ single: await single(), packs: (await packs()).filter((p) => p.n).map((p) => ({ id: p.id, sec: p.sec, cent: p.n, normal: p.n })), ready: !!FAL && !!HOOK_SECRET && !!env("STRIPE_SECRET_KEY") });
+    if (b.action === "guest_checkout") return await guestCheckout(b);
+    if (b.action === "guest_ref") return await guestRef(b);
+    if (String(b.action ?? "").startsWith("guest_")) {
+      const j = await guestJob(b);
+      if (!j) return json({ error: "Diese Animation wurde nicht gefunden. Prüf den Link." }, 404);
+      if (b.action === "guest_get") return json({ job: pub(j) });
+      return await jobAction(j, b.action.slice(6), b);
+    }
+
+    const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+    const { data: u } = await db.auth.getUser(jwt);
     const user = u?.user;
     if (!user?.email) return json({ error: "Bitte melde dich an." }, 401);
     user.email = user.email.toLowerCase();
-    const b = await req.json().catch(() => ({}));
 
     switch (b.action) {
       case "info": {
         const mem = await isMember(user.email);
         return json({
           balance: await balance(user.id), member: !!mem, lead: mem?.role === "lead",
-          packs: (await packs()).map((p) => ({ id: p.id, sec: p.sec, cent: mem ? p.m : p.n, normal: p.n })),
+          packs: (await packs()).filter((p) => mem || p.n).map((p) => ({ id: p.id, sec: p.sec, cent: mem ? p.m : p.n, normal: p.n ?? p.m })),
           pay: !!env("STRIPE_SECRET_KEY"), ready: !!FAL && !!HOOK_SECRET,
         });
       }
@@ -383,27 +488,10 @@ Deno.serve(async (req) => {
         if (!FAL || !HOOK_SECRET) return json({ error: "Der Generator ist noch nicht eingerichtet." }, 400);
         return await order(user, b);
       }
-      case "retry": {
+      case "retry": case "accept": case "restart": {
         const j = await ownJob(user, b.id);
-        if (!j || j.status !== "vorschau") return json({ error: "Gerade nicht möglich." }, 400);
-        if (j.tries_left < 1) return json({ error: "Keine kostenlosen Versuche mehr übrig." }, 400);
-        const fb = [...(j.feedback ?? []), { at: new Date().toISOString(), reasons: (b.reasons ?? []).slice(0, 8).map(String), note: String(b.note ?? "").slice(0, 600), preview: j.preview }];
-        await upd(j.id, { tries_left: j.tries_left - 1, attempt: j.attempt + 1, feedback: fb, status: "konzept", progress: 0 });
-        bg(startPipeline(j.id));
-        return json({ ok: true });
-      }
-      case "accept": {
-        const j = await ownJob(user, b.id);
-        if (!j || j.status !== "vorschau") return json({ error: "Gerade nicht möglich." }, 400);
-        bg(finalize(j.id));
-        return json({ ok: true });
-      }
-      case "restart": {
-        // nach einem technischen Fehler: gleichen Versuch nochmal starten (kostet nichts)
-        const j = await ownJob(user, b.id);
-        if (!j || j.status !== "fehler") return json({ error: "Gerade nicht möglich." }, 400);
-        bg(j.preview && j.raw_video ? finalize(j.id) : startPipeline(j.id));
-        return json({ ok: true });
+        if (!j) return json({ error: "Nicht gefunden." }, 404);
+        return await jobAction(j, b.action, b);
       }
       case "grant": {
         // Leitung: Sekunden gutschreiben oder abziehen (z. B. Erstattung, Gewinnspiel)
