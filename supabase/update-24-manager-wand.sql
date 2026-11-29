@@ -166,3 +166,45 @@ create policy gi_add  on public.gifts for insert to authenticated with check (fr
 create policy gi_open on public.gifts for update to authenticated using (to_email = public.my_email()) with check (to_email = public.my_email());
 revoke update on public.gifts from authenticated;
 grant update (opened_at) on public.gifts to authenticated;
+
+-- LIVEdream Memory: Sammelalbum (wen man im Spiel schon gefunden hat)
+create table if not exists public.memory_album (
+  owner      text not null references public.members(email) on update cascade on delete cascade,
+  person     text not null references public.members(email) on update cascade on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (owner, person)
+);
+create or replace function public.album_stamp() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if public.my_role() is null then raise exception 'kein Zugang'; end if;
+  new.owner := public.my_email(); new.created_at := now(); return new;
+end $$;
+drop trigger if exists album_stamp on public.memory_album;
+create trigger album_stamp before insert on public.memory_album for each row execute function public.album_stamp();
+grant select, insert on public.memory_album to authenticated;
+revoke all on public.memory_album from anon;
+alter table public.memory_album enable row level security;
+drop policy if exists ma_read on public.memory_album; drop policy if exists ma_add on public.memory_album;
+create policy ma_read on public.memory_album for select to authenticated using (owner = public.my_email());
+create policy ma_add  on public.memory_album for insert to authenticated with check (owner = public.my_email());
+
+-- Memory: pro Runde zufällige Leute mit eigenem Profilbild (keine vollständige Liste), und das eigene Album
+create or replace function public.memory_people(n int default 6)
+returns table(email text, handle text, name text, avatar text, role text)
+language sql volatile security definer set search_path = public as $$
+  select m.email, m.handle, split_part(coalesce(m.name,''),' ',1), m.avatar, m.role from public.members m
+  where public.my_role() is not null and m.email <> public.my_email() and coalesce(m.avatar,'') <> ''
+    and not public.is_blocked(m.email, m.handle)
+    and (m.role <> 'creator' or exists (select 1 from public.roster r where r.handle = lower(regexp_replace(trim(coalesce(m.handle,'')), '^@', ''))))
+  order by random() limit least(greatest(n,1),8)
+$$;
+create or replace function public.my_album()
+returns table(email text, handle text, name text, avatar text, role text, found_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select m.email, m.handle, split_part(coalesce(m.name,''),' ',1), m.avatar, m.role, a.created_at
+  from public.memory_album a join public.members m on m.email = a.person
+  where a.owner = public.my_email() order by a.created_at
+$$;
+revoke all on function public.memory_people(int), public.my_album() from public, anon;
+grant execute on function public.memory_people(int), public.my_album() to authenticated;

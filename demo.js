@@ -12,14 +12,14 @@ const db = {
   areas: AREAS,
   members: [
     {email:"demo@demo", role:"lead", name:"Demo-Leitung"},
-    {email:"lena@demo", role:"manager", name:"Lena"},
-    {email:"max@demo", role:"manager", name:"Max"},
+    {email:"lena@demo", role:"manager", name:"Lena", avatar:"demo-av-lena"},
+    {email:"max@demo", role:"manager", name:"Max", avatar:"demo-av-max"},
     {email:"c1@demo", role:"creator", name:"Luna Beispiel", handle:"luna.live", manager_email:"lena@demo", avatar:"demo-av-luna"},
-    {email:"c2@demo", role:"creator", name:"Kevin Beispiel", handle:"gamer_kevin", manager_email:"lena@demo"},
-    {email:"c3@demo", role:"creator", name:"Jenny Beispiel", handle:"jenny.mama", manager_email:"max@demo"},
-    {email:"c4@demo", role:"creator", name:"Tim Beispiel", handle:"tim.talks", manager_email:"max@demo"},
-    {email:"c5@demo", role:"creator", name:"Sofia Beispiel", handle:"sofia.sings", manager_email:"demo@demo"},
-    {email:"c6@demo", role:"creator", name:"Mia Beispiel", handle:"mia.vibes", manager_email:"max@demo", bootcamp:false},
+    {email:"c2@demo", role:"creator", name:"Kevin Beispiel", handle:"gamer_kevin", manager_email:"lena@demo", avatar:"demo-av-c2"},
+    {email:"c3@demo", role:"creator", name:"Jenny Beispiel", handle:"jenny.mama", manager_email:"max@demo", avatar:"demo-av-c3"},
+    {email:"c4@demo", role:"creator", name:"Tim Beispiel", handle:"tim.talks", manager_email:"max@demo", avatar:"demo-av-c4"},
+    {email:"c5@demo", role:"creator", name:"Sofia Beispiel", handle:"sofia.sings", manager_email:"demo@demo", avatar:"demo-av-c5"},
+    {email:"c6@demo", role:"creator", name:"Mia Beispiel", handle:"mia.vibes", manager_email:"max@demo", bootcamp:false, avatar:"demo-av-c6"},
     {email:"c7@demo", role:"creator", name:"Noah Beispiel", handle:"noah.nights", manager_email:"lena@demo", bootcamp:false}
   ],
   submissions: [
@@ -168,11 +168,13 @@ window.supabase = { createClient(){ return {
   from:q,
   storage:{ from(){ return {
     upload:async()=>({ error:{ message:"In der Demo wird nichts hochgeladen." } }), remove:async()=>({}),
-    createSignedUrls:async p=>({ data:p.map(x=>({ path:x, signedUrl:/^demo-(tt|w)/.test(x)?TTCOVER(x):/^demo-av/.test(x)?"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23f7b2d9'/%3E%3Cstop offset='1' stop-color='%236a2a9a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' fill='url(%23g)'/%3E%3Ccircle cx='50' cy='40' r='18' fill='%23fff' fill-opacity='.85'/%3E%3Cpath d='M18 100c4-22 18-32 32-32s28 10 32 32z' fill='%23fff' fill-opacity='.85'/%3E%3C/svg%3E":null })) }), createSignedUrl:async()=>({ data:null })
+    createSignedUrls:async p=>({ data:p.map(x=>({ path:x, signedUrl:/^demo-(tt|w)/.test(x)?TTCOVER(x):/^demo-av/.test(x)?"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23"+["f7b2d9","ffd27a","9fd0ff","b6f0c2","ffb3a1","d9b8ff","ffe08a","a8e6ff"][[...x].reduce((a,c)=>a+c.charCodeAt(0),0)%8]+"'/%3E%3Cstop offset='1' stop-color='%236a2a9a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' fill='url(%23g)'/%3E%3Ccircle cx='50' cy='40' r='18' fill='%23fff' fill-opacity='.85'/%3E%3Cpath d='M18 100c4-22 18-32 32-32s28 10 32 32z' fill='%23fff' fill-opacity='.85'/%3E%3C/svg%3E":null })) }), createSignedUrl:async()=>({ data:null })
   }; } },
   rpc:async(n,a)=>{
     if (n==="answer_talk"){ const t=(db.talks||[]).find(x=>x.id===a.tid); if (t&&t.status==="offen") t.status=a.ok?"ok":"nein"; return { data:"ok", error:null }; }
     if (n==="top5") return { data:top5(), error:null };
+    if (n==="memory_people"){ const me=window.LDA_APP?.S?.me?.email; return { data:db.members.filter(m=>m.avatar && m.email!==me).sort(()=>Math.random()-.5).slice(0,Math.min(a?.n||6,8)).map(m=>({ email:m.email, handle:m.handle||null, name:String(m.name||"").split(" ")[0], avatar:m.avatar, role:m.role })), error:null }; }
+    if (n==="my_album"){ const me=window.LDA_APP?.S?.me?.email; return { data:(db.memory_album||[]).filter(x=>x.owner===me).map(x=>{ const m=db.members.find(y=>y.email===x.person)||{}; return { email:m.email, handle:m.handle||null, name:String(m.name||"").split(" ")[0], avatar:m.avatar, role:m.role, found_at:x.created_at }; }), error:null }; }
     if (n==="my_role") return { data:"lead", error:null };
     if (n==="import_roster"){ const rows=a.rows||[]; if(a.replace_all) db.roster=db.roster.filter(r=>rows.some(x=>x.handle===r.handle));
       rows.forEach(x=>{ const r=db.roster.find(y=>y.handle===x.handle); if(r){ if(x.manager_email) r.manager_email=x.manager_email; if(x.bootcamp!==undefined) r.bootcamp=x.bootcamp; } else db.roster.push({ handle:x.handle, manager_email:x.manager_email||null, bootcamp:!!x.bootcamp }); });

@@ -293,7 +293,8 @@ async function refresh(){
   S.noUpd16=!!(mp.error||ml.error||wi.error||wr.error); S.mp=mp.data||[]; S.ml=ml.data||[]; S.wins=wi.data||[]; S.wr=wr.data||[];
   if (S.real?.role==="lead"){ const us=await sb.rpc("usage_info"); S.usage=us.error?null:us.data; }
   { const [fo,gi]=await Promise.all([ sb.from("follows").select("*"), sb.from("gifts").select("*").order("created_at",{ ascending:false }) ]);
-    S.noUpd24=!!(fo.error||gi.error); S.follows=fo.data||[]; S.gifts=gi.data||[]; }
+    S.noUpd24=!!(fo.error||gi.error); S.follows=fo.data||[]; S.gifts=gi.data||[];
+    if (!S.noUpd24){ const al=await sb.rpc("my_album"); S.album=al.error?[]:(al.data||[]); } }
   if (S.me?.role!=="creator"){ const wc=await sb.from("win_comments").select("*").order("created_at"); S.wc=wc.error?[]:(wc.data||[]); } else S.wc=[];
   const [tk,mt,md]=await Promise.all([ sb.from("talks").select("*").order("day",{ ascending:false }), sb.from("mtasks").select("*").order("week",{ ascending:false }), sb.from("mtask_done").select("*") ]);
   S.noUpd19=!!(tk.error||mt.error||md.error); S.talks=tk.data||[]; S.mt=mt.data||[]; S.md=md.data||[];
@@ -418,7 +419,7 @@ async function verifyCode(){
 
 /* ---------- Rahmen ---------- */
 const ic = (n, cls="") => `<svg class="ico ${cls}" aria-hidden="true"><use href="#${n}"/></svg>`;
-const LEAD_MORE = ["geschenke","mwand","lvrank","team","fragen","personen","themenedit","akademie","recruit","anim","match","erfolge","mteam","rw","reg","bapps"];
+const LEAD_MORE = ["memory","geschenke","mwand","lvrank","team","fragen","personen","themenedit","akademie","recruit","anim","match","erfolge","mteam","rw","reg","bapps"];
 function navItems(){
   const me=S.me;
   if (me.role==="creator") return [["start","i-home","Start"],["lernen","i-learn","Lernen"],["kalender","i-cal","Kalender"],["anim","i-spark","Animation"],...(S.noUpd5?[]:[["@kk","i-mail","Sag's uns"]]),["profil","i-user","Profil"]];
@@ -461,7 +462,7 @@ function render(keepScroll){
   if (me.role==="creator"){
     if (S.tab==="themen"){ S.tab="lernen"; S.learn="bootcamp"; }
     if (S.tab==="akademie"){ S.tab="lernen"; S.learn=S.learn==="quiz"?"quiz":"akademie"; }
-    if (!["start","lernen","kalender","profil","anim","termine","match","erfolge","team","geschenke"].includes(S.tab)) S.tab="start";
+    if (!["start","lernen","kalender","profil","anim","termine","match","erfolge","team","geschenke","memory"].includes(S.tab)) S.tab="start";
   } else if (["start","lernen","profil","themen"].includes(S.tab) || (S.tab==="fuehrung" && S.real.role!=="lead") || S.tab==="mehr") S.tab = "uebersicht";
   if (me.role==="lead" && S.tab==="mehr") S.tab="uebersicht";
   { const tmp=document.createElement("div"); tmp.innerHTML=navHtml(); const old=bnav.querySelector(".bn"); if (old) old.replaceWith(tmp.firstElementChild); else bnav.appendChild(tmp.firstElementChild); }
@@ -469,14 +470,14 @@ function render(keepScroll){
   document.querySelector(".wrap").classList.toggle("wide", me.role !== "creator");
   let html;
   if (S.qz && !S.creator) html = quizView();
-  else if (me.role==="creator") html = S.openArea ? topicView(S.areas.find(a=>a.n===S.openArea)) : ({ lernen:learnView, kalender:calendarView, profil:()=>profileView(me.email), anim:animView, termine:termView, match:matchView, erfolge:()=>winsView(false), team:teamView, geschenke:giftsView }[S.tab] || startView)();
+  else if (me.role==="creator") html = S.openArea ? topicView(S.areas.find(a=>a.n===S.openArea)) : ({ lernen:learnView, kalender:calendarView, profil:()=>profileView(me.email), anim:animView, termine:termView, match:matchView, erfolge:()=>winsView(false), team:teamView, geschenke:giftsView, memory:memoryView }[S.tab] || startView)();
   else if (S.creator) html = creatorDetail(S.creator);
   else if (S.pend) html = pendingDetail(S.pend);
   else if (S.tab==="akademie") html = academyView();
   else if (S.tab==="kalender") html = calendarView();
   else if (S.tab==="termine") html = termView();
   else if (S.tab==="fuehrung" && S.real.role==="lead") html = leadView();
-  else html = ({ bewerten:pendingView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:()=>winsView(false), mwand:mwandView, geschenke:giftsView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView }[S.tab] || pendingView)();
+  else html = ({ bewerten:pendingView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:()=>winsView(false), mwand:mwandView, geschenke:giftsView, memory:memoryView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView }[S.tab] || pendingView)();
   if (!S.openArea && !S.creator && !S.pend && !S.qz && !navItems().some(x=>x[0]===S.tab))
     html = `<button class="btn ghost small back" data-tab="${me.role==="creator"?"start":"uebersicht"}">← Zurück</button>`+html;
   view.innerHTML = html;
@@ -1162,7 +1163,7 @@ function allBadges(email){
   for (const q of QZ()){ const r=qzRes(email,q.id), t=r&&qzType(q.id,r.result);
     out.push(t ? { ic:TYPE_IC[t.key]||"i-star", t:t.name, on:true, p:true, qz:q.id, who:email } : { ic:"i-quiz", t:q.title, on:false, qz:q.id, play:true }); }
   if (inBootcamp(m)) for (const b of badgesFor(email)) out.push({ ic:BADGE_IC[b.k]||"i-star", t:BADGE_SHORT[b.k]||b.t, on:b.on, k:b.k });
-  out.push(...giftBadges(email));
+  out.push(...giftBadges(email), ...memBadges(email));
   return out;
 }
 function hexBadge(b){
@@ -1233,7 +1234,7 @@ function startView(){
     ${tile("i-quiz","Quizze",'data-tab="lernen" data-learn="quiz"',dot(openQz))}
     ${tile("i-cal","Kalender",'data-tab="kalender"',dot(now.length))}
     ${S.noUpd16?"":tile("i-sword","Match-Börse",'data-tab="match"',dot(matchDot()))+tile("i-trophy","Erfolge-Wand",'data-tab="erfolge"',dot(winDot()))}
-    ${S.noUpd24||S.me.preview?"":tile("i-gift","Geschenke",'data-tab="geschenke"',dot(giftNew().length))}
+    ${S.noUpd24||S.me.preview?"":tile("i-gift","Geschenke",'data-tab="geschenke"',dot(giftNew().length))+tile("i-game","Memory",'data-tab="memory"')}
     ${S.noUpd14||S.me.preview?"":tile("i-clock","1:1-Termin",'data-tab="termine"',myBooking()?`<i class="dot">✓</i>`:"")}
     ${boot?tile("i-gift","Belohnungen",'id="rw-open"',ok?`<i class="dot">!</i>`:`<small class="tl">ab 10 P</small>`):""}
     ${tile("i-user","Profil",'data-tab="profil"')}
@@ -1279,7 +1280,7 @@ function profileView(email){
 }
 function moreTiles(){
   const qn=S.questions.filter(qNew).length;
-  const it=[["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(S.noUpd24?[]:[["geschenke","i-gift","Geschenke",giftNew().length]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
+  const it=[["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(S.noUpd24?[]:[["geschenke","i-gift","Geschenke",giftNew().length],["memory","i-game","Memory"]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
   return `<div class="tiles">${it.map(([k,i,l,n])=>`<button class="tile" data-tab="${k}"><span class="tic">${ic(i)}</span>${l}${n?`<i class="dot">${n}</i>`:""}</button>`).join("")}<a class="tile" href="${esc(MERCH_URL())}" target="_blank" rel="noopener"><span class="tic">${ic("i-heart")}</span>Merch-Shop</a>${waTile()}${partnerTiles()}</div>`;
 }
 function leadStart(){ if (S.me.role==="manager") return mgrStart(); const own=S.me.role==="lead" && !S.viewAs;
@@ -1636,7 +1637,7 @@ function mgrStart(){
     ${mgrBlock(me.email)}
     ${mBadgeBlock(me.email)}
     <div class="sec"><span>Bereiche</span></div>
-    <div class="tiles">${tile("creator","i-people","Meine Creator")}${tile("bewerten","i-check","Bewerten")}${S.noUpd14?"":tile("termine","i-clock","1:1-Termine")}${tile("kalender","i-cal","Kalender")}${tile("akademie","i-learn","Akademie")}${S.noUpd22?"":tile("team","i-team","Unser Team")}${S.noUpd16?"":tile("mwand","i-trophy","Manager-Wand"+(mwDot()?` <i class="dot">${mwDot()}</i>`:""))}${S.noUpd24?"":tile("geschenke","i-gift","Geschenke"+(giftNew().length?` <i class="dot">${giftNew().length}</i>`:""))}</div>`;
+    <div class="tiles">${tile("creator","i-people","Meine Creator")}${tile("bewerten","i-check","Bewerten")}${S.noUpd14?"":tile("termine","i-clock","1:1-Termine")}${tile("kalender","i-cal","Kalender")}${tile("akademie","i-learn","Akademie")}${S.noUpd22?"":tile("team","i-team","Unser Team")}${S.noUpd16?"":tile("mwand","i-trophy","Manager-Wand"+(mwDot()?` <i class="dot">${mwDot()}</i>`:""))}${S.noUpd24?"":tile("geschenke","i-gift","Geschenke"+(giftNew().length?` <i class="dot">${giftNew().length}</i>`:""))+tile("memory","i-game","Memory")}</div>`;
 }
 
 /* ---------- Unser Team: Manager + Agenturleitung mit Bild, Name, @TikTok (Tippen öffnet das Profil). Leitung pflegt alles. ---------- */
@@ -3365,6 +3366,54 @@ function giftBadges(email){
   return [["i-gift","Erstes Geschenk","1 Geschenk verschickt",out>=1],["i-gift","Schenker","10 Geschenke verschickt",out>=10],["i-heart","Großes Herz","50 Geschenke verschickt",out>=50],
     ["i-gem","Sammler","4 verschiedene Geschenke bekommen",kinds>=4],["i-crown","Volles Regal","Alle 8 Geschenke bekommen",kinds>=GIFTS.length]].map(([ic,t,how,on])=>({ ic, t, how, on:!!on }));
 }
+/* ---------- LIVEdream Memory: zufällige Leute mit eigenem Profilbild, gefundene landen im Sammelalbum ---------- */
+async function memRound(){
+  S.mem={ loading:true }; render(true);
+  const [pp,al]=await Promise.all([ sb.rpc("memory_people",{ n:6 }), sb.rpc("my_album") ]);
+  if (pp.error) { S.mem={ err:true }; return render(true); }
+  S.album=al.data||[];
+  const ppl=pp.data||[];
+  S.mem={ ppl, deck:[...ppl,...ppl].map(p=>({ p })).sort(()=>Math.random()-.5), open:[], pairs:0, moves:0, lock:false, last:null };
+  render(true);
+}
+const memAv = p => avaInner({ avatar:p.avatar, name:p.name, handle:p.handle });
+const memLabel = p => p.handle ? "@"+cleanH(p.handle) : (p.name||"");
+function memoryView(){
+  if (S.noUpd24) return `<div class="stack"><span class="eyebrow">Minispiel</span><h1>LIVEdream <em>Memory</em></h1><p class="muted">Kommt mit dem nächsten Update.</p></div>`;
+  if (!S.mem) { setTimeout(memRound,0); S.mem={ loading:true }; }
+  const m=S.mem, al=S.album||[];
+  const head=`<div class="stack"><span class="eyebrow">Minispiel für alle</span><h1>LIVEdream <em>Memory</em></h1>
+    <p class="muted">Finde die Paare! Jede Runde mischt neue Leute aus der Agentur. Wen du findest, kommt in dein Sammelalbum, und du kannst der Person direkt folgen.</p></div>`;
+  if (m.loading) return head+`<p class="muted">Karten werden gemischt …</p>`;
+  if (m.err) return head+`<p class="err">Das Spiel konnte nicht geladen werden.</p>`;
+  if (m.ppl.length<2) return head+`<div class="panel"><p class="muted" style="margin:0">Noch zu wenige Leute mit Profilbild. Sobald mehr ein Foto hochgeladen haben, geht's los.</p></div>`;
+  const last=m.last;
+  return head+`<div class="mstat"><span>Paare <b>${m.pairs}</b>/${m.ppl.length}</span><span>Züge <b>${m.moves}</b></span></div>
+    <div class="mboard">${m.deck.map((c,i)=>{ const up=c.got||m.open.includes(i);
+      return `<button class="mcard2 ${up?"up":""} ${c.got?"got":""}" data-mem="${i}" aria-label="${up?esc(memLabel(c.p)):"Verdeckte Karte"}"><span class="mb"><img src="logo-cloud.png" alt=""></span><span class="mf"><span class="mav">${memAv(c.p)}</span><small>${esc(memLabel(c.p))}</small></span></button>`; }).join("")}</div>
+    ${m.pairs===m.ppl.length?`<div class="panel stack mdone"><h2>Geschafft in ${m.moves} Zügen! 🎉</h2><button class="btn" id="mem-new">Neue Runde</button></div>`:`<button class="btn ghost" id="mem-new">Neu mischen</button>`}
+    <div class="sec"><span>Dein Sammelalbum</span><small>${al.length} gesammelt</small></div>
+    ${al.length?`<div class="malbum">${al.map(p=>`<span class="mst" title="${esc(memLabel(p))}">${memAv(p)}</span>`).join("")}</div>`:`<p class="muted">Noch leer. Finde dein erstes Paar!</p>`}
+    <div class="mgoals">${[[10,"Netzwerker"],[25,"Kennt jeden"],[50,"Herz der Agentur"]].map(([n,t])=>`<span class="${al.length>=n?"on":""}"><b>${n}</b>${t}</span>`).join("")}</div>`;
+}
+function memProfile(p){
+  const cr=p.role==="creator", h=cleanH(p.handle);
+  return `<div class="mprof"><span class="mav big">${memAv(p)}</span><div><span class="eyebrow">${p.isNew?"Neu im Album":"Gefunden"}</span><b>${esc(memLabel(p))}</b><small>${cr?esc(p.name||""):p.role==="lead"?"Agenturleitung":"Manager"}</small></div>
+    <div class="mpact">${cr&&S.me.role==="creator"?followBtn(p.email):""}${h?`<a class="chip" href="https://www.tiktok.com/@${encodeURIComponent(h)}" target="_blank" rel="noopener">TikTok</a>`:""}</div></div>`;
+}
+async function memFlip(i){
+  const m=S.mem; if (!m?.deck || m.lock) return; const c=m.deck[i]; if (!c || c.got || m.open.includes(i)) return;
+  m.open.push(i); render(true);
+  if (m.open.length<2) return;
+  m.moves++; m.lock=true; const [a,b]=m.open.map(k=>m.deck[k]);
+  if (a.p.email===b.p.email){
+    setTimeout(async()=>{ a.got=b.got=true; m.open=[]; m.lock=false; m.pairs++;
+      const isNew=!(S.album||[]).some(x=>x.email===a.p.email); m.last={ ...a.p, isNew };
+      if (isNew){ S.album=[...(S.album||[]), a.p]; if (!S.viewAs && !S.me.preview) sb.from("memory_album").insert({ owner:S.me.email, person:a.p.email }).then(()=>{}); }
+      render(true); sheet(memProfile(m.last)); if (m.pairs===m.ppl.length) confetti?.(); }, 450);
+  } else setTimeout(()=>{ m.open=[]; m.lock=false; render(true); }, 950);
+}
+const memBadges = email => S.noUpd24 || email!==S.me.email || !S.album ? [] : [["i-people","Netzwerker","10 Leute im Memory-Album",10],["i-team","Kennt jeden","25 Leute im Memory-Album",25],["i-heart","Herz der Agentur","50 Leute im Memory-Album",50]].map(([ic,t,how,n])=>({ ic, t, how, on:S.album.length>=n }));
 /* Manager-Abzeichen */
 function mBadges(mgr){
   const talks=S.talks.filter(t=>t.manager_email===mgr && counted(t)).length, tasks=S.mt.filter(t=>t.manager_email===mgr).length, ppl=peopleOf(mgr), lv=S.noUpd9?[]:ppl.map(c=>levelOf(xpOf(c.email)).n);
@@ -3382,7 +3431,7 @@ function mBadges(mgr){
     ["i-rocket","Talent-Scout","Einen neuen Streamer rekrutiert",recOk(mgr)>=1],
     ["i-trophy","Wand-Starter","Ersten Beitrag auf der Manager-Wand geteilt",posts>=1],
     ["i-heart","Teamplayer","10 Reaktionen auf der Manager-Wand verteilt",reacts>=10]
-  ].map(([ic,t,how,on])=>({ ic, t, how, on:!!on })).concat(mgr===S.me.email?giftBadges(mgr):[]);
+  ].map(([ic,t,how,on])=>({ ic, t, how, on:!!on })).concat(mgr===S.me.email?[...giftBadges(mgr), ...memBadges(mgr)]:[]);
 }
 function mBadgeBlock(mgr){
   if (S.noUpd19) return "";
@@ -3771,6 +3820,8 @@ document.addEventListener("click", async e => {
   if (t.dataset.wreact) return wReact(t.dataset.wreact, t.dataset.emo);
   if (t.dataset.wdel) return wDel(t.dataset.wdel);
   if (t.dataset.follow) return doFollow(t.dataset.follow);
+  if (t.dataset.mem) return memFlip(+t.dataset.mem);
+  if (t.id==="mem-new") return memRound();
   if (t.dataset.gpick){ S.gPick=t.dataset.gpick; const to=$("#g-to")?.value, m=$("#g-msg")?.value; S.gTo=to; render(true); if (m && $("#g-msg")) $("#g-msg").value=m; return; }
   if (t.id==="g-send") return giftSend();
   if (t.dataset.gopen) return giftOpen(t.dataset.gopen);
