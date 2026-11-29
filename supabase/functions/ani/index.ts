@@ -170,11 +170,16 @@ lettering or the final silhouette. Still a solid visible object on the green bac
 For loops: START frame equals END frame (write the same prompt) and the motion is a subtle, seamless cycle that returns to the pose.
 Motion prompt for Kling: describe concrete, dynamic, satisfying solid motion from start to end (bursting open, unfolding, petals and
 ornaments growing outward, the lettering rising out of the center, a confident scale-up with a small overshoot). Lettering and numbers must NEVER morph or
-change shape: describe them as one solid finished piece that flies in / rises / flips into place in the second half, fully formed, static camera, the object
-settles and holds the final pose for the last second; repeat that the background stays flat pure green throughout.
+change shape: describe them as one solid finished piece that flies in / rises / slams into place in the second half, fully formed
+(never rotating so far that a digit could be read as another digit). Constant, fast, punchy action from the first frame on, nothing
+ever stands still; the camera may push in or orbit slightly. Repeat that the background stays flat pure green throughout.
+Show prompt (second clip, 5 s, starts and ends on the finished END frame): the finished emblem shows off with big energetic SOLID
+motion, e.g. it swings and tilts in 3D toward the camera and back, wings beat, the crown spins once, large solid petals / leaves /
+ornament pieces burst outward and fly out of the frame, a bright reflection sweeps across the metal, a confident pulse/scale punch;
+lettering stays fully formed and readable; it ends exactly in the END pose. Large solid flying pieces are allowed, fine dust is not.
 Refuse (return {"refuse":"<short reason in German, informal du>"}) if the wish needs third-party brand logos or trademarks
 (except the creator's own name/logo), real people, nudity, sexual content, gore, hate or anything illegal.
-Answer ONLY with JSON: {"title":"<2-5 German words>","end_prompt":"...","start_prompt":"...","motion_prompt":"..."}
+Answer ONLY with JSON: {"title":"<2-5 German words>","end_prompt":"...","start_prompt":"...","motion_prompt":"...","show_prompt":"..."}
 Prompts in English.`;
 
 async function concept(job: any) {
@@ -308,7 +313,16 @@ async function onFal(url: URL, body: any) {
       const start = await keep(p.images?.[0]?.url, `${dir}/start.png`, "image/png");
       await upd(id, { start_img: start, status: "animation", progress: 40 });
       await falQueue(job, "video", M.video, videoInput(job, start, job.end_img, c));
-    } else if (step === "video") {
+    } else if (step === "video" && job.seconds === 10) {
+      // 10 s = 5 s Verwandlung + 5 s Show-Teil (gleiche Kling-Kosten wie ein 10-s-Clip, aber viel mehr Bewegung)
+      const a = await keep(p.video?.url, `${dir}/teil1.mp4`, "video/mp4");
+      await upd(id, { raw_video: a, progress: 62 });
+      await falQueue(job, "video2", M.video, showInput(job, c));
+    } else if (step === "video2") {
+      const b = await keep(p.video?.url, `${dir}/teil2.mp4`, "video/mp4");
+      await upd(id, { progress: 78 });
+      await falQueue(job, "merge", "fal-ai/ffmpeg-api/merge-videos", { video_urls: [job.raw_video, b] });
+    } else if (step === "video" || step === "merge") {
       const raw = await keep(p.video?.url, `${dir}/gruen.mp4`, "video/mp4");
       await upd(id, { raw_video: raw, status: "freistellen", progress: 85 });
       await falQueue(job, "key", M.key, { video_url: raw, output_codec: "vp9", spill_suppression_strength: 0.8 });
@@ -337,11 +351,17 @@ function startInput(job: any, _end: string, c: any, fix: string) {
     aspect_ratio: job.format, output_format: "png", resolution: "2K", num_images: 1,
   };
 }
+const NEG = "fine particles, dust, sparkles, glitter, smoke, mist, fog, glow, light rays, lens flare, fade, blur, background change, shadow on background, camera cut, morphing text, morphing numbers, changing digits, misspelled text, standing still, slow motion";
+function showInput(job: any, c: any) {
+  return {
+    prompt: `${c.show_prompt || "The finished emblem swings toward the camera and back, solid ornament pieces burst outward and fly out of frame, a bright reflection sweeps across the metal, ending in the exact starting pose."} The background stays a perfectly flat pure chroma green the whole time. No fine particles, no smoke, no glow.`,
+    negative_prompt: NEG, image_url: job.end_img, tail_image_url: job.end_img, duration: "5", cfg_scale: 0.6,
+  };
+}
 function videoInput(job: any, start: string, end: string, c: any) {
   return {
-    prompt: `${c.motion_prompt} The background stays a perfectly flat pure chroma green the whole time. Static camera. No particles, no smoke, no glow.`,
-    negative_prompt: "particles, sparkles, glitter, smoke, mist, fog, glow, light rays, lens flare, fade, blur, background change, shadow on background, camera cut, morphing text, morphing numbers, changing digits, misspelled text",
-    image_url: start, tail_image_url: end, duration: String(job.seconds), cfg_scale: 0.6,
+    prompt: `${c.motion_prompt} The background stays a perfectly flat pure chroma green the whole time. No fine particles, no smoke, no glow.`,
+    negative_prompt: NEG, image_url: start, tail_image_url: end, duration: "5", cfg_scale: 0.6,
   };
 }
 
