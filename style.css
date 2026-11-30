@@ -1215,3 +1215,22 @@ a.tmc:active{transform:scale(.98)}
 .anohint{margin:-4px 0 2px;font-size:12px}
 label.f input:disabled{opacity:.55}
 .prof #names-open{margin-top:8px}
+
+/* Stufen-Belohnungen: Varianten ziehen */
+.paper.pimg::after{content:none}
+.drawdoc{border-color:color-mix(in srgb,var(--lb) 55%,transparent);background:linear-gradient(120deg,color-mix(in srgb,var(--lb) 22%,transparent),rgba(255,255,255,.02));animation:drawglow 2.4s ease-in-out infinite}
+.drawdoc small{color:var(--soft)}
+.drawic{width:38px;height:44px;display:grid;place-items:center;font-size:24px;flex:none}
+@keyframes drawglow{50%{box-shadow:0 0 18px color-mix(in srgb,var(--lb) 45%,transparent)}}
+.drawsheet{text-align:center;display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.drawsheet h2{margin:0}
+.drawbox{display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 14px;border-radius:16px;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--lb) 30%,transparent),transparent 70%),rgba(255,255,255,.03);border:1px solid color-mix(in srgb,var(--lb) 45%,transparent)}
+.drawbox b{font-family:var(--head);font-size:17px;min-height:1.4em}
+.drawgift{font-size:46px;animation:drawshake .35s ease-in-out infinite}
+.drawbox.done .drawgift{animation:drawpop .5s ease-out}
+.drawbox.done b{color:var(--la)}
+@keyframes drawshake{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+@keyframes drawpop{0%{transform:scale(.6)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+.svh{display:flex;gap:12px;align-items:center}
+.svh>div{flex:1;min-width:0}
+.svh small{display:block}

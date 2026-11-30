@@ -300,6 +300,7 @@ async function refresh(){
   const [av,ao,bk]=await Promise.all([ sb.from("avail").select("*").order("weekday"), sb.from("avail_off").select("*"), sb.from("bookings").select("*").gte("starts_at", new Date(Date.now()-DAY).toISOString()).order("starts_at") ]);
   const [mp,ml,wi,wr]=await Promise.all([ sb.from("match_posts").select("*").gte("until", new Date().toISOString()).order("live_at"), sb.from("match_likes").select("*").gte("created_at", new Date(Date.now()-16*DAY).toISOString()), sb.from("wins").select("*").order("created_at",{ ascending:false }).limit(120), sb.from("win_reacts").select("*") ]);
   S.noUpd16=!!(mp.error||ml.error||wi.error||wr.error); S.mp=mp.data||[]; S.ml=ml.data||[]; S.wins=wi.data||[]; S.wr=wr.data||[];
+  { const ld=await sb.from("level_draws").select("*"); S.noUpd28=!!ld.error; S.draws=ld.data||[]; }
   if (S.real?.role==="lead"){ const us=await sb.rpc("usage_info"); S.usage=us.error?null:us.data; }
   { const [fo,gi]=await Promise.all([ sb.from("follows").select("*"), sb.from("gifts").select("*").order("created_at",{ ascending:false }) ]);
     S.noUpd24=!!(fo.error||gi.error); S.follows=fo.data||[]; S.gifts=gi.data||[];
@@ -519,7 +520,7 @@ function render(keepScroll){
   else if (S.tab==="kalender") html = calendarView();
   else if (S.tab==="termine") html = termView();
   else if (S.tab==="fuehrung" && S.real.role==="lead") html = leadView();
-  else html = ({ bewerten:pendingView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:()=>winsView(false), mwand:mwandView, geschenke:giftsView, memory:memoryView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView, nutzung:nutzungView }[S.tab] || pendingView)();
+  else html = ({ bewerten:pendingView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:()=>winsView(false), mwand:mwandView, geschenke:giftsView, memory:memoryView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView, nutzung:nutzungView, stufen:stufenView }[S.tab] || pendingView)();
   if (!S.openArea && !S.creator && !S.pend && !S.qz && !navItems().some(x=>x[0]===S.tab))
     html = `<button class="btn ghost small back" data-tab="${me.role==="creator"?"start":"uebersicht"}">← Zurück</button>`+html;
   view.innerHTML = html;
@@ -1091,7 +1092,7 @@ async function delQ(id){
 /* ---------- Akademie ---------- */
 function academyView(){
   const me=S.me, staff=me.role!=="creator", lead=me.role==="lead";
-  const xs=S.extras.filter(x=>x.kind!=="reward" && x.kind!=="tiktok" && (x.level==null || lead) && (audOf(x)==="all" || (audOf(x)==="team" && staff)));
+  const xs=S.extras.filter(x=>x.kind!=="reward" && x.kind!=="tiktok" && !x.variant && (x.level==null || lead) && (audOf(x)==="all" || (audOf(x)==="team" && staff)));
   const seen=storeGet("ldb-extras-"+me.email)||[];
   const groups={}; xs.forEach(x=>{ (groups[x.category||"Allgemein"] ||= []).push(x); });
   let h=`<div class="stack"><span class="eyebrow">LIVEdream Academy</span><h1>Die <em>Akademie</em></h1>
@@ -1245,7 +1246,7 @@ function xpTodayBlock(e){
   if (inBootcamp(me) && S.areas.length){ const i=S.areas.findIndex(a=>areaState(e,a)==="open"); if (i>=0) rows.push([`data-area="${S.areas[i].n}" data-state="open"`,`Bootcamp: Thema ${S.areas[i].n} abgeben`,50]); }
   const qz=QZ().filter(q=>!qzRes(e,q.id)).length; if (qz) rows.push(['data-tab="lernen" data-learn="quiz"',qz===1?"1 Quiz machen":`${qz} Quizze machen`,qz*50]);
   const camps=calItems("all").filter(c=>!has("camp",String(c.id))).length; if (camps) rows.push(['data-tab="kalender"',camps===1?"1 Kampagne lesen":`${camps} Kampagnen lesen`,camps*15]);
-  const ak=S.extras.filter(x=>x.kind!=="reward" && audOf(x)==="all" && !has("extra",String(x.id))).length; if (ak) rows.push(['data-tab="lernen" data-learn="akademie"',ak===1?"1 Akademie-Inhalt ansehen":`${ak} Akademie-Inhalte ansehen`,ak*15]);
+  const ak=S.extras.filter(x=>x.kind!=="reward" && !x.variant && audOf(x)==="all" && !has("extra",String(x.id))).length; if (ak) rows.push(['data-tab="lernen" data-learn="akademie"',ak===1?"1 Akademie-Inhalt ansehen":`${ak} Akademie-Inhalte ansehen`,ak*15]);
   rows.push(['id="inv-open"',"Streamer einladen (jederzeit)",REC_XP]);
   const sum=rows.slice(0,-1).reduce((s,r)=>s+r[2],0);
   return `<details class="dcat xpday ${sum?"hot":""}" ${storeGet("ldb-xpday-closed")?"":"open"}><summary><span class="kic">${ic("i-star")}</span><span class="dt"><b>Heute Erfahrungspunkte sammeln</b><small>${sum?`${rows.length-1} Möglichkeiten für dich`:"Für heute alles geholt 🎉"}</small></span><span class="dn">${sum?"+"+fmtN(sum):"✓"}</span></summary>
@@ -1257,7 +1258,7 @@ function startView(){
   const hello=new Date().getHours()<11?"Guten Morgen":new Date().getHours()<18?"Hey":"Guten Abend";
   const main=QZ()[0] && qzRes(e,QZ()[0].id), mt=main && qzType(main.quiz, main.result);
   const done=S.areas.filter(a=>["done","wait"].includes(areaState(e,a))).length, fill=S.areas.length?Math.round(done/S.areas.length*100):0;
-  const seen=storeGet("ldb-extras-"+e)||[], newAk=S.extras.filter(x=>x.kind!=="reward" && audOf(x)==="all" && !seen.includes(x.id)).length;
+  const seen=storeGet("ldb-extras-"+e)||[], newAk=S.extras.filter(x=>x.kind!=="reward" && !x.variant && audOf(x)==="all" && !seen.includes(x.id)).length;
   const openQz=QZ().filter(q=>!qzRes(e,q.id)).length, t=isoDay(new Date()), now=calItems("all").filter(c=>c.starts<=t && c.ends>=t);
   const soon=calItems("all").filter(c=>c.starts>t).sort((a,b)=>a.starts.localeCompare(b.starts));
   const ok=passed(e)||me.preview;
@@ -1330,7 +1331,7 @@ function profileView(email){
 }
 function moreTiles(){
   const qn=S.questions.filter(qNew).length;
-  const it=[...(S.real?.role==="lead"?[["nutzung","i-list","App-Nutzung"]]:[]),["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(S.noUpd24?[]:[["memory","i-game","Memory"]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
+  const it=[...(S.real?.role==="lead"?[["nutzung","i-list","App-Nutzung"]]:[]),["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(S.noUpd24?[]:[["memory","i-game","Memory"]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.real?.role==="lead"&&!S.noUpd9?[["stufen","i-gift","Stufen-Belohnungen"]]:[]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
   return `<div class="tiles">${it.map(([k,i,l,n])=>`<button class="tile" data-tab="${k}"><span class="tic">${ic(i)}</span>${l}${n?`<i class="dot">${n}</i>`:""}</button>`).join("")}<a class="tile" href="${esc(MERCH_URL())}" target="_blank" rel="noopener"><span class="tic">${ic("i-heart")}</span>Merch-Shop</a>${waTile()}${partnerTiles()}</div>`;
 }
 function leadStart(){ if (S.me.role==="manager") return mgrStart(); const own=S.me.role==="lead" && !S.viewAs;
@@ -1644,6 +1645,7 @@ function myReminders(){
     bks.filter(b=>[t,tm].includes(isoDay(bkAt(b)))).forEach(b=>{ const o=member(me.role==="creator"?b.owner_email:b.creator_email);
       out.push({ id:"bk"+b.id, t:`${when(isoDay(bkAt(b)))}, ${fmtTime(bkAt(b))} Uhr: 1:1 mit ${esc(o?(me.role==="creator"?firstName(o):label(o)):"")}`, s:esc(b.how)+(me.role!=="creator"&&b.topic?" · „"+esc(b.topic)+"“":""), go:`data-tab="termine"` }); });
   }
+  if (me.role==="creator") drawsOpen(me.email).forEach(lv=>out.unshift({ id:"lvdraw"+lv, hot:true, t:`Stufe ${lv} erreicht: Deine Belohnung wartet 🎁`, s:"Antippen und eine von mehreren Varianten ziehen", go:`data-lvdraw="${lv}"` }));
   if (!S.noUpd24) giftNew().forEach(g=>out.unshift({ id:"gift"+g.id, t:`Du hast ein Geschenk von ${esc(fullLabel(member(g.from_email))||"jemandem")} 🎁`, s:"Antippen zum Auspacken", go:`data-gopen="${esc(g.id)}"` }));
   if (!S.noUpd14 && me.role==="manager" && !(S.av||[]).some(a=>a.owner_email===me.email))
     out.unshift({ id:"avset"+t, hot:true, t:"Trag deine festen Zeiten für 1:1-Termine ein", s:"Erst dann können deine Creator ein Gespräch bei dir buchen.", go:`data-tab="termine"` });
@@ -1927,7 +1929,7 @@ function checkLevelUp(email){
   if (S.viewAs || S.me.preview || S.me.role!=="creator") return;
   const n=levelOf(xpOf(email)).n, k="ldb-level-"+email, was=storeGet(k);
   if (was==null){ storeSet(k,n); return; }
-  if (n>was){ storeSet(k,n); const L=levelOf(xpOf(email)); setTimeout(()=>{ win("Stufe "+n+": "+L.name, "Neue Stufe erreicht. Schau in deinem Profil, was du freigeschaltet hast."); confetti(); }, 500); }
+  if (n>was){ storeSet(k,n); const L=levelOf(xpOf(email)); setTimeout(()=>{ win("Stufe "+n+": "+L.name, !S.noUpd28 && lvVariants(n).length ? "Neue Stufe erreicht. Auf der Startseite wartet deine Belohnung zum Ziehen." : "Neue Stufe erreicht. Schau in deinem Profil, was du freigeschaltet hast."); confetti(); }, 500); }
 }
 function win(t,p){ const w=$("#win"); if(!w) return toast(t); $("#win-t").textContent=t; $("#win-p").textContent=p; w.classList.add("show"); setTimeout(()=>w.classList.remove("show"),2600); }
 async function award(kind, ref){
@@ -2406,7 +2408,7 @@ function lvRankView(){
 }
 /* ---------- App-Nutzung: was jede Person an einem Tag in der App gemacht hat (nur Agenturleitung) ---------- */
 const USE_PAGE = { start:"Start", lernen:"Lernen", "lernen:bootcamp":"Bootcamp", "lernen:akademie":"Akademie", "lernen:quiz":"Quizze", kalender:"Kalender", anim:"Animationen", profil:"Profil", termine:"1:1-Termine", match:"Match-Börse", erfolge:"Erfolge-Wand", team:"Unser Team", geschenke:"Geschenke", memory:"Memory", folgen:"Follower",
-  uebersicht:"Start", creator:"Betreuung", bewerten:"Bewerten", fuehrung:"Führung", bootcamp:"Bootcamp-Übersicht", akademie:"Akademie", fragen:"Sag's uns & Umfrage", personen:"Teilnehmer", themenedit:"Themen & Start", bapps:"Bootcamp-Bewerbungen", recruit:"Recruiting", mwand:"Manager-Wand", mteam:"Manager-Rangliste", rw:"Live-Belohnungen", reg:"Registrierungen", lvrank:"App-Rangliste", nutzung:"App-Nutzung", quiz:"Quiz", hook:"Hook des Tages", impuls:"Impuls der Woche" };
+  uebersicht:"Start", creator:"Betreuung", bewerten:"Bewerten", fuehrung:"Führung", bootcamp:"Bootcamp-Übersicht", akademie:"Akademie", fragen:"Sag's uns & Umfrage", personen:"Teilnehmer", themenedit:"Themen & Start", bapps:"Bootcamp-Bewerbungen", recruit:"Recruiting", mwand:"Manager-Wand", mteam:"Manager-Rangliste", rw:"Live-Belohnungen", reg:"Registrierungen", lvrank:"App-Rangliste", nutzung:"App-Nutzung", stufen:"Stufen-Belohnungen", quiz:"Quiz", hook:"Hook des Tages", impuls:"Impuls der Woche" };
 const USE_KIND = {
   open:["i-power","App geöffnet"], view:["i-grid","Seite"], play:["i-play","Video gestartet"], day:["i-power","War in der App (ohne Uhrzeit)"],
   "xp:login":["i-star","Tagesbonus abgeholt"], "xp:streak":["i-fire","7-Tage-Bonus abgeholt"], "xp:hook":["i-bulb","Hook des Tages angesehen"], "xp:impuls":["i-bulb","Impuls der Woche gelesen"],
@@ -2551,13 +2553,89 @@ async function goalProgress(){
   const g=goalOf(S.me.email); if (g) g.current=v; render(true); toast("Stand gespeichert.");
 }
 
-/* Freischaltungen */
+/* Freischaltungen (feste Inhalte ab einer Stufe) + Stufen-Belohnungen (Varianten, eine wird zufällig gezogen) */
 function unlocksBlock(email){
-  const xs=S.extras.filter(x=>x.level!=null).sort((a,b)=>a.level-b.level); if (!xs.length) return "";
+  const plain=S.extras.filter(x=>x.level!=null && !x.variant).map(x=>({ lv:x.level, x }));
+  const vl=S.noUpd28?[]:[...new Set(S.extras.filter(x=>x.variant && x.level!=null).map(x=>x.level))].map(lv=>({ lv, v:true }));
+  const items=[...vl, ...plain].sort((a,b)=>a.lv-b.lv || (a.v?-1:1)); if (!items.length) return "";
   const L=levelOf(xpOf(email)).n, own=email===S.me.email;
-  return `<div class="sec"><span>Freischaltungen</span><small>${xs.filter(x=>L>=x.level).length} von ${xs.length}</small></div>
-  <div class="extras">${xs.map(x=> L>=x.level && own ? extraCard(x,null)
-    : `<div class="doc locked"><span class="lockic">${ic("i-lock")}</span><span><b>${esc(x.title)}</b><small class="muted">ab Stufe ${x.level} · ${esc(LEVELS[x.level-1]?.[1]||"")}</small></span></div>`).join("")}</div>`;
+  return `<div class="sec"><span>Freischaltungen</span><small>${items.filter(it=>L>=it.lv).length} von ${items.length}</small></div>
+  <div class="extras">${items.map(it=> it.v ? variantSlot(email, it.lv, L>=it.lv, own)
+    : L>=it.lv && own ? extraCard(it.x,null)
+    : `<div class="doc locked"><span class="lockic">${ic("i-lock")}</span><span><b>${esc(it.x.title)}</b><small class="muted">ab Stufe ${it.lv} · ${esc(LEVELS[it.lv-1]?.[1]||"")}</small></span></div>`).join("")}</div>`;
+}
+const lvVariants = lv => S.extras.filter(x=>x.variant && x.level===lv);
+const myDraw = (email, lv) => (S.draws||[]).find(d=>d.creator_email===email && d.level===lv);
+const drawnExtra = (email, lv) => { const d=myDraw(email,lv); return d ? S.extras.find(x=>x.id===d.extra_id) : null; };
+/* Stufen mit Varianten, die die Person erreicht, aber noch nicht gezogen hat */
+function drawsOpen(email){
+  if (S.noUpd28 || S.noUpd9) return [];
+  const L=levelOf(xpOf(email)).n, out=[];
+  for (let lv=2; lv<=L; lv++) if (lvVariants(lv).length && !myDraw(email,lv)) out.push(lv);
+  return out;
+}
+function variantCard(x, note){
+  const img=/\.(png|jpe?g|webp|gif)$/i.test(x.path||"");
+  return `<a class="doc" data-handout="${esc(x.path)}" target="_blank" rel="noopener"><span class="paper ${isVid(x.path)?"vid":img?"vid pimg":""}">${isVid(x.path)?`<img class="vth" data-vposter="${esc(x.path)}" alt="">`:img?`<img class="vth" data-cimg="${esc(x.path)}" alt="">`:""}</span><span><b>${esc(x.title)}</b><small class="muted">${note?note+" · ":""}${fileKind(x.path)}${x.note?" · "+esc(x.note):""} · herunterladen</small></span></a>`;
+}
+function variantSlot(email, lv, reached, own){
+  const n=lvVariants(lv).length, name=esc(LEVELS[lv-1]?.[1]||""), x=drawnExtra(email, lv);
+  if (!reached) return `<div class="doc locked"><span class="lockic">${ic("i-lock")}</span><span><b>Überraschungs-Belohnung</b><small class="muted">ab Stufe ${lv} · ${name} · eine von ${n} Varianten</small></span></div>`;
+  if (x) return own ? variantCard(x, `Deine Variante von Stufe ${lv}`) : `<div class="doc"><span class="lockic">🎁</span><span><b>${esc(x.title)}</b><small class="muted">Stufe ${lv} · ${name} · gezogen</small></span></div>`;
+  if (!own) return `<div class="doc"><span class="lockic">🎲</span><span><b>Belohnung noch nicht gezogen</b><small class="muted">Stufe ${lv} · ${name} · eine von ${n} Varianten</small></span></div>`;
+  return `<button class="doc drawdoc" data-lvdraw="${lv}" style="${lvVars(lv-1)}"><span class="drawic">🎁</span><span><b>Belohnung ziehen</b><small>Stufe ${lv} · ${name}: eine von ${n} Varianten wartet auf dich</small></span></button>`;
+}
+async function drawReward(lv){
+  if (S.viewAs || S.me.preview || readOnly()) return toast("In der Vorschau wird nichts gezogen.");
+  if (S.me.role!=="creator") return;
+  if (levelOf(xpOf(S.me.email)).n<lv) return toast("Diese Stufe hast du noch nicht erreicht.");
+  const vs=lvVariants(lv); if (!vs.length) return;
+  const name=esc(LEVELS[lv-1]?.[1]||"");
+  sheet(`<div class="drawsheet" style="${lvVars(lv-1)}"><span class="eyebrow">Stufe ${lv} · ${name}</span><h2>Deine <em>Belohnung</em></h2>
+    <div class="drawbox"><span class="drawgift">🎁</span><b id="draw-roll">…</b></div><p class="muted" id="draw-hint">Eine von ${vs.length} Varianten wird für dich gezogen …</p><div id="draw-out"></div></div>`, true);
+  const roll=$("#draw-roll"); let i=0, stop=false;
+  const spin=()=>{ if (stop||!roll) return; roll.textContent=vs[i++ % vs.length].title; setTimeout(spin, 70+i*6); };
+  spin();
+  const [r]=await Promise.all([ sb.rpc("draw_level_reward",{ lv }), new Promise(ok=>setTimeout(ok,1900)) ]);
+  stop=true;
+  if (r.error || !r.data){ closeSheet(); return r.error ? fail(r.error) : toast("Für diese Stufe gibt es gerade keine Belohnung."); }
+  await refresh();
+  const x=S.extras.find(e=>e.id===r.data);
+  if (roll) roll.textContent=x?.title||"";
+  $(".drawbox")?.classList.add("done"); $("#draw-hint").textContent="Die gehört jetzt dir. Du findest sie jederzeit in deinem Profil unter Freischaltungen.";
+  if (x) $("#draw-out").innerHTML=`<div class="extras">${variantCard(x,"")}</div>`;
+  confetti(); hydrate().catch(console.error); render(true);
+}
+
+/* Leitung: Varianten pro Stufe hochladen und verwalten */
+function stufenView(){
+  const head=`<div class="stack"><span class="eyebrow">Agenturleitung</span><h1>Stufen-<em>Belohnungen</em></h1>
+    <p class="muted">Lade für jede Stufe 3 bis 4 Varianten hoch (z. B. Profilrahmen, Overlay, Animation). Wer die Stufe erreicht, zieht eine davon zufällig und kann sie herunterladen. Die gezogene Variante bleibt fest bei der Person.</p></div>`;
+  if (S.noUpd28) return head+`<div class="panel"><p class="err" style="margin:0">Zuerst update-28-stufen-varianten.sql in Supabase ausführen.</p></div>`;
+  const cr=allCreators(), lvOf=Object.fromEntries(cr.map(c=>[c.email, levelOf(xpOf(c.email)).n]));
+  return head + LEVELS.slice(1).map(([min,nm],k)=>{ const lv=k+2, vs=lvVariants(lv), reached=cr.filter(c=>lvOf[c.email]>=lv).length, drawn=S.draws.filter(d=>d.level===lv);
+    return `<div class="panel stack svlv" style="${lvVars(lv-1)}"><div class="svh">${lvHex(lv-1,40)}<div><b>Stufe ${lv} · ${esc(nm)}</b><small class="muted">ab ${fmtN(min)} EP · ${esc(LV_STYLE[lv-1].rw)}</small></div><span class="tag ${vs.length>=3?"gold":""}">${vs.length} ${vs.length===1?"Variante":"Varianten"}</span></div>
+      <small class="muted">${reached} ${reached===1?"Creator hat":"Creator haben"} die Stufe erreicht · ${drawn.length} gezogen</small>
+      ${vs.length?`<div class="list">${vs.map(x=>{ const c=drawn.filter(d=>d.extra_id===x.id).length;
+        return `<div class="row"><div class="head">${variantCard(x,"")}</div><div class="actions"><span class="tag">${c}× gezogen</span>${isVid(x.path)?vCoverBtn(x.path):""}<button class="chip" data-delextra="${esc(x.id)}">${S.confirmDelete===x.id?(c?"Löschen? "+c+" ziehen neu":"Wirklich löschen?"):"Löschen"}</button></div></div>`; }).join("")}</div>`:""}
+      <div class="grid2"><label class="f" for="va-title-${lv}">Name der Variante<input id="va-title-${lv}" type="text" placeholder="z. B. Profilrahmen Gold"></label>
+      <label class="f" for="va-file-${lv}">Datei (Bild, Video, PDF oder ZIP, max. 50 MB)<input id="va-file-${lv}" type="file"></label></div>
+      <button class="btn small" data-varadd="${lv}">Variante hinzufügen</button></div>`; }).join("")
+    + `<p class="muted">Wird eine Variante gelöscht, dürfen alle, die sie gezogen hatten, neu ziehen. Neue Varianten ändern bereits gezogene Belohnungen nicht.</p>`;
+}
+async function addVariant(lv){
+  const tEl=$(`#va-title-${lv}`), fEl=$(`#va-file-${lv}`), btn=$(`[data-varadd="${lv}"]`);
+  const title=tEl?.value.trim(), f=fEl?.files[0];
+  if (!title || !f) return toast("Bitte Name und Datei auswählen.");
+  if (f.size>MAX_FILE) return toast("Die Datei ist größer als 50 MB.");
+  const vid=/^video\//.test(f.type)||isVid(f.name), ext=(f.name.match(/\.([a-z0-9]{2,5})$/i)?.[1]||"bin").toLowerCase();
+  try{
+    btn.disabled=true; btn.textContent="Wird hochgeladen …";
+    const path=`stufe-${lv}-${Date.now()}.${ext}`; let r=await sb.storage.from("unterlagen").upload(path,f,{contentType:f.type||"application/octet-stream"}); if (r.error) throw r.error;
+    if (vid){ btn.textContent="Vorschaubild …"; const ou=URL.createObjectURL(f); await savePoster(path, ou).catch(()=>{}); URL.revokeObjectURL(ou); }
+    r=await sb.from("extras").insert({ title, note:null, path, sort:S.extras.length, level:lv, variant:true, audience:"all", category:"Freischaltungen" }); if (r.error) throw r.error;
+    await refresh(); render(true); toast("Variante hinzugefügt.");
+  } catch(e){ fail(e); render(true); }
 }
 function liveStand(email){
   const b=bsRows(email)[0]; if (!b) return "";
@@ -4167,6 +4245,8 @@ document.addEventListener("click", async e => {
   if (t.id==="st-save") return saveStart();
   if (t.id==="ex-add") return addExtra("ex");
   if (t.id==="ak-add") return addExtra("ak");
+  if (t.dataset.varadd) return addVariant(+t.dataset.varadd);
+  if (t.dataset.lvdraw) return drawReward(+t.dataset.lvdraw);
   if (t.id==="ro-preview") return rosterPreview();
   if (t.id==="ro-apply") return rosterApply();
   if (t.id==="ro-cancel"){ S.rosterPreview=null; return render(true); }
