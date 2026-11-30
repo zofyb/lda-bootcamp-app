@@ -1236,9 +1236,9 @@ function startView(){
   const hk=hookToday(), im=impulsNow(), hkDone=S.xp.some(x=>x.creator_email===e&&x.kind==="hook"&&x.ref===todayKey()), imDone=S.xp.some(x=>x.creator_email===e&&x.kind==="impuls"&&x.ref===weekKey());
   return `<div class="hi"><h1>${hello}, <em>${esc(firstName(me))}</em></h1><div class="hirow">${mt?`<button class="title" data-qzshow="${main.quiz}" data-who="${esc(e)}"><i>${ic(TYPE_IC[mt.key]||"i-star")}</i>${esc(mt.name)}</button>`:""}</div></div>
   ${remindRows(myReminders())}
+  ${giftCard()}
   ${xpTodayBlock(e)}
   ${S.noUpd9?"":lvHero(e,true)}
-  ${giftCard()}
   ${S.noUpd9?"":rewardCard(e,true)}
   ${inviteBar()}
   ${nextCard(e)}
@@ -1297,11 +1297,11 @@ function profileView(email){
 }
 function moreTiles(){
   const qn=S.questions.filter(qNew).length;
-  const it=[...(S.real?.role==="lead"?[["nutzung","i-list","App-Nutzung"]]:[]),["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(S.noUpd24?[]:[["geschenke","i-gift","Geschenke",giftNew().length],["memory","i-game","Memory"]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
+  const it=[...(S.real?.role==="lead"?[["nutzung","i-list","App-Nutzung"]]:[]),["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(S.noUpd24?[]:[["memory","i-game","Memory"]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
   return `<div class="tiles">${it.map(([k,i,l,n])=>`<button class="tile" data-tab="${k}"><span class="tic">${ic(i)}</span>${l}${n?`<i class="dot">${n}</i>`:""}</button>`).join("")}<a class="tile" href="${esc(MERCH_URL())}" target="_blank" rel="noopener"><span class="tic">${ic("i-heart")}</span>Merch-Shop</a>${waTile()}${partnerTiles()}</div>`;
 }
 function leadStart(){ if (S.me.role==="manager") return mgrStart(); const own=S.me.role==="lead" && !S.viewAs;
-  return teamNudge() + leadDash() + (own ? riserBlock(S.real.email) + mBadgeBlock(S.real.email) : "") + (S.me.role==="lead" ? `<div class="sec"><span>Bereiche</span></div>${moreTiles()}${tourCards()}` : ""); }
+  return teamNudge() + giftCard() + leadDash() + (own ? riserBlock(S.real.email) + mBadgeBlock(S.real.email) : "") + (S.me.role==="lead" ? `<div class="sec"><span>Bereiche</span></div>${moreTiles()}${tourCards()}` : ""); }
 function tourCards(){
   if (S.real?.role!=="lead" || S.viewAs) return "";
   const c=(r,t,x)=>`<button class="tcard" data-tourprev="${r}"><span class="tci">${ic("i-compass")}</span><span><b>${t}</b><small>${x}</small></span><span class="tplay">${ic("i-play")}</span></button>`;
@@ -3471,7 +3471,8 @@ function giftCard(){
     <div class="gcrow">${GIFTS.map(([k])=>`<span>${giftArt(k)}</span>`).join("")}</div>
     <p class="gcst">${status}</p>
     <div class="gcbtns">${all.length?`<button class="btn" data-tab="geschenke">${ic("i-gift")} Geschenk schicken</button>`:`<button class="btn" data-tab="erfolge">${ic("i-heart")} Leute zum Folgen finden</button>`}</div>
-    ${cr?`<div class="gcfol"><button data-tab="folgen"><b>${fol}</b>Folgen dir${nf?` <i class="dot">${nf}</i>`:""}</button><button data-tab="folgen"><b>${ing}</b>Du folgst</button><button data-tab="memory"><b>${ic("i-game")}</b>Im Memory finden</button></div>`:""}
+    ${cr?`<div class="gcfol"><button data-tab="folgen"><b>${fol}</b>Folgen dir${nf?` <i class="dot">${nf}</i>`:""}</button><button data-tab="folgen"><b>${ing}</b>Du folgst</button><button data-tab="memory"><b>${ic("i-game")}</b>Im Memory finden</button></div>`
+      :`<div class="gcfol"><button data-tab="geschenke"><b>${giftsIn().length}</b>Bekommen</button><button data-tab="geschenke"><b>${giftsOut().length}</b>Verschickt</button><button data-tab="memory"><b>${ic("i-game")}</b>Memory spielen</button></div>`}
     <details class="gchow" ${open?"open":""}><summary>So funktioniert's</summary>
       <ol>${giftSteps().map(([n,t,d])=>`<li><span>${n}</span><div><b>${t}</b><small>${d}</small></div></li>`).join("")}</ol></details>
   </div>`;
