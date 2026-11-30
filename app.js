@@ -22,9 +22,13 @@ const list = x => Array.isArray(x) ? x : [];
 const member = email => S.members.find(m => m.email === email) || (S.peers||[]).find(m => m.email === email);
 const addPeers = ps => { S.peers=S.peers||[]; for (const p of ps||[]) if (p?.email && !S.members.some(m=>m.email===p.email) && !S.peers.some(m=>m.email===p.email)) S.peers.push({ ...p }); };
 /* voller Anmeldename + @Name, z. B. „Luna Beispiel (@luna.live)“ */
-const fullLabel = m => { if (!m) return ""; const h=String(m.handle||"").replace(/^@/,""), n=String(m.name||"").trim(); return n&&h ? `${n} (@${h})` : n || (h?"@"+h:""); };
+/* Klarnamen von Creatorn bleiben anonym: andere sehen nur den Rufnamen ("Wie willst du genannt werden?") + @Namen */
+const nickOf = m => String(m?.nick||"").trim();
+const pubName = m => nickOf(m) || (m && m.role!=="creator" ? String(m.name||"").trim() : "");
+const fullLabel = m => { if (!m) return ""; const h=String(m.handle||"").replace(/^@/,""), n=pubName(m); return n&&h ? `${n} (@${h})` : n || (h?"@"+h:""); };
+const realLabel = m => { if (!m) return ""; const h=String(m.handle||"").replace(/^@/,""), n=String(m.name||"").trim(), k=nickOf(m); return [n||"", k&&k!==n?`„${k}“`:"", h?`(@${h})`:""].filter(Boolean).join(" "); };
 const label = m => m ? (m.handle ? "@" + m.handle.replace(/^@/,"") : m.name) : "";
-const firstName = m => String(m?.name || m?.handle || "").trim().split(/\s+/)[0] || "du";
+const firstName = m => nickOf(m) || String(m?.name || m?.handle || "").trim().split(/\s+/)[0] || "du";
 const subOf = (email, n) => S.subs.find(s => s.creator_email === email && s.area === n);
 const total = email => S.subs.filter(s => s.creator_email === email).reduce((a,s)=>a+(s.points||0),0);
 const allCreators = () => S.members.filter(m => m.role === "creator");
@@ -244,9 +248,10 @@ async function load(){
     const noAccess = msg => { who.innerHTML = `<button class="chip" id="logout">Abmelden</button>`; view.innerHTML = `<div class="panel stack"><h2>Kein Zugang</h2><p class="muted">${msg}</p></div>`; };
     if (!me) {
       const reg = storeGet("ldb-register") || {}, md = S.session.user.user_metadata || {};
-      const handle = md.handle || (reg.email===email ? reg.handle : ""), name = md.name || reg.name || "";
+      const handle = md.handle || (reg.email===email ? reg.handle : ""), name = md.name || reg.name || "", nick = md.nick || (reg.email===email ? reg.nick : "") || "";
       if (handle) {
-        const { data: res, error: ce } = await sb.rpc("claim_member", { nm:name, h:handle });
+        let { data: res, error: ce } = await sb.rpc("claim_member", { nm:name, h:handle, nk:nick });
+        if (ce && /claim_member|function|schema/i.test(ce.message||"")) ({ data: res, error: ce } = await sb.rpc("claim_member", { nm:name, h:handle }));
         if (ce) throw ce;
         storeSet("ldb-register", null);
         const ref = md.ref || (reg.email===email ? reg.ref : "");
@@ -261,7 +266,7 @@ async function load(){
       if (!role && me.role!=="creator") return noAccess("Dein Zugang zur LIVEdream Academy ist nicht mehr aktiv. Wenn das ein Fehler ist, melde dich bei der Agenturleitung.");
       if (!role) return noAccess("Dein Zugang zur LIVEdream Academy ist abgelaufen, weil du nicht mehr auf unserer Creator-Liste stehst. Wenn das ein Fehler ist, melde dich bei deinem Manager.");
     }
-    S.real = me; S.me = me; S.viewAs = ""; S._bye=false; if (!window.__DEMO) storeSet("ldb-lastmail", email);
+    S.real = me; S.me = me; S.noUpd27 = !window.__DEMO && !("nick" in me); S.viewAs = ""; S._bye=false; if (!window.__DEMO) storeSet("ldb-lastmail", email);
     if (me.role==="creator") {
       const r = await sb.from("activity").upsert({ creator_email:email, day:isoDay(new Date()) }, { onConflict:"creator_email,day", ignoreDuplicates:true });
       if (r?.error) console.warn(r.error);
@@ -340,7 +345,10 @@ function loginView(email="", sent=false, err="", mode){
       <label class="f" for="code">Code aus der E-Mail<input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>
       <button class="btn" id="verify">${reg?"Registrierung abschließen":"Anmelden"}</button><button class="btn ghost" id="restart">Andere E-Mail-Adresse</button>`
     : reg ? `<p class="soft">Für Creator der LIVEdream Agency. Gib deinen Namen, deinen TikTok-Namen und deine E-Mail-Adresse ein. Steht dein TikTok-Name auf unserer Liste, bist du sofort drin.</p>
-      <label class="f" for="rg-name">Dein Name<input id="rg-name" type="text" autocomplete="name" value="${esc(r.name||"")}"></label>
+      <label class="f" for="rg-name">Dein echter Name (Vor- und Nachname)<input id="rg-name" type="text" autocomplete="name" value="${esc(r.name||"")}"></label>
+      <p class="anonote">${ic("i-lock")}<span><b>Bleibt anonym.</b> Deinen echten Namen sehen nur die Agenturleitung und dein Manager. Andere Creator sehen ihn nie.</span></p>
+      <label class="f" for="rg-nick">Wie willst du genannt werden?<input id="rg-nick" type="text" maxlength="40" autocomplete="nickname" placeholder="z. B. Lena oder Lenchen" value="${esc(r.nick||"")}"></label>
+      <p class="muted anohint">Diesen Namen sehen die anderen in der App, zusammen mit deinem TikTok-Namen.</p>
       <label class="f" for="rg-handle">Dein TikTok-Name<input id="rg-handle" type="text" autocapitalize="none" autocomplete="off" placeholder="@deinname" value="${esc(r.handle||"")}"></label>
       <label class="f" for="email">E-Mail-Adresse<input id="email" type="email" autocomplete="email" value="${esc(email)}"></label>
       <button class="btn" id="register">Registrieren</button>
@@ -372,9 +380,9 @@ async function sendLink(){
   loginView(email,true);
 }
 async function register(){
-  const name=$("#rg-name").value.trim(), handle=$("#rg-handle").value.trim().replace(/^@/,"").toLowerCase(), email=lc($("#email").value), ref=($("#rg-ref")?.value||"").trim().replace(/^@/,"").toLowerCase();
-  S._reg={ name, handle, ref };
-  if (!name || !handle) return loginView(email,false,"Bitte Name und TikTok-Namen eingeben.");
+  const name=$("#rg-name").value.trim(), nick=($("#rg-nick")?.value||"").trim().slice(0,40), handle=$("#rg-handle").value.trim().replace(/^@/,"").toLowerCase(), email=lc($("#email").value), ref=($("#rg-ref")?.value||"").trim().replace(/^@/,"").toLowerCase();
+  S._reg={ name, nick, handle, ref };
+  if (!name || !nick || !handle) return loginView(email,false,"Bitte deinen echten Namen, wie du genannt werden willst, und deinen TikTok-Namen eingeben.");
   if (!/^\S+@\S+\.\S+$/.test(email)) return loginView(email,false,"Bitte eine gültige E-Mail-Adresse eingeben.");
   $("#register").disabled = true;
   const { data: res, error } = await sb.rpc("register_check", { h:handle, e:email });
@@ -384,8 +392,8 @@ async function register(){
     taken:`Der TikTok-Name <b>@${esc(handle)}</b> ist schon registriert. Wenn das nicht du warst, melde dich bitte bei deinem Manager.`,
     inactive:"Diese E-Mail-Adresse hat gerade keinen Zugang. Bitte melde dich bei deinem Manager.", missing:"Bitte alles ausfüllen." }[res];
   if (msg) return loginView(email,false,msg);
-  storeSet("ldb-register", { name, handle, email, ref });
-  const er = await otp(email, ref ? { name, handle, ref } : { name, handle }); if (er) return loginView(email,false,er);
+  storeSet("ldb-register", { name, nick, handle, email, ref });
+  const er = await otp(email, ref ? { name, nick, handle, ref } : { name, nick, handle }); if (er) return loginView(email,false,er);
   loginView(email,true);
 }
 async function pwLogin(){
@@ -410,6 +418,29 @@ function openPw(){
       <label class="f" for="pw-new">Neues Passwort (mind. 8 Zeichen)<input id="pw-new" type="password" autocomplete="new-password" minlength="8"></label>
       <label class="f" for="pw-new2">Nochmal eingeben<input id="pw-new2" type="password" autocomplete="new-password" minlength="8"></label>
       <button class="btn" id="pw-save" type="submit">Passwort speichern</button></form>`);
+}
+/* Profil bearbeiten (Creator): echter Name + Rufname, TikTok-Name bleibt fest */
+function openNames(){
+  const m=S.me;
+  sheet(`<div class="sh"><span class="eyebrow">Dein Profil</span><h2>Profil <em>bearbeiten</em></h2></div>
+    <label class="f" for="nm-nick">Wie willst du genannt werden?<input id="nm-nick" type="text" maxlength="40" autocomplete="nickname" placeholder="z. B. Lena oder Lenchen" value="${esc(nickOf(m))}"></label>
+    <p class="muted anohint">Diesen Namen sehen die anderen in der App, zusammen mit deinem TikTok-Namen.</p>
+    <label class="f" for="nm-name">Dein echter Name<input id="nm-name" type="text" maxlength="80" autocomplete="name" value="${esc(m.name||"")}"></label>
+    <p class="anonote">${ic("i-lock")}<span><b>Bleibt anonym.</b> Deinen echten Namen sehen nur die Agenturleitung und dein Manager. Andere Creator sehen ihn nie.</span></p>
+    <label class="f" for="nm-handle">Dein TikTok-Name<input id="nm-handle" type="text" value="@${esc(String(m.handle||"").replace(/^@/,""))}" disabled></label>
+    <p class="muted anohint">Der TikTok-Name kann nicht geändert werden, weil dein Zugang daran hängt. Hat er sich geändert? Sag deinem Manager Bescheid.</p>
+    <button class="btn" id="names-save">Speichern</button>`);
+}
+async function saveNames(){
+  const nm=$("#nm-name").value.trim().slice(0,80), nk=$("#nm-nick").value.trim().slice(0,40);
+  if (!nm) return toast("Bitte deinen echten Namen eingeben. Er bleibt anonym.");
+  if (!nk) return toast("Bitte eingeben, wie du genannt werden willst.");
+  if (window.__DEMO) { closeSheet(); return toast("In der Demo wird nichts gespeichert."); }
+  $("#names-save").disabled=true;
+  const { data, error } = await sb.rpc("save_my_names", { nm, nk });
+  if (error || data!=="ok"){ $("#names-save").disabled=false; return toast(error?.message||"Das hat nicht geklappt."); }
+  Object.assign(S.real, { name:nm, nick:nk }); const row=S.members.find(x=>x.email===S.real.email); if (row) Object.assign(row, { name:nm, nick:nk });
+  closeSheet(); render(true); toast("Gespeichert ✓");
 }
 async function pwSave(){
   const a=$("#pw-new").value, b=$("#pw-new2").value;
@@ -981,7 +1012,7 @@ function creatorDetail(email){
   const c=member(email); if(!c){ S.creator=null; return ""; }
   let h=`<button class="btn ghost small back" id="back">← Zurück</button>
     <div class="stack"><span class="eyebrow">${esc(member(c.manager_email)?.name?"Manager: "+member(c.manager_email).name:"ohne Manager")}</span><h1>${esc(label(c))}</h1>
-    <p class="muted">${esc(c.name)} · ${esc(c.email)} · ${total(email)} von ${maxPts()} Punkten · 🔥 ${streakInfo(email).cur} Tage</p><div class="titles">${titleChips(email,false)}</div></div>
+    <p class="muted">${esc(c.name)}${nickOf(c)&&nickOf(c)!==c.name?` („${esc(nickOf(c))}“)`:""} · ${esc(c.email)} · ${total(email)} von ${maxPts()} Punkten · 🔥 ${streakInfo(email).cur} Tage</p><div class="titles">${titleChips(email,false)}</div></div>
     ${S.noUpd9?"":lvHero(email,false)}${liveStand(email)}${rewardCard(email,false)}${recCard(email,false)}${goalAdmin(email)}${talkPanel(email)}${guideBlock(email)}
     <div class="hexes">${allBadges(email).map(hexBadge).join("")}</div>
     ${snapOf(email,"vorher")||snapOf(email,"nachher")?`<div class="panel stack"><h2>Vorher-Nachher</h2><div class="snaps">${["vorher","nachher"].map(k=>{const x=snapOf(email,k); return `<div class="snap">${x?`<a data-path="${esc(x.path)}" target="_blank" rel="noopener"><img data-img="${esc(x.path)}" alt="${k}"></a>`:`<div class="ph">–</div>`}<small>${k==="vorher"?"Vorher":"Nachher"}</small></div>`;}).join("")}</div></div>`:""}
@@ -1157,7 +1188,7 @@ function quizBadges(email){
 }
 
 /* ---------- Neuer Aufbau: Start, Lernen, Profil, Mehr ---------- */
-const initialOf = m => (String(m?.name || m?.handle || "?").trim()[0] || "?").toUpperCase();
+const initialOf = m => (String(nickOf(m) || m?.name || String(m?.handle||"").replace(/^@/,"") || "?").trim()[0] || "?").toUpperCase();
 const TYPE_IC = { matcher:"i-sword", gastgeber:"i-heart", entertainer:"i-spark", gamer:"i-game", kuenstler:"i-palette", begleiter:"i-cup", ruhepol:"i-moon", experte:"i-bulb", talkmaster:"i-mic", abenteurer:"i-compass",
   alltag:"i-home", humor:"i-smile", beauty:"i-gem", kreativ:"i-palette", gaming:"i-game", wissen:"i-bulb", fitness:"i-dumbbell", liebe:"i-heart", tiere:"i-paw", reisen:"i-plane" };
 const BADGE_IC = { first:"i-rocket", week1:"i-star", streak:"i-fire", half:"i-learn", pass:"i-crown", all:"i-trophy", snap:"i-cam" };
@@ -1282,8 +1313,9 @@ function profileView(email){
   const bs=allBadges(email), on=bs.filter(b=>b.on).length;
   const me2=own && S.me.role==="creator";
   return `<div class="prof">${S.noUpd9?`<span class="ava">${esc(initialOf(m))}</span>`:`<button class="ringbtn" data-lvsheet="${esc(email)}" aria-label="Level-Details">${lvRing(email,170)}</button>`}
-    ${me2&&(!S.viewAs||S.tourPrev)?`<label class="avup" for="av-file">${ic("i-cam")} Profilbild ${m.avatar?"ändern":"hochladen"}<input id="av-file" type="file" accept="image/*" hidden></label>`:""}<b>${esc(m.name||label(m))}</b>
-    <small class="muted">${m.handle?"@"+esc(String(m.handle).replace(/^@/,"")):""}${mg?` · Manager: ${esc(mg.name)}`:""}</small>
+    ${me2&&(!S.viewAs||S.tourPrev)?`<label class="avup" for="av-file">${ic("i-cam")} Profilbild ${m.avatar?"ändern":"hochladen"}<input id="av-file" type="file" accept="image/*" hidden></label>`:""}<b>${esc(own ? (nickOf(m)||m.name||label(m)) : (m.name||pubName(m)||label(m)))}</b>
+    <small class="muted">${m.handle?"@"+esc(String(m.handle).replace(/^@/,"")):""}${!own&&m.name&&nickOf(m)&&nickOf(m)!==m.name?` · nennt sich „${esc(nickOf(m))}“`:""}${mg?` · Manager: ${esc(pubName(mg)||mg.name)}`:""}</small>
+    ${me2&&!S.noUpd27&&(!S.viewAs||S.tourPrev)?`<button class="btn ghost small" id="names-open">${ic("i-user")} Profil bearbeiten</button>`:""}
     ${S.noUpd9?"":lvPill(email)}<div class="titles">${titleChips(email, own && S.me.role==="creator")}</div></div>
   ${S.noUpd9?"":mixRow(xpParts(email), me2)}
   <div class="facts">${boot?`<span><b>${total(email)}</b>Bootcamp-Punkte</span>`:""}<span><b>${on}</b>Abzeichen</span><button data-streak="${esc(email)}"><b>🔥 ${streakInfo(email).cur}</b><span>Tage am Stück <i>ⓘ</i></span></button></div>
@@ -2439,7 +2471,7 @@ function nutzungView(){
     const strip=`<span class="ustrip" title="${x.d14} von 14 Tagen aktiv">${days14.map(k=>`<i class="${x.a[k]?"on":""}${k===d?" cur":""}"></i>`).join("")}</span>`;
     const items=x.timed.length ? x.timed : x.ev;
     const rows=[]; items.forEach(r=>{ const txt=useText(r), p=rows[rows.length-1]; if (p && p.txt===txt && r.kind==="view") { p.n++; return; } rows.push({ r, txt, n:1 }); });
-    return `<details class="dcat urow ${x.n?"":"off"}"><summary><span class="avabtn hav">${avaInner(m)}</span><span class="dt"><b>${esc(fullLabel(m)||m.email)}</b><small>${esc(ROLE_NAME[m.role])}${mgr?" · "+esc(mgr.name):""} · ${span}</small>${strip}</span><span class="dn">${x.n||"–"}</span></summary>
+    return `<details class="dcat urow ${x.n?"":"off"}"><summary><span class="avabtn hav">${avaInner(m)}</span><span class="dt"><b>${esc(realLabel(m)||m.email)}</b><small>${esc(ROLE_NAME[m.role])}${mgr?" · "+esc(mgr.name):""} · ${span}</small>${strip}</span><span class="dn">${x.n||"–"}</span></summary>
       <div class="drows">${rows.length?rows.map(({r,txt,n})=>`<div class="drow"><b>${r.at?fmtTime(new Date(r.at)):"–"}</b><span>${txt}${n>1?` <small class="muted">(${n}×)</small>`:""}</span>${ic((USE_KIND[r.kind]||["i-spark"])[0])}</div>`).join("")
         :`<p class="muted">An diesem Tag nichts in der App.${x.last?` Zuletzt aktiv: ${esc(fmtDay(new Date(x.last+"T12:00")))}.`:" In den letzten 30 Tagen nicht aktiv."}</p>`}
       <p class="muted usesum">Aktiv an ${x.d14} von 14 Tagen · ${x.d30} von 30 Tagen</p></div></details>`;
@@ -3413,7 +3445,7 @@ const newFollowers = () => S.noUpd24 ? [] : followersOf().filter(e=>!iFollow(e))
 function followView(){
   if (S.noUpd24) return `<div class="stack"><h1><em>Folgen</em></h1><p class="muted">Kommt mit dem nächsten Update.</p></div>`;
   const row=e=>{ const m=member(e), h=cleanH(m?.handle);
-    return `<div class="frow"><span class="fav">${avaInner(m)}</span><span class="fnm"><b>${esc(m?.name||label(m))}</b><small>${esc(h?"@"+h:"")}</small></span>${followBtn(e)}</div>`; };
+    return `<div class="frow"><span class="fav">${avaInner(m)}</span><span class="fnm"><b>${esc(pubName(m)||label(m))}</b><small>${esc(h?"@"+h:"")}</small></span>${followBtn(e)}</div>`; };
   const ers=followersOf(), ing=followingOf();
   return `<div class="stack"><span class="eyebrow">Deine Kontakte</span><h1>Follower & <em>Gefolgt</em></h1>
     <p class="muted">Wem du in der App folgst, dem kannst du jeden Tag ein Geschenk schicken. Folgt dir jemand, kannst du mit einem Tipp zurückfolgen. Neue Leute findest du im Memory, auf der Erfolge-Wand und in der Match-Börse.</p></div>
@@ -3573,8 +3605,8 @@ async function memRound(){
   S.mem={ ppl, deck:[...ppl,...ppl].map(p=>({ p })).sort(()=>Math.random()-.5), open:[], pairs:0, moves:0, lock:false, last:null };
   render(true);
 }
-const memAv = p => avaInner({ avatar:p.avatar, name:p.name, handle:p.handle });
-const memLabel = p => p.handle ? "@"+cleanH(p.handle) : (p.name||"");
+const memAv = p => avaInner({ avatar:p.avatar, name:p.name, nick:p.nick, role:p.role, handle:p.handle });
+const memLabel = p => p.handle ? "@"+cleanH(p.handle) : pubName(p);
 function memoryView(){
   if (S.noUpd24) return `<div class="stack"><span class="eyebrow">Minispiel</span><h1>LIVEdream <em>Memory</em></h1><p class="muted">Kommt mit dem nächsten Update.</p></div>`;
   if (!S.mem) { setTimeout(memRound,0); S.mem={ loading:true }; }
@@ -3595,7 +3627,7 @@ function memoryView(){
 }
 function memProfile(p){
   const cr=p.role==="creator", h=cleanH(p.handle);
-  return `<div class="mprof"><span class="mav big">${memAv(p)}</span><div><span class="eyebrow">${p.isNew?"Neu im Album":"Gefunden"}</span><b>${esc(p.name||memLabel(p))}</b><small>${esc([p.handle?"@"+cleanH(p.handle):"", cr?"":p.role==="lead"?"Agenturleitung":"Manager"].filter(Boolean).join(" · "))}</small></div>
+  return `<div class="mprof"><span class="mav big">${memAv(p)}</span><div><span class="eyebrow">${p.isNew?"Neu im Album":"Gefunden"}</span><b>${esc(pubName(p)||memLabel(p))}</b><small>${esc([p.handle?"@"+cleanH(p.handle):"", cr?"":p.role==="lead"?"Agenturleitung":"Manager"].filter(Boolean).join(" · "))}</small></div>
     <div class="mpact">${cr&&S.me.role==="creator"?followBtn(p.email):""}${h?`<a class="chip" href="https://www.tiktok.com/@${encodeURIComponent(h)}" target="_blank" rel="noopener">TikTok</a>`:""}</div></div>`;
 }
 async function memFlip(i){
@@ -3943,6 +3975,8 @@ document.addEventListener("click", async e => {
   if (t.id==="verify") return verifyCode();
   if (t.id==="pw-login") return pwLogin();
   if (t.id==="pw-open") return openPw();
+  if (t.id==="names-open") return openNames();
+  if (t.id==="names-save") return saveNames();
   if (t.id==="pw-save") return pwSave();
   if (t.id==="restart") return loginView();
   if (t.id==="register") return register();

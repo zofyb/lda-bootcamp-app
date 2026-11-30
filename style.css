@@ -1208,3 +1208,10 @@ a.tmc:active{transform:scale(.98)}
 .gchow li{display:flex;gap:10px;align-items:flex-start}
 .gchow li>span{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 13px var(--head);color:#1a0a00;background:linear-gradient(135deg,#ffd76a,var(--gold))}
 .gchow li b{display:block;font-size:14px}.gchow li small{display:block;color:var(--muted);font-size:12.5px;line-height:1.4;margin-top:2px}
+/* Klarname bleibt anonym (Registrierung + Profil bearbeiten) */
+.anonote{display:flex;gap:9px;align-items:flex-start;margin:-4px 0 2px;padding:9px 11px;border-radius:12px;background:rgba(95,227,168,.08);border:1px solid rgba(95,227,168,.28);font-size:12.5px;line-height:1.45;color:var(--soft)}
+.anonote .ico{flex:none;width:15px;height:15px;margin-top:1px;color:var(--ok)}
+.anonote b{color:var(--ok)}
+.anohint{margin:-4px 0 2px;font-size:12px}
+label.f input:disabled{opacity:.55}
+.prof #names-open{margin-top:8px}
