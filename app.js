@@ -436,6 +436,7 @@ async function saveNames(){
   if (!nm) return toast("Bitte deinen echten Namen eingeben. Er bleibt anonym.");
   if (!nk) return toast("Bitte eingeben, wie du genannt werden willst.");
   if (window.__DEMO) { closeSheet(); return toast("In der Demo wird nichts gespeichert."); }
+  if (S.viewAs) { closeSheet(); return toast("In der Creator-Ansicht wird nichts gespeichert. Das kann nur der Creator selbst."); }
   $("#names-save").disabled=true;
   const { data, error } = await sb.rpc("save_my_names", { nm, nk });
   if (error || data!=="ok"){ $("#names-save").disabled=false; return toast(error?.message||"Das hat nicht geklappt."); }
@@ -1315,7 +1316,7 @@ function profileView(email){
   return `<div class="prof">${S.noUpd9?`<span class="ava">${esc(initialOf(m))}</span>`:`<button class="ringbtn" data-lvsheet="${esc(email)}" aria-label="Level-Details">${lvRing(email,170)}</button>`}
     ${me2&&(!S.viewAs||S.tourPrev)?`<label class="avup" for="av-file">${ic("i-cam")} Profilbild ${m.avatar?"ändern":"hochladen"}<input id="av-file" type="file" accept="image/*" hidden></label>`:""}<b>${esc(own ? (nickOf(m)||m.name||label(m)) : (m.name||pubName(m)||label(m)))}</b>
     <small class="muted">${m.handle?"@"+esc(String(m.handle).replace(/^@/,"")):""}${!own&&m.name&&nickOf(m)&&nickOf(m)!==m.name?` · nennt sich „${esc(nickOf(m))}“`:""}${mg?` · Manager: ${esc(pubName(mg)||mg.name)}`:""}</small>
-    ${me2&&!S.noUpd27&&(!S.viewAs||S.tourPrev)?`<button class="btn ghost small" id="names-open">${ic("i-user")} Profil bearbeiten</button>`:""}
+    ${me2&&!S.noUpd27?`<button class="btn ghost small" id="names-open">${ic("i-user")} Profil bearbeiten</button>`:""}
     ${S.noUpd9?"":lvPill(email)}<div class="titles">${titleChips(email, own && S.me.role==="creator")}</div></div>
   ${S.noUpd9?"":mixRow(xpParts(email), me2)}
   <div class="facts">${boot?`<span><b>${total(email)}</b>Bootcamp-Punkte</span>`:""}<span><b>${on}</b>Abzeichen</span><button data-streak="${esc(email)}"><b>🔥 ${streakInfo(email).cur}</b><span>Tage am Stück <i>ⓘ</i></span></button></div>
