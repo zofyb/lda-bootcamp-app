@@ -1168,3 +1168,22 @@ a.tmc:active{transform:scale(.98)}
 .fnm b,.fnm small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fnm small{color:var(--soft)}
 .frow .chip{flex:none}
+/* App-Nutzung (Leitung) */
+.usebar{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 12px}
+.usebar .hbtn{font:700 20px var(--head);line-height:1}
+.usebar .hbtn[disabled]{opacity:.3;cursor:default}
+.usedate{position:relative;text-align:center;cursor:pointer}
+.usedate b{font:700 15px var(--head)}
+.usedate input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.stat b .of{display:inline;font-size:.5em;color:var(--muted);margin:0}
+.urow summary .avabtn.hav{width:38px;height:38px;font-size:15px;cursor:inherit}
+.urow.off summary{opacity:.62}
+.urow .dt small{display:block}
+.ustrip{display:flex;gap:3px;margin-top:6px}
+.ustrip i{width:9px;height:9px;border-radius:3px;background:rgba(255,255,255,.08)}
+.ustrip i.on{background:linear-gradient(135deg,var(--rose),var(--plum))}
+.ustrip i.cur{box-shadow:0 0 0 1.5px var(--gold)}
+.urow .drow{cursor:default;grid-template-columns:48px 1fr auto}
+.urow .drow b{font-size:13px;text-align:left;color:var(--lilac)}
+.urow .drow:hover{background:none}
+.usesum{font-size:12px;padding:4px 8px 8px!important;margin:0}

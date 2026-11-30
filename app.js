@@ -267,6 +267,7 @@ async function load(){
       if (r?.error) console.warn(r.error);
     }
     await refresh();
+    S._useLast=null; useLog("open");
     if (me.role==="creator") S.impAns=storeGet("ldb-imp-"+me.email)||{};
     if (me.role==="creator" || me.role==="manager") setTimeout(dailyPop, 1100);
     S.tab = S.tab || (me.role === "creator" ? "start" : "uebersicht");
@@ -428,7 +429,7 @@ async function verifyCode(){
 
 /* ---------- Rahmen ---------- */
 const ic = (n, cls="") => `<svg class="ico ${cls}" aria-hidden="true"><use href="#${n}"/></svg>`;
-const LEAD_MORE = ["memory","geschenke","mwand","lvrank","team","fragen","personen","themenedit","akademie","recruit","anim","match","erfolge","mteam","rw","reg","bapps"];
+const LEAD_MORE = ["nutzung","memory","geschenke","mwand","lvrank","team","fragen","personen","themenedit","akademie","recruit","anim","match","erfolge","mteam","rw","reg","bapps"];
 function navItems(){
   const me=S.me;
   if (me.role==="creator") return [["start","i-home","Start"],["lernen","i-learn","Lernen"],["kalender","i-cal","Kalender"],["anim","i-spark","Animation"],...(S.noUpd5?[]:[["@kk","i-mail","Sag's uns"]]),["profil","i-user","Profil"]];
@@ -486,12 +487,12 @@ function render(keepScroll){
   else if (S.tab==="kalender") html = calendarView();
   else if (S.tab==="termine") html = termView();
   else if (S.tab==="fuehrung" && S.real.role==="lead") html = leadView();
-  else html = ({ bewerten:pendingView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:()=>winsView(false), mwand:mwandView, geschenke:giftsView, memory:memoryView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView }[S.tab] || pendingView)();
+  else html = ({ bewerten:pendingView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:()=>winsView(false), mwand:mwandView, geschenke:giftsView, memory:memoryView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView, nutzung:nutzungView }[S.tab] || pendingView)();
   if (!S.openArea && !S.creator && !S.pend && !S.qz && !navItems().some(x=>x[0]===S.tab))
     html = `<button class="btn ghost small back" data-tab="${me.role==="creator"?"start":"uebersicht"}">← Zurück</button>`+html;
   view.innerHTML = html;
   if (!keepScroll) window.scrollTo(0,0);
-  afterRender(); watchAni(); fab();
+  afterRender(); watchAni(); fab(); useTrackView();
   hydrate().catch(console.error);
   window.tourAuto?.();
 }
@@ -1295,7 +1296,7 @@ function profileView(email){
 }
 function moreTiles(){
   const qn=S.questions.filter(qNew).length;
-  const it=[["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(S.noUpd24?[]:[["geschenke","i-gift","Geschenke",giftNew().length],["memory","i-game","Memory"]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
+  const it=[...(S.real?.role==="lead"?[["nutzung","i-list","App-Nutzung"]]:[]),["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(S.noUpd24?[]:[["geschenke","i-gift","Geschenke",giftNew().length],["memory","i-game","Memory"]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
   return `<div class="tiles">${it.map(([k,i,l,n])=>`<button class="tile" data-tab="${k}"><span class="tic">${ic(i)}</span>${l}${n?`<i class="dot">${n}</i>`:""}</button>`).join("")}<a class="tile" href="${esc(MERCH_URL())}" target="_blank" rel="noopener"><span class="tic">${ic("i-heart")}</span>Merch-Shop</a>${waTile()}${partnerTiles()}</div>`;
 }
 function leadStart(){ if (S.me.role==="manager") return mgrStart(); const own=S.me.role==="lead" && !S.viewAs;
@@ -2368,6 +2369,109 @@ function lvRankView(){
     <p class="muted">Sortiert nach Erfahrungspunkten. Creator sehen nur die Top 10 mit Stufe, ohne Zahlen.</p>
     <div class="panel"><ol class="lvrank full">${all.map((r,i)=>`<li><span class="pl">${i+1}</span>${lvHex(r.l,26)}<b>@${esc(r.h)}</b><small>${esc(LEVELS[r.l][1])} · ${fmtN(r.x)} EP</small></li>`).join("")||`<p class="muted">Noch keine Creator registriert.</p>`}</ol></div>`;
 }
+/* ---------- App-Nutzung: was jede Person an einem Tag in der App gemacht hat (nur Agenturleitung) ---------- */
+const USE_PAGE = { start:"Start", lernen:"Lernen", "lernen:bootcamp":"Bootcamp", "lernen:akademie":"Akademie", "lernen:quiz":"Quizze", kalender:"Kalender", anim:"Animationen", profil:"Profil", termine:"1:1-Termine", match:"Match-Börse", erfolge:"Erfolge-Wand", team:"Unser Team", geschenke:"Geschenke", memory:"Memory", folgen:"Follower",
+  uebersicht:"Start", creator:"Betreuung", bewerten:"Bewerten", fuehrung:"Führung", bootcamp:"Bootcamp-Übersicht", akademie:"Akademie", fragen:"Sag's uns & Umfrage", personen:"Teilnehmer", themenedit:"Themen & Start", bapps:"Bootcamp-Bewerbungen", recruit:"Recruiting", mwand:"Manager-Wand", mteam:"Manager-Rangliste", rw:"Live-Belohnungen", reg:"Registrierungen", lvrank:"App-Rangliste", nutzung:"App-Nutzung", quiz:"Quiz", hook:"Hook des Tages", impuls:"Impuls der Woche" };
+const USE_KIND = {
+  open:["i-power","App geöffnet"], view:["i-grid","Seite"], play:["i-play","Video gestartet"], day:["i-power","War in der App (ohne Uhrzeit)"],
+  "xp:login":["i-star","Tagesbonus abgeholt"], "xp:streak":["i-fire","7-Tage-Bonus abgeholt"], "xp:hook":["i-bulb","Hook des Tages angesehen"], "xp:impuls":["i-bulb","Impuls der Woche gelesen"],
+  "xp:iq1":["i-quiz","Impuls-Frage richtig"], "xp:iq2":["i-quiz","Impuls-Frage richtig"], "xp:iq3":["i-quiz","Impuls-Frage richtig"], "xp:camp":["i-cal","Kampagne gelesen"], "xp:extra":["i-learn","Akademie-Inhalt geöffnet"],
+  video:["i-play","Lernvideo angeschaut"], tquiz:["i-quiz","Themen-Quiz geschafft"], handout:["i-learn","Handout geöffnet"], submit:["i-check","Aufgabe abgegeben"], rate:["i-check","Abgabe bewertet"],
+  quiz:["i-quiz","Quiz gemacht"], snap:["i-cam","Vorher-Nachher-Bild hochgeladen"], survey:["i-chat","Bootcamp-Umfrage ausgefüllt"],
+  match:["i-sword","Match-Börse: Inserat erstellt"], matchlike:["i-sword","Match-Börse: „Bin dabei“"], win:["i-trophy","Erfolg geteilt"], wincomment:["i-chat","Erfolg kommentiert"],
+  follow:["i-heart","Folgt jetzt"], gift:["i-gift","Geschenk gesendet"], giftopen:["i-gift","Geschenk ausgepackt"], memory:["i-game","Memory: Paar gefunden"], referral:["i-rocket","Streamer geworben"], bootapp:["i-learn","Fürs Bootcamp beworben"],
+  booking:["i-clock","1:1-Termin gebucht"], talk:["i-chat","Gespräch eingetragen"], talkok:["i-chat","Gespräch bestätigt"], mtask:["i-list","Wochenaufgabe gestellt"], mtaskdone:["i-check","Wochenaufgabe erledigt"],
+  guide:["i-check","Leitfaden abgehakt"], note:["i-list","Notiz geschrieben"], cal:["i-cal","Kalender-Eintrag angelegt"], register:["i-user","In der App registriert"]
+};
+const useDay = () => S.useDay || todayKey();
+const dayShift = (k, n) => { const d=new Date(k+"T12:00"); d.setDate(d.getDate()+n); return isoDay(d); };
+function useText(r){
+  const k=USE_KIND[r.kind] || ["i-spark", r.kind], i=String(r.info||"");
+  let t=k[1];
+  if (r.kind==="view"){ const [p,sub]=i.split(":"); t = p==="thema" ? `Bootcamp-Thema ${esc(sub)} geöffnet${S.areas.find(a=>String(a.n)===sub)?": "+esc(S.areas.find(a=>String(a.n)===sub).title):""}` : p==="person" ? "Creator-Profil angesehen" : `Seite: ${esc(USE_PAGE[i]||USE_PAGE[p]||i)}`; return t; }
+  if (r.kind==="gift"){ const [g,to]=i.split("|"); return `${t}: ${esc((GIFTS.find(x=>x[0]===g)||[0,g])[1])}${to?" an "+esc(to):""}`; }
+  if (r.kind==="giftopen") return `${t}: ${esc((GIFTS.find(x=>x[0]===i)||[0,i])[1])}`;
+  if (r.kind==="quiz"){ const [q,res]=i.split(": "); const z=QZ().find(x=>x.id===q); return `${t}: ${esc(z?.title||q)}${res?` (${esc(z?.types?.find(y=>y.key===res)?.name||res)})`:""}`; }
+  if (r.kind==="snap") return `${i==="nachher"?"Nachher":"Vorher"}-Bild hochgeladen`;
+  if (r.kind==="booking") return `${t} für ${esc(i)} Uhr`;
+  return i ? `${t}: ${esc(i)}` : t;
+}
+async function useLoad(){
+  const d=useDay(), key=d; if (S.useBusy===key) return; S.useBusy=key;
+  try {
+    const [ev,dy]=await Promise.all([ sb.rpc("usage_events",{ d1:d, d2:d }), sb.rpc("usage_days",{ d1:dayShift(d,-29), d2:d }) ]);
+    S.useData={ key, err:ev.error||dy.error, ev:list(ev.data), days:list(dy.data) };
+  } catch(e){ S.useData={ key, err:e, ev:[], days:[] }; }
+  S.useBusy=null; if (S.tab==="nutzung") render(true);
+}
+function usePeople(){
+  return S.members.filter(m => !m.preview && !isBlocked(m) && (m.role!=="creator" || !(S.roster||[]).length || (S.roster||[]).some(r=>hnorm(r.handle)===hnorm(m.handle))));
+}
+function nutzungView(){
+  if (S.real?.role!=="lead") return `<div class="panel"><p class="muted">Nur für die Agenturleitung.</p></div>`;
+  const d=useDay(), today=todayKey(), D=S.useData;
+  const head=`<div class="stack"><span class="eyebrow">Nur Agenturleitung</span><h1>App-<em>Nutzung</em></h1><p class="muted">Was jede Person an diesem Tag in der App gemacht hat. Tippe auf eine Person für alle Einträge mit Uhrzeit.</p></div>
+    <div class="panel usebar"><button class="hbtn" data-uday="${dayShift(d,-1)}" aria-label="Tag davor">‹</button><label class="usedate"><b>${esc(fmtDay(new Date(d+"T12:00")))}</b><input type="date" id="u-date" value="${d}" max="${today}" aria-label="Tag wählen"></label><button class="hbtn" data-uday="${dayShift(d,1)}" aria-label="Tag danach" ${d>=today?"disabled":""}>›</button></div>
+    <div class="seg">${[[today,"Heute"],[dayShift(today,-1),"Gestern"]].map(([v,l])=>`<button data-uday="${v}" aria-pressed="${d===v}">${l}</button>`).join("")}</div>`;
+  if (!D || D.key!==d){ setTimeout(useLoad,0); return head+`<div class="panel"><p class="muted">Lädt …</p></div>`; }
+  if (D.err) return head+`<div class="panel stack"><p class="err">${/usage_|function|schema/i.test(D.err.message||"")?"Zuerst update-26-nutzung.sql in Supabase ausführen.":"Fehler: "+esc(D.err.message||D.err)}</p></div>`;
+  const by={}; D.ev.forEach(r=>{ (by[r.email] ||= []).push(r); });
+  const act={}; D.days.forEach(r=>{ (act[r.email] ||= {})[r.day]=r.n; });
+  const days14=Array.from({length:14},(_,i)=>dayShift(d,i-13));
+  const ppl=usePeople().map(m=>{
+    const ev=(by[m.email]||[]), timed=ev.filter(r=>r.at).sort((a,b)=>new Date(a.at)-new Date(b.at));
+    const n=timed.length || (ev.length?1:0), a=act[m.email]||{}, ds=Object.keys(a).sort();
+    const last=ds.filter(x=>x<d).pop() || null;
+    return { m, ev, timed, n, a, last, d14:days14.filter(x=>a[x]).length, d30:ds.length };
+  });
+  const f=S.useFilter||"alle", mg=S.useMgr||"";
+  const role=x=>x.m.role;
+  const shown=ppl.filter(x=> (f==="alle" || (f==="aus" ? !x.n : role(x)===f)) && (!mg || x.m.manager_email===mg))
+    .sort((a,b)=> (b.n>0)-(a.n>0) || b.n-a.n || String(b.last||"").localeCompare(String(a.last||"")) || label(a.m).localeCompare(label(b.m)));
+  const cnt=r=>ppl.filter(x=>role(x)===r), on=r=>cnt(r).filter(x=>x.n).length;
+  const regs=new Set(allCreators().map(c=>hnorm(c.handle))), notReg=(S.roster||[]).filter(r=>!regs.has(hnorm(r.handle))).length;
+  const mgrs=S.members.filter(m=>m.role!=="creator" && allCreators().some(c=>c.manager_email===m.email));
+  const row=x=>{
+    const m=x.m, mgr=m.role==="creator" && m.manager_email ? member(m.manager_email) : null;
+    const span=x.timed.length ? `${fmtTime(new Date(x.timed[0].at))}${x.timed.length>1?"–"+fmtTime(new Date(x.timed[x.timed.length-1].at)):""} Uhr · ${x.n} ${x.n===1?"Eintrag":"Einträge"}` : x.n ? "war in der App" : x.last ? `nichts · zuletzt ${esc(fmtDayS(new Date(x.last+"T12:00")))}` : "seit 30 Tagen nichts";
+    const strip=`<span class="ustrip" title="${x.d14} von 14 Tagen aktiv">${days14.map(k=>`<i class="${x.a[k]?"on":""}${k===d?" cur":""}"></i>`).join("")}</span>`;
+    const items=x.timed.length ? x.timed : x.ev;
+    const rows=[]; items.forEach(r=>{ const txt=useText(r), p=rows[rows.length-1]; if (p && p.txt===txt && r.kind==="view") { p.n++; return; } rows.push({ r, txt, n:1 }); });
+    return `<details class="dcat urow ${x.n?"":"off"}"><summary><span class="avabtn hav">${avaInner(m)}</span><span class="dt"><b>${esc(fullLabel(m)||m.email)}</b><small>${esc(ROLE_NAME[m.role])}${mgr?" · "+esc(mgr.name):""} · ${span}</small>${strip}</span><span class="dn">${x.n||"–"}</span></summary>
+      <div class="drows">${rows.length?rows.map(({r,txt,n})=>`<div class="drow"><b>${r.at?fmtTime(new Date(r.at)):"–"}</b><span>${txt}${n>1?` <small class="muted">(${n}×)</small>`:""}</span>${ic((USE_KIND[r.kind]||["i-spark"])[0])}</div>`).join("")
+        :`<p class="muted">An diesem Tag nichts in der App.${x.last?` Zuletzt aktiv: ${esc(fmtDay(new Date(x.last+"T12:00")))}.`:" In den letzten 30 Tagen nicht aktiv."}</p>`}
+      <p class="muted usesum">Aktiv an ${x.d14} von 14 Tagen · ${x.d30} von 30 Tagen</p></div></details>`;
+  };
+  return head+`<div class="score"><div class="panel stat"><b>${on("creator")}<small class="of">/${cnt("creator").length}</small></b><small>Creator aktiv</small></div><div class="panel stat"><b>${on("manager")}<small class="of">/${cnt("manager").length}</small></b><small>Manager aktiv</small></div><div class="panel stat"><b>${on("lead")}<small class="of">/${cnt("lead").length}</small></b><small>Leitung aktiv</small></div></div>
+    ${notReg?`<p class="muted" style="margin:0;font-size:13px">Dazu kommen ${notReg} Creator von der Zugangsliste, die sich noch gar nicht registriert haben.</p>`:""}
+    <div class="seg" role="group">${[["alle","Alle"],["creator","Creator"],["manager","Manager"],["lead","Leitung"],["aus","Nicht aktiv"]].map(([v,l])=>`<button data-ufilter="${v}" aria-pressed="${f===v}">${l}</button>`).join("")}</div>
+    ${mgrs.length?`<label class="f" for="u-mgr">Creator von<select id="u-mgr"><option value="">allen Managern</option>${mgrs.map(m=>`<option value="${esc(m.email)}" ${mg===m.email?"selected":""}>${esc(m.name)}</option>`).join("")}</select></label>`:""}
+    <div class="dcats">${shown.map(row).join("")||`<div class="panel"><p class="muted">Niemand in dieser Auswahl.</p></div>`}</div>
+    <p class="muted" style="font-size:12px">Erst seit diesem Update erfasst: „App geöffnet“, aufgerufene Seiten und gestartete Videos. Alles andere (Tagesbonus, Videos, Abgaben, Geschenke usw.) gibt es auch rückwirkend. Die Kästchen zeigen die letzten 14 Tage. „Sag's uns“ bleibt anonym und taucht hier nicht auf.</p>`;
+}
+/* Nutzung protokollieren: App geöffnet, Seitenwechsel, Video gestartet (nicht in der Vorschau/Demo) */
+const useLog = (k, r) => { if (!sb || window.__DEMO || !S.real || S.viewAs) return; sb.rpc("log_use",{ k, r:r||null }).then(x=>{ if (x?.error) console.warn(x.error); }); };
+function usePageKey(){
+  if (S.qz) return "quiz";
+  if (S.openArea) return "thema:"+S.openArea;
+  if (S.creator || S.pend) return "person";
+  return S.tab==="lernen" && S.learn ? "lernen:"+S.learn : S.tab;
+}
+function useTrackView(){
+  if (!S.real || S.viewAs) return; const k=usePageKey(); if (!k || k===S._useLast) return;
+  S._useLast=k; useLog("view", k);
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden){ S._useHid=Date.now(); return; }
+  if (S._useHid && Date.now()-S._useHid > 20*6e4 && S.real){ S._useLast=null; useLog("open","zurück"); useTrackView(); }
+});
+document.addEventListener("play", e => {
+  const v=e.target; if (!(v instanceof HTMLVideoElement) || v.muted && v.loop) return;
+  const src=v.dataset.video||v.currentSrc||"", k=src.split("?")[0].split("/").pop()||"";
+  const t=S.openArea ? `Thema ${S.openArea}` + (S.areas.find(a=>a.n===S.openArea)?": "+S.areas.find(a=>a.n===S.openArea).title:"") : (USE_PAGE[usePageKey()]||S.tab||"") + (k?" · "+decodeURIComponent(k).replace(/\.[a-z0-9]+$/i,"").slice(0,40):"");
+  const key=t+"|"+Math.floor(Date.now()/6e5); if (S._usePlay===key) return; S._usePlay=key;
+  useLog("play", t);
+}, true);
 /* Monatsziel */
 const goalOf = (email, ym=ymNow()) => S.goals.find(g=>g.creator_email===email && g.month===ym);
 function goalCard(email, mine){
@@ -2971,6 +3075,7 @@ datenschutz: `<h1>Datenschutz&shy;erklärung</h1>
 <li><b>Live-Daten aus dem TikTok-Backstage:</b> Die Agentur lädt monatlich die Backstage-Liste hoch. Daraus speichern wir zu deinem TikTok-Namen die gültigen Live-Tage, die Live-Stunden und die Diamanten der letzten 30 Tage sowie deine Plätze in den Agentur-Ranglisten.</li>
 <li><b>Monatsziel:</b> das Ziel, das du mit deinem Manager vereinbarst, und dein eingetragener Stand.</li>
 <li><b>Recruiter-Programm:</b> welche Streamer du geworben hast bzw. wer dich eingeladen hat, ob wir es bestätigt haben und ob deine Belohnung verschickt wurde.</li>
+<li><b>Nutzung der App:</b> wann du die App öffnest, welche Bereiche du aufrufst und welche Videos du startest, zusammen mit den Aktionen oben (z. B. Abgaben, Geschenke, Termine). Daraus sieht nur die Agenturleitung, wer die App an welchem Tag wie genutzt hat. So erkennen wir, was hilft und wo wir nachhelfen sollten. Die Einträge zu Öffnen, Seiten und Videos löschen wir nach 120 Tagen.</li>
 <li><b>Sag's uns:</b> Nachrichten werden ohne Namen und ohne E-Mail-Adresse gespeichert.</li>
 <li><b>Umfrage:</b> deine Antworten. Sie sieht nur die Agenturleitung.</li>
 <li><b>Ranglisten:</b> In den Top 5 (Bootcamp, Diamanten, Fleißigste) erscheint nur dein TikTok-Name mit Platz, ohne Zahlen.</li>
@@ -3946,6 +4051,8 @@ document.addEventListener("click", async e => {
   if (t.dataset.tedit){ S.taskEdit=t.dataset.tedit; render(true); return; }
   if (t.dataset.tdone) return taskToggle(t.dataset.tdone);
   if (t.dataset.tdel) return taskDelete(t.dataset.tdel);
+  if (t.dataset.uday){ S.useDay=t.dataset.uday>todayKey()?todayKey():t.dataset.uday; return render(true); }
+  if (t.dataset.ufilter){ S.useFilter=t.dataset.ufilter; return render(true); }
   if (t.dataset.tfilter){ S.taskFilter=t.dataset.tfilter; return render(true); }
   if (t.dataset.star){ keepSurveyDraft(); S.survDraft.rating=+t.dataset.star; return render(true); }
   if (t.id==="sv-send") return sendSurvey();
@@ -4019,6 +4126,8 @@ document.addEventListener("change", e => {
   if (e.target.id==="viewas"){ S.viewAs=e.target.value; S.quiz={}; S.creator=null; S.pend=null; S.openArea=null; S.editMember=null; S.ringShown=false; S.localProg={}; applyView(); S.tab = S.me.role==="creator"?"start":"uebersicht"; return render(); }
   if (e.target.id==="ro-file"){ const f=e.target.files[0]; if(f) f.text().then(tx=>{ $("#ro-text").value=tx; toast("Datei eingelesen. Jetzt „Vorschau“ tippen."); }); return; }
   if (e.target.dataset.snap) return uploadSnap(e.target.dataset.snap, e.target.files[0]);
+  if (e.target.id==="u-date"){ if (e.target.value) S.useDay=e.target.value>todayKey()?todayKey():e.target.value; return render(true); }
+  if (e.target.id==="u-mgr"){ S.useMgr=e.target.value; return render(true); }
   if (e.target.id==="cal-showcamp"){ S.calShowCamp=e.target.checked; return render(true); }
   if (e.target.id==="ae-n"){ S.editArea=+e.target.value; render(true); }
 });

@@ -4,6 +4,7 @@ const AREAS = [{"n": 1, "title": "App-Grundlagen", "week": 1, "intro": "Richte d
 const now = Date.now(), D = 864e5, iso = t => new Date(t).toISOString();
 const day = n => { const d = new Date(now - n*D); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
 const dd = n => day(-n);
+const isoDay0 = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const mon = new Date(); mon.setHours(0,0,0,0); mon.setDate(mon.getDate() - ((mon.getDay()+6)%7) - 7);
 const start = `${mon.getFullYear()}-${String(mon.getMonth()+1).padStart(2,"0")}-${String(mon.getDate()).padStart(2,"0")}`;
 const ymOf = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
@@ -190,6 +191,14 @@ window.supabase = { createClient(){ return {
     if (n==="apply_bootcamp"){ db.boot_apps=db.boot_apps||[]; const me="c6@demo"; let x=db.boot_apps.find(b=>b.creator_email===me); if(!x){ x={ creator_email:me }; db.boot_apps.unshift(x); } Object.assign(x,{ note:a.msg, status:"offen", created_at:new Date().toISOString() }); return { data:"ok", error:null }; }
     if (n==="decide_bootcamp"){ const x=(db.boot_apps||[]).find(b=>b.creator_email===a.c); if(x){ x.status=a.ok?"ja":"nein"; x.decided_at=new Date().toISOString(); } if(a.ok){ const m=db.members.find(y=>y.email===a.c); if(m) m.bootcamp=true; } return { data:"ok", error:null }; }
     if (n==="my_team_save"){ const me="demo@demo"; let x=db.team.find(t=>t.email===me); if(!x){ x={ id:"tme", email:me, grp:"lead", sort:9 }; db.team.push(x); } Object.assign(x,{ name:a.nm, handle:String(a.h||"").replace(/^@/,"")||null, title:a.t||null }); return { data:"ok", error:null }; }
+    if (n==="usage_events" || n==="usage_days"){
+      const kinds=[["open",""],["view","start"],["xp:login",""],["view","lernen:bootcamp"],["video","App-Grundlagen"],["view","kalender"],["xp:camp","TikTok LIVE Fest"],["view","geschenke"],["gift","baku|@luna.live"],["xp:hook",""],["view","profil"],["play","Thema 2: Live-Planung"]];
+      const out=[]; const ds=[]; for (let d=new Date(a.d1+"T12:00"); isoDay0(d)<=a.d2; d.setDate(d.getDate()+1)) ds.push(isoDay0(d));
+      ds.forEach(day=>db.members.forEach((m,mi)=>{ const h=[...(day+m.email)].reduce((x,c)=>(x*31+c.charCodeAt(0))%9973,7); if (h%10 < (m.role==="creator"?4:6)) return;
+        const n=2+h%8; for (let i=0;i<n;i++){ const k=kinds[(h+i*3)%kinds.length]; const at=new Date(day+"T"+String(8+((h+i*97)%14)).padStart(2,"0")+":"+String((h*7+i*13)%60).padStart(2,"0")+":00"); out.push({ email:m.email, at:at.toISOString(), day, kind:k[0], info:k[1] }); } }));
+      if (n==="usage_events") return { data:out, error:null };
+      const g={}; out.forEach(r=>{ const k=r.email+"|"+r.day; g[k]=(g[k]||0)+1; });
+      return { data:Object.entries(g).map(([k,v])=>({ email:k.split("|")[0], day:k.split("|")[1], n:v })), error:null }; }
     if (n==="goal_progress") return { data:null, error:null };
     return { data:true, error:null };
   }
