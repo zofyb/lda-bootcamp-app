@@ -539,8 +539,14 @@ function render(keepScroll){
   afterRender(); watchAni(); fab(); useTrackView();
   hydrate().catch(console.error);
   window.tourAuto?.();
-  autoDraw(); frameNews(); frameVids(); window.adventIntro?.();
+  autoDraw(); frameNews(); frameVids(); window.adventIntro?.(); fitNames();
 }
+/* Stufen-Titel (Newcomer, Rising Star …) neben dem Profilbild: Schrift so groß wie möglich, aber immer ganz lesbar (Zofy 2.12.) */
+function fitNames(){
+  document.querySelectorAll(".lvname").forEach(n=>{ n.style.fontSize=""; let f=parseFloat(getComputedStyle(n).fontSize)||23;
+    while (n.scrollWidth>n.clientWidth+1 && f>10){ f-=1; n.style.fontSize=f+"px"; } });
+}
+addEventListener("resize", ()=>fitNames());
 /* Neue Stufe mit Rahmen (Zofy 2.12.): die Belohnung wird beim Öffnen automatisch gezogen und der Rahmen sofort getragen,
    damit niemand erst den Knopf suchen muss. Wartet, bis kein anderes Fenster offen ist. */
 let autoDrawT=null, autoDrawDone=false;
@@ -2148,7 +2154,7 @@ function mixRow(P, mine){
 function lvHero(email, mine){
   const xp=xpOf(email), L=levelOf(xp), nx=LV_STYLE[L.i+1];
   return `<div class="lvhero" style="${lvVars(L.i)}">
-    <div class="lvtop"><button class="ringbtn" data-lvsheet="${esc(email)}" aria-label="Level-Details">${lvRing(email,116)}</button>
+    <div class="lvtop"><button class="ringbtn" data-lvsheet="${esc(email)}" aria-label="Level-Details">${lvRing(email,frameOf(email)?100:116)}</button>
       <div class="lvtxt"><span class="eyebrow">Stufe ${L.n} von ${LEVELS.length}</span><b class="lvname">${esc(L.name)}</b>
       <small><b>${fmtN(xp)}</b> EP${L.next!=null?` · noch ${fmtN(L.next-xp)} bis ${esc(L.nextName)}`:" · höchste Stufe"}</small>
       ${mine?`<button class="flame" data-streak="${esc(email)}">🔥 <b>${streakInfo(email).cur}</b> ${streakInfo(email).cur===1?"Tag":"Tage"} am Stück <i>ⓘ</i></button>`:""}</div></div>
