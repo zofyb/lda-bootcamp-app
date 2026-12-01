@@ -45,7 +45,7 @@ window.LDA_FAQ = [
   { q:"Wie kann ich anonym Feedback geben?", k:["anonym","feedback","kritik","wunsch","frage","sag's","sags","beschwerde","idee"],
     a:"Unter „Sag's uns“ kannst du anonym eine Frage, Kritik oder einen Wunsch schicken. Dein Name wird nicht gespeichert. Beantwortete Fragen erscheinen dort für alle.", who:"creator" },
   { q:"Wie ändere ich mein Profil oder Profilbild?", k:["profil","profilbild","foto","bild","name","rufname","ändern","aendern","bearbeiten"],
-    a:"Öffne dein Profil und tipp auf „Profil bearbeiten“. Dort änderst du dein Foto und deinen Rufnamen. Deinen TikTok-Namen ändert die Agentur für dich.", go:["Zum Profil","profil"], who:"creator" },
+    a:"Öffne dein Profil. Mit „Profilbild ändern“ lädst du ein neues Foto hoch, mit „Profil bearbeiten“ änderst du deinen Rufnamen. Deinen TikTok-Namen ändert die Agentur für dich.", go:["Zum Profil","profil"], who:"creator" },
   { q:"Wer ist mein Manager?", k:["manager","betreuer","ansprechpartner","kontakt","zuständig","zustaendig","team"],
     a:"Deinen Manager siehst du in deinem Profil unter deinem Namen. Unter „Unser Team“ findest du alle Manager und die Agenturleitung mit ihrem TikTok-Profil.", go:["Unser Team","team"], who:"creator" },
   { q:"Was ist im Kalender?", k:["kalender","kampagne","kampagnen","event","events","termine","aktion"],
