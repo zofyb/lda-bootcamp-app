@@ -2512,7 +2512,7 @@ function lvRankBlock(){
   const top=lvRankTop(), medal=["🥇","🥈","🥉"], meH=S.me?.handle?String(S.me.handle).replace(/^@/,"").toLowerCase():"";
   return `<div class="sec"><span>App-Rangliste · diese Woche</span><small>wöchentlich</small></div>
     <div class="panel stack"><p class="lvrinfo">${ic("i-crown")}<span>Die Rangliste startet <b>jeden Montag neu</b>. Wer in der Woche die meisten Erfahrungspunkte sammelt und am Sonntag auf <b>Platz 1</b> steht, wird die ganze nächste Woche als <b>Empfehlung der Woche</b> allen in der App vorgestellt.</span></p>
-    ${top.length?`<ol class="lvrank">${top.map((r,i)=>`<li class="${r.h.toLowerCase()===meH?"me":""}" data-profh="${esc(r.h)}"><span class="pl">${medal[i]||i+1}</span>${rankAva(personByH(r.h),r.l)}<b>@${esc(r.h)}</b><small>${esc(LEVELS[r.l]?.[1]||"")}</small></li>`).join("")}</ol>`
+    ${top.length?`<ol class="lvrank">${top.map((r,i)=>`<li class="${r.h.toLowerCase()===meH?"me":""}" data-profh="${esc(r.h)}"><span class="pl">${medal[i]||i+1}</span>${rankAva(personByH(r.h),r.l)}<span class="lvn"><b>@${esc(r.h)}</b><small>${esc(LEVELS[r.l]?.[1]||"")}</small></span></li>`).join("")}</ol>`
       :`<p class="muted" style="margin:0">Diese Woche hat noch niemand Erfahrungspunkte gesammelt. Hol dir den Tagesbonus und sei vorne mit dabei!</p>`}</div>`;
 }
 function lvRankView(){
