@@ -539,7 +539,18 @@ function render(keepScroll){
   afterRender(); watchAni(); fab(); useTrackView();
   hydrate().catch(console.error);
   window.tourAuto?.();
-  frameNews(); frameVids(); window.adventIntro?.();
+  autoDraw(); frameNews(); frameVids(); window.adventIntro?.();
+}
+/* Neue Stufe mit Rahmen (Zofy 2.12.): die Belohnung wird beim Öffnen automatisch gezogen und der Rahmen sofort getragen,
+   damit niemand erst den Knopf suchen muss. Wartet, bis kein anderes Fenster offen ist. */
+let autoDrawT=null, autoDrawDone=false;
+function autoDraw(){
+  if (autoDrawDone || autoDrawT || S.noUpd28 || !S.me || S.me.role!=="creator" || S.viewAs || S.me.preview || S.real?.email!==S.me.email) return;
+  const lv=drawsOpen(S.me.email).find(l=>lvVariants(l).some(v=>isFrame(v.path)));
+  if (!lv){ autoDrawDone=true; return; }
+  autoDrawT=setTimeout(()=>{ autoDrawT=null;
+    if (document.querySelector("#sheet.show, .tour, #win.show") || S.openArea || S.qz) return autoDraw();
+    autoDrawDone=true; drawReward(lv).catch(console.error); }, 3200);
 }
 /* Kling-Rahmen in großen Ansichten: eine Endlosschleife (leerer Ring -> Tier -> leerer Ring) als gestapeltes Alpha-Video.
    Sie startet an der Stelle des Standbilds (#t=…), deshalb springt nichts. Höchstens 2 Rahmen-Videos gleichzeitig. */
@@ -2813,7 +2824,7 @@ async function drawReward(lv){
   if (levelOf(xpOf(S.me.email)).n<lv) return toast("Diese Stufe hast du noch nicht erreicht.");
   const vs=lvVariants(lv); if (!vs.length) return;
   const name=esc(LEVELS[lv-1]?.[1]||"");
-  sheet(`<div class="drawsheet" style="${lvVars(lv-1)}"><span class="eyebrow">Stufe ${lv} · ${name}</span><h2>Deine <em>Belohnung</em></h2>
+  sheet(`<div class="drawsheet" style="${lvVars(lv-1)}"><span class="eyebrow">Stufe ${lv} erreicht 🎉</span><h2>Du bist jetzt <em>${name}</em>!</h2>
     <div class="drawbox"><span class="drawgift">🎁</span><b id="draw-roll">…</b></div><p class="muted" id="draw-hint">${vs.some(v=>isFrame(v.path)) && qzRes(S.me.email,"streamer") ? "Dein Rahmen wird passend zu deinem Streamer-Typ gezogen …" : `Eine von ${vs.length} Varianten wird für dich gezogen …`}</p><div id="draw-out"></div></div>`, true);
   const roll=$("#draw-roll"); let i=0, stop=false;
   const spin=()=>{ if (stop||!roll) return; roll.textContent=vs[i++ % vs.length].title; setTimeout(spin, 70+i*6); };
@@ -2826,7 +2837,10 @@ async function drawReward(lv){
   if (roll) roll.textContent=x?.title||"";
   $(".drawbox")?.classList.add("done"); $("#draw-hint").textContent="Die gehört jetzt dir. Du findest sie jederzeit in deinem Profil unter Freischaltungen.";
   if (x) $("#draw-out").innerHTML=`<div class="extras">${variantCard(x,"")}</div>`;
-  if (x && isFrame(x.path)){ const fk="ldb-frseen-"+S.me.email, fs=storeGet(fk)||[]; if (!fs.includes(x.path.slice(6))) storeSet(fk,[...fs, x.path.slice(6)]); } // schon in der Ziehung gezeigt, kein zweites Fenster
+  if (x && isFrame(x.path)){ const k=x.path.slice(6), fk="ldb-frseen-"+S.me.email, fs=storeGet(fk)||[]; if (!fs.includes(k)) storeSet(fk,[...fs, k]); // schon in der Ziehung gezeigt, kein zweites Fenster
+    /* Neuer Rahmen wird sofort getragen (Zofy 2.12.), auch wenn vorher ein anderer gewählt war */
+    if (FRAMES[k]){ const s=await sb.rpc("set_frame",{ k }); if (!s.error){ MF.clear(); [S.me, S.real, member(S.me.email)].forEach(m=>{ if (m && m.email===S.me.email) m.frame=k; }); }
+      $("#draw-hint").textContent="Dein neuer Profilrahmen! Du trägst ihn ab jetzt automatisch, alle sehen ihn um dein Profilbild. Im Profil unter 🎒 Rucksack kannst du jederzeit wechseln."; } }
   confetti(); hydrate().catch(console.error); render(true);
 }
 
