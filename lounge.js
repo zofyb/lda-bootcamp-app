@@ -110,7 +110,7 @@ function chatList(){
     const same=last && last.email===m.email && (+new Date(m.created_at)-+new Date(last.created_at))<5*6e4;
     const muted=LG.muted.some(x=>x.email===m.email);
     out+=`<div class="cm${mine?" me":""}${same?" cont":""}${lead()&&cnt?" rep":""}" id="cm-${esc(m.id)}">
-      ${same?"":`<div class="cmh"><b>${mine?"Du":who(m)}</b>${!mine&&m.handle?`<a href="https://www.tiktok.com/@${encodeURIComponent(m.handle)}" target="_blank" rel="noopener">@${esc(m.handle)}</a>`:""}${m.role&&m.role!=="creator"?`<span class="cmteam">Team</span>`:""}</div>`}
+      ${same?"":`<div class="cmh"><b>${mine?"Du":who(m)}</b>${!mine&&m.handle&&m.name!=="@"+m.handle?`<a href="https://www.tiktok.com/@${encodeURIComponent(m.handle)}" target="_blank" rel="noopener">@${esc(m.handle)}</a>`:""}${m.role&&m.role!=="creator"?`<span class="cmteam">Team</span>`:""}</div>`}
       <div class="cmb">${m.body?`<p>${esc(m.body)}</p>`:""}${m.img?`<button class="cmimg" data-cmimg="${esc(m.id)}" aria-label="Bild groß ansehen"><img src="${esc(m.img)}" alt="Gemaltes Bild"></button>`:""}</div>
       <div class="cma"><time>${tm(m.created_at)}</time>
         ${!mine&&!preview()?(iRep?`<span>Gemeldet ✓</span>`:`<button data-cmrep="${esc(m.id)}">Melden</button>`):""}
