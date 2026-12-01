@@ -52,6 +52,8 @@ window.LDA_FAQ = [
     a:"Android: Im Browser auf „Installieren“ tippen, wenn die Leiste erscheint, oder im Menü „App installieren“. iPhone: In Safari auf Teilen tippen und „Zum Home-Bildschirm“ wählen." },
   { q:"Wie kann ich anonym Feedback geben?", k:["anonym","feedback","kritik","wunsch","frage","sag's","sags","beschwerde","idee"],
     a:"Unter „Sag's uns“ kannst du anonym eine Frage, Kritik oder einen Wunsch schicken. Dein Name wird nicht gespeichert. Beantwortete Fragen erscheinen dort für alle.", who:"creator" },
+  { q:"Kann ich das Profil von anderen ansehen?", k:["profil","andere","ansehen","stufe","abzeichen","wer ist","person","antippen","streamer ansehen"],
+    a:"Ja! Tipp einfach auf eine Person: im Lounge-Chat, auf der Erfolge-Wand, in der Match-Börse, in der App-Rangliste, bei der Empfehlung der Woche, in deiner Follower-Liste oder im Memory-Album. Dann siehst du ihr Profil mit Profilbild und Rahmen, Rufname und TikTok-Namen, Stufe, Erfahrungspunkten, Streamer-Typ, Abzeichen und gesammelten Rahmen. Private Dinge wie der echte Name sind nie zu sehen." },
   { q:"Wie ändere ich mein Profil oder Profilbild?", k:["profil","profilbild","foto","bild","name","rufname","ändern","aendern","bearbeiten"],
     a:"Öffne dein Profil. Mit „Profilbild ändern“ lädst du ein neues Foto hoch, mit „Profil bearbeiten“ änderst du deinen Rufnamen. Deinen TikTok-Namen ändert die Agentur für dich.", go:["Zum Profil","profil"], who:"creator" },
   { q:"Wer ist mein Manager?", k:["manager","betreuer","ansprechpartner","kontakt","zuständig","zustaendig","team"],

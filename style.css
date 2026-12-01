@@ -1596,3 +1596,26 @@ button.wt{cursor:pointer}
 .cm.deco-winter .cmb::after{content:"❄";position:absolute;top:-9px;right:-6px;font-size:15px;color:#fff;text-shadow:0 0 6px rgba(255,255,255,.8)}
 .cm.deco-winter .cmb p{color:#fff6e2}
 .advbubprev{align-self:center;max-width:90%;margin:4px auto}
+
+/* ---------- Volles Profil anderer Personen (update-34) ---------- */
+[data-prof],[data-profh]{cursor:pointer}
+.pflink{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.pflink.mwho{font:700 14px var(--body);color:var(--lilac)}
+.cmh .pflink.cmh-h{color:var(--muted);font-size:11px}
+.cmh b.pflink{color:var(--lilac);font-weight:600}
+.pfsheet{gap:14px}
+.pfhead{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.pfhead .pfring{display:grid;place-items:center;margin:6px 0 2px}
+.pfhead .frprev.big{margin:14px auto 2px}
+.pfhead>b{font:700 20px var(--head,var(--body));color:var(--text,#fff)}
+.pftt{display:inline-flex;align-items:center;gap:6px;color:var(--lilac);text-decoration:none;font:600 13px var(--body)}
+.pftt .ico{width:14px;height:14px}
+.pfhead .lvpill{cursor:default}
+.pfhead .titles .title{cursor:default}
+.pfeow{margin:0;align-self:center;display:inline-flex;gap:6px;align-items:center;padding:5px 12px;border-radius:99px;background:rgba(255,176,23,.12);border:1px solid rgba(255,176,23,.4);color:var(--gold);font:600 12.5px var(--body)}
+.pfeow .ico{width:14px;height:14px}
+.pfact{justify-content:center;flex-wrap:wrap}
+.pfact:empty{display:none}
+.pfbag .bagit{cursor:default}
+.pfwin{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(230,168,247,.12)}
+.pfwin p{margin:4px 0 0;font-size:13.5px;line-height:1.45}

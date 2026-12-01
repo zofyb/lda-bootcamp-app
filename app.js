@@ -1298,10 +1298,10 @@ function frameNote(fr){
   const nm=fr==="typ" ? "" : (window.FRAMES?.[fr]?.name || FRAME_LABEL[fr] || "");
   return `Mit diesem Abzeichen bekommst du ${fr==="typ"?"einen Basic-Profilrahmen in den Farben deines Streamer-Typs":nm?`den Profilrahmen „${nm}“`:"einen Profilrahmen"}. Er landet in deinem Rucksack im Profil und gilt nur in der App, nicht als TikTok-Rahmen.${fr!=="typ"&&!window.FRAMES?.[fr]?" Der Rahmen kommt in Kürze.":""}`;
 }
-const bInfo = b => `data-bd="${esc(JSON.stringify({ ic:b.ic, t:b.t, how:b.how||"", on:!!b.on, fr:b.fr||null }))}"`;
+const bInfo = b => `data-bd="${esc(JSON.stringify({ ic:b.ic, t:b.t, how:b.how||"", on:!!b.on, fr:b.fr||null, other:!!b.other }))}"`;
 function badgeInfo(b){
   return `<div class="bdinfo"><span class="bd big ${b.on?"":"off"}${b.fr?" fr":""}"><span class="hx">${ic(b.ic)}</span>${b.fr?`<i class="bdfr" aria-hidden="true"></i>`:""}</span><span class="eyebrow">${b.on?"Abzeichen erreicht":"Noch offen · so bekommst du es"}</span><h2>${esc(b.t)}</h2>
-    <p>${esc(b.how||"")}</p>${b.fr?`<p class="bdfrnote">🖼️ ${esc(frameNote(b.fr))}</p>`:""}${b.on?`<span class="bdst on">✓ Hast du schon</span>`:""}</div>`;
+    <p>${esc(b.how||"")}</p>${b.fr?`<p class="bdfrnote">🖼️ ${esc(frameNote(b.fr))}</p>`:""}${b.on?`<span class="bdst on">✓ ${b.other?"Erreicht":"Hast du schon"}</span>`:""}</div>`;
 }
 function hexBadge(b){
   const attr = b.qz ? (b.on ? `data-qzshow="${b.qz}" data-who="${esc(b.who||"")}"` : (S.me.role==="creator" ? `data-qz="${b.qz}"` : bInfo(b))) : bInfo(b);
@@ -2470,7 +2470,7 @@ function answerImpuls(i, j){
 function topLists(){
   if (!S.bsTop.length) return "";
   const m=S.bsTop[0].month, L=k=>S.bsTop.filter(x=>x.list===k).sort((a,b)=>a.place-b.place);
-  const medal=["🥇","🥈","🥉","4","5"], col=(t,i,xs)=>`<div class="tl5"><span class="tl5h">${ic(i)} ${t}</span><ol>${xs.map(x=>`<li><span class="pl">${medal[x.place-1]||x.place}</span><b>@${esc(String(x.handle).replace(/^@/,""))}</b></li>`).join("")}</ol></div>`;
+  const medal=["🥇","🥈","🥉","4","5"], col=(t,i,xs)=>`<div class="tl5"><span class="tl5h">${ic(i)} ${t}</span><ol>${xs.map(x=>`<li data-profh="${esc(String(x.handle).replace(/^@/,""))}"><span class="pl">${medal[x.place-1]||x.place}</span><b>@${esc(String(x.handle).replace(/^@/,""))}</b></li>`).join("")}</ol></div>`;
   return `<div class="sec"><span>Top 5 · ${esc(ymLabel(m))}</span><small>Agentur</small></div>
     <div class="panel top2">${col("Diamanten","i-gem",L("d"))}${col("Fleißigste","i-fire",L("t"))}</div>`;
 }
@@ -2512,14 +2512,14 @@ function lvRankBlock(){
   const top=lvRankTop(), medal=["🥇","🥈","🥉"], meH=S.me?.handle?String(S.me.handle).replace(/^@/,"").toLowerCase():"";
   return `<div class="sec"><span>App-Rangliste · diese Woche</span><small>wöchentlich</small></div>
     <div class="panel stack"><p class="lvrinfo">${ic("i-crown")}<span>Die Rangliste startet <b>jeden Montag neu</b>. Wer in der Woche die meisten Erfahrungspunkte sammelt und am Sonntag auf <b>Platz 1</b> steht, wird die ganze nächste Woche als <b>Empfehlung der Woche</b> allen in der App vorgestellt.</span></p>
-    ${top.length?`<ol class="lvrank">${top.map((r,i)=>`<li class="${r.h.toLowerCase()===meH?"me":""}"><span class="pl">${medal[i]||i+1}</span>${rankAva(personByH(r.h),r.l)}<b>@${esc(r.h)}</b><small>${esc(LEVELS[r.l]?.[1]||"")}</small></li>`).join("")}</ol>`
+    ${top.length?`<ol class="lvrank">${top.map((r,i)=>`<li class="${r.h.toLowerCase()===meH?"me":""}" data-profh="${esc(r.h)}"><span class="pl">${medal[i]||i+1}</span>${rankAva(personByH(r.h),r.l)}<b>@${esc(r.h)}</b><small>${esc(LEVELS[r.l]?.[1]||"")}</small></li>`).join("")}</ol>`
       :`<p class="muted" style="margin:0">Diese Woche hat noch niemand Erfahrungspunkte gesammelt. Hol dir den Tagesbonus und sei vorne mit dabei!</p>`}</div>`;
 }
 function lvRankView(){
   const all=lvRankAll();
   return `<div class="sh"><span class="eyebrow">Alle Creator</span><h2>App-<em>Rangliste</em></h2></div>
     <p class="muted">Sortiert nach den Erfahrungspunkten dieser Woche (Montag bis Sonntag), jeden Montag geht es von vorn los. Live-EP zählen hier nicht, weil sie erst am 1. für den ganzen Vormonat kommen. Platz 1 der Vorwoche wird die ganze Woche als Empfehlung der Woche gezeigt. Creator sehen nur die Top 10 mit Stufe, ohne Zahlen.</p>
-    <div class="panel"><ol class="lvrank full">${all.map((r,i)=>`<li><span class="pl">${i+1}</span>${rankAva(member(r.e),r.l)}<span class="lvn"><b>@${esc(r.h)}</b><small>${fmtN(r.w)} EP diese Woche · ${fmtN(r.x)} gesamt</small></span></li>`).join("")||`<p class="muted">Noch keine Creator registriert.</p>`}</ol></div>`;
+    <div class="panel"><ol class="lvrank full">${all.map((r,i)=>`<li data-prof="${esc(r.e)}"><span class="pl">${i+1}</span>${rankAva(member(r.e),r.l)}<span class="lvn"><b>@${esc(r.h)}</b><small>${fmtN(r.w)} EP diese Woche · ${fmtN(r.x)} gesamt</small></span></li>`).join("")||`<p class="muted">Noch keine Creator registriert.</p>`}</ol></div>`;
 }
 /* ---------- Empfehlung der Woche: Platz 1 der App-Rangliste, fest für die ganze Woche (Leitung speichert ihn in settings.lvweek) ---------- */
 function eowPick(){
@@ -2546,7 +2546,7 @@ function eowCard(){
   const lv=LEVELS[w.l]?.[1]||"";
   return `<div class="panel eow" style="${lvVars(w.l)}">
     <div class="eowh"><span class="eyebrow">${ic("i-crown")} Empfehlung der Woche</span><small class="muted">Platz 1 der App-Rangliste letzte Woche</small></div>
-    <div class="eowp">${pic}<div class="eowt"><b>${w.n?esc(w.n)+" ":""}<span class="eowhd">@${esc(w.h)}</span></b><small>Stufe ${w.l+1} · ${esc(lv)}</small></div></div>
+    <div class="eowp" data-profh="${esc(w.h)}">${pic}<div class="eowt"><b>${w.n?esc(w.n)+" ":""}<span class="eowhd">@${esc(w.h)}</span></b><small>Stufe ${w.l+1} · ${esc(lv)}</small></div></div>
     <p class="eowtx">${mine?"Das bist du! Du warst letzte Woche die Nummer 1, deshalb stellen wir dich diese Woche allen in der App vor. Stark gemacht! 🏆"
       :"Hat letzte Woche in der App die meisten Erfahrungspunkte gesammelt. Schau in den Lives vorbei und lass ein bisschen Liebe da. 💜"}</p>
     ${mine?"":`<a class="btn ghost small" href="https://www.tiktok.com/@${encodeURIComponent(w.h)}" target="_blank" rel="noopener">${ic("i-tiktok")} Auf TikTok ansehen</a>`}</div>`;
@@ -3523,7 +3523,7 @@ const EMOJIS = ["🔥","👏","😍","💪","🎉"];
 const cleanH = h => String(h||"").replace(/^@/,"");
 const whoOf = (h,email) => { const m=S.members.find(x=>x.email===email), hh=cleanH(h||m?.handle); return hh ? "@"+hh : (m?.name || "Jemand"); };
 const whoLink = (h,email,cls="") => { const m=S.members.find(x=>x.email===email), hh=cleanH(h||m?.handle);
-  return hh ? `<a class="${cls}" href="https://www.tiktok.com/@${encodeURIComponent(hh)}" target="_blank" rel="noopener">@${esc(hh)}</a>` : `<span class="${cls}">${esc(whoOf(h,email))}</span>`; };
+  return hh || email ? `<button class="${cls} pflink" data-prof="${esc(email||"")}" data-profh="${esc(hh)}" aria-label="Profil ansehen">${esc(hh?"@"+hh:whoOf(h,email))}</button>` : `<span class="${cls}">${esc(whoOf(h,email))}</span>`; };
 const WDS = ["Mo","Di","Mi","Do","Fr","Sa","So"];
 const mpUntil = p => p.until ? +new Date(p.until) : +new Date(p.live_at)+(p.days?.length?7*DAY:3*36e5);
 function nextAt(p){
@@ -3637,7 +3637,7 @@ function winCard(w, staff=false){
   const rs=S.wr.filter(r=>r.win_id===w.id), canDel=w.author_email===S.me.email || S.me.role==="lead", k=WKIND[w.kind]||WKIND.erfolg;
   const cs=staff?(S.wc||[]).filter(c=>c.win_id===w.id):[];
   return `<div class="wcard ${staff?"staff k-"+esc(w.kind||"erfolg"):""}">
-    <div class="wtop">${staff?`<span class="wkind">${k[0]} ${k[1]}</span><b class="mwho">${esc(member(w.author_email)?.name||w.name||"")}</b>`:`<span class="wwho">${(wp=>wp?rankAva(wp,0,36):"")(member(w.author_email)||personByH(w.handle))}${whoLink(w.handle,w.author_email,"mwho")}</span>`}<small>${agoTxt(w.created_at)}</small></div>
+    <div class="wtop">${staff?`<span class="wkind">${k[0]} ${k[1]}</span><b class="mwho">${esc(member(w.author_email)?.name||w.name||"")}</b>`:`<span class="wwho">${(wp=>wp?`<span data-prof="${esc(w.author_email)}">${rankAva(wp,0,36)}</span>`:"")(member(w.author_email)||personByH(w.handle))}${whoLink(w.handle,w.author_email,"mwho")}</span>`}<small>${agoTxt(w.created_at)}</small></div>
     <p class="wtext">${esc(w.body)}</p>
     ${w.path?`<img class="wimg" data-win="${esc(w.path)}" alt="Screenshot von ${esc(whoOf(w.handle,w.author_email))}">`:""}
     <div class="wre">${EMOJIS.map(e=>{ const n=rs.filter(r=>r.emoji===e).length, me=rs.some(r=>r.emoji===e && r.email===S.me.email);
@@ -3820,7 +3820,7 @@ const newFollowers = () => S.noUpd24 ? [] : followersOf().filter(e=>!iFollow(e))
 function followView(){
   if (S.noUpd24) return `<div class="stack"><h1><em>Folgen</em></h1><p class="muted">Kommt mit dem nächsten Update.</p></div>`;
   const row=e=>{ const m=member(e), h=cleanH(m?.handle);
-    return `<div class="frow"><span class="fav">${avaInner(m)}</span><span class="fnm"><b>${esc(pubName(m)||label(m))}</b><small>${esc(h?"@"+h:"")}</small></span>${followBtn(e)}</div>`; };
+    return `<div class="frow" data-prof="${esc(e)}"><span class="fav">${avaInner(m)}</span><span class="fnm"><b>${esc(pubName(m)||label(m))}</b><small>${esc(h?"@"+h:"")}</small></span>${followBtn(e)}</div>`; };
   const ers=followersOf(), ing=followingOf();
   return `<div class="stack"><span class="eyebrow">Deine Kontakte</span><h1>Follower & <em>Gefolgt</em></h1>
     <p class="muted">Wem du in der App folgst, dem kannst du jeden Tag ein Geschenk schicken. Folgt dir jemand, kannst du mit einem Tipp zurückfolgen. Neue Leute findest du im Memory, auf der Erfolge-Wand und in der Match-Börse.</p></div>
@@ -3834,6 +3834,70 @@ function followBtn(email){
   if (S.noUpd24 || !email || email===S.me.email || S.me.role!=="creator" || member(email)?.role!=="creator") return "";
   if (iFollow(email)) return `<button class="chip fol on" data-tab="geschenke" data-gto="${esc(email)}">${mutual(email)?"Ihr folgt euch":"Du folgst"}</button>`;
   return `<button class="chip fol go" data-follow="${esc(email)}">${followsMe(email)?"Zurückfolgen":"Folgen"}</button>`;
+}
+/* ---------- Volles Profil einer anderen Person (Zofy 1.12.): Tippen auf eine Person irgendwo in der App ----------
+   Daten per peer_profile (update-34): nur was Stufe, EP, Abzeichen und Rahmen braucht. Nie Klarnamen von Creatorn, keine Abgaben, keine Diamanten.
+   Die Zahlen der Person werden nur während des Zeichnens kurz in S eingesetzt, damit xpOf/allBadges/myFrames unverändert rechnen. */
+const PP = {};
+function withPeer(D, fn){
+  if (!D || D.local) return fn();
+  const e=D.p.email, keep={}, hk=hnorm(D.p.handle);
+  const swap=(k,rows,key="creator_email")=>{ keep[k]=S[k]; S[k]=[...(S[k]||[]).filter(x=>x[key]!==e), ...rows]; };
+  swap("xp",D.xp||[]); swap("subs",D.subs||[]); swap("qres",D.qres||[]); swap("snaps",D.snaps||[]); swap("draws",D.draws||[]);
+  swap("goals",Array.from({ length:D.goals||0 },()=>({ creator_email:e, done:true })));
+  swap("refs",Array.from({ length:D.refs||0 },()=>({ recruiter_email:e, status:"ok" })),"recruiter_email");
+  swap("md",Array.from({ length:D.md||0 },()=>({ creator_email:e })));
+  swap("activity",D.streak3?["2000-01-01","2000-01-02","2000-01-03"].map(day=>({ creator_email:e, day })):[]);
+  keep.bs=S.bs; S.bs=[...(S.bs||[]).filter(b=>hnorm(b.handle)!==hk), ...(D.bs||[])];
+  keep.peers=S.peers; if (!S.members.some(m=>m.email===e)) S.peers=[D.p, ...(S.peers||[]).filter(x=>x.email!==e)];
+  MF.delete(e);
+  try { return fn(); } finally { Object.assign(S, keep); MF.delete(e); }
+}
+async function openProfile(email, h){
+  const kh=hnorm(h);
+  if ((email && email===S.me?.email) || (!email && kh && kh===hnorm(S.me?.handle))){ closeSheet(); S.tab="profil"; S.creator=null; return render(); }
+  const known=email ? member(email) : personByH(h);
+  sheet(`<div class="stack pfsheet"><p class="muted" style="text-align:center;margin:40px 0">Profil lädt …</p></div>`, true);
+  useLog("view","person");
+  let D=null;
+  if (!window.__DEMO){ const r=await sb.rpc("peer_profile",{ e:email||null, h:email?null:(kh||null) });
+    if (!r.error && r.data && r.data.p) D=r.data; else if (r.error) console.warn(r.error); }
+  if (!D){ if (!known) return sheet(`<div class="stack pfsheet"><h2>Profil nicht gefunden</h2><p class="muted">Diese Person ist gerade nicht in der App.</p></div>`, true);
+    D={ local:true, noData:!window.__DEMO && S.real?.role==="creator" && !S.members.some(m=>m.email===known.email), p:known }; }
+  if (D.p.email) PP[D.p.email]=D;
+  if (!$("#sheet .pfsheet") || (!window.__DEMO && !$("#sheet")?.classList.contains("show"))) return;   /* in der Zwischenzeit geschlossen */
+  sheet(withPeer(D, ()=>profileSheetHtml(D)), true);
+}
+function profileSheetHtml(D){
+  const p=D.p, e=p.email, cr=p.role==="creator", h=cleanH(p.handle), nm=pubName(p), full=cr && !D.noData && !S.noUpd9;
+  const xp=full?xpOf(e):0, L=full?levelOf(xp):null;
+  const role=cr ? "Creator" : p.role==="manager" ? "Manager" : "Agenturleitung", tm=(S.team||[]).find(t=>t.email===e || (h && hnorm(t.handle)===hnorm(h)));
+  const types=cr ? QZ().map(q=>{ const r=qzRes(e,q.id), t=r&&qzType(q.id,r.result); return t?`<span class="title ${q.id==="streamer"?"":"alt"}"><i>${ic(TYPE_IC[t.key]||"i-star")}</i>${esc(t.name)}</span>`:""; }).join("") : "";
+  const bs=full ? allBadges(e).filter(b=>b.on && !b.qz).map(b=>({ ...b, how:BADGES.find(x=>x[0]===b.k)?.[2]||b.how||"", fr:null, other:true })) : [];
+  const frs=full && window.FRAMES ? myFrames(e) : [], cur=frameOf(e);
+  const eow=eowPick(), isEow=eow && h && hnorm(eow.h)===hnorm(h);
+  const wins=(S.wins||[]).filter(w=>w.author_email===e && (w.audience||"all")!=="staff").slice(0,3);
+  const since=p.created_at ? new Date(p.created_at) : null;
+  const pic=full ? `<span class="pfring">${lvRing(e,150)}</span>` : `<span class="frprev big${cur&&FRAMES[cur]?.file?" tall":""}"><span class="lava">${avaInner(p)}</span>${cur?frameSvg(cur,150):""}</span>`;
+  const lead=S.real?.role==="lead" && !S.viewAs, mine=lead || (S.real?.role==="manager" && member(e)?.manager_email===S.real.email);
+  return `<div class="stack pfsheet">
+    <div class="prof pfhead">${pic}
+      <b>${esc(nm || (h?"@"+h:"Jemand"))}</b>
+      ${h?`<a class="pftt" href="https://www.tiktok.com/@${encodeURIComponent(h)}" target="_blank" rel="noopener">${ic("i-tiktok")} @${esc(h)}</a>`:""}
+      <small class="muted">${esc(role)}${tm?.title?" · "+esc(tm.title):""}${since?` · dabei seit ${MONTHS[since.getMonth()]} ${since.getFullYear()}`:""}</small>
+      ${L?`<span class="lvpill" style="${lvVars(L.i)}">${ic(LV_STYLE[L.i].ic)} Stufe ${L.n} · ${esc(L.name)}</span>`:""}
+      ${types?`<div class="titles">${types}</div>`:""}</div>
+    ${isEow?`<p class="pfeow">${ic("i-crown")} Empfehlung der Woche</p>`:""}
+    ${cr && !D.local?`<div class="facts"><span><b>${fmtN(xp)}</b>Erfahrungspunkte</span><span><b>${fmtN(D.followers)}</b>Follower</span><span><b>${fmtN(D.gifts_in)}</b>Geschenke bekommen</span></div>`
+      : cr && full?`<div class="facts"><span><b>${fmtN(xp)}</b>Erfahrungspunkte</span><span><b>${bs.length}</b>Abzeichen</span></div>`:""}
+    <div class="actions pfact">${followBtn(e)}${S.me.role==="creator" && cr && iFollow(e)?`<button class="chip" data-tab="geschenke" data-gto="${esc(e)}">${ic("i-gift")} Geschenk schicken</button>`:""}
+      ${mine && cr && S.members.some(m=>m.email===e)?`<button class="chip" data-creator="${esc(e)}" data-pfclose="1">Betreuung öffnen</button>`:""}</div>
+    ${bs.length?`<div class="sec"><span>Abzeichen</span><small>${bs.length}</small></div><div class="hexes">${bs.map(hexBadge).join("")}</div>`:""}
+    ${frs.length?`<div class="sec"><span>🎒 Gesammelte Profilrahmen</span><small>${frs.length}</small></div>
+      <div class="bag pfbag">${frs.map(f=>`<span class="bagit${f.k===cur?" on":""}"><span class="frprev"><span class="lava">${avaInner(p)}</span>${frameSvg(f.k,80)}</span><b>${esc(FRAMES[f.k].name)}</b><small>${f.k===cur?"Trägt gerade":esc(f.from)}</small></span>`).join("")}</div>`:""}
+    ${wins.length?`<div class="sec"><span>Auf der Erfolge-Wand</span><small>${wins.length}</small></div>${wins.map(w=>`<div class="pfwin"><small class="muted">${esc(agoTxt(w.created_at))}</small><p>${esc(String(w.body).slice(0,160))}${String(w.body).length>160?"…":""}</p></div>`).join("")}`:""}
+    ${D.noData?`<p class="muted small" style="text-align:center">Stufe und Abzeichen erscheinen hier nach dem nächsten Update.</p>`:""}
+  </div>`;
 }
 async function doFollow(email){
   if (S.viewAs || S.me.preview) return toast("In der Vorschau wird nichts gespeichert.");
@@ -3997,7 +4061,7 @@ function memoryView(){
       return `<button class="mcard2 ${up?"up":""} ${c.got?"got":""}" data-mem="${i}" aria-label="${up?esc(memLabel(c.p)):"Verdeckte Karte"}"><span class="mb"><img src="logo-cloud.png" alt=""></span><span class="mf"><span class="mav">${memAv(c.p)}</span><small>${esc(memLabel(c.p))}</small></span></button>`; }).join("")}</div>
     ${m.pairs===m.ppl.length?`<div class="panel stack mdone"><h2>Geschafft in ${m.moves} Zügen! 🎉</h2><button class="btn" id="mem-new">Neue Runde</button></div>`:`<button class="btn ghost" id="mem-new">Neu mischen</button>`}
     <div class="sec"><span>Dein Sammelalbum</span><small>${al.length} gesammelt</small></div>
-    ${al.length?`<div class="malbum">${al.map(p=>`<span class="mst" title="${esc(memLabel(p))}">${memAv(p)}</span>`).join("")}</div>`:`<p class="muted">Noch leer. Finde dein erstes Paar!</p>`}
+    ${al.length?`<div class="malbum">${al.map(p=>`<span class="mst" data-prof="${esc(p.email||"")}" title="${esc(memLabel(p))}">${memAv(p)}</span>`).join("")}</div>`:`<p class="muted">Noch leer. Finde dein erstes Paar!</p>`}
     <div class="mgoals">${[[10,"Netzwerker"],[25,"Kennt jeden"],[50,"Herz der Agentur"]].map(([n,t])=>`<span class="${al.length>=n?"on":""}"><b>${n}</b>${t}</span>`).join("")}</div>`;
 }
 function memProfile(p){
@@ -4351,6 +4415,8 @@ document.addEventListener("click", async e => {
   if (e.target.closest("#cert-pdf")) { certPdf(); return; }
   if (e.target.closest("#win")) { $("#win").classList.remove("show","keep"); return; }
   if (e.target.id==="sheet" || e.target.closest("#sheet-x")) { closeSheet(); return; }
+  { const pf=e.target.closest("[data-prof],[data-profh]"), inner=e.target.closest("button,a");
+    if (pf && S.me && (!inner || inner===pf || !pf.contains(inner))) return openProfile(pf.dataset.prof||"", pf.dataset.profh||""); }
   const t = e.target.closest("button,a"); if (!t) return;
   if (t.id==="legal-back"){ history.replaceState(null,"",location.pathname+location.search); return showLegal(); }
   if (t.id==="send-link") return sendLink();
@@ -4536,7 +4602,7 @@ document.addEventListener("click", async e => {
   if (t.dataset.handout && t.dataset.n){ if (!t.href) { e.preventDefault(); toast("Handout lädt noch, bitte gleich nochmal tippen."); return; } setTimeout(()=>markStep(+t.dataset.n,"handout_at"),300); return; }
   if (t.dataset.unpend){ const n=+t.dataset.unpend; (S.pending[n]||[]).splice(+t.dataset.i,1); $("#pend").innerHTML=pendList(n); return; }
   if (t.id==="submit") return submitArea(+t.dataset.n);
-  if (t.dataset.creator){ S.creator=t.dataset.creator; return render(); }
+  if (t.dataset.creator){ if (t.dataset.pfclose) closeSheet(); S.creator=t.dataset.creator; return render(); }
   if (t.id==="back"){ S.creator=null; S.pend=null; return render(); }
   if (t.dataset.pend){ S.pend=t.dataset.pend; S.creator=null; return render(); }
   if (t.dataset.rate){
@@ -4615,7 +4681,7 @@ window.LDA_APP = { S, goHome:()=>{ if (!S.me) return; closeSheet(); S.openArea=n
 window.LDA_LIB = { S, get sb(){ return sb; }, $, esc, ic, sheet, closeSheet, toast, fail, storeGet, storeSet, berlinDay, member, fullLabel, nickOf, cleanH, followBtn,
   avaInner, xpToast, checkLevelUp, confetti, render:(...x)=>render(...x), pickFrame:k=>pickFrame(k),
   frameOf:e=>frameOf(e), rankAva:(...x)=>rankAva(...x), addPeers:ps=>addPeers(ps), frameVids:()=>frameVids(),
-  xpOf:e=>xpOf(e), levelOf:x=>levelOf(x), allBadges:e=>allBadges(e), lvColors:i=>LV_STYLE[i]?.c };
+  xpOf:e=>xpOf(e), levelOf:x=>levelOf(x), allBadges:e=>allBadges(e), lvColors:i=>LV_STYLE[i]?.c, openProfile:(e,h)=>openProfile(e,h) };
 window.MF_clear = () => MF.clear();
 showLegal();
 boot();

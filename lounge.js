@@ -53,6 +53,7 @@ function chatAva(m, newest){
   return `<button class="cmava" data-cmava="${esc(m.email)}" aria-label="Profil von ${who(m)} ansehen">${L.rankAva(p,0,30)}</button>`;
 }
 function personSheet(email){
+  if (L.openProfile) return L.openProfile(email);   /* volles Profil (app.js, update-34) */
   const m=LG.msgs.slice().reverse().find(x=>x.email===email) || { email }, p=personOf(m), fk=L.frameOf(email), F=fk&&window.FRAMES[fk];
   const h=cleanH(p.handle||m.handle);
   sheet(`<div class="stack lgperson"><span class="frprev big${F?.file?" tall":""}"><span class="lava">${avaInner(p)}</span>${fk?window.frameSvg(fk,150):""}</span>
@@ -136,7 +137,7 @@ function chatList(){
     const same=last && last.email===m.email && (+new Date(m.created_at)-+new Date(last.created_at))<5*6e4;
     const muted=LG.muted.some(x=>x.email===m.email);
     out+=`<div class="cm${mine?" me":""}${m.deco==="winter"?" deco-winter":""}${same?" cont":""}${lead()&&cnt?" rep":""}" id="cm-${esc(m.id)}">
-      ${same?"":`<div class="cmh">${chatAva(m, m.id===newestId || (LG.msgs[LG.msgs.length-1]?.email===m.email && !LG.msgs.slice(LG.msgs.indexOf(m)+1).some(x=>x.email!==m.email)))}<b>${mine?"Du":who(m)}</b>${!mine&&m.handle&&m.name!=="@"+m.handle?`<a href="https://www.tiktok.com/@${encodeURIComponent(m.handle)}" target="_blank" rel="noopener">@${esc(m.handle)}</a>`:""}${m.role&&m.role!=="creator"?`<span class="cmteam">Team</span>`:""}</div>`}
+      ${same?"":`<div class="cmh">${chatAva(m, m.id===newestId || (LG.msgs[LG.msgs.length-1]?.email===m.email && !LG.msgs.slice(LG.msgs.indexOf(m)+1).some(x=>x.email!==m.email)))}${mine?`<b>Du</b>`:`<b class="pflink" data-prof="${esc(m.email)}">${who(m)}</b>`}${!mine&&m.handle&&m.name!=="@"+m.handle?`<button class="pflink cmh-h" data-prof="${esc(m.email)}">@${esc(m.handle)}</button>`:""}${m.role&&m.role!=="creator"?`<span class="cmteam">Team</span>`:""}</div>`}
       <div class="cmb">${m.body?`<p>${esc(m.body)}</p>`:""}${m.img?`<button class="cmimg" data-cmimg="${esc(m.id)}" aria-label="Bild groß ansehen"><img src="${esc(m.img)}" alt="Gemaltes Bild"></button>`:""}</div>
       <div class="cma"><time>${tm(m.created_at)}</time>
         ${!mine&&!preview()?(iRep?`<span>Gemeldet ✓</span>`:`<button data-cmrep="${esc(m.id)}">Melden</button>`):""}
@@ -186,7 +187,7 @@ function reportSheet(id){
 }
 function imgSheet(id){
   const m=LG.msgs.find(x=>x.id===id); if (!m?.img) return;
-  sheet(`<div class="stack lgbig"><img src="${esc(m.img)}" alt="Gemaltes Bild"><p class="muted">Gemalt von <b>${m.email===S.real?.email?"dir":who(m)}</b>${m.handle&&m.email!==S.real?.email?` (@${esc(m.handle)})`:""}</p>${m.email!==S.real?.email?followBtn(m.email):""}</div>`, true);
+  sheet(`<div class="stack lgbig"><img src="${esc(m.img)}" alt="Gemaltes Bild"><p class="muted">Gemalt von ${m.email===S.real?.email?"<b>dir</b>":`<button class="pflink" data-prof="${esc(m.email)}"><b>${who(m)}</b>${m.handle?` (@${esc(m.handle)})`:""}</button>`}</p>${m.email!==S.real?.email?followBtn(m.email):""}</div>`, true);
 }
 function filterSheet(){
   sheet(`<div class="stack"><span class="eyebrow">Nur für die Leitung</span><h2>Wortfilter</h2>
@@ -322,7 +323,7 @@ window.wallView = () => {
 function tileSheet(slot){
   const key=wkOf(LG.wk), t=(LG.wall[key]||[]).find(x=>x.slot===slot); if (!t) return;
   const mine=t.email===S.real?.email, cur=LG.wk===0;
-  sheet(`<div class="stack lgbig"><img src="${esc(t.img)}" alt="Kachel"><p>Gemalt von <b>${mine?"dir":who(t)}</b>${!mine&&t.handle?` <a href="https://www.tiktok.com/@${encodeURIComponent(t.handle)}" target="_blank" rel="noopener">@${esc(t.handle)}</a>`:""}</p>
+  sheet(`<div class="stack lgbig"><img src="${esc(t.img)}" alt="Kachel"><p>Gemalt von ${mine?"<b>dir</b>":`<button class="pflink" data-prof="${esc(t.email)}"><b>${who(t)}</b>${t.handle?` @${esc(t.handle)}`:""}</button>`}</p>
     <small class="muted">Woche ${wkTxt(key)}</small>
     <div class="btns">${!mine?followBtn(t.email):""}${mine&&cur&&!preview()?`<button class="btn small" data-wtedit="${slot}">Neu malen</button>`:""}${(mine&&cur||lead())&&!preview()?`<button class="btn ghost small" data-wtdel="${slot}">${mine?"Löschen":"Kachel entfernen"}</button>`:""}</div></div>`, true);
 }
