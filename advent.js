@@ -195,7 +195,7 @@ function contentSheet(d, pts, picked){
   } else if (x.t==="snow"){
     body=`<p class="soft">${esc(x.p)}</p>${snowBtn()}`;
   } else if (x.t==="wish"){
-    body=`<div class="advemobig">📜</div><p class="soft">${esc(x.p)}</p>${window.chatReady?.()?`<button class="btn" data-advwish="1">Wunschzettel schreiben</button>`:""}`;
+    body=`${wishPaper(`<span class="advwt">Wunschzettel</span><span class="advwv">Meine Live-Ziele:</span><ul><li>…</li><li>…</li><li>…</li></ul>`, "prev")}<p class="soft">${esc(x.p)}</p>${window.chatReady?.()?`<button class="btn" data-advwish="1">Wunschzettel schreiben</button>`:""}`;
   } else if (x.t==="bubble"){
     body=`<div class="cm me deco-winter advbubprev"><div class="cmb"><p>So sieht deine Nachricht jetzt in der Lounge aus ✨</p></div></div><p class="soft">${esc(x.p)}</p>${window.chatReady?.()?`<button class="btn ghost" data-tab-adv="lounge">Zur Lounge</button>`:""}`;
   } else if (x.t==="plan"){
@@ -379,16 +379,18 @@ window.adventWishes = () => {
   if (!WL.list){ setTimeout(loadWishes); return ""; }
   const mineE=S.real?.["em"+"ail"], my=WL.list.find(w=>w["em"+"ail"]===mineE), others=WL.list.filter(w=>w!==my);
   if (!others.length && !my && !wishHas()) return "";
-  const card = w => `<div class="advwish${w===my?" me":""}"><b>📜 ${wishName(w)}</b>${w.handle&&w!==my?`<small>@${esc(w.handle)}</small>`:""}
-    <ul>${String(w.goals).split("\n").filter(Boolean).map(z=>`<li>${esc(z)}</li>`).join("")}</ul>${w===my?`<button class="lnk" data-advwish="1">Bearbeiten</button>`:""}</div>`;
+  const card = w => wishPaper(`<span class="advwt">Wunschzettel</span><span class="advwv">von ${w===my?"mir":wishName(w)}${w.handle&&w!==my?` · @${esc(w.handle)}`:""}</span>
+    <ul>${String(w.goals).split("\n").filter(Boolean).map(z=>`<li>${esc(z)}</li>`).join("")}</ul>${w===my?`<button class="lnk" data-advwish="1">Bearbeiten</button>`:""}`, w===my?"me":"");
   return `<div class="advwishes"><div class="sec"><span>🎄 Wunschzettel: Live-Ziele</span><small>bis Ende Januar</small></div>
-    <div class="advwrow">${!my&&wishHas()?`<button class="advwish add" data-advwish="1"><b>📜 Dein Wunschzettel</b><small>Schreib deine Live-Ziele auf</small></button>`:""}${[my, ...others].filter(Boolean).map(card).join("")}</div></div>`;
+    <div class="advwrow">${!my&&wishHas()?wishPaper(`<span class="advwt">Wunschzettel</span><span class="advwv">Schreib deine Live-Ziele auf ✍️</span>`, "add", 'data-advwish="1"', "button"):""}${[my, ...others].filter(Boolean).map(card).join("")}</div></div>`;
 };
+/* Ein Zettel: Schleife oben, Papier mit Linien und gezacktem Rand */
+const wishPaper = (inner, cls="", attr="", tag="div") => `<${tag} class="advwish ${cls}" ${attr}><span class="advwbow">${BOW}</span><div class="advwp">${inner}</div></${tag}>`;
 function wishSheet(){
   const my=(WL.list||[]).find(w=>w["em"+"ail"]===S.real?.["em"+"ail"]), v=String(my?.goals||"").split("\n");
   sheet(`<div class="stack advsheet"><span class="eyebrow">Wunschzettel · Lounge</span><h2>Deine <em>Live-Ziele</em></h2>
-    <p class="soft">Was wünschst du dir für deine Lives? Zum Beispiel „1.000 Follower bis Silvester“ oder „jede Woche 3 Lives“. Alle in der Lounge sehen deinen Wunschzettel.</p>
-    ${[0,1,2].map(i=>`<label class="f">Ziel ${i+1}<input data-advwi="${i}" maxlength="120" value="${esc(v[i]||"")}"></label>`).join("")}
+    <p class="soft">Was wünschst du dir für deine Lives? Schreib bis zu drei Ziele auf deinen Zettel. Alle in der Lounge sehen ihn und können dich anfeuern.</p>
+    ${wishPaper(`<span class="advwt">Wunschzettel</span><span class="advwv">Meine Live-Ziele:</span><ul>${[0,1,2].map(i=>`<li><input data-advwi="${i}" maxlength="120" aria-label="Ziel ${i+1}" placeholder="${["z. B. 1.000 Follower","z. B. jede Woche 3 Lives","noch ein Wunsch …"][i]}" value="${esc(v[i]||"")}"></li>`).join("")}</ul>`, "edit")}
     <button class="btn" data-advwishsave="1">Aufhängen</button>${my?`<button class="btn ghost" data-advwishdel="1">Wunschzettel abnehmen</button>`:""}</div>`, true);
 }
 async function wishSave(del){
