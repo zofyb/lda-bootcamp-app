@@ -13,11 +13,28 @@ from (values
 ) as v(n, title, path)
 where not exists (select 1 from public.extras x where x.path = v.path);
 
--- Rahmen einer Person: der gezogene Rahmen der höchsten Stufe (ohne "frame:")
+-- Rucksack: der Creator wählt selbst, welchen seiner Rahmen er trägt ('none' = ohne Rahmen, leer = automatisch)
+alter table public.members add column if not exists frame text;
+create or replace function public.set_frame(k text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if public.my_role() is null then raise exception 'kein Zugang'; end if;
+  if k is not null and k !~ '^[a-z0-9-]{1,40}$' then raise exception 'ungültiger Rahmen'; end if;
+  update public.members set frame = k where email = public.my_email();
+end $$;
+revoke all on function public.set_frame(text) from public, anon;
+grant execute on function public.set_frame(text) to authenticated;
+
+-- Rahmen einer Person: der ausgewählte, sonst der gezogene Rahmen der höchsten Stufe (ohne "frame:")
 create or replace function public.frame_of(e text) returns text
 language sql stable security definer set search_path = public as $$
-  select substr(x.path, 7) from public.level_draws d join public.extras x on x.id = d.extra_id
-  where d.creator_email = e and x.path like 'frame:%' order by d.level desc limit 1
+  select case
+    when m.frame = 'none' then null
+    when m.frame is not null then m.frame
+    else (select substr(x.path, 7) from public.level_draws d join public.extras x on x.id = d.extra_id
+          where d.creator_email = e and x.path like 'frame:%' order by d.level desc limit 1)
+  end
+  from public.members m where m.email = e
 $$;
 revoke all on function public.frame_of(text) from public, anon;
 grant execute on function public.frame_of(text) to authenticated;

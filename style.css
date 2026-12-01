@@ -1337,3 +1337,10 @@ details.faqstd.off summary b{opacity:.55}
 .frbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .frbtns .chip{display:inline-flex;align-items:center;gap:5px}
 .frbtns .chip svg{width:14px;height:14px}
+.bag{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.bag.panel{display:block}
+.bagit{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px 10px;border-radius:16px;border:1px solid rgba(230,168,247,.16);background:rgba(255,255,255,.03);color:#fff;cursor:pointer;font:inherit;text-align:center}
+.bagit b{font-size:13px}
+.bagit small{font-size:11px;color:var(--mut,#b9a6c2);line-height:1.3}
+.bagit.on{border-color:#FFB017;box-shadow:0 0 0 1px #FFB017 inset,0 0 18px rgba(214,64,159,.25)}
+.bagit.on small{color:#FFB017}

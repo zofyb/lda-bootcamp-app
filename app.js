@@ -1365,6 +1365,7 @@ function profileView(email){
   ${goalCard(email, own)}
   ${liveStand(email)}
   ${recCard(email, own && S.me.role==="creator")}
+  ${bagBlock(email)}
   <div class="sec"><span>Abzeichen</span><small>${on} von ${bs.length}</small></div>
   <div class="hexes">${bs.map(hexBadge).join("")}</div>
   ${unlocksBlock(email)}
@@ -2650,11 +2651,35 @@ const myDraw = (email, lv) => (S.draws||[]).find(d=>d.creator_email===email && d
 const drawnExtra = (email, lv) => { const d=myDraw(email,lv); return d ? S.extras.find(x=>x.id===d.extra_id) : null; };
 /* Profilrahmen: Varianten mit path "frame:<key>" (Design in frames.js). Der Rahmen der höchsten Stufe erscheint automatisch ums Profilbild. */
 const isFrame = p => /^frame:/.test(p||"");
+/* Rahmen im Rucksack: gezogene Stufen-Rahmen (später auch Abzeichen-Rahmen über BADGE_FRAMES) */
+const BADGE_FRAMES = {};   /* Abzeichen-Schlüssel → Rahmen-Schlüssel, kommt mit Zofys Rahmen-Designs */
+function myFrames(email){
+  const out=[];
+  (S.draws||[]).filter(d=>d.creator_email===email).sort((a,b)=>a.level-b.level).forEach(d=>{ const x=S.extras.find(e=>e.id===d.extra_id);
+    if (x && isFrame(x.path) && FRAMES[x.path.slice(6)]) out.push({ k:x.path.slice(6), from:`Stufe ${d.level} · ${LEVELS[d.level-1]?.[1]||""}` }); });
+  if (Object.keys(BADGE_FRAMES).length) allBadges(email).filter(b=>b.on && BADGE_FRAMES[b.k]).forEach(b=>{ if (!out.some(o=>o.k===BADGE_FRAMES[b.k])) out.push({ k:BADGE_FRAMES[b.k], from:"Abzeichen "+b.t }); });
+  return out;
+}
 function frameOf(email){
   if (!window.FRAMES || !email) return null;
-  const ds=(S.draws||[]).filter(d=>d.creator_email===email).sort((a,b)=>b.level-a.level);
-  for (const d of ds){ const x=S.extras.find(e=>e.id===d.extra_id); if (x && isFrame(x.path) && FRAMES[x.path.slice(6)]) return x.path.slice(6); }
-  const p=member(email); return p?.frame && FRAMES[p.frame] ? p.frame : null;
+  const p=member(email) || (S.me?.email===email ? S.me : null), ch=p?.frame;
+  if (ch==="none") return null;
+  if (ch && FRAMES[ch]) return ch;
+  const own=myFrames(email); return own.length ? own[own.length-1].k : null;
+}
+function bagBlock(email){
+  if (!window.FRAMES || S.me.role!=="creator" || email!==S.me.email) return "";
+  const fs=myFrames(email), cur=frameOf(email);
+  if (!fs.length) return `<div class="sec"><span>🎒 Rucksack</span><small>Profilrahmen</small></div><div class="panel bag"><p class="muted" style="margin:0">Noch leer. Ab Stufe 2 (Rookie) bekommst du deinen ersten Profilrahmen, er landet dann hier.</p></div>`;
+  const it=(k,t,s)=>`<button class="bagit${(k||"none")===(cur||"none")?" on":""}" data-frpick="${k||"none"}" aria-pressed="${(k||"none")===(cur||"none")}"><span class="frprev"><span class="lava">${avaInner(S.me)}</span>${k?frameSvg(k,80):""}</span><b>${esc(t)}</b><small>${(k||"none")===(cur||"none")?"Trägst du gerade":esc(s)}</small></button>`;
+  return `<div class="sec"><span>🎒 Rucksack</span><small>${fs.length} ${fs.length===1?"Rahmen":"Rahmen"} · tippen zum Tragen</small></div>
+  <div class="bag">${fs.map(f=>it(f.k, FRAMES[f.k].name, f.from)).join("")}${it(null,"Ohne Rahmen","nur Profilbild")}</div>`;
+}
+async function pickFrame(k){
+  if (S.viewAs || S.me.preview || readOnly()) return toast("In der Vorschau wird nichts gespeichert.");
+  const r=await sb.rpc("set_frame",{ k }); if (r.error) return fail(r.error);
+  [S.me, S.real, member(S.me.email)].forEach(x=>{ if (x && x.email===S.me.email) x.frame=k; });
+  render(true); toast(k==="none"?"Du trägst jetzt keinen Rahmen.":`Du trägst jetzt „${FRAMES[k]?.name||""}“.`);
 }
 function frameCard(x, note){
   const k=x.path.slice(6), me=S.me||{};
@@ -4465,6 +4490,7 @@ document.addEventListener("click", async e => {
   if (t.dataset.varadd) return addVariant(+t.dataset.varadd);
   if (t.dataset.lvdraw) return drawReward(+t.dataset.lvdraw);
   if (t.dataset.frdl) return frameDownload(t.dataset.frdl, t.dataset.frmode);
+  if (t.dataset.frpick) return pickFrame(t.dataset.frpick);
   if (t.id==="ro-preview") return rosterPreview();
   if (t.id==="ro-apply") return rosterApply();
   if (t.id==="ro-cancel"){ S.rosterPreview=null; return render(true); }
