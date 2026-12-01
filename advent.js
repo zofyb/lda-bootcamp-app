@@ -150,7 +150,69 @@ function contentSheet(d, pts, picked){
     body=`<p class="advq">${esc(x.q)}</p><div class="advans">${x.a.map((a,i)=>`<button class="advan${picked!=null?(i===ok?" ok":i===picked?" no":""):""}" ${picked!=null?"disabled":`data-advans="${i}" data-advd="${d}"`}>${esc(a)}</button>`).join("")}</div>
       ${picked!=null?`<p class="soft">${picked===ok?"<b>Richtig!</b> ":"<b>Fast.</b> "}${esc(x.why)}</p>`:`<small class="muted">Richtig: 30 EP, sonst 10 EP.</small>`}`;
   } else body=`<p class="soft">${esc(x.p)}</p>`;
-  sheet(`<div class="stack advsheet"><span class="eyebrow">${d}. Dezember${SUN[d]?" · "+SUN[d]:""}</span><h2>${esc(x.h)}</h2>${ep}${body}</div>`, true);
+  const canShare = creator() && isOpen(d) && (x.t!=="quiz" || picked!=null);
+  const shared = storeGet(shareKey(d));
+  const share = canShare ? `<button class="btn ghost advshare" data-advshare="${d}"${shared?" disabled":""}>${ic("i-trophy")} ${shared?"Auf der Erfolge-Wand geteilt ✓":"Auf der Erfolge-Wand teilen"}</button>` : "";
+  sheet(`<div class="stack advsheet"><span class="eyebrow">${d}. Dezember${SUN[d]?" · "+SUN[d]:""}</span><h2>${esc(x.h)}</h2>${ep}${body}${share}</div>`, true);
+}
+
+/* ---------- Auf der Erfolge-Wand teilen: Bild (1080 px, festlich) + kurzer Text ---------- */
+const shareKey = d => "ldb-advshare-"+(S.me?.["em"+"ail"]||"")+"-"+d;
+function shareText(d){
+  const x=D[d], e=earned(d), ep=e!=null?` und ${e} Erfahrungspunkte`:"";
+  const what = x.t==="frame" ? `den Profilrahmen „${FRAME_NM(x.k)}“${ep}`
+    : x.t==="tt" ? `den TikTok-Rahmen „${x.nm}“${ep}`
+    : x.t==="stamp" ? `den Mal-Stempel „${x.h.replace(/^Stempel: /,"")}“${ep}`
+    : x.t==="quiz" ? (e!=null && e>=30 ? `die Quizfrage richtig beantwortet und ${e} Erfahrungspunkte` : `beim Mini-Quiz mitgemacht${ep}`)
+    : x.t==="tip" ? `einen Live-Tipp: „${x.h}“${ep}` : (e!=null?`${e} Erfahrungspunkte`:"eine Überraschung");
+  return `🎄 Adventskalender, Türchen ${d}${SUN[d]?" ("+SUN[d]+")":""}: Ich habe ${what} bekommen!`;
+}
+const FRAME_NM = k => window.FRAMES?.[k]?.name || "";
+async function shareImage(d){
+  const N=1080, c=document.createElement("canvas"); c.width=c.height=N; const g=c.getContext("2d"), x=D[d];
+  const load=src=>new Promise((ok,no)=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>no(new Error("Bild konnte nicht gelesen werden.")); im.src=src; });
+  try { await document.fonts?.load?.('700 60px "Unbounded"'); } catch {}
+  const bg=g.createLinearGradient(0,0,N,N); bg.addColorStop(0,"#6a1424"); bg.addColorStop(.55,"#2a0a12"); bg.addColorStop(1,"#0f3323");
+  g.fillStyle=bg; g.fillRect(0,0,N,N);
+  const glow=g.createRadialGradient(N/2,N*.48,40,N/2,N*.48,N*.5); glow.addColorStop(0,"rgba(255,210,122,.28)"); glow.addColorStop(1,"rgba(255,210,122,0)");
+  g.fillStyle=glow; g.fillRect(0,0,N,N);
+  g.strokeStyle="rgba(233,194,122,.75)"; g.lineWidth=6; g.strokeRect(30,30,N-60,N-60);
+  g.strokeStyle="rgba(233,194,122,.35)"; g.lineWidth=2; g.strokeRect(48,48,N-96,N-96);
+  g.textAlign="center"; g.fillStyle="#f3d48e"; g.font='700 40px "Unbounded", Arial, sans-serif';
+  g.fillText("LIVEDREAM ADVENTSKALENDER", N/2, 130);
+  g.fillStyle="#fff3d6"; g.font='800 84px "Unbounded", Arial, sans-serif'; g.fillText(`Türchen ${d}`, N/2, 240);
+  const box=440, bx=(N-box)/2, by=300;
+  try {
+    if (x.t==="frame"){ const su=URL.createObjectURL(new Blob([window.frameSvg(x.k, box, true)],{ type:"image/svg+xml" })); try{ g.drawImage(await load(su),bx,by,box,box); } finally { URL.revokeObjectURL(su); } }
+    else if (x.t==="tt") g.drawImage(await load(x.src),bx,by,box,box);
+    else if (x.t==="stamp"){ const src=window.loungeStampIcon?.(x.k); if (src) g.drawImage(await load(src),bx+40,by+40,box-80,box-80); }
+    else { const e=earned(d); g.fillStyle="#FFB017"; g.font='800 170px "Unbounded", Arial, sans-serif'; g.fillText(e!=null?`+${e}`:"★", N/2, by+box/2+40); g.font='700 60px "Unbounded", Arial, sans-serif'; g.fillText("EP", N/2, by+box/2+130); }
+  } catch(e){ console.warn(e); }
+  const sub = x.t==="frame" ? `Profilrahmen „${FRAME_NM(x.k)}“` : x.t==="tt" ? `TikTok-Rahmen „${x.nm}“` : x.t==="stamp" ? x.h.replace(/^Stempel: /,"Mal-Stempel: ") : x.t==="quiz" ? "Mini-Quiz" : x.t==="tip" ? "Live-Tipp" : (SUN[d]||"Erfahrungspunkte");
+  g.fillStyle="#fff3d6"; g.font='600 50px "Poppins", Arial, sans-serif'; g.fillText(sub, N/2, 860);
+  const e=earned(d); if (e!=null && x.t!=="ep"){ g.fillStyle="#FFB017"; g.font='700 46px "Unbounded", Arial, sans-serif'; g.fillText(`+${e} EP`, N/2, 940); }
+  return await new Promise(r=>c.toBlob(r,"image/jpeg",.86));
+}
+window.adventShareImage = shareImage;
+async function shareWin(d){
+  if (preview()) return toast("In der Vorschau wird nichts gespeichert.");
+  if (storeGet(shareKey(d))) return toast("Schon auf der Erfolge-Wand geteilt.");
+  const b=document.querySelector(`[data-advshare="${d}"]`); if (b) b.disabled=true;
+  const who=S.me["em"+"ail"]; let path=null;
+  try {
+    toast("Wird geteilt …");
+    const blob=await shareImage(d); path=`${who}/${Date.now()}.jpg`;
+    const u=await L.sb.storage.from("erfolge").upload(path, blob, { contentType:"image/jpeg" }); if (u.error) throw u.error;
+    const r=await L.sb.from("wins").insert({ author_email:who, handle:S.me.handle||null, name:S.me.name, path, body:shareText(d) });
+    if (r.error) throw r.error;
+    storeSet(shareKey(d), 1);
+    if (b) b.innerHTML=`${ic("i-trophy")} Auf der Erfolge-Wand geteilt ✓`;
+    toast("Auf der Erfolge-Wand geteilt! 🎉");
+  } catch(e){
+    if (path) L.sb.storage.from("erfolge").remove([path]).catch(()=>{});
+    if (b) b.disabled=false;
+    /5 Erfolge|20 Beiträge/.test(e?.message||"") ? toast("Für heute ist das Limit auf der Erfolge-Wand erreicht.") : fail(e);
+  }
 }
 
 async function openDoor(d){
@@ -204,13 +266,14 @@ async function ttRender(d, file){
 document.addEventListener("change", e => { if (e.target.id==="advtt-file" && e.target.files?.[0]) ttRender(+e.target.dataset.advd, e.target.files[0]); });
 
 document.addEventListener("click", e => {
-  const t=e.target.closest("[data-adv],[data-advans],[data-advwear],[data-tab-adv],[data-advtt],[data-advnudge],[data-advclose]"); if (!t) return;
+  const t=e.target.closest("[data-adv],[data-advans],[data-advwear],[data-tab-adv],[data-advtt],[data-advnudge],[data-advclose],[data-advshare]"); if (!t) return;
   if (t.dataset.adv){ openDoor(+t.dataset.adv); return; }
   if (t.dataset.advans!=null){ claim(+t.dataset.advd, +t.dataset.advans); return; }
   if (t.dataset.advwear){ closeSheet(); L.pickFrame?.(t.dataset.advwear); return; }
   if (t.dataset.advtt==="frame"){ ttRender(+t.dataset.advd, null); return; }
   if (t.dataset.advtt==="pic"){ document.getElementById("advtt-file")?.click(); return; }
   if (t.dataset.advclose){ closeSheet(); return; }
+  if (t.dataset.advshare){ shareWin(+t.dataset.advshare); return; }
   if (t.dataset.advnudge){ nudgeSend(+t.dataset.advnudge); return; }
   if (t.dataset.tabAdv){ closeSheet(); S.tab=t.dataset.tabAdv; L.render(); }
 });
