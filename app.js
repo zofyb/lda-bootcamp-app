@@ -537,16 +537,19 @@ function render(keepScroll){
   window.tourAuto?.();
   frameNews(); frameVids();
 }
-/* Kling-Rahmen: in großen Ansichten läuft einmal die Verwandlung (gestapeltes Alpha-Video), danach steht das Standbild.
-   Pro Rahmen höchstens einmal pro Minute, damit sie beim Neuzeichnen nicht ständig neu startet. */
+/* Kling-Rahmen in großen Ansichten: erst einmal die Verwandlung (gestapeltes Alpha-Video, höchstens 1x pro Minute),
+   danach läuft der Loop-Clip in Dauerschleife (falls vorhanden), sonst steht das Standbild. */
 const FRV=new Map();
 function frameVids(){
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   document.querySelectorAll("svg[data-frvid]:not([data-frvon])").forEach(s=>{ s.dataset.frvon="1";
-    const src=s.dataset.frvid; if (Date.now()-(FRV.get(src)||0)<60000) return; FRV.set(src, Date.now());
-    const cv=document.createElement("canvas"); cv.className="frvcv"; cv.setAttribute("aria-hidden","true"); s.after(cv);
-    const back=()=>{ s.style.visibility=""; cv.remove(); };
-    if (!playAlphaVideo(cv, src, back, ()=>{ s.style.visibility="hidden"; })) back(); });
+    const src=s.dataset.frvid, lp=s.dataset.frloop, hide=()=>{ s.style.visibility="hidden"; };
+    const canvas=()=>{ const c=document.createElement("canvas"); c.className="frvcv"; c.setAttribute("aria-hidden","true"); s.after(c); return c; };
+    const loop=old=>{ if (!s.isConnected) return; const c=canvas(), off=()=>{ s.style.visibility=""; c.remove(); old?.remove(); };
+      if (!playAlphaVideo(c, lp, off, ()=>{ hide(); old?.remove(); }, true)) off(); };
+    if (Date.now()-(FRV.get(src)||0)<60000){ if (lp) loop(); return; }
+    FRV.set(src, Date.now()); const c=canvas(), back=()=>{ s.style.visibility=""; c.remove(); };
+    if (!playAlphaVideo(c, src, err=>{ if (lp && !err) loop(c); else back(); }, hide)) back(); });
 }
 /* Einmaliger Hinweis beim Öffnen: neuer Abzeichen-Rahmen (z. B. nach dem Streamer-Typ-Quiz). Er wird automatisch getragen,
    solange der Creator keinen Stufen-Rahmen hat und nichts anderes gewählt hat. Gemerkt pro Gerät. */
@@ -2092,7 +2095,7 @@ function lvHex(i, size, locked){
 function lvRing(email, size, opt={}){
   const m=member(email) || (S.me?.email===email ? S.me : null);
   /* Große Ansichten mit Rahmen: Ring wird 30 % größer, damit das Bild gleich groß bleibt und der Rahmen Platz hat */
-  const fk=frameOf(email), wide=!!fk && size>=90; if (wide) size=Math.round(size*1.45);
+  const fk=frameOf(email), wide=!!fk && size>=90; if (wide) size=Math.round(size*1.52);
   const L=levelOf(xpOf(email)), [a,b]=LV_STYLE[L.i].c, id="lr"+(rgid++), h=size/2;
   const sw=Math.max(3, size*.06), r=h-sw-(size>=90?size*.05:1), C=2*Math.PI*r, p=L.pct/100;
   let ticks="";
@@ -2101,7 +2104,7 @@ function lvRing(email, size, opt={}){
   const circ=extra=>`<circle cx="${h}" cy="${h}" r="${r.toFixed(1)}" fill="none" stroke-width="${sw.toFixed(1)}" ${extra}/>`;
   const arc=`stroke="url(#${id})" stroke-linecap="round" stroke-dasharray="${(C*p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${h} ${h})"`;
   /* Mit Profilrahmen: Fortschrittsring bleibt außen, Bild wird kleiner, der Rahmen liegt innen am Ring an (Loch = 60 % der Rahmenfläche, Deko darf über den Ring ragen) */
-  const av=fk?Math.round((2*r-sw)*(wide?.66:.78)):Math.round(2*r-sw-size*.04), fd=fk?Math.round(av/.6):0;
+  const av=fk?Math.round((2*r-sw)*(wide?.6:.78)):Math.round(2*r-sw-size*.04), fd=fk?Math.round(av/.6):0;
   return `<span class="lring${opt.cls?" "+opt.cls:""}${fk?" framed":""}" style="width:${size}px;height:${size}px;${lvVars(L.i)}">
     ${`<svg width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
     ${ticks}${circ('stroke="rgba(255,255,255,.09)"')}${p>0?circ(`class="lglow" ${arc}`)+circ(arc):""}
@@ -3898,7 +3901,7 @@ async function giftOpen(id){
   if (!S.viewAs && !S.me.preview){ const r=await sb.from("gifts").update({ opened_at:new Date().toISOString() }).eq("id",g.id); if (r.error) return fail(r.error); await refresh(); render(true); }
 }
 /* Spielt gifts/<k>.mp4 (obere Hälfte Farbe, untere Hälfte Deckkraft) durchsichtig auf einem Canvas ab */
-function playAlphaVideo(cv, src, onEnd, onFirst){
+function playAlphaVideo(cv, src, onEnd, onFirst, loop){
   const gl=cv.getContext("webgl",{ premultipliedAlpha:false, alpha:true }); if (!gl) return null;
   const sh=(t,c)=>{ const o=gl.createShader(t); gl.shaderSource(o,c); gl.compileShader(o); return o; };
   const pr=gl.createProgram();
@@ -3909,9 +3912,9 @@ function playAlphaVideo(cv, src, onEnd, onFirst){
   const loc=gl.getAttribLocation(pr,"p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
   const tx=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,tx);
   [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]].forEach(([k,v])=>gl.texParameteri(gl.TEXTURE_2D,k,v));
-  const v=document.createElement("video"); v.muted=true; v.playsInline=true; v.setAttribute("playsinline",""); v.preload="auto"; v.src=src;
+  const v=document.createElement("video"); v.muted=true; v.playsInline=true; v.setAttribute("playsinline",""); v.preload="auto"; v.loop=!!loop; v.src=src;
   let alive=true, raf=0;
-  const draw=()=>{ if (!alive) return;
+  const draw=()=>{ if (!alive) return; if (!cv.isConnected){ alive=false; v.pause(); v.removeAttribute("src"); v.load(); return; }
     if (v.readyState>=2 && v.videoWidth){ if (cv.width!==v.videoWidth){ cv.width=v.videoWidth; cv.height=v.videoHeight/2; gl.viewport(0,0,cv.width,cv.height); }
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,v); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); if (onFirst){ onFirst(); onFirst=null; } }
     raf=requestAnimationFrame(draw); };

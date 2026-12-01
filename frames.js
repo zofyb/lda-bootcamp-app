@@ -387,8 +387,10 @@
           <path d="M0 -8.4L2.4 0L-2.4 0Z" fill="#ff5f7a"/><path d="M0 8.4L2.4 0L-2.4 0Z" fill="#e8f0f4"/></g><circle r="1.4" fill="#d8b56a"/></g>`; } };
 
   /* Datei-Rahmen aus Kling (Greenscreen, von Claude ausgestanzt). Pro Rahmen im Ordner frames/:
-     <key>.png      App-Standbild, transparent, gleiche Geometrie wie die SVG-Rahmen (Loch r=78 in 200, Bild deckt -30..230)
+     <key>.png      App-Standbild, transparent. Mehr Platz als die SVG-Rahmen: Bild deckt -80..280 ab (Loch r=78 um 100,100,
+                    also Loch-Radius = 21,7 % der Bildbreite); ragt über das Rahmen-Feld hinaus (overflow sichtbar)
      <key>.mp4      Verwandlung als gestapeltes Alpha (oben Farbe, unten Maske), letzte Szene = Standbild; läuft nur in großen Ansichten
+     <key>-loop.mp4 optional (loop:true): Dauerschleife nach der Verwandlung, startet und endet auf dem Standbild
      tiktok-<tt>.png TikTok-Version, rund, mit Logo im Banner; eine pro Stufe, für alle Varianten gleich (tt = z. B. "rookie")
      Eintrag: "rookie-fuchs-feuer": { name:"Fuchs · Feuer", lv:2, tt:"rookie" } */
   const FILE_FR = {};
@@ -399,8 +401,8 @@
   /* round=true: TikTok-Version, alles im Kreis. Sonst App-Version: Loch = 60 % der Fläche, Elemente dürfen überstehen */
   function frameSvg(key, size, still, round){
     const F=FR[key]; if (!F) return "";
-    if (F.file){ const vb=round?"0 0 200 200":"-30 -30 260 260", o=round?0:-30, w=round?200:260, vid=!still && !round && size>=120 && F.video!==false;
-      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="${size}" height="${size}" aria-hidden="true"${vid?` data-frvid="frames/${key}.mp4"`:""}><image href="${round?`frames/tiktok-${F.tt||key}.png`:`frames/${key}.png`}" x="${o}" y="${o}" width="${w}" height="${w}"/></svg>`; }
+    if (F.file){ const vb=round?"0 0 200 200":"-30 -30 260 260", o=round?0:-80, w=round?200:360, vid=!still && !round && size>=120 && F.video!==false;
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="${size}" height="${size}" aria-hidden="true" style="overflow:visible"${vid?` data-frvid="frames/${key}.mp4"${F.loop?` data-frloop="frames/${key}-loop.mp4"`:""}`:""}><image href="${round?`frames/tiktok-${F.tt||key}.png`:`frames/${key}.png`}" x="${o}" y="${o}" width="${w}" height="${w}"/></svg>`; }
     let s=F.svg("fr"+(uid++)+"_", !!round);
     if (still) s=s.replace(/<animate[^>]*\/>/g,"");
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${round?"0 0 200 200":"-30 -30 260 260"}" width="${size}" height="${size}" aria-hidden="true">${s}</svg>`;
