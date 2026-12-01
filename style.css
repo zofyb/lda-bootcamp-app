@@ -1315,3 +1315,11 @@ details.faqstd summary::-webkit-details-marker{display:none}
 details.faqstd summary b{font-size:14px}
 details.faqstd[open]{display:flex;flex-direction:column;gap:8px}
 details.faqstd.off summary b{opacity:.55}
+/* Sag's uns: Kopf und Knöpfe auf dem Handy */
+.qrow .qtags{display:flex;flex-wrap:wrap;gap:6px}
+.qrow .qbody{font-size:14.5px;font-weight:600;overflow-wrap:anywhere;line-height:1.45}
+.qrow .actions{flex-wrap:wrap;gap:6px}
+.qrow .actions .btn{flex:none;width:auto;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.qrow .actions .btn .ico{width:14px;height:14px}
+.qrow .actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.qrow .actions .btn{width:100%;justify-content:center;white-space:normal;text-align:center;font-size:13px;padding:9px 8px;min-height:0;line-height:1.25}

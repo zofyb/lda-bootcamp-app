@@ -1062,19 +1062,19 @@ const QCATS = [["schulung","Schulungen","i-learn"],["handout","Handouts","i-list
 function feedbackView(){
   const lead=S.me.role==="lead", f=S.qFilter||"offen", cats=lead && !S.noUpd29;
   if (S.noUpd5) return `<div class="panel"><p class="err">Zuerst update-5.sql in Supabase ausführen.</p></div>`;
-  let h=`<div class="stack"><span class="eyebrow">Anonym</span><h1>Sag's <em>uns</em></h1><p class="muted">${lead?"Mit „Gelesen“ hakst du eine Nachricht ab, sie zählt dann nicht mehr als neu. Mit den Kategorien sortierst du die Nachrichten, „Erledigt“ verschwindet aus der Liste „Offen“. „Veröffentlichen“ nur, wenn alle Creator Frage und Antwort sehen sollen.":"Die anonymen Nachrichten der Creator: Fragen, Kritik und Wünsche. Antworten veröffentlicht die Agenturleitung."}</p></div>`;
+  let h=`<div class="stack"><span class="eyebrow">Anonym</span><h1>Sag's <em>uns</em></h1><p class="muted">${lead?"Mit „Gelesen“ hakst du eine Nachricht ab, sie zählt dann nicht mehr als neu. Unter „Offen“ stehen alle Nachrichten ohne Kategorie. Sobald du eine Kategorie antippst, wandert die Nachricht dorthin. Du findest sie dann über die Kategorie oben. „Veröffentlichen“ nur, wenn alle Creator Frage und Antwort sehen sollen.":"Die anonymen Nachrichten der Creator: Fragen, Kritik und Wünsche. Antworten veröffentlicht die Agenturleitung."}</p></div>`;
   if (lead && S.noUpd29) h += `<div class="panel"><p class="err">Für die Kategorien zuerst update-29-sag-kategorien.sql in Supabase ausführen.</p></div>`;
   let qs=[...S.questions];
   if (cats){
-    const n=k=>S.questions.filter(q=>k==="offen"?q.cat!=="erledigt":k==="ohne"?!q.cat:q.cat===k).length;
-    h += `<div class="qfilter">${[["offen","Offen"],["ohne","Ohne Kategorie"],...QCATS.map(([k,l])=>[k,l]),["alle","Alle"]].map(([k,l])=>`<button class="chip" data-qf="${k}" aria-pressed="${f===k}">${l} <b>${k==="alle"?S.questions.length:n(k)}</b></button>`).join("")}</div>`;
-    if (f!=="alle") qs=qs.filter(q=>f==="offen"?q.cat!=="erledigt":f==="ohne"?!q.cat:q.cat===f);
+    const n=k=>S.questions.filter(q=>k==="offen"?!q.cat:q.cat===k).length;
+    h += `<div class="qfilter">${[["offen","Offen"],...QCATS.map(([k,l])=>[k,l]),["alle","Alle"]].map(([k,l])=>`<button class="chip" data-qf="${k}" aria-pressed="${f===k}">${l} <b>${k==="alle"?S.questions.length:n(k)}</b></button>`).join("")}</div>`;
+    if (f!=="alle") qs=qs.filter(q=>f==="offen"?!q.cat:q.cat===f);
   }
-  h += qs.length ? `<div class="list">${qs.sort((a,b)=>(lead?qNew(b)-qNew(a):0)).map(q=>`<div class="row ${q.cat==="erledigt"?"qdone":""}"><div class="head"><b>${esc(q.body)}</b><span class="actions"><span class="tag ${q.kind==="kritik"?"err":q.kind==="wunsch"?"gold":""}">${kkLabel(q.kind)}</span><span class="tag ${q.published?"ok":qNew(q)?"gold":""}">${q.published?"veröffentlicht":qNew(q)?"neu":"gelesen"}</span></span></div>
+  h += qs.length ? `<div class="list">${qs.sort((a,b)=>(lead?qNew(b)-qNew(a):0)).map(q=>`<div class="row qrow ${q.cat==="erledigt"?"qdone":""}"><div class="qtags"><span class="tag ${q.kind==="kritik"?"err":q.kind==="wunsch"?"gold":""}">${kkLabel(q.kind)}</span><span class="tag ${q.published?"ok":qNew(q)?"gold":""}">${q.published?"veröffentlicht":qNew(q)?"neu":"gelesen"}</span>${q.cat?`<span class="tag">${esc(QCATS.find(c=>c[0]===q.cat)?.[1]||"")}</span>`:""}</div><b class="qbody">${esc(q.body)}</b>
       <small class="muted">${fmtAgo(q.created_at)}</small>
       ${cats?`<div class="qcats" role="group" aria-label="Kategorie">${QCATS.map(([k,l,i])=>`<button class="chip qcat k-${k}" data-qcat="${q.id}|${k}" aria-pressed="${q.cat===k}">${ic(i)} ${l}</button>`).join("")}</div>`:""}
       ${lead?`<textarea id="qa-${q.id}" placeholder="Antwort (optional)">${esc(q.answer||"")}</textarea>
-      <div class="actions">${q.published?"":`<button class="btn small ${qNew(q)?"":"ghost"}" data-qseen="${q.id}">${qNew(q)?ic("i-check")+" Gelesen":"Wieder als neu"}</button>`}<button class="btn small ${q.published?"":"ghost"}" data-qpub="${q.id}">${q.published?"Antwort speichern":"Veröffentlichen"}</button>${q.published?`<button class="btn small ghost" data-qsave="${q.id}">Verstecken</button>`:""}${S.real?.role==="lead"?`<button class="btn small ghost" data-qtofaq="${q.id}">${ic("i-chat")} In den Fragen-Bot</button>`:""}<button class="btn small danger" data-qdel="${q.id}">${S.confirmDelete===q.id?"Wirklich löschen?":"Löschen"}</button></div>`
+      <div class="actions">${q.published?"":`<button class="btn small ${qNew(q)?"":"ghost"}" data-qseen="${q.id}">${qNew(q)?ic("i-check")+" Gelesen":"Wieder als neu"}</button>`}<button class="btn small ${q.published?"":"ghost"}" data-qpub="${q.id}">${q.published?"Antwort speichern":"Veröffentlichen"}</button>${q.published?`<button class="btn small ghost" data-qsave="${q.id}">Verstecken</button>`:""}${S.real?.role==="lead"?`<button class="btn small ghost" data-qtofaq="${q.id}">${ic("i-chat")} In den Bot</button>`:""}<button class="btn small danger" data-qdel="${q.id}">${S.confirmDelete===q.id?"Wirklich löschen?":"Löschen"}</button></div>`
       : q.answer?`<p class="feedback">${esc(q.answer)}</p>`:""}</div>`).join("")}</div>` : `<div class="panel"><p class="muted">${S.questions.length?"In dieser Kategorie gibt es gerade keine Nachrichten.":"Noch keine Nachrichten."}</p></div>`;
   if (lead){
     const sv=S.survey, n=sv.length, avg=n?(sv.reduce((a,x)=>a+x.rating,0)/n).toFixed(1):"–";
@@ -1094,7 +1094,7 @@ async function catQ(v){
   if (cat && qNew(q)) row.answered_at=new Date().toISOString();
   const r=await sb.from("questions").update(row).eq("id",q.id); if (r.error) return fail(r.error);
   q.cat=cat; if (row.answered_at) q.answered_at=row.answered_at; render(true);
-  toast(cat?`Kategorie: ${QCATS.find(c=>c[0]===cat)[1]}`:"Kategorie entfernt.");
+  toast(cat?`Verschoben nach „${QCATS.find(c=>c[0]===cat)[1]}“`:"Wieder unter „Offen“.");
 }
 async function seenQ(id){
   if (S.viewAs) return toast("In der Vorschau wird nichts gespeichert.");
@@ -2873,7 +2873,7 @@ function faqView(){
   <div class="sec"><span>Eure Fragen</span><small>${D.items.length}</small></div>
   ${D.items.length?`<div class="list">${D.items.map(x=>`<div class="row"><div class="head"><b>${esc(x.q)}</b><span class="tag">${whoL(x.who)}</span></div><p class="feedback">${esc(x.a)}</p>${x.k?`<small class="muted">Stichwörter: ${esc(x.k)}</small>`:""}
     <div class="actions"><button class="btn small ghost" data-faqedit="${esc(x.id)}">Bearbeiten</button><button class="btn small danger" data-faqdel="${esc(x.id)}" ${ro?"disabled":""}>${S.confirmDelete==="faq"+x.id?"Wirklich löschen?":"Löschen"}</button></div></div>`).join("")}</div>`
-    :`<div class="panel"><p class="muted" style="margin:0">Noch keine eigenen Fragen. Tipp: Bei „Sag's uns“ kannst du eine Nachricht mit „In den Fragen-Bot“ direkt hierher übernehmen.</p></div>`}
+    :`<div class="panel"><p class="muted" style="margin:0">Noch keine eigenen Fragen. Tipp: Bei „Sag's uns“ kannst du eine Nachricht mit „In den Bot“ direkt hierher übernehmen.</p></div>`}
   <div class="sec"><span>Standardfragen</span><small>${(window.LDA_FAQ||[]).length-D.off.length} an</small></div>
   <p class="muted" style="margin:-4px 0 0">Diese Antworten sind schon eingebaut. Passt eine nicht, schalte sie aus und leg oben eine eigene an.</p>
   <div class="list">${(window.LDA_FAQ||[]).map(f=>{ const off=D.off.includes(f.q); return `<details class="row faqstd ${off?"off":""}"><summary><b>${esc(f.q)}</b><span class="tag ${off?"":"ok"}">${off?"aus":"an"}</span></summary><p class="feedback">${esc(f.a)}</p>
