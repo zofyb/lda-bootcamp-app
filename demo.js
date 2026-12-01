@@ -44,10 +44,10 @@ const db = {
     {id:"e3", title:"Schulung Videoproduktion", note:"Aufzeichnung der Agentur-Schulung", path:"demo-3.mp4", audience:"all", category:"Schulungen", kind:"extra"},
     {id:"e4", title:"Leitfaden für Manager", path:"demo-4.pdf", audience:"team", category:"Team", kind:"extra"},
     {id:"e5", title:"Untertitel erstellen", path:"demo-5.mp4", audience:"bootcamp", area:2, kind:"extra"},
-    {id:"v21", title:"Profilrahmen Morgenrot", path:"frame:rookie-morgenrot", audience:"all", category:"Freischaltungen", kind:"extra", level:2, variant:true},
-    {id:"v22", title:"Profilrahmen Mondschaukel", path:"frame:rookie-mondschaukel", audience:"all", category:"Freischaltungen", kind:"extra", level:2, variant:true},
-    {id:"v23", title:"Profilrahmen Umlaufbahn", path:"frame:rookie-umlaufbahn", audience:"all", category:"Freischaltungen", kind:"extra", level:2, variant:true},
-    {id:"v24", title:"Profilrahmen Lorbeer", path:"frame:rookie-lorbeer", audience:"all", category:"Freischaltungen", kind:"extra", level:2, variant:true},
+    {id:"v21", title:"Profilrahmen Feuerfuchs", path:"frame:rookie-feuer", audience:"all", category:"Freischaltungen", kind:"extra", level:2, variant:true},
+    {id:"v22", title:"Profilrahmen Schneeleopard", path:"frame:rookie-eis", audience:"all", category:"Freischaltungen", kind:"extra", level:2, variant:true},
+    {id:"v23", title:"Profilrahmen Schattenrabe", path:"frame:rookie-schatten", audience:"all", category:"Freischaltungen", kind:"extra", level:2, variant:true},
+    {id:"v24", title:"Profilrahmen Katta", path:"frame:rookie-natur", audience:"all", category:"Freischaltungen", kind:"extra", level:2, variant:true},
     {id:"v31", title:"Overlay Mondnacht", path:"demo-v31.png", audience:"all", category:"Freischaltungen", kind:"extra", level:3, variant:true},
     {id:"v32", title:"Overlay Lila Glow", path:"demo-v32.png", audience:"all", category:"Freischaltungen", kind:"extra", level:3, variant:true},
     {id:"v33", title:"Overlay Sternenstaub", path:"demo-v33.png", audience:"all", category:"Freischaltungen", kind:"extra", level:3, variant:true},
@@ -216,9 +216,14 @@ window.supabase = { createClient(){ return {
     if (n==="top5") return { data:top5(), error:null };
     if (n==="set_frame"){ const me=window.LDA_APP?.S?.me?.email, m=db.members.find(x=>x.email===me); if (m) m.frame=a.k; return { data:null, error:null }; }
     if (n==="draw_level_reward"){ const me=window.LDA_APP?.S?.me?.email; db.level_draws=db.level_draws||[]; let d=db.level_draws.find(x=>x.creator_email===me&&x.level===a.lv);
-      if (!d){ const vs=db.extras.filter(x=>x.variant&&x.level===a.lv); if (!vs.length) return { data:null, error:null }; d={ creator_email:me, level:a.lv, extra_id:vs[Math.floor(Math.random()*vs.length)].id, drawn_at:new Date().toISOString() }; db.level_draws.push(d); }
+      if (!d){ let vs=db.extras.filter(x=>x.variant&&x.level===a.lv); if (!vs.length) return { data:null, error:null };
+        const TH={matcher:"feuer",entertainer:"feuer",gastgeber:"feuer",experte:"eis",talkmaster:"eis",gamer:"schatten",ruhepol:"schatten",kuenstler:"natur",abenteurer:"natur",begleiter:"natur"};
+        const q=(db.quiz_results||[]).find(x=>x.creator_email===me&&x.quiz==="streamer"), th=q&&TH[q.result], fit=th&&vs.filter(x=>(x.path||"").endsWith("-"+th));
+        if (fit&&fit.length) vs=fit;
+        d={ creator_email:me, level:a.lv, extra_id:vs[Math.floor(Math.random()*vs.length)].id, drawn_at:new Date().toISOString() }; db.level_draws.push(d); }
       return { data:d.extra_id, error:null }; }
     if (n==="memory_people"){ const me=window.LDA_APP?.S?.me?.email; return { data:db.members.filter(m=>m.avatar && m.email!==me).sort(()=>Math.random()-.5).slice(0,Math.min(a?.n||6,8)).map(m=>({ email:m.email, handle:m.handle||null, name:m.name||"", avatar:m.avatar, role:m.role })), error:null }; }
+    if (n==="peer_people_h"){ const hs=(a?.handles||[]).map(h=>String(h).replace(/^@/,"").toLowerCase()); return { data:db.members.filter(m=>hs.includes(String(m.handle||"").replace(/^@/,"").toLowerCase())).map(m=>({ email:m.email, handle:m.handle||null, name:m.name||"", avatar:m.avatar||null, role:m.role, frame:m.frame&&m.frame!=="none"?m.frame:null })), error:null }; }
     if (n==="peer_people"){ return { data:db.members.filter(m=>(a?.emails||[]).includes(m.email)).map(m=>({ email:m.email, handle:m.handle||null, name:m.name||"", avatar:m.avatar||null, role:m.role, frame:m.frame&&m.frame!=="none"?m.frame:null })), error:null }; }
     if (n==="my_album"){ const me=window.LDA_APP?.S?.me?.email; return { data:(db.memory_album||[]).filter(x=>x.owner===me).map(x=>{ const m=db.members.find(y=>y.email===x.person)||{}; return { email:m.email, handle:m.handle||null, name:m.name||"", avatar:m.avatar, role:m.role, found_at:x.created_at }; }), error:null }; }
     if (n==="my_role") return { data:"lead", error:null };

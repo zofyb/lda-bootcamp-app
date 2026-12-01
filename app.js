@@ -317,7 +317,10 @@ async function refresh(){
       (S.wins||[]).forEach(w=>want.add(w.author_email)); (S.mp||[]).forEach(x=>want.add(x.author_email));
       const miss=[...want].filter(e=>e && !S.members.some(m=>m.email===e)); S.peers=[];
       if (miss.length){ const pp=await sb.rpc("peer_people",{ emails:miss }); if (!pp.error) addPeers(pp.data); }
-      addPeers(S.album); } }
+      addPeers(S.album);
+      /* Ranglisten und Empfehlung der Woche zeigen Profilbild + Rahmen: fehlende Personen per @Handle nachladen (update-33) */
+      try { const hs=[...new Set([...lvRankTop().map(r=>r.h), eowPick()?.h].filter(h=>h && !personByH(h)))];
+        if (hs.length){ const ph=await sb.rpc("peer_people_h",{ handles:hs }); if (!ph.error) addPeers(ph.data); } } catch(e){ console.warn(e); } } }
   if (S.me?.role!=="creator"){ const wc=await sb.from("win_comments").select("*").order("created_at"); S.wc=wc.error?[]:(wc.data||[]); } else S.wc=[];
   const [tk,mt,md]=await Promise.all([ sb.from("talks").select("*").order("day",{ ascending:false }), sb.from("mtasks").select("*").order("week",{ ascending:false }), sb.from("mtask_done").select("*") ]);
   S.noUpd19=!!(tk.error||mt.error||md.error); S.talks=tk.data||[]; S.mt=mt.data||[]; S.md=md.data||[];
@@ -538,19 +541,17 @@ function render(keepScroll){
   window.tourAuto?.();
   frameNews(); frameVids();
 }
-/* Kling-Rahmen in großen Ansichten: erst einmal die Verwandlung (gestapeltes Alpha-Video, höchstens 1x pro Minute),
-   danach läuft der Loop-Clip in Dauerschleife (falls vorhanden), sonst steht das Standbild. */
-const FRV=new Map();
+/* Kling-Rahmen in großen Ansichten: eine Endlosschleife (leerer Ring -> Tier -> leerer Ring) als gestapeltes Alpha-Video.
+   Sie startet an der Stelle des Standbilds (#t=…), deshalb springt nichts. Höchstens 2 Rahmen-Videos gleichzeitig. */
 function frameVids(){
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   document.querySelectorAll("svg[data-frvid]:not([data-frvon])").forEach(s=>{ s.dataset.frvon="1";
-    const src=s.dataset.frvid, lp=s.dataset.frloop, hide=()=>{ s.style.visibility="hidden"; };
-    const canvas=()=>{ const c=document.createElement("canvas"); c.className="frvcv"; c.setAttribute("aria-hidden","true"); s.after(c); return c; };
-    const loop=old=>{ if (!s.isConnected) return; const c=canvas(), off=()=>{ s.style.visibility=""; c.remove(); old?.remove(); };
-      if (!playAlphaVideo(c, lp, off, ()=>{ hide(); old?.remove(); }, true)) off(); };
-    if (Date.now()-(FRV.get(src)||0)<60000){ if (lp) loop(); return; }
-    FRV.set(src, Date.now()); const c=canvas(), back=()=>{ s.style.visibility=""; c.remove(); };
-    if (!playAlphaVideo(c, src, err=>{ if (lp && !err) loop(c); else back(); }, hide)) back(); });
+    if (document.querySelectorAll("canvas.frvcv").length>=2) return;
+    const c=document.createElement("canvas"); c.className="frvcv"; c.setAttribute("aria-hidden","true"); s.after(c);
+    const back=()=>{ s.style.visibility=""; c.remove(); };
+    const pl=playAlphaVideo(c, s.dataset.frvid, back, ()=>{ s.style.visibility="hidden"; }, true); if (!pl) return back();
+    /* data-fronce: genau eine Runde (10 s), dann steht wieder das Standbild an derselben Stelle */
+    if (s.dataset.fronce) setTimeout(()=>{ pl.stop(); back(); }, 10000); });
 }
 /* Einmaliger Hinweis beim Öffnen: neuer Abzeichen-Rahmen (z. B. nach dem Streamer-Typ-Quiz). Er wird automatisch getragen,
    solange der Creator keinen Stufen-Rahmen hat und nichts anderes gewählt hat. Gemerkt pro Gerät. */
@@ -1030,7 +1031,7 @@ function pendingView(){
 function creatorRow(c){
   const t=total(c.email), st=streakInfo(c.email).cur, b=badgesFor(c.email).filter(x=>x.on), qr=qzRes(c.email,"streamer"), qt=qr&&qzType("streamer",qr.result);
   const L=S.noUpd9?null:levelOf(xpOf(c.email));
-  return `<button class="row" data-creator="${esc(c.email)}"><div class="head">${L?`<span class="rwho">${lvRing(c.email,40,{badge:false})}<span><b>${esc(label(c))}</b><small class="lvt" style="${lvVars(L.i)}">Stufe ${L.n} · ${esc(L.name)}</small></span></span>`:`<b>${esc(label(c))}</b>`}<span class="tag ${t>=10?"gold":""}">${t} / ${maxPts()}</span></div>${dots(c.email)}
+  return `<button class="row" data-creator="${esc(c.email)}"><div class="head">${L?`<span class="rwho">${frameOf(c.email)?rankAva(member(c.email)||c,L.i,42):lvRing(c.email,40,{badge:false})}<span><b>${esc(label(c))}</b><small class="lvt" style="${lvVars(L.i)}">Stufe ${L.n} · ${esc(L.name)}</small></span></span>`:`<b>${esc(label(c))}</b>`}<span class="tag ${t>=10?"gold":""}">${t} / ${maxPts()}</span></div>${dots(c.email)}
     ${st||b.length||qt?`<div class="mini">${qt?`<span class="chip gold">${ic(TYPE_IC[qt.key]||"i-star")} ${esc(qt.name)}</span>`:""}${st?`<span class="chip">${ic("i-fire")} ${st}</span>`:""}${b.length?`<span class="chip">${ic("i-star")} ${b.length} Abzeichen</span>`:""}${guideChip(c.email)}</div>`:`<div class="mini">${guideChip(c.email)}</div>`}</button>`;
 }
 /* Alle Creator eines Managers: registrierte (auch ohne Bootcamp) + auf der Liste, aber noch nicht registriert */
@@ -1242,7 +1243,9 @@ function quizResult(q, key, fresh, second){
     <ul class="qzlist">${t.mech.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>
     ${t.ideas?`<div class="wkh"><span>5 VIDEOIDEEN</span></div><ol class="qzlist">${t.ideas.map(m=>`<li>${esc(m)}</li>`).join("")}</ol>`:""}
     <p class="feedback gold"><b>${nische?"Live-Idee:":"Tipp:"}</b> ${esc(t.tip)}</p>
-    ${S.me.role==="creator"?`<button class="btn ghost small" data-qz-again="${q.id}">Quiz nochmal machen</button>`:""}</div>`;
+    ${S.me.role!=="creator"?"":q.id==="streamer"
+      ? (S.me.quiz_retakes>0?`<button class="btn ghost small" data-qz-again="${q.id}">Quiz nochmal machen (freigeschaltet)</button>`:`<p class="muted qzonce">Das Streamer-Typ-Quiz machst du nur einmal, dein Ergebnis bleibt. Dein Rahmen-Thema bleibt ebenfalls fest.</p>`)
+      : `<button class="btn ghost small" data-qz-again="${q.id}">Quiz nochmal machen</button>`}</div>`;
 }
 async function quizAnswer(j){
   const R=S.qz, q=QZ().find(x=>x.id===R.id); if (!R || R.done || R.busy) return;
@@ -2493,19 +2496,29 @@ function lvRankSave(){
   const v=JSON.stringify({ at:isoDay(new Date()), top });
   sb.from("settings").upsert({ key:"lvrank", value:v }, { onConflict:"key" }).then(r=>{ if (!r.error) S.settings.lvrank=v; else console.warn(r.error); });
 }
+/* Person zu einem @Handle (eigene Kontakte, nachgeladene Peers oder man selbst) */
+function personByH(h){ const k=hnorm(h); if (!k) return null;
+  return [...S.members, ...(S.peers||[])].find(m=>hnorm(m.handle)===k) || (S.me && hnorm(S.me.handle)===k ? S.me : null); }
+/* Profilbild mit Rahmen als Standbild für Listen und Ranglisten (ohne Video, ohne Fortschrittsring).
+   Tier-Rahmen ragen weit nach oben: die Zeile bekommt dann oben mehr Platz (Klasse "tall"). */
+function rankAva(p, lv, size=40){
+  if (!p) return lvHex(lv,26);
+  const fk=window.FRAMES && p.email ? frameOf(p.email) : null, fd=Math.round(size/.6), tall=fk && FRAMES[fk]?.file;
+  return `<span class="rkava${fk?" fr":""}${tall?" tall":""}" style="--s:${size}px;--f:${fd}px"><span class="lava" style="font-size:${Math.round(size*.38)}px">${avaInner(p)}</span>${fk?`<span class="lframe">${frameSvg(fk,fd,true)}</span>`:""}</span>`;
+}
 function lvRankBlock(){
   if (S.noUpd9) return "";
   const top=lvRankTop(), medal=["🥇","🥈","🥉"], meH=S.me?.handle?String(S.me.handle).replace(/^@/,"").toLowerCase():"";
   return `<div class="sec"><span>App-Rangliste · diese Woche</span><small>wöchentlich</small></div>
     <div class="panel stack"><p class="lvrinfo">${ic("i-crown")}<span>Die Rangliste startet <b>jeden Montag neu</b>. Wer in der Woche die meisten Erfahrungspunkte sammelt und am Sonntag auf <b>Platz 1</b> steht, wird die ganze nächste Woche als <b>Empfehlung der Woche</b> allen in der App vorgestellt.</span></p>
-    ${top.length?`<ol class="lvrank">${top.map((r,i)=>`<li class="${r.h.toLowerCase()===meH?"me":""}"><span class="pl">${medal[i]||i+1}</span>${lvHex(r.l,26)}<b>@${esc(r.h)}</b><small>${esc(LEVELS[r.l]?.[1]||"")}</small></li>`).join("")}</ol>`
+    ${top.length?`<ol class="lvrank">${top.map((r,i)=>`<li class="${r.h.toLowerCase()===meH?"me":""}"><span class="pl">${medal[i]||i+1}</span>${rankAva(personByH(r.h),r.l)}<b>@${esc(r.h)}</b><small>${esc(LEVELS[r.l]?.[1]||"")}</small></li>`).join("")}</ol>`
       :`<p class="muted" style="margin:0">Diese Woche hat noch niemand Erfahrungspunkte gesammelt. Hol dir den Tagesbonus und sei vorne mit dabei!</p>`}</div>`;
 }
 function lvRankView(){
   const all=lvRankAll();
   return `<div class="sh"><span class="eyebrow">Alle Creator</span><h2>App-<em>Rangliste</em></h2></div>
     <p class="muted">Sortiert nach den Erfahrungspunkten dieser Woche (Montag bis Sonntag), jeden Montag geht es von vorn los. Live-EP zählen hier nicht, weil sie erst am 1. für den ganzen Vormonat kommen. Platz 1 der Vorwoche wird die ganze Woche als Empfehlung der Woche gezeigt. Creator sehen nur die Top 10 mit Stufe, ohne Zahlen.</p>
-    <div class="panel"><ol class="lvrank full">${all.map((r,i)=>`<li><span class="pl">${i+1}</span>${lvHex(r.l,26)}<b>@${esc(r.h)}</b><small>${fmtN(r.w)} EP diese Woche · ${fmtN(r.x)} gesamt</small></li>`).join("")||`<p class="muted">Noch keine Creator registriert.</p>`}</ol></div>`;
+    <div class="panel"><ol class="lvrank full">${all.map((r,i)=>`<li><span class="pl">${i+1}</span>${rankAva(member(r.e),r.l)}<span class="lvn"><b>@${esc(r.h)}</b><small>${fmtN(r.w)} EP diese Woche · ${fmtN(r.x)} gesamt</small></span></li>`).join("")||`<p class="muted">Noch keine Creator registriert.</p>`}</ol></div>`;
 }
 /* ---------- Empfehlung der Woche: Platz 1 der App-Rangliste, fest für die ganze Woche (Leitung speichert ihn in settings.lvweek) ---------- */
 function eowPick(){
@@ -2527,8 +2540,8 @@ function eowSave(){
 function eowCard(){
   if (S.noUpd9) return ""; const w=eowPick(); if (!w) return "";
   const meH=S.me?.handle?hnorm(S.me.handle):"", mine=hnorm(w.h)===meH && S.me.role==="creator";
-  const p=[...S.members, ...(S.peers||[])].find(m=>hnorm(m.handle)===hnorm(w.h));
-  const pic=p?.avatar?`<span class="avabtn hav eowava">${avaInner(p)}</span>`:lvHex(w.l,52);
+  const p=personByH(w.h);
+  const pic=p?rankAva(p,w.l,56):lvHex(w.l,52);
   const lv=LEVELS[w.l]?.[1]||"";
   return `<div class="panel eow" style="${lvVars(w.l)}">
     <div class="eowh"><span class="eyebrow">${ic("i-crown")} Empfehlung der Woche</span><small class="muted">Platz 1 der App-Rangliste letzte Woche</small></div>
@@ -2738,8 +2751,10 @@ async function pickFrame(k){
 }
 function frameCard(x, note){
   const k=x.path.slice(6), me=S.me||{};
+  /* Datei-Rahmen (Kling) gibt es nur in der App; der TikTok-Rahmen ist ein eigener, für alle gleich. Download nur, wenn eine runde Datei da ist */
+  const dlOk=!FRAMES[k]?.file || !!frameRoundSrc(k), tt=!!FRAMES[k]?.file;
   return `<div class="doc frcard"><span class="frprev"><span class="lava">${avaInner(me)}</span>${frameSvg(k,80)}</span><span class="frtx"><b>${esc(x.title)}</b><small class="muted">${note?note+" · ":""}Profilrahmen · in der App automatisch um dein Profilbild</small>
-    <span class="frbtns"><button class="chip" data-frdl="${esc(k)}" data-frmode="pic">${ic("i-cam")} Profilbild mit Rahmen</button><button class="chip" data-frdl="${esc(k)}" data-frmode="frame">Nur Rahmen (PNG)</button></span></span></div>`;
+    ${dlOk?`<span class="frbtns"><button class="chip" data-frdl="${esc(k)}" data-frmode="pic">${ic("i-cam")} ${tt?"TikTok-Profilbild mit Rahmen":"Profilbild mit Rahmen"}</button><button class="chip" data-frdl="${esc(k)}" data-frmode="frame">${tt?"Nur TikTok-Rahmen (PNG)":"Nur Rahmen (PNG)"}</button></span>`:""}</span></div>`;
 }
 /* PNG erzeugen: "frame" = Rahmen mit transparenter Mitte, "pic" = eigenes Foto im Rahmen (rund, passt für TikTok) */
 function frameDownload(k, mode){
@@ -2760,7 +2775,7 @@ async function frameRender(k, file){
   if (FRAMES[k]?.file) g.drawImage(await load(frameRoundSrc(k)),0,0,N,N);
   else { const su=URL.createObjectURL(new Blob([frameSvg(k,N,true,true)],{ type:"image/svg+xml" }));
     try{ g.drawImage(await load(su),0,0,N,N); } finally { URL.revokeObjectURL(su); } }
-  const blob=await new Promise(r=>c.toBlob(r,"image/png")), name=`LIVEdream-Rahmen-${FRAMES[k].name}${file?"-Profilbild":""}.png`;
+  const blob=await new Promise(r=>c.toBlob(r,"image/png")), name=FRAMES[k]?.file?`LIVEdream-Agency-TikTok-Rahmen${file?"-Profilbild":""}.png`:`LIVEdream-Rahmen-${FRAMES[k].name}${file?"-Profilbild":""}.png`;
   const f=new File([blob], name, { type:"image/png" });
   if (navigator.canShare?.({ files:[f] }) && /iP(hone|ad|od)|Android/i.test(navigator.userAgent)){ try{ await navigator.share({ files:[f] }); return; }catch(e){ if (e?.name==="AbortError") return; } }
   const u=URL.createObjectURL(blob); dl(u, name); setTimeout(()=>URL.revokeObjectURL(u), 4000);
@@ -2783,7 +2798,9 @@ function variantSlot(email, lv, reached, own){
   if (!reached) return `<div class="doc locked"><span class="lockic">${ic("i-lock")}</span><span><b>Überraschungs-Belohnung</b><small class="muted">ab Stufe ${lv} · ${name} · eine von ${n} Varianten</small></span></div>`;
   if (x) return own ? variantCard(x, `Deine Variante von Stufe ${lv}`) : `<div class="doc"><span class="lockic">🎁</span><span><b>${esc(x.title)}</b><small class="muted">Stufe ${lv} · ${name} · gezogen</small></span></div>`;
   if (!own) return `<div class="doc"><span class="lockic">🎲</span><span><b>Belohnung noch nicht gezogen</b><small class="muted">Stufe ${lv} · ${name} · eine von ${n} Varianten</small></span></div>`;
-  return `<button class="doc drawdoc" data-lvdraw="${lv}" style="${lvVars(lv-1)}"><span class="drawic">🎁</span><span><b>Belohnung ziehen</b><small>Stufe ${lv} · ${name}: eine von ${n} Varianten wartet auf dich</small></span></button>`;
+  /* Rahmen-Stufen: das Thema kommt aus dem Streamer-Typ-Quiz. Ohne Quiz erst darauf hinweisen, sonst wird zufällig gezogen */
+  const frLv=lvVariants(lv).some(v=>isFrame(v.path)), noQz=frLv && !qzRes(email,"streamer");
+  return `<button class="doc drawdoc" data-lvdraw="${lv}" style="${lvVars(lv-1)}"><span class="drawic">🎁</span><span><b>Belohnung ziehen</b><small>Stufe ${lv} · ${name}: ${frLv?"dein Rahmen passend zu deinem Streamer-Typ wartet auf dich":`eine von ${n} Varianten wartet auf dich`}</small></span></button>${noQz?`<p class="muted drawqz">Tipp: Mach vorher das <button class="linkbtn" data-qz="streamer">Streamer-Typ-Quiz</button>. Dann bekommst du den Rahmen, der zu dir passt: Feuer, Eis, Schatten oder Natur. Ohne Quiz wird einer zufällig gezogen.</p>`:""}`;
 }
 async function drawReward(lv){
   if (S.viewAs || S.me.preview || readOnly()) return toast("In der Vorschau wird nichts gezogen.");
@@ -2792,7 +2809,7 @@ async function drawReward(lv){
   const vs=lvVariants(lv); if (!vs.length) return;
   const name=esc(LEVELS[lv-1]?.[1]||"");
   sheet(`<div class="drawsheet" style="${lvVars(lv-1)}"><span class="eyebrow">Stufe ${lv} · ${name}</span><h2>Deine <em>Belohnung</em></h2>
-    <div class="drawbox"><span class="drawgift">🎁</span><b id="draw-roll">…</b></div><p class="muted" id="draw-hint">Eine von ${vs.length} Varianten wird für dich gezogen …</p><div id="draw-out"></div></div>`, true);
+    <div class="drawbox"><span class="drawgift">🎁</span><b id="draw-roll">…</b></div><p class="muted" id="draw-hint">${vs.some(v=>isFrame(v.path)) && qzRes(S.me.email,"streamer") ? "Dein Rahmen wird passend zu deinem Streamer-Typ gezogen …" : `Eine von ${vs.length} Varianten wird für dich gezogen …`}</p><div id="draw-out"></div></div>`, true);
   const roll=$("#draw-roll"); let i=0, stop=false;
   const spin=()=>{ if (stop||!roll) return; roll.textContent=vs[i++ % vs.length].title; setTimeout(spin, 70+i*6); };
   spin();
@@ -3619,7 +3636,7 @@ function winCard(w, staff=false){
   const rs=S.wr.filter(r=>r.win_id===w.id), canDel=w.author_email===S.me.email || S.me.role==="lead", k=WKIND[w.kind]||WKIND.erfolg;
   const cs=staff?(S.wc||[]).filter(c=>c.win_id===w.id):[];
   return `<div class="wcard ${staff?"staff k-"+esc(w.kind||"erfolg"):""}">
-    <div class="wtop">${staff?`<span class="wkind">${k[0]} ${k[1]}</span><b class="mwho">${esc(member(w.author_email)?.name||w.name||"")}</b>`:whoLink(w.handle,w.author_email,"mwho")}<small>${agoTxt(w.created_at)}</small></div>
+    <div class="wtop">${staff?`<span class="wkind">${k[0]} ${k[1]}</span><b class="mwho">${esc(member(w.author_email)?.name||w.name||"")}</b>`:`<span class="wwho">${(wp=>wp?rankAva(wp,0,36):"")(member(w.author_email)||personByH(w.handle))}${whoLink(w.handle,w.author_email,"mwho")}</span>`}<small>${agoTxt(w.created_at)}</small></div>
     <p class="wtext">${esc(w.body)}</p>
     ${w.path?`<img class="wimg" data-win="${esc(w.path)}" alt="Screenshot von ${esc(whoOf(w.handle,w.author_email))}">`:""}
     <div class="wre">${EMOJIS.map(e=>{ const n=rs.filter(r=>r.emoji===e).length, me=rs.some(r=>r.emoji===e && r.email===S.me.email);
@@ -4361,7 +4378,8 @@ document.addEventListener("click", async e => {
   if (t.id==="qsend") return sendQuestion();
   if (t.id==="kk-fab" || t.id==="kk-open") return openKK();
   if (t.dataset.qz){ const r=S.me.role==="creator" && qzRes(S.me.email,t.dataset.qz); if (r){ const q=QZ().find(x=>x.id===t.dataset.qz); return sheet(quizResult(q, r.result, false, r.scores?._second)); } return quizStart(t.dataset.qz); }
-  if (t.dataset.qzAgain){ closeSheet(); return quizStart(t.dataset.qzAgain); }
+  if (t.dataset.qzAgain){ if (t.dataset.qzAgain==="streamer" && qzRes(S.me.email,"streamer") && !(S.me.quiz_retakes>0)) return toast("Das Streamer-Typ-Quiz machst du nur einmal.");
+    closeSheet(); return quizStart(t.dataset.qzAgain); }
   if (t.dataset.lvsheet) return openLvSheet(t.dataset.lvsheet);
   if (t.dataset.gset) return guideSet(t.dataset.who, t.dataset.gset, t.dataset.gst);
   if (t.id==="inv-open" || t.id==="inv-open2") return openInvite();
@@ -4594,7 +4612,8 @@ document.addEventListener("keydown", e => {
 window.LDA_APP = { S, goHome:()=>{ if (!S.me) return; closeSheet(); S.openArea=null; S.creator=null; S.pend=null; S.qz=null; S.tab=S.me.role==="creator"?"start":"uebersicht"; render(); }, render:(...x)=>render(...x), closeSheet:()=>closeSheet(), storeGet, storeSet };
 /* Hilfen für lounge.js (Lounge-Chat + Traumwand) */
 window.LDA_LIB = { S, get sb(){ return sb; }, $, esc, ic, sheet, closeSheet, toast, fail, storeGet, storeSet, berlinDay, member, fullLabel, nickOf, cleanH, followBtn,
-  avaInner, xpToast, checkLevelUp, confetti, render:(...x)=>render(...x), pickFrame:k=>pickFrame(k) };
+  avaInner, xpToast, checkLevelUp, confetti, render:(...x)=>render(...x), pickFrame:k=>pickFrame(k),
+  frameOf:e=>frameOf(e), rankAva:(...x)=>rankAva(...x), addPeers:ps=>addPeers(ps), frameVids:()=>frameVids() };
 window.MF_clear = () => MF.clear();
 showLegal();
 boot();

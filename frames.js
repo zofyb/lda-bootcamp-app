@@ -433,28 +433,39 @@
       <circle cx="${f(cx)}" cy="${f(cy)}" r="${cr*1.5}" fill="#ffd27a" opacity=".35" filter="url(#${u}bl)">${pulse("opacity",".25;.6;.25",3)}</circle>
       <path d="${star5(cx,cy,cr,cr*.45)}" fill="url(#${u}s)" stroke="#7a4a10" stroke-width=".6">${sway(5,f(cx),f(cy),7)}</path>`; } };
 
-  /* Datei-Rahmen aus Kling (Greenscreen, von Claude ausgestanzt). Pro Rahmen im Ordner frames/:
-     <key>.png      App-Standbild, transparent. Mehr Platz als die SVG-Rahmen: Bild deckt -80..280 ab (Loch r=78 um 100,100,
-                    also Loch-Radius = 21,7 % der Bildbreite); ragt über das Rahmen-Feld hinaus (overflow sichtbar)
-     <key>.mp4      Verwandlung als gestapeltes Alpha (oben Farbe, unten Maske), letzte Szene = Standbild; läuft nur in großen Ansichten
-     <key>-loop.mp4 optional (loop:true): Dauerschleife nach der Verwandlung, startet und endet auf dem Standbild
-     tiktok-<tt>.png TikTok-Version, rund, mit Logo im Banner; eine pro Stufe, für alle Varianten gleich (tt = z. B. "rookie")
-     Eintrag: "rookie-fuchs-feuer": { name:"Fuchs · Feuer", lv:2, tt:"rookie" } */
-  const FILE_FR = {};
+  /* Datei-Rahmen aus Kling (Greenscreen, von Claude ausgestanzt mit bootcamp/app/profilrahmen/werkzeug/frame_key.py). Ordner frames/:
+     <key>.webp     App-Standbild (Bild mit Tier), transparent, 1080 px. Bild deckt x -100..300, y -150..250 ab
+                    (Loch r=78 um 100,100), also viel Platz oben für das Tier; ragt über das Rahmen-Feld hinaus
+     <key>-s.webp   dasselbe klein (360 px) für Listen, Ranglisten, Chat
+     <key>.mp4      Endlosschleife als gestapeltes Alpha (oben Farbe, unten Maske): leerer Ring -> Tier -> leerer Ring.
+                    Läuft nur in großen Ansichten, startet bei st Sekunden (= Standbild), damit nichts springt
+     tiktok-<tt>.png TikTok-Version (rund, mit Schrift), nur wenn tt gesetzt ist; sonst gibt es keinen Download.
+                    tiktok-rookie.png = DER TikTok-Rahmen (Violettmetall, für alle Rookie-Themen gleich, Zofy 1.12.)
+                    tiktok-rauchglas.png = grauer Rauchglas-Rahmen für den Adventskalender (später, über advent.js)
+     Eintrag: "rookie-feuer": { name:"Feuerfuchs", lv:2, st:5 } */
+  const FILE_FR = {
+    "rookie-feuer":    { name:"Feuerfuchs",    lv:2, st:5, tt:"rookie" },
+    "rookie-eis":      { name:"Schneeleopard", lv:2, st:5, tt:"rookie" },
+    "rookie-schatten": { name:"Schattenrabe",  lv:2, st:7.25, tt:"rookie" },
+    "rookie-natur":    { name:"Katta",         lv:2, st:3, tt:"rookie" }
+  };
   for (const [k,v] of Object.entries(FILE_FR)) FR[k]={ ...v, file:true };
 
   let uid=0;
   /* still=true: ohne Animation (für PNG) */
+  /* once=true: Video auch in kleiner Größe, läuft aber nur einmal durch (z. B. neueste Nachricht in der Lounge) */
   /* round=true: TikTok-Version, alles im Kreis. Sonst App-Version: Loch = 60 % der Fläche, Elemente dürfen überstehen */
-  function frameSvg(key, size, still, round){
+  function frameSvg(key, size, still, round, once){
     const F=FR[key]; if (!F) return "";
-    if (F.file){ const vb=round?"0 0 200 200":"-30 -30 260 260", o=round?0:-80, w=round?200:360, vid=!still && !round && size>=120 && F.video!==false;
-      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="${size}" height="${size}" aria-hidden="true" style="overflow:visible"${vid?` data-frvid="frames/${key}.mp4"${F.loop?` data-frloop="frames/${key}-loop.mp4"`:""}`:""}><image href="${round?`frames/tiktok-${F.tt||key}.png`:`frames/${key}.png`}" x="${o}" y="${o}" width="${w}" height="${w}"/></svg>`; }
+    if (F.file){
+      if (round) return F.tt ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="${size}" height="${size}" aria-hidden="true"><image href="frames/tiktok-${F.tt}.png" x="0" y="0" width="200" height="200"/></svg>` : "";
+      const vid=!still && (size>=120 || once) && F.video!==false, img=`frames/${key}${size>=120?"":"-s"}.webp`;
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 260 260" width="${size}" height="${size}" aria-hidden="true" style="overflow:visible"${vid?` data-frvid="frames/${key}.mp4#t=${F.st||0}"${once?` data-fronce="1"`:""}`:""}><image href="${img}" x="-100" y="-150" width="400" height="400"/></svg>`; }
     let s=F.svg("fr"+(uid++)+"_", !!round);
     if (still) s=s.replace(/<animate[^>]*\/>/g,"");
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${round?"0 0 200 200":"-30 -30 260 260"}" width="${size}" height="${size}" aria-hidden="true">${s}</svg>`;
   }
   /* Pfad der runden TikTok-Datei eines Datei-Rahmens (für den Download) */
-  window.frameRoundSrc = k => FR[k]?.file ? `frames/tiktok-${FR[k].tt||k}.png` : null;
+  window.frameRoundSrc = k => FR[k]?.file ? (FR[k].tt ? `frames/tiktok-${FR[k].tt}.png` : null) : null;
   window.FRAMES=FR; window.frameSvg=frameSvg;
 })();
