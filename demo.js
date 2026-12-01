@@ -68,7 +68,10 @@ const db = {
   settings: [{key:"start", value:start}, {key:"anim_whatsapp", value:"0170 0000000"}, {key:"partner_papaya", value:JSON.stringify({ info:"Beispieltext: Was Papaya Given anbietet. Kontakt läuft über uns.", link:"", label:"" })}],
   questions: [
     {id:"q1", body:"Wie oft sollte ich pro Woche live gehen?", created_at:iso(now-3*D), published:true, answer:"Empfehlung: mindestens 3 Lives pro Woche, die du sicher schaffst."},
-    {id:"q2", body:"Was mache ich, wenn jemand im Live nur stänkert?", created_at:iso(now-D), published:false}
+    {id:"q2", body:"Was mache ich, wenn jemand im Live nur stänkert?", created_at:iso(now-D), published:false, cat:"frage"},
+    {id:"q3", kind:"wunsch", body:"Schulungswunsch: Licht am Handy, welche Lampe lohnt sich?", created_at:iso(now-2*D), published:false, cat:"schulung"},
+    {id:"q4", kind:"kritik", body:"Das Handout zu Thema 3 ist auf dem Handy schwer zu lesen.", created_at:iso(now-4*D), published:false},
+    {id:"q5", kind:"frage", body:"Gibt es das Handout zur Videoproduktion auch als PDF?", created_at:iso(now-6*D), published:false, cat:"erledigt", answered_at:iso(now-5*D)}
   ],
   quiz_results: [{creator_email:"c1@demo", quiz:"streamer", result:"gastgeber"},{creator_email:"c1@demo", quiz:"nische", result:"alltag"},{creator_email:"c2@demo", quiz:"streamer", result:"gamer"}],
   calendar: [

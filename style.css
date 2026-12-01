@@ -1293,3 +1293,15 @@ label.f input:disabled{opacity:.55}
 .lvrinfo .ico{width:16px;height:16px;flex:none;margin-top:2px;color:var(--gold)}
 .sec .mixinfo.sm{letter-spacing:0;text-transform:none;font:500 12px var(--body);color:var(--muted);white-space:nowrap;flex:none}
 .sec .mixinfo.sm em{font:italic 700 11px Georgia,serif;letter-spacing:0}
+/* Sag's uns: Kategorien (nur Leitung) */
+.qfilter{display:flex;flex-wrap:wrap;gap:6px}
+.qfilter .chip b{margin-left:4px;color:var(--muted);font-weight:600}
+.qfilter .chip[aria-pressed="true"]{background:linear-gradient(135deg,var(--rose),var(--plum));border-color:transparent;color:#fff}
+.qfilter .chip[aria-pressed="true"] b{color:#fff}
+.qcats{display:flex;flex-wrap:wrap;gap:6px}
+.qcat{display:inline-flex;align-items:center;gap:5px;font-size:12px}
+.qcat .ico{width:13px;height:13px}
+.qcat[aria-pressed="true"]{background:rgba(194,79,224,.22);border-color:rgba(230,168,247,.6);color:#fff}
+.qcat.k-erledigt[aria-pressed="true"]{background:rgba(95,227,168,.18);border-color:rgba(95,227,168,.6)}
+.qcat.k-kritik[aria-pressed="true"]{background:rgba(255,95,120,.16);border-color:rgba(255,95,120,.55)}
+.row.qdone{opacity:.6}

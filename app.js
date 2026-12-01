@@ -301,6 +301,7 @@ async function refresh(){
   const [mp,ml,wi,wr]=await Promise.all([ sb.from("match_posts").select("*").gte("until", new Date().toISOString()).order("live_at"), sb.from("match_likes").select("*").gte("created_at", new Date(Date.now()-16*DAY).toISOString()), sb.from("wins").select("*").order("created_at",{ ascending:false }).limit(120), sb.from("win_reacts").select("*") ]);
   S.noUpd16=!!(mp.error||ml.error||wi.error||wr.error); S.mp=mp.data||[]; S.ml=ml.data||[]; S.wins=wi.data||[]; S.wr=wr.data||[];
   { const ld=await sb.from("level_draws").select("*"); S.noUpd28=!!ld.error; S.draws=ld.data||[]; }
+  if (S.real?.role==="lead"){ const qc=await sb.from("questions").select("cat").limit(1); S.noUpd29=!!qc.error; }
   if (S.real?.role==="lead"){ const us=await sb.rpc("usage_info"); S.usage=us.error?null:us.data; }
   { const [fo,gi]=await Promise.all([ sb.from("follows").select("*"), sb.from("gifts").select("*").order("created_at",{ ascending:false }) ]);
     S.noUpd24=!!(fo.error||gi.error); S.follows=fo.data||[]; S.gifts=gi.data||[];
@@ -1051,15 +1052,24 @@ function exportCsv(){
 }
 
 const qNew = q => !q.answer && !q.published && !q.answered_at;
+const QCATS = [["schulung","Schulungen","i-learn"],["handout","Handouts","i-list"],["frage","Frage","i-chat"],["kritik","Kritik","i-bell"],["erledigt","Erledigt","i-check"]];
 function feedbackView(){
-  const lead=S.me.role==="lead";
+  const lead=S.me.role==="lead", f=S.qFilter||"offen", cats=lead && !S.noUpd29;
   if (S.noUpd5) return `<div class="panel"><p class="err">Zuerst update-5.sql in Supabase ausführen.</p></div>`;
-  let h=`<div class="stack"><span class="eyebrow">Anonym</span><h1>Sag's <em>uns</em></h1><p class="muted">${lead?"Mit „Gelesen“ hakst du eine Nachricht ab, sie zählt dann nicht mehr als neu. „Veröffentlichen“ nur, wenn alle Creator Frage und Antwort sehen sollen.":"Die anonymen Nachrichten der Creator: Fragen, Kritik und Wünsche. Antworten veröffentlicht die Agenturleitung."}</p></div>`;
-  h += S.questions.length ? `<div class="list">${[...S.questions].sort((a,b)=>(lead?qNew(b)-qNew(a):0)).map(q=>`<div class="row"><div class="head"><b>${esc(q.body)}</b><span class="actions"><span class="tag ${q.kind==="kritik"?"err":q.kind==="wunsch"?"gold":""}">${kkLabel(q.kind)}</span><span class="tag ${q.published?"ok":qNew(q)?"gold":""}">${q.published?"veröffentlicht":qNew(q)?"neu":"gelesen"}</span></span></div>
+  let h=`<div class="stack"><span class="eyebrow">Anonym</span><h1>Sag's <em>uns</em></h1><p class="muted">${lead?"Mit „Gelesen“ hakst du eine Nachricht ab, sie zählt dann nicht mehr als neu. Mit den Kategorien sortierst du die Nachrichten, „Erledigt“ verschwindet aus der Liste „Offen“. „Veröffentlichen“ nur, wenn alle Creator Frage und Antwort sehen sollen.":"Die anonymen Nachrichten der Creator: Fragen, Kritik und Wünsche. Antworten veröffentlicht die Agenturleitung."}</p></div>`;
+  if (lead && S.noUpd29) h += `<div class="panel"><p class="err">Für die Kategorien zuerst update-29-sag-kategorien.sql in Supabase ausführen.</p></div>`;
+  let qs=[...S.questions];
+  if (cats){
+    const n=k=>S.questions.filter(q=>k==="offen"?q.cat!=="erledigt":k==="ohne"?!q.cat:q.cat===k).length;
+    h += `<div class="qfilter">${[["offen","Offen"],["ohne","Ohne Kategorie"],...QCATS.map(([k,l])=>[k,l]),["alle","Alle"]].map(([k,l])=>`<button class="chip" data-qf="${k}" aria-pressed="${f===k}">${l} <b>${k==="alle"?S.questions.length:n(k)}</b></button>`).join("")}</div>`;
+    if (f!=="alle") qs=qs.filter(q=>f==="offen"?q.cat!=="erledigt":f==="ohne"?!q.cat:q.cat===f);
+  }
+  h += qs.length ? `<div class="list">${qs.sort((a,b)=>(lead?qNew(b)-qNew(a):0)).map(q=>`<div class="row ${q.cat==="erledigt"?"qdone":""}"><div class="head"><b>${esc(q.body)}</b><span class="actions"><span class="tag ${q.kind==="kritik"?"err":q.kind==="wunsch"?"gold":""}">${kkLabel(q.kind)}</span><span class="tag ${q.published?"ok":qNew(q)?"gold":""}">${q.published?"veröffentlicht":qNew(q)?"neu":"gelesen"}</span></span></div>
       <small class="muted">${fmtAgo(q.created_at)}</small>
+      ${cats?`<div class="qcats" role="group" aria-label="Kategorie">${QCATS.map(([k,l,i])=>`<button class="chip qcat k-${k}" data-qcat="${q.id}|${k}" aria-pressed="${q.cat===k}">${ic(i)} ${l}</button>`).join("")}</div>`:""}
       ${lead?`<textarea id="qa-${q.id}" placeholder="Antwort (optional)">${esc(q.answer||"")}</textarea>
       <div class="actions">${q.published?"":`<button class="btn small ${qNew(q)?"":"ghost"}" data-qseen="${q.id}">${qNew(q)?ic("i-check")+" Gelesen":"Wieder als neu"}</button>`}<button class="btn small ${q.published?"":"ghost"}" data-qpub="${q.id}">${q.published?"Antwort speichern":"Veröffentlichen"}</button>${q.published?`<button class="btn small ghost" data-qsave="${q.id}">Verstecken</button>`:""}<button class="btn small danger" data-qdel="${q.id}">${S.confirmDelete===q.id?"Wirklich löschen?":"Löschen"}</button></div>`
-      : q.answer?`<p class="feedback">${esc(q.answer)}</p>`:""}</div>`).join("")}</div>` : `<div class="panel"><p class="muted">Noch keine Nachrichten.</p></div>`;
+      : q.answer?`<p class="feedback">${esc(q.answer)}</p>`:""}</div>`).join("")}</div>` : `<div class="panel"><p class="muted">${S.questions.length?"In dieser Kategorie gibt es gerade keine Nachrichten.":"Noch keine Nachrichten."}</p></div>`;
   if (lead){
     const sv=S.survey, n=sv.length, avg=n?(sv.reduce((a,x)=>a+x.rating,0)/n).toFixed(1):"–";
     const cnt={}; sv.forEach(x=>{ if(x.helped) cnt[x.helped]=(cnt[x.helped]||0)+1; });
@@ -1070,6 +1080,15 @@ function feedbackView(){
       ${x.missing?`<p class="feedback"><b>Gefehlt:</b> ${esc(x.missing)}</p>`:""}${x.wish?`<p class="feedback gold"><b>Wunsch:</b> ${esc(x.wish)}</p>`:""}</div>`; }).join("")}</div>`:`<div class="panel"><p class="muted">Die Umfrage erscheint bei den Creatorn, sobald sie alle Themen abgegeben haben.</p></div>`}`;
   }
   return h;
+}
+async function catQ(v){
+  if (S.viewAs) return toast("In der Vorschau wird nichts gespeichert.");
+  const [id,k]=v.split("|"), q=S.questions.find(x=>String(x.id)===id); if (!q) return;
+  const cat=q.cat===k?null:k, row={ cat };
+  if (cat && qNew(q)) row.answered_at=new Date().toISOString();
+  const r=await sb.from("questions").update(row).eq("id",q.id); if (r.error) return fail(r.error);
+  q.cat=cat; if (row.answered_at) q.answered_at=row.answered_at; render(true);
+  toast(cat?`Kategorie: ${QCATS.find(c=>c[0]===cat)[1]}`:"Kategorie entfernt.");
 }
 async function seenQ(id){
   if (S.viewAs) return toast("In der Vorschau wird nichts gespeichert.");
@@ -4182,6 +4201,8 @@ document.addEventListener("click", async e => {
   if (t.id==="tt-add") return addTikTok();
   if (t.id==="share-app") return openShare();
   if (t.dataset.livewhy) return openLiveWhy();
+  if (t.dataset.qcat) return catQ(t.dataset.qcat);
+  if (t.dataset.qf){ S.qFilter=t.dataset.qf; return render(true); }
   if (t.id==="bot-open") return openBot();
   if (t.id==="bot-send") return botAsk($("#botq")?.value);
   if (t.dataset.botq) return botAsk(t.dataset.botq);
