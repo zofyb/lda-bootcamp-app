@@ -2067,10 +2067,10 @@ function lvRing(email, size, opt={}){
     ticks+=`<line x1="${(h+r1*Math.cos(an)).toFixed(1)}" y1="${(h+r1*Math.sin(an)).toFixed(1)}" x2="${(h+r2*Math.cos(an)).toFixed(1)}" y2="${(h+r2*Math.sin(an)).toFixed(1)}" stroke="${k/40<p?a:"rgba(255,255,255,.12)"}" stroke-width="1.4" stroke-linecap="round"/>`; }
   const circ=extra=>`<circle cx="${h}" cy="${h}" r="${r.toFixed(1)}" fill="none" stroke-width="${sw.toFixed(1)}" ${extra}/>`;
   const arc=`stroke="url(#${id})" stroke-linecap="round" stroke-dasharray="${(C*p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${h} ${h})"`;
-  /* Mit Profilrahmen: Rahmen statt Fortschrittsring, Loch = 60 % der Rahmenfläche, Rahmen ragt etwas über */
-  const fk=frameOf(email), av=fk?Math.round(size*.74):Math.round(2*r-sw-size*.04), fd=fk?Math.round(av/.6):0;
+  /* Mit Profilrahmen: Fortschrittsring bleibt außen, Bild wird kleiner, der Rahmen liegt innen am Ring an (Loch = 60 % der Rahmenfläche, Deko darf über den Ring ragen) */
+  const fk=frameOf(email), av=fk?Math.round((2*r-sw)*.78):Math.round(2*r-sw-size*.04), fd=fk?Math.round(av/.6):0;
   return `<span class="lring${opt.cls?" "+opt.cls:""}${fk?" framed":""}" style="width:${size}px;height:${size}px;${lvVars(L.i)}">
-    ${fk?"":`<svg width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
+    ${`<svg width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
     ${ticks}${circ('stroke="rgba(255,255,255,.09)"')}${p>0?circ(`class="lglow" ${arc}`)+circ(arc):""}
     ${L.i===LEVELS.length-1?`<g class="lshine">${circ(`stroke="#fff" stroke-opacity=".85" stroke-linecap="round" stroke-dasharray="${(C*.035).toFixed(1)} ${C.toFixed(1)}" style="stroke-width:${(sw*.4).toFixed(1)}px"`)}</g>`:""}</svg>`}
     <span class="lava" style="width:${av}px;height:${av}px;font-size:${Math.round(av*.38)}px">${avaInner(m)}</span>${fk?`<span class="lframe" style="width:${fd}px;height:${fd}px">${frameSvg(fk,fd)}</span>`:""}
