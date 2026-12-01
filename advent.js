@@ -25,7 +25,7 @@ const D = {
   12:{ t:"tip", ep:0, h:"Stichwort-Filter für deinen Chat", p:"In den Live-Einstellungen kannst du Wörter festlegen, die im Chat automatisch ausgeblendet werden. So bleibt dein Chat auch angenehm, wenn über die Feiertage viele Neue vorbeikommen." },
   13:{ t:"tt", ep:0, src:"frames/tiktok-rauchglas.png", nm:"Rauchglas", h:"3. Advent: dein TikTok-Rahmen „Rauchglas“", p:"Zum dritten Advent gibt es einen edlen TikTok-Profilrahmen in Rauchglas und Schwarzmetall. Lade ihn hier herunter, mit deinem Profilbild drin oder nur den Rahmen, und setz ihn auf TikTok als Profilbild ein. Du findest ihn hier im Kalender, solange er da ist." },
   14:{ t:"stamp", ep:0, k:"x-kerze", h:"Stempel: Kerze", p:"Neu in deinem Malwerkzeug. Eine kleine Kerze für gemütliche Bilder im Lounge-Chat." },
-  15:{ t:"ovl", src:"advent/schneefall-overlay.mp4", h:"Weihnachts-Overlay: Schneefall", p:"Für PC-Streamer: ein Schneefall-Loop auf Greenscreen (Full HD, 12 Sekunden). In OBS oder TikTok LIVE Studio als Medienquelle einfügen, Endlosschleife einschalten und das Grün per Chroma-Key ausblenden." },
+  15:{ t:"ovl", src:"advent/schneefall-overlay.mp4", src2:"advent/schneefall-overlay-hoch.mp4", h:"Weihnachts-Overlay: Schneefall", p:"Für PC-Streamer: ein Schneefall-Loop auf Greenscreen, im Querformat (16:9) und im Hochformat (9:16), Full HD, 12 Sekunden. In OBS oder TikTok LIVE Studio als Medienquelle einfügen, Endlosschleife einschalten und das Grün per Chroma-Key ausblenden." },
   16:{ t:"stamp", ep:0, k:"x-flocke", h:"Stempel: Schneeflocke", p:"Neu in deinem Malwerkzeug. Du findest ihn beim Malen im Lounge-Chat und auf der Traumwand." },
   17:{ t:"tip", ep:0, h:"Hol Neue regelmäßig ab", p:"Viele kommen mitten ins Live. Sag immer wieder kurz in einem Satz, wer du bist und was gerade passiert. So bleiben Neue länger, statt verwirrt weiterzuwischen." },
   18:{ t:"plan", h:"Dein Feiertags-Live-Plan", p:"Trag für jeden Wochentag ein, wann du live bist, und lade dir das Bild herunter. Perfekt für deine Story, damit deine Community weiß, wann sie dich findet." },
@@ -164,7 +164,7 @@ window.adventView = () => {
   const pv = preview();
   return `<div class="hi"><span class="eyebrow">1. bis 24. Dezember</span><h1>Advents<em>kalender</em></h1></div>
   ${pv?`<div class="panel advpv"><b>Vorschau</b><small class="muted">${creator()?"In der Ansicht als Creator wird nichts gespeichert.":"So sehen die Creator den Kalender. Du kannst alle Türchen öffnen, es wird nichts gespeichert."}</small>
-    ${S.real?.role==="lead"?`<div class="frbtns"><button class="chip" data-advdl="15">🎬 Overlay herunterladen</button></div>`:""}</div>`:""}
+    ${S.real?.role==="lead"?`<div class="frbtns"><button class="chip" data-advdl="15">🎬 Overlay quer</button><button class="chip" data-advdl="15" data-advv="hoch">🎬 Overlay hoch</button></div>`:""}</div>`:""}
   <p class="soft advintro">Jeden Tag ein Türchen. Dahinter: Live-Tipps, Mal-Stempel und Extras für die Lounge, Schnee in der App, Downloads wie Handy-Hintergrund und Live-Plan, zwei Weihnachts-Profilrahmen für deinen Rucksack und zwei TikTok-Profilrahmen. Jedes Türchen geht nur an seinem Tag auf, also schau jeden Tag rein!</p>
   <div class="advwrap">${GARLAND}<div class="advgrid">${doors}</div></div>
   <p class="muted advfoot">${openedCount()} von 24 geöffnet</p>`;
@@ -193,7 +193,7 @@ function contentSheet(d, pts, picked){
   } else if (x.t==="wall"){
     body=`<img class="advwall" src="${x.src}" alt="Handy-Hintergrund"><p class="soft">${esc(x.p)}</p><button class="btn" data-advdl="${d}">${ic("i-share")} Hintergrund speichern</button>`;
   } else if (x.t==="ovl"){
-    body=`<video class="advovl" src="${x.src}" autoplay loop muted playsinline></video><p class="soft">${esc(x.p)}</p><button class="btn" data-advdl="${d}">${ic("i-share")} Overlay herunterladen (MP4)</button>`;
+    body=`<video class="advovl" src="${x.src}" autoplay loop muted playsinline></video><p class="soft">${esc(x.p)}</p><div class="frbtns"><button class="btn" data-advdl="${d}">${ic("i-share")} Querformat 16:9</button><button class="btn" data-advdl="${d}" data-advv="hoch">${ic("i-share")} Hochformat 9:16</button></div>`;
   } else if (x.t==="snow"){
     body=`<p class="soft">${esc(x.p)}</p>${snowBtn()}`;
   } else if (x.t==="wish"){
@@ -321,10 +321,10 @@ async function saveFile(blob, name, msg){
   const u=URL.createObjectURL(blob), a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u), 4000);
   if (msg) toast(msg);
 }
-async function dlStatic(d){
+async function dlStatic(d, hoch){
   const x=D[d];
-  try { const r=await fetch(x.src); if (!r.ok) throw new Error("Datei nicht gefunden.");
-    await saveFile(await r.blob(), x.t==="ovl" ? "LIVEdream-Schneefall-Overlay-Greenscreen.mp4" : "LIVEdream-Handy-Hintergrund.jpg", "Gespeichert."); }
+  try { const r=await fetch(hoch && x.src2 ? x.src2 : x.src); if (!r.ok) throw new Error("Datei nicht gefunden.");
+    await saveFile(await r.blob(), x.t==="ovl" ? `LIVEdream-Schneefall-Overlay-Greenscreen-${hoch?"Hochformat-9x16":"Querformat-16x9"}.mp4` : "LIVEdream-Handy-Hintergrund.jpg", "Gespeichert."); }
   catch(e){ fail(e); }
 }
 const fontsReady = async () => { try { await Promise.all(['800 60px "Unbounded"','700 60px "Unbounded"','600 40px "Poppins"','400 40px "Poppins"'].map(f=>document.fonts?.load?.(f))); } catch {} };
@@ -528,7 +528,7 @@ document.addEventListener("change", e => { if (e.target.id==="advtt-file" && e.t
 
 document.addEventListener("click", e => {
   const t=e.target.closest("[data-adv],[data-advans],[data-advwear],[data-tab-adv],[data-advtt],[data-advnudge],[data-advclose],[data-advshare],[data-advcopy],[data-advwa],[data-advdl],[data-advsnowtest],[data-advsnow],[data-advwish],[data-advwishsave],[data-advwishdel],[data-advplanmk],[data-advprofdl]"); if (!t) return;
-  if (t.dataset.advdl){ dlStatic(+t.dataset.advdl); return; }
+  if (t.dataset.advdl){ dlStatic(+t.dataset.advdl, t.dataset.advv==="hoch"); return; }
   if (t.dataset.advsnowtest){ storeSet("ldb-snow-test", leadTest()?null:1); snowSync(); if (t.closest("#sheet")) t.outerHTML=window.adventSnowBtn(); else L.render(true); toast(leadTest()?"Es schneit! ❄️ (nur bei dir)":"Schneefall aus."); return; }
   if (t.dataset.advsnow){ storeGet(snowKey()) ? storeSet(snowKey(), null) : storeSet(snowKey(), 1); snowSync(); const off=!!storeGet(snowKey());
     if (t.closest(".advsheet")) t.outerHTML=snowBtn(); else L.render(true); toast(off?"Schneefall aus.":"Es schneit! ❄️"); return; }
