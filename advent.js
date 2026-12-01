@@ -23,7 +23,7 @@ const D = {
   10:{ t:"quiz", h:"Mini-Quiz", q:"Wie oft pro Woche empfehlen wir dir, live zu gehen?", a:["Einmal im Monat reicht","Mindestens 3-mal pro Woche, zu festen Zeiten","Nur wenn du gerade Lust hast"], why:"Regelmäßige, feste Live-Zeiten helfen deiner Community, dich zu finden, und TikTok lernt, wann du da bist." },
   11:{ t:"tip", ep:10, h:"Dein Jahresrückblick im Live", p:"Erzähl deinen Zuschauern von deinen schönsten Live-Momenten 2026 und frag nach ihren. Das verbindet und bringt den Chat in Bewegung." },
   12:{ t:"tip", ep:10, h:"Sag Danke", p:"Bedanke dich im Live bei den Menschen, die dich dieses Jahr unterstützt haben, ruhig mit Namen. Ein ehrliches Dankeschön bleibt hängen." },
-  13:{ t:"ep", ep:100, h:"3. Advent", p:"Zum dritten Advent gibt es 100 Erfahrungspunkte. Schön, dass du dabei bist!" },
+  13:{ t:"tt", ep:100, src:"frames/tiktok-rauchglas.png", h:"3. Advent: dein TikTok-Rahmen „Rauchglas“", p:"Zum dritten Advent gibt es 100 Erfahrungspunkte und einen edlen TikTok-Profilrahmen in Rauchglas und Schwarzmetall. Lade ihn hier herunter, mit deinem Profilbild drin oder nur den Rahmen, und setz ihn auf TikTok als Profilbild ein. Du findest ihn hier im Kalender, solange er da ist." },
   14:{ t:"stamp", ep:10, k:"x-kerze", h:"Stempel: Kerze", p:"Neu in deinem Malwerkzeug. Eine kleine Kerze für gemütliche Bilder im Lounge-Chat." },
   15:{ t:"ep", ep:25, h:"Punkte für dich", p:"Noch neun Türchen bis Weihnachten." },
   16:{ t:"quiz", h:"Mini-Quiz", q:"Was hilft am meisten, damit Zuschauer in deinem Live bleiben?", a:["Sie mit Namen begrüßen und ins Gespräch holen","Den Chat lieber nicht lesen","Lange still aufs Handy schauen"], why:"Wer sich gesehen fühlt, bleibt. Begrüße neue Zuschauer und stell Fragen, auf die man leicht antworten kann." },
@@ -64,6 +64,7 @@ window.adventActive = active;
 const GOLD="#FFB017";
 function doorArt(d){
   const x=D[d];
+  if (x.t==="tt") return `<img class="advst" src="${x.src}" alt="">`;
   if (x.t==="frame") return `<span class="advfr">${window.frameSvg?.(x.k, 56, true)||""}</span>`;
   if (x.t==="stamp") { const src=window.loungeStampIcon?.(x.k); return src?`<img class="advst" src="${src}" alt="">`:ic("i-palette"); }
   if (x.t==="quiz") return ic("i-quiz");
@@ -98,7 +99,7 @@ window.adventView = () => {
   const pv = preview();
   return `<div class="hi"><span class="eyebrow">1. bis 24. Dezember</span><h1>Advents<em>kalender</em></h1></div>
   ${pv?`<div class="panel advpv"><b>Vorschau</b><small class="muted">${creator()?"In der Ansicht als Creator wird nichts gespeichert.":"So sehen die Creator den Kalender. Du kannst alle Türchen öffnen, es wird nichts gespeichert."}</small></div>`:""}
-  <p class="soft advintro">Jeden Tag ein Türchen. Dahinter: Erfahrungspunkte, Live-Tipps, Mini-Quizze, Mal-Stempel für die Lounge und zwei Weihnachts-Profilrahmen für deinen Rucksack. Jedes Türchen geht nur an seinem Tag auf, also schau jeden Tag rein!</p>
+  <p class="soft advintro">Jeden Tag ein Türchen. Dahinter: Erfahrungspunkte, Live-Tipps, Mini-Quizze, Mal-Stempel für die Lounge, zwei Weihnachts-Profilrahmen für deinen Rucksack und ein TikTok-Profilrahmen. Jedes Türchen geht nur an seinem Tag auf, also schau jeden Tag rein!</p>
   <div class="advgrid">${doors}</div>
   <p class="muted advfoot">${openedCount()} von 24 geöffnet</p>`;
 };
@@ -112,6 +113,10 @@ function contentSheet(d, pts, picked){
     const me=S.me||{};
     body=`<div class="advfrbig"><span class="frprev big"><span class="lava">${L.avaInner?.(me)||""}</span>${window.frameSvg?.(x.k,150)||""}</span></div>
       <p class="soft">${esc(x.p)}</p>${creator() && !preview()?`<button class="btn" data-advwear="${esc(x.k)}">Jetzt tragen</button>`:""}`;
+  } else if (x.t==="tt"){
+    body=`<img class="advtt" src="${x.src}" alt="TikTok-Rahmen Rauchglas"><p class="soft">${esc(x.p)}</p>
+      <div class="frbtns"><button class="chip" data-advtt="pic">${ic("i-cam")} TikTok-Profilbild mit Rahmen</button><button class="chip" data-advtt="frame">Nur TikTok-Rahmen (PNG)</button></div>
+      <input type="file" id="advtt-file" accept="image/*" hidden>`;
   } else if (x.t==="stamp"){
     const src=window.loungeStampIcon?.(x.k);
     body=`<div class="advstbig">${src?`<img src="${src}" alt="">`:""}</div><p class="soft">${esc(x.p)}</p>${window.chatReady?.()?`<button class="btn ghost" data-tab-adv="wand">Zur Traumwand</button>`:""}`;
@@ -153,11 +158,33 @@ async function claim(d, ans){
   contentSheet(d, pts, D[d].t==="quiz" ? ans : null);
 }
 
+/* TikTok-Rahmen zum Herunterladen (1080 px), wie frameRender in app.js: Foto rund (Radius 0,4·N) unter den Rahmen */
+async function ttRender(file){
+  const N=1080, c=document.createElement("canvas"); c.width=c.height=N; const g=c.getContext("2d");
+  const load=src=>new Promise((ok,no)=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>no(new Error("Bild konnte nicht gelesen werden.")); im.src=src; });
+  try {
+    if (file){ const u=URL.createObjectURL(file);
+      try{ const im=await load(u), s=Math.min(im.naturalWidth,im.naturalHeight);
+        g.fillStyle="#0c0a0e"; g.beginPath(); g.arc(N/2,N/2,N/2,0,2*Math.PI); g.fill();
+        g.save(); g.beginPath(); g.arc(N/2,N/2,N*.4,0,2*Math.PI); g.clip();
+        g.drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,N*.1,N*.1,N*.8,N*.8); g.restore();
+      } finally { URL.revokeObjectURL(u); } }
+    g.drawImage(await load(D[13].src),0,0,N,N);
+    const blob=await new Promise(r=>c.toBlob(r,"image/png")), name=`LIVEdream-Agency-TikTok-Rahmen-Rauchglas${file?"-Profilbild":""}.png`, f=new File([blob], name, { type:"image/png" });
+    if (navigator.canShare?.({ files:[f] }) && /iP(hone|ad|od)|Android/i.test(navigator.userAgent)){ try{ await navigator.share({ files:[f] }); return; }catch(e){ if (e?.name==="AbortError") return; } }
+    const u=URL.createObjectURL(blob), a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u), 4000);
+    toast(file?"Profilbild mit Rahmen gespeichert.":"Rahmen gespeichert.");
+  } catch(e){ fail(e); }
+}
+document.addEventListener("change", e => { if (e.target.id==="advtt-file" && e.target.files?.[0]) ttRender(e.target.files[0]); });
+
 document.addEventListener("click", e => {
-  const t=e.target.closest("[data-adv],[data-advans],[data-advwear],[data-tab-adv]"); if (!t) return;
+  const t=e.target.closest("[data-adv],[data-advans],[data-advwear],[data-tab-adv],[data-advtt]"); if (!t) return;
   if (t.dataset.adv){ openDoor(+t.dataset.adv); return; }
   if (t.dataset.advans!=null){ claim(+t.dataset.advd, +t.dataset.advans); return; }
   if (t.dataset.advwear){ closeSheet(); L.pickFrame?.(t.dataset.advwear); return; }
+  if (t.dataset.advtt==="frame"){ ttRender(null); return; }
+  if (t.dataset.advtt==="pic"){ document.getElementById("advtt-file")?.click(); return; }
   if (t.dataset.tabAdv){ closeSheet(); S.tab=t.dataset.tabAdv; L.render(); }
 });
 })();

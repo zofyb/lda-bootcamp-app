@@ -1512,3 +1512,5 @@ button.wt{cursor:pointer}
 .lgperson{align-items:center;text-align:center}
 .lgperson .frprev.big{margin:20px auto 4px}
 .lgperson .frprev.big.tall{margin-top:76px}
+.advtt{width:180px;height:180px;object-fit:contain;filter:drop-shadow(0 8px 20px rgba(0,0,0,.5))}
+.advsheet .frbtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
