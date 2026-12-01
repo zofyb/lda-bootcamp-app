@@ -13,14 +13,14 @@ const SUN = { 6:"2. Advent und Nikolaus", 13:"3. Advent", 20:"4. Advent", 24:"He
 const D = {
   1:{ t:"ep", ep:10, h:"Willkommen im Adventskalender", p:"Ab heute wartet bis Weihnachten jeden Tag ein Türchen auf dich: Live-Tipps, Stempel für die Lounge, Downloads, Überraschungen für die App und zwei Profilrahmen für deinen Rucksack. Schau morgen wieder rein!" },
   2:{ t:"tip", ep:0, h:"Kündige deine Feiertags-Lives als LIVE-Event an", p:"In TikTok kannst du ein Live vorab als Event planen. Deine Follower können sich erinnern lassen und bekommen Bescheid, sobald du startest. Perfekt, um deine Lives über die Feiertage anzukündigen." },
-  3:{ t:"bubble", h:"Deine festliche Chatblase", p:"Wenn du jetzt in der Lounge schreibst, erscheinen deine Nachrichten in einer winterlichen Chatblase. Alle sehen sie, bis Ende Januar." },
+  3:{ t:"bubble", h:"Deine festliche Chatblase", p:"Wenn du jetzt in der Lounge schreibst, erscheinen deine Nachrichten in einer winterlichen Chatblase. Alle sehen sie, bis Silvester." },
   4:{ t:"wall", src:"advent/handy-hintergrund.jpg", h:"Dein Handy-Hintergrund", p:"Ein winterlicher Hintergrund für dein Handy, mit kleinem LIVEdream-Logo. Lade ihn herunter und stell ihn als Sperrbildschirm oder Hintergrundbild ein." },
   5:{ t:"quiz", h:"Mini-Quiz", q:"Was gehört in die ersten Sekunden deines Videos?", a:["Ein starker Hook, der neugierig macht","Ein langes Intro mit deinem Namen","Erst mal ein paar Sekunden Stille"], why:"Die ersten Sekunden entscheiden, ob jemand weiterschaut. Ein guter Hook macht neugierig auf den Rest." },
   6:{ t:"frame", ep:0, k:"advent-winterstern", h:"Dein Profilrahmen „Winterstern“", p:"Nikolaus und 2. Advent an einem Tag, deshalb gibt es heute etwas Besonderes: einen Profilrahmen, der dir für immer bleibt. Er liegt jetzt in deinem Rucksack." },
   7:{ t:"tip", ep:0, h:"Teile jedes Video in deiner Story", p:"Wenn du ein Video postest, teile es direkt auch in deiner Story. Das geht schnell und wird oft vergessen. So sehen es auch die Follower, denen es im Feed nicht angezeigt wird, und du erinnerst nebenbei an dein nächstes Live." },
   8:{ t:"snow", h:"Schneefall in deiner App", p:"Ab jetzt schneit es in deiner App, bis Ende Januar. Nur bei dir und allen, die dieses Türchen geöffnet haben. Du kannst den Schnee hier oder in deinem Profil an- und ausschalten." },
   9:{ t:"stamp", ep:0, k:"x-tanne", h:"Stempel: Tannenzweig", p:"Neu in deinem Malwerkzeug. Damit wird deine Traumwand-Kachel winterlich." },
-  10:{ t:"wish", h:"Dein Wunschzettel in der Lounge", p:"Schreib bis zu drei Live-Ziele auf deinen Wunschzettel. Er hängt in der Lounge, alle können ihn sehen und dich anfeuern. Du kannst ihn bis Ende Januar ändern." },
+  10:{ t:"wish", h:"Dein Wunschzettel in der Lounge", p:"Schreib bis zu drei Live-Ziele auf deinen Wunschzettel. Er hängt in der Lounge, alle können ihn sehen und dich anfeuern. Er hängt dort bis Silvester." },
   11:{ t:"tip", ep:0, h:"Pinne eine Frage an", p:"Pinne gleich zu Beginn einen Kommentar mit einer Frage an, zum Beispiel „Was wünscht ihr euch zu Weihnachten?“. Wer neu reinkommt, sieht sofort, worum es geht, und schreibt eher mit." },
   12:{ t:"tip", ep:0, h:"Stichwort-Filter für deinen Chat", p:"In den Live-Einstellungen kannst du Wörter festlegen, die im Chat automatisch ausgeblendet werden. So bleibt dein Chat auch angenehm, wenn über die Feiertage viele Neue vorbeikommen." },
   13:{ t:"tt", ep:0, src:"frames/tiktok-rauchglas.png", nm:"Rauchglas", h:"3. Advent: dein TikTok-Rahmen „Rauchglas“", p:"Zum dritten Advent gibt es einen edlen TikTok-Profilrahmen in Rauchglas und Schwarzmetall. Lade ihn hier herunter, mit deinem Profilbild drin oder nur den Rahmen, und setz ihn auf TikTok als Profilbild ein. Du findest ihn hier im Kalender, solange er da ist." },
@@ -37,7 +37,8 @@ const D = {
   24:{ t:"frame", ep:0, k:"advent-heiligenacht", h:"Frohe Weihnachten! Dein Rahmen „Heilige Nacht“", p:"Danke, dass du dieses Jahr Teil der LIVEdream-Familie bist. Zu Heiligabend gibt es deinen zweiten Weihnachtsrahmen. Er bleibt dir für immer im Rucksack." }
 };
 const QUIZ_OK = { 5:0, 22:2 };
-const SNOW_END = "2027-01-31";  /* Schnee, Wunschzettel und Chatblase bleiben bis Ende Januar (Zofy 1.12.) */
+const SNOW_END = "2027-01-31";  /* Schnee bleibt bis Ende Januar (Zofy 1.12.) */
+const XMAS_END = "2026-12-31";  /* Wunschzettel und Chatblase nur bis Silvester (Zofy 1.12.) */
 /* Die Reihenfolge der Türchen im Kalender (wie bei einem echten Adventskalender durcheinander) */
 const ORDER = [7,19,2,22,13,5,11,24,16,3,9,18,1,14,21,8,20,12,4,23,10,6,17,15];
 
@@ -364,9 +365,9 @@ function snowBtn(){ const off=!!storeGet(snowKey()); return `<button class="btn$
 window.adventSnowBtn = () => snowHas() ? `<button class="btn ghost small" data-advsnow="1">❄️ Schnee ${storeGet(snowKey())?"an":"aus"}</button>` : "";
 window.adventSnowSync = snowSync;
 
-/* ---------- Türchen 10: Wunschzettel in der Lounge (alle sehen ihn, bis Ende Januar) ---------- */
+/* ---------- Türchen 10: Wunschzettel in der Lounge (alle sehen ihn, bis Silvester) ---------- */
 const WL = { list:null, loading:false, noUpd:false };
-const wishHas = () => !!S.me && S.me.role==="creator" && isOpen(10) && today()<=SNOW_END;
+const wishHas = () => !!S.me && S.me.role==="creator" && isOpen(10) && today()<=XMAS_END;
 async function loadWishes(){
   if (WL.loading) return; WL.loading=true;
   const r=await L.sb.from("advent_wishes").select("*"); WL.loading=false;
@@ -375,13 +376,13 @@ async function loadWishes(){
 }
 const wishName = w => w["em"+"ail"]===S.real?.["em"+"ail"] ? "Du" : esc(w.name || (w.handle?"@"+w.handle:"Jemand"));
 window.adventWishes = () => {
-  if (today()>SNOW_END || WL.noUpd) return "";
+  if (today()>XMAS_END || WL.noUpd) return "";
   if (!WL.list){ setTimeout(loadWishes); return ""; }
   const mineE=S.real?.["em"+"ail"], my=WL.list.find(w=>w["em"+"ail"]===mineE), others=WL.list.filter(w=>w!==my);
   if (!others.length && !my && !wishHas()) return "";
   const card = w => wishPaper(`<span class="advwt">Wunschzettel</span><span class="advwv">von ${w===my?"mir":wishName(w)}${w.handle&&w!==my?` · @${esc(w.handle)}`:""}</span>
     <ul>${String(w.goals).split("\n").filter(Boolean).map(z=>`<li>${esc(z)}</li>`).join("")}</ul>${w===my?`<button class="lnk" data-advwish="1">Bearbeiten</button>`:""}`, w===my?"me":"");
-  return `<div class="advwishes"><div class="sec"><span>🎄 Wunschzettel: Live-Ziele</span><small>bis Ende Januar</small></div>
+  return `<div class="advwishes"><div class="sec"><span>🎄 Wunschzettel: Live-Ziele</span><small>bis Silvester</small></div>
     <div class="advwrow">${!my&&wishHas()?wishPaper(`<span class="advwt">Wunschzettel</span><span class="advwv">Schreib deine Live-Ziele auf ✍️</span>`, "add", 'data-advwish="1"', "button"):""}${[my, ...others].filter(Boolean).map(card).join("")}</div></div>`;
 };
 /* Ein Zettel: Schleife oben, Papier mit Linien und gezacktem Rand */
@@ -408,7 +409,7 @@ async function wishSave(del){
 }
 
 /* ---------- Türchen 3: festliche Chatblase (die Datenbank markiert die Nachricht, alle sehen sie) ---------- */
-window.adventBubble = () => isOpen(3) && today()<=SNOW_END;
+window.adventBubble = () => isOpen(3) && today()<=XMAS_END;
 
 /* ---------- Türchen 18: Feiertags-Live-Plan (Mo–So) als Story-Bild ---------- */
 const DAYS = ["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"];
