@@ -1466,8 +1466,6 @@ button.wt{cursor:pointer}
 .advleaf small{font-size:9.5px;color:var(--lilac);letter-spacing:.04em}
 .advleaf .ico{width:12px;height:12px;stroke:var(--muted);opacity:.7}
 .advd.lock{cursor:default}
-.advd.lock .advleaf{background:linear-gradient(155deg,#1a0a20,#0f0612 70%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
-.advd.lock .advleaf b{color:#6a5276}
 .advd.now .advleaf{box-shadow:inset 0 0 0 1.5px var(--gold);animation:advglow 2.4s ease-in-out infinite}
 .advd.open .advleaf{display:none}
 .advd.opening .advleaf{transform:rotateY(-105deg);opacity:.2}
@@ -1486,6 +1484,38 @@ button.wt{cursor:pointer}
 .advan[disabled]{cursor:default}
 @media (prefers-reduced-motion:reduce){.advd.now .advleaf,.advc-d.now{animation:none}.advleaf{transition:none}}
 .advd.gone{cursor:default}
-.advd.gone .advleaf{background:linear-gradient(155deg,#1a0a20,#0f0612 70%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
-.advd.gone .advleaf b{color:#5a4466}
-.advd.gone .advleaf small{color:var(--muted)}
+
+/* ---------- Adventskalender festlich (Rot, Tannengrün, Gold, Creme, Nachtlila, Punkte-Geschenkpapier) ---------- */
+.advwrap{position:relative;padding-top:22px}
+.advgar{position:absolute;left:-6px;right:-6px;top:0;width:calc(100% + 12px);height:46px;z-index:2;pointer-events:none;overflow:visible}
+.advlights circle{filter:drop-shadow(0 0 4px currentColor);animation:advtw 2.6s ease-in-out infinite}
+@keyframes advtw{0%,100%{opacity:.45}50%{opacity:1}}
+.advgrid{background:radial-gradient(80% 40% at 50% 0,rgba(255,200,120,.10),transparent 70%),linear-gradient(180deg,#2a0a12,#14060a 45%,#0a1a12);border:1px solid rgba(233,194,122,.35);padding:28px 10px 10px}
+.advd.wide{grid-column:span 2;aspect-ratio:2/1}
+.advleaf{--n:#e9c27a;--rb:#b81f34;overflow:hidden}
+.advleaf b{color:var(--n);position:relative;z-index:1;text-shadow:0 1px 0 rgba(0,0,0,.25)}
+.s-rot .advleaf{background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.10),transparent 55%),linear-gradient(155deg,#a3202f,#5a0d18 75%);box-shadow:inset 0 0 0 1px rgba(233,194,122,.55);--n:#f3d48e;--rb:#e9c27a}
+.s-tanne .advleaf{background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.08),transparent 55%),linear-gradient(155deg,#25694a,#0f3323 75%);box-shadow:inset 0 0 0 1px rgba(233,194,122,.45);--n:#f6ead2;--rb:#c8303f}
+.s-gold .advleaf{background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.45),transparent 50%),linear-gradient(155deg,#f0d08a,#b8862e 80%);box-shadow:inset 0 0 0 1px rgba(255,240,200,.7);--n:#5a0d18;--rb:#a3202f}
+.s-gold .advleaf b{text-shadow:0 1px 0 rgba(255,255,255,.35)}
+.s-creme .advleaf{background:radial-gradient(circle at 30% 20%,#fffaf0,transparent 60%),linear-gradient(155deg,#f6ead2,#d9c09a 85%);box-shadow:inset 0 0 0 1px rgba(184,134,46,.6);--n:#a3202f;--rb:#1f5a3e}
+.s-creme .advleaf b{text-shadow:none}
+.s-nacht .advleaf{background:radial-gradient(circle at 70% 20%,rgba(255,231,163,.18) 0 1.5px,transparent 2px),radial-gradient(circle at 25% 60%,rgba(255,255,255,.25) 0 1px,transparent 1.5px),linear-gradient(155deg,#3a1460,#160826 80%);box-shadow:inset 0 0 0 1px rgba(233,194,122,.45);--n:#ffd27a}
+.s-punkte .advleaf{background:radial-gradient(circle,rgba(233,194,122,.55) 0 1.6px,transparent 2px) 0 0/12px 12px,linear-gradient(155deg,#8a1a28,#4a0a14 80%);box-shadow:inset 0 0 0 1px rgba(233,194,122,.5);--n:#fff3d6}
+.s-punkte .advleaf b{background:#4a0a14;padding:2px 8px;border-radius:8px;box-shadow:0 0 0 1px rgba(233,194,122,.6)}
+.p-tl .advleaf{align-items:flex-start;justify-content:flex-start;padding:8px}
+.p-br .advleaf{align-items:flex-end;justify-content:flex-end;padding:8px}
+.p-s .advleaf b{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:700;font-size:26px}
+.advd.big.p-s .advleaf b{font-size:54px}
+.advrib{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent calc(50% - 4px),var(--rb) calc(50% - 4px) calc(50% + 4px),transparent calc(50% + 4px)),linear-gradient(0deg,transparent calc(50% - 4px),var(--rb) calc(50% - 4px) calc(50% + 4px),transparent calc(50% + 4px));opacity:.9}
+.advbow{position:absolute;left:50%;top:50%;width:46%;transform:translate(-50%,-62%);z-index:1;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.advd:has(.advrib) .advleaf b{position:absolute;right:7px;bottom:5px;font-size:15px}
+.advd.big:has(.advrib) .advleaf b{font-size:30px;right:12px;bottom:8px}
+.advtoday{position:absolute;top:6px;left:6px;font-size:9px!important;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#2a0a12!important;background:#ffd27a;padding:2px 6px;border-radius:99px;z-index:2}
+.advd.now .advleaf{animation:advglow 2.4s ease-in-out infinite}
+.advd.lock .advleaf{filter:saturate(.75) brightness(.82)}
+.advd.lock .advleaf .ico{stroke:var(--n);opacity:.6}
+.advd.gone .advleaf{filter:grayscale(.85) brightness(.45)}
+.advd.lock .advleaf b{color:var(--n)}
+.advin{background:radial-gradient(circle at 50% 40%,rgba(255,210,122,.18),#14060a 72%);box-shadow:inset 0 0 0 1px rgba(233,194,122,.35)}
+@media (prefers-reduced-motion:reduce){.advlights circle{animation:none;opacity:.8}}

@@ -38,7 +38,18 @@ const D = {
 };
 const QUIZ_OK = { 5:0, 10:1, 16:0, 22:2, 23:1 };
 /* Die Reihenfolge der Türchen im Kalender (wie bei einem echten Adventskalender durcheinander) */
-const ORDER = [7,19,2,13,22,5,11,24,16,3,9,18,1,14,21,8,12,4,23,10,17,6,20,15];
+const ORDER = [7,19,2,22,13,5,11,24,16,3,9,18,1,14,21,8,20,12,4,23,10,6,17,15];
+
+/* Aussehen jeder Tür: Farbe (rot, tanne, gold, creme, nacht, punkte), Lage der Zahl (m = Mitte, tl = oben links, br = unten rechts, s = Serifenschrift), Schleife ja/nein */
+const LOOK = { 1:["rot","m",0],2:["tanne","tl",0],3:["gold","s",1],4:["creme","br",0],5:["nacht","m",0],6:["rot","s",1],7:["punkte","m",0],8:["tanne","s",0],
+  9:["creme","m",1],10:["rot","tl",0],11:["gold","br",0],12:["nacht","s",0],13:["tanne","m",1],14:["punkte","br",0],15:["creme","s",0],16:["gold","m",0],
+  17:["gold","br",0],18:["nacht","tl",0],19:["tanne","br",0],20:["rot","m",1],21:["creme","tl",0],22:["punkte","s",0],23:["tanne","m",0],24:["gold","s",1] };
+const BOW = `<svg class="advbow" viewBox="0 0 40 24" aria-hidden="true"><path d="M20 12C14 2 4 2 5 9c1 6 10 5 15 3zM20 12c6-10 16-10 15-3-1 6-10 5-15 3z" fill="var(--rb)"/><path d="M20 12l-6 11M20 12l6 11" stroke="var(--rb)" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="12" r="3.4" fill="var(--rb)"/><path d="M9 6c3-1 6 1 8 4" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.2"/></svg>`;
+/* Girlande über dem Kalender: Tannenzweige mit warmen Lichtern */
+const GARLAND = (() => { let n="", l="";
+  for (let x=0; x<=400; x+=9){ const y=14+Math.sin(x/400*Math.PI)*16; [-1,1].forEach(q=>{ n+=`M${x} ${y.toFixed(1)}l${(5+(x%3)).toFixed(0)} ${(q*(7+(x%4))).toFixed(0)}`; }); }
+  for (let k=0;k<12;k++){ const x=18+k*33, y=14+Math.sin(x/400*Math.PI)*16+6; l+=`<circle cx="${x}" cy="${y.toFixed(1)}" r="3.2" fill="${["#ffd27a","#ff6b6b","#ffe9b0"][k%3]}" style="animation-delay:${(k*.27).toFixed(2)}s"/>`; }
+  return `<svg class="advgar" viewBox="0 -4 400 50" preserveAspectRatio="none" aria-hidden="true"><path d="${n}" stroke="#1f5a3e" stroke-width="3" stroke-linecap="round"/><path d="${n}" stroke="#4f9a72" stroke-opacity=".45" stroke-width="1" stroke-linecap="round"/><g class="advlights">${l}</g></svg>`; })();
 
 /* ---------- Datum (Berlin) ---------- */
 const today = () => window.__ADV_TODAY || berlinDay(new Date());
@@ -91,15 +102,15 @@ window.adventView = () => {
   const doors = ORDER.map(d=>{
     const st = isOpen(d) ? "open" : d>n ? "lock" : d===n ? "now" : "gone";
     const lbl = st==="lock" ? `Türchen ${d}, öffnet am ${d}. Dezember` : st==="open" ? `Türchen ${d}, geöffnet` : st==="gone" ? `Türchen ${d}, verpasst` : `Türchen ${d} öffnen`;
-    const big = d===24 || d===6 ? " big" : "";
-    return `<button class="advd ${st}${big}" data-adv="${d}" aria-label="${lbl}"${st==="lock"||st==="gone"?" aria-disabled=\"true\"":""}>
+    const big = d===24 || d===6 ? " big" : d===13 || d===20 ? " wide" : "", [sty,pos,rib]=LOOK[d];
+    return `<button class="advd ${st}${big} s-${sty} p-${pos}" data-adv="${d}" aria-label="${lbl}"${st==="lock"||st==="gone"?" aria-disabled=\"true\"":""}>
       <span class="advin">${st==="open"?doorArt(d):""}</span>
-      <span class="advleaf"><b>${d}</b>${st==="gone"?`<small>verpasst</small>`:st==="lock"?ic("i-lock"):""}</span></button>`; }).join("");
+      <span class="advleaf">${rib?`<i class="advrib"></i>${BOW}`:""}<b>${d}</b>${st==="gone"?`<small>verpasst</small>`:st==="now"?`<small class="advtoday">heute</small>`:st==="lock"?ic("i-lock"):""}</span></button>`; }).join("");
   const pv = preview();
   return `<div class="hi"><span class="eyebrow">1. bis 24. Dezember</span><h1>Advents<em>kalender</em></h1></div>
   ${pv?`<div class="panel advpv"><b>Vorschau</b><small class="muted">${creator()?"In der Ansicht als Creator wird nichts gespeichert.":"So sehen die Creator den Kalender. Du kannst alle Türchen öffnen, es wird nichts gespeichert."}</small></div>`:""}
   <p class="soft advintro">Jeden Tag ein Türchen. Dahinter: Erfahrungspunkte, Live-Tipps, Mini-Quizze, Mal-Stempel für die Lounge und zwei Weihnachts-Profilrahmen für deinen Rucksack. Jedes Türchen geht nur an seinem Tag auf, also schau jeden Tag rein!</p>
-  <div class="advgrid">${doors}</div>
+  <div class="advwrap">${GARLAND}<div class="advgrid">${doors}</div></div>
   <p class="muted advfoot">${openedCount()} von 24 geöffnet</p>`;
 };
 
