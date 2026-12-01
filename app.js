@@ -557,13 +557,14 @@ function frameVids(){
 let frNewsDone=false, frNewsWait=null;
 function frameNews(){
   if (frNewsDone || frNewsWait || !window.FRAMES || !S.me || S.me.role!=="creator" || S.viewAs || S.me.preview || S.real?.email!==S.me.email) return;
-  const key="ldb-frseen-"+S.me.email, seen=storeGet(key)||[], neu=myFrames(S.me.email).filter(f=>!f.lv && !seen.includes(f.k));
+  const key="ldb-frseen-"+S.me.email, seen=storeGet(key)||[], neu=myFrames(S.me.email).filter(f=>!seen.includes(f.k));
   if (!neu.length){ frNewsDone=true; return; }
   if (document.querySelector("#sheet.show, .tour") || S.openArea || S.qz){ frNewsWait=setTimeout(()=>{ frNewsWait=null; frameNews(); }, 1500); return; }
-  frNewsDone=true; storeSet(key, [...seen, ...neu.map(f=>f.k)]);
+  /* Jeder neu verdiente Rahmen (Quiz, Stufe, Abzeichen, Advent …) bekommt sein eigenes Fenster, einer nach dem anderen. */
   const f=neu[0], cur=frameOf(S.me.email), typ=/^typ-/.test(f.k);
+  storeSet(key, [...seen, f.k]); frNewsDone=neu.length<2;
   const why=typ ? `Weil du das <b>Streamer-Typ-Quiz</b> gemacht hast, bekommst du den Rahmen <b>„${esc(FRAMES[f.k].name)}“</b>, passend zu deinem Ergebnis.`
-                : `Für dein ${esc(f.from)} bekommst du den Rahmen <b>„${esc(FRAMES[f.k].name)}“</b>.`;
+                : `Du hast dir den Rahmen <b>„${esc(FRAMES[f.k].name)}“</b> verdient${f.from?` (${esc(f.from)})`:""}.`;
   const wear=cur===f.k ? `Du trägst ihn ab jetzt automatisch um dein Profilbild. Auch die anderen sehen ihn, zum Beispiel bei Geschenken, Followern und auf der Erfolge-Wand.`
                        : `Du kannst ihn jederzeit statt deines jetzigen Rahmens tragen.`;
   sheet(`<div class="frnews"><span class="frprev big"><span class="lava">${avaInner(S.me)}</span>${frameSvg(f.k,150)}</span>
@@ -2803,6 +2804,7 @@ async function drawReward(lv){
   if (roll) roll.textContent=x?.title||"";
   $(".drawbox")?.classList.add("done"); $("#draw-hint").textContent="Die gehört jetzt dir. Du findest sie jederzeit in deinem Profil unter Freischaltungen.";
   if (x) $("#draw-out").innerHTML=`<div class="extras">${variantCard(x,"")}</div>`;
+  if (x && isFrame(x.path)){ const fk="ldb-frseen-"+S.me.email, fs=storeGet(fk)||[]; if (!fs.includes(x.path.slice(6))) storeSet(fk,[...fs, x.path.slice(6)]); } // schon in der Ziehung gezeigt, kein zweites Fenster
   confetti(); hydrate().catch(console.error); render(true);
 }
 
