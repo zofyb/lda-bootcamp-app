@@ -150,11 +150,40 @@ db.members.forEach(m=>{ if(m.role==="creator" && m.bootcamp===undefined) m.bootc
   db.win_comments=[{id:"wc1", win_id:"w4", email:"max@demo", name:"Max", body:"Wahnsinn, Glückwunsch an euch beide! 🔥", created_at:hAgo(1)},{id:"wc2", win_id:"w5", email:"demo@demo", name:"Demo-Leitung", body:"Super Tipp, nehmen wir in die Akademie auf.", created_at:hAgo(5)}];
   db.win_reacts=[{win_id:"w4",email:"max@demo",emoji:"🔥"},{win_id:"w4",email:"demo@demo",emoji:"👏"},{win_id:"w5",email:"lena@demo",emoji:"💪"},{win_id:"w1",email:"c2@demo",emoji:"🔥"},{win_id:"w1",email:"c3@demo",emoji:"🔥"},{win_id:"w1",email:"c4@demo",emoji:"🎉"},{win_id:"w2",email:"c1@demo",emoji:"💪"},{win_id:"w3",email:"c1@demo",emoji:"😍"}];
 }
+/* Lounge-Chat + Traumwand (Beispiele) */
+{
+  const hAgo=h=>new Date(Date.now()-h*36e5).toISOString();
+  const svg=(bg,body)=>"data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><rect width="240" height="240" fill="${bg}"/>${body}</svg>`);
+  const T=[
+    svg("#1a0c20",'<circle cx="120" cy="110" r="60" fill="#FFB017"/><circle cx="150" cy="95" r="55" fill="#1a0c20"/><circle cx="60" cy="50" r="4" fill="#fff"/><circle cx="190" cy="170" r="3" fill="#fff"/>'),
+    svg("#2d1240",'<path d="M30 170 Q120 60 210 170" stroke="#e6a8f7" stroke-width="14" fill="none" stroke-linecap="round"/><path d="M50 190 Q120 100 190 190" stroke="#d6409f" stroke-width="12" fill="none" stroke-linecap="round"/>'),
+    svg("#1a0c20",'<text x="120" y="150" font-size="110" text-anchor="middle">🦊</text>'),
+    svg("#3fb8ff",'<circle cx="80" cy="90" r="40" fill="#fff"/><circle cx="130" cy="80" r="50" fill="#fff"/><circle cx="170" cy="100" r="35" fill="#fff"/><rect x="60" y="95" width="140" height="40" rx="20" fill="#fff"/>'),
+    svg("#1a0c20",'<path d="M120 200 C40 140 40 70 90 70 C110 70 120 90 120 90 C120 90 130 70 150 70 C200 70 200 140 120 200Z" fill="#d6409f"/>'),
+    svg("#9b2fc9",'<polygon points="120,30 145,95 215,95 158,135 180,205 120,163 60,205 82,135 25,95 95,95" fill="#ffe066"/>'),
+    svg("#1a0c20",'<text x="120" y="150" font-size="100" text-anchor="middle">🎤</text>'),
+    svg("#5fe3a8",'<text x="120" y="135" font-size="46" font-weight="700" text-anchor="middle" fill="#1a0c20" font-family="sans-serif">LIVE</text>')
+  ];
+  const d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)); const wk=d.toISOString().slice(0,10);
+  const who=[["c1@demo","Luna","luna.live"],["c2@demo","Kev","gamer_kevin"],["c3@demo","@jenny.mama","jenny.mama"],["c4@demo","@tim.talks","tim.talks"],["lena@demo","Lena",null]];
+  db.wall_tiles=[[0,0],[1,1],[3,2],[8,3],[14,4],[15,0],[21,5],[22,6],[27,1],[35,7],[7,2],[30,3]].map(([slot,ti],i)=>{ const p=who[i%who.length]; return { week:wk, slot, email:p[0], name:p[1], handle:p[2], img:T[ti], created_at:hAgo(30-i) }; });
+  db.chat_msgs=[
+    { id:"cm1", email:"c1@demo", name:"Luna", handle:"luna.live", role:"creator", body:"Hey ihr Lieben! Wer ist heute Abend live? 💜", created_at:hAgo(26) },
+    { id:"cm2", email:"c2@demo", name:"Kev", handle:"gamer_kevin", role:"creator", body:"Ich ab 20 Uhr, Lust auf ein Match?", created_at:hAgo(25.9) },
+    { id:"cm3", email:"c1@demo", name:"Luna", handle:"luna.live", role:"creator", body:"Bin dabei! 🔥", created_at:hAgo(25.8) },
+    { id:"cm4", email:"c3@demo", name:"@jenny.mama", handle:"jenny.mama", role:"creator", body:"hat Kachel 4 der Traumwand gemalt 🎨", img:T[2], created_at:hAgo(5) },
+    { id:"cm5", email:"lena@demo", name:"Lena", handle:null, role:"manager", body:"Wie schön die Wand diese Woche wird 😍", created_at:hAgo(3) },
+    { id:"cm6", email:"c4@demo", name:"@tim.talks", handle:"tim.talks", role:"creator", img:T[4], created_at:hAgo(1) },
+    { id:"cm7", email:"c2@demo", name:"Kev", handle:"gamer_kevin", role:"creator", body:"Danke für die Rosen gestern im Live, ihr seid die Besten", created_at:hAgo(.5) }
+  ];
+  db.chat_reports=[{ msg_id:"cm7", email:"c3@demo", created_at:hAgo(.2) }]; db.chat_muted=[];
+}
+window.__DEMO_DB = db;
 const keys = { roster:["handle"], progress:["creator_email","area"], activity:["creator_email","day"], settings:["key"], snapshots:["creator_email","kind"], quiz_results:["creator_email","quiz"], goals:["creator_email","month"], referrals:["recruit_handle"], guide_checks:["creator_email","item"], guide_notes:["creator_email","chapter"] };
 function q(t){
   let rows = db[t] || (db[t]=[]), op = null, payload = null; const flt = [];
   const o = {
-    select(){ return o }, order(){ return o }, gte(){ return o }, limit(){ return o }, eq(k,v){ flt.push([k,v]); return o },
+    select(){ return o }, order(){ return o }, gte(){ return o }, gt(){ return o }, limit(){ return o }, eq(k,v){ flt.push([k,v]); return o },
     maybeSingle(){ return o.then(r => ({ data:(r.data||[])[0]||null, error:null })) },
     upsert(p){ op="up"; payload=p; return o }, insert(p){ op="ins"; payload=p; return o }, update(p){ op="upd"; payload=p; return o }, delete(){ op="del"; return o },
     then(res, rej){
