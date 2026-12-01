@@ -18,7 +18,7 @@ const BAD = ["arschloch","arschgeige","hurensohn","hurenkind","hure","fotze","mi
 const TR = { "0":"o","1":"i","3":"e","4":"a","5":"s","7":"t","8":"b","@":"a","$":"s","!":"i","|":"i","€":"e" };
 const norm = t => String(t||"").toLowerCase().replace(/[013578@$!|€4]/g, c=>TR[c]).replace(/[^a-zäöüß]/g,"");
 const extraWords = () => Array.isArray(S.settings?.chatfilter) ? S.settings.chatfilter : [];
-const isBad = t => { const n=norm(t); if (!n) return false; return BAD.some(w=>n.includes(w)) || extraWords().map(norm).some(w=>w.length>=3 && n.includes(w)); };
+const isBad = window.loungeIsBad = t => { const n=norm(t); if (!n) return false; return BAD.some(w=>n.includes(w)) || extraWords().map(norm).some(w=>w.length>=3 && n.includes(w)); };
 
 /* ---------- Laden ---------- */
 // leicht, bei jedem refresh(): nur Kopfdaten für Punkte auf der Startseite
@@ -104,6 +104,7 @@ window.loungeView = () => {
     <button class="chip" id="ch-rules-ok">Verstanden 💜</button></details>
   ${lead()?leadBox():""}
   ${wallCard()}
+  ${window.adventWishes?.()||""}
   <div class="chat" id="chatlist">${LG.full?chatList():`<p class="muted">Lädt …</p>`}</div>
   ${muted?`<p class="err">Du bist gerade für den Chat gesperrt. Bei Fragen meld dich bei der Agenturleitung.</p>`
   :`<div class="chatbar"><button class="chdraw" id="ch-draw" aria-label="Bild malen" title="Bild malen">${ic("i-palette")}</button>
@@ -134,7 +135,7 @@ function chatList(){
     const mine=m.email===S.real?.email, cnt=LG.reps.filter(r=>r.msg_id===m.id).length, iRep=LG.reps.some(r=>r.msg_id===m.id && r.email===S.real?.email);
     const same=last && last.email===m.email && (+new Date(m.created_at)-+new Date(last.created_at))<5*6e4;
     const muted=LG.muted.some(x=>x.email===m.email);
-    out+=`<div class="cm${mine?" me":""}${same?" cont":""}${lead()&&cnt?" rep":""}" id="cm-${esc(m.id)}">
+    out+=`<div class="cm${mine?" me":""}${m.deco==="winter"?" deco-winter":""}${same?" cont":""}${lead()&&cnt?" rep":""}" id="cm-${esc(m.id)}">
       ${same?"":`<div class="cmh">${chatAva(m, m.id===newestId || (LG.msgs[LG.msgs.length-1]?.email===m.email && !LG.msgs.slice(LG.msgs.indexOf(m)+1).some(x=>x.email!==m.email)))}<b>${mine?"Du":who(m)}</b>${!mine&&m.handle&&m.name!=="@"+m.handle?`<a href="https://www.tiktok.com/@${encodeURIComponent(m.handle)}" target="_blank" rel="noopener">@${esc(m.handle)}</a>`:""}${m.role&&m.role!=="creator"?`<span class="cmteam">Team</span>`:""}</div>`}
       <div class="cmb">${m.body?`<p>${esc(m.body)}</p>`:""}${m.img?`<button class="cmimg" data-cmimg="${esc(m.id)}" aria-label="Bild groß ansehen"><img src="${esc(m.img)}" alt="Gemaltes Bild"></button>`:""}</div>
       <div class="cma"><time>${tm(m.created_at)}</time>
@@ -174,7 +175,7 @@ async function send(img){
   if (btn) btn.disabled=false;
   if (r.error){ return toast(/gesperrtes Wort/.test(r.error.message)?"Deine Nachricht enthält ein Wort, das im Chat nicht erlaubt ist.":/gesperrt|Pause|Höchstens/.test(r.error.message)?r.error.message:"Fehler: "+r.error.message); }
   if (inp) inp.value="";
-  if (window.__DEMO){ const l=window.__DEMO_DB?.chat_msgs, x=l&&l[l.length-1]; if (x) Object.assign(x,{ email:S.real.email, name:nickOf(S.real)||S.real.name, handle:cleanH(S.real.handle)||null, role:S.real.role }); }
+  if (window.__DEMO){ const l=window.__DEMO_DB?.chat_msgs, x=l&&l[l.length-1]; if (x) Object.assign(x,{ email:S.real.email, name:nickOf(S.real)||S.real.name, handle:cleanH(S.real.handle)||null, role:S.real.role, deco:window.adventBubble?.()?"winter":null }); }
   await loadChat(); paintChat(true);
 }
 

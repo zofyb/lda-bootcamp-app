@@ -11,32 +11,33 @@ const SUN = { 6:"2. Advent und Nikolaus", 13:"3. Advent", 20:"4. Advent", 24:"He
 
 /* Inhalt der 24 Türchen. Punkte müssen zur Liste in update-32-advent.sql passen. */
 const D = {
-  1:{ t:"ep", ep:10, h:"Willkommen im Adventskalender", p:"Ab heute wartet bis Weihnachten jeden Tag ein Türchen auf dich. Mal Punkte, mal ein Live-Tipp, mal ein Stempel für die Lounge, und an zwei Tagen ein Profilrahmen für deinen Rucksack. Schau morgen wieder rein!" },
+  1:{ t:"ep", ep:10, h:"Willkommen im Adventskalender", p:"Ab heute wartet bis Weihnachten jeden Tag ein Türchen auf dich: Live-Tipps, Stempel für die Lounge, Downloads, Überraschungen für die App und zwei Profilrahmen für deinen Rucksack. Schau morgen wieder rein!" },
   2:{ t:"tip", ep:0, h:"Kündige deine Feiertags-Lives als LIVE-Event an", p:"In TikTok kannst du ein Live vorab als Event planen. Deine Follower können sich erinnern lassen und bekommen Bescheid, sobald du startest. Perfekt, um deine Lives über die Feiertage anzukündigen." },
   3:{ t:"stamp", ep:0, k:"x-flocke", h:"Stempel: Schneeflocke", p:"Neu in deinem Malwerkzeug. Du findest ihn beim Malen im Lounge-Chat und auf der Traumwand." },
-  4:{ t:"ep", ep:10, h:"Punkte für dich", p:"Einfach so, weil du da bist. Der Dezember ist ein starker Live-Monat, nutz ihn!" },
+  4:{ t:"wall", src:"advent/handy-hintergrund.jpg", h:"Dein Handy-Hintergrund", p:"Ein winterlicher Hintergrund für dein Handy, mit kleinem LIVEdream-Logo. Lade ihn herunter und stell ihn als Sperrbildschirm oder Hintergrundbild ein." },
   5:{ t:"quiz", h:"Mini-Quiz", q:"Was gehört in die ersten Sekunden deines Videos?", a:["Ein starker Hook, der neugierig macht","Ein langes Intro mit deinem Namen","Erst mal ein paar Sekunden Stille"], why:"Die ersten Sekunden entscheiden, ob jemand weiterschaut. Ein guter Hook macht neugierig auf den Rest." },
   6:{ t:"frame", ep:0, k:"advent-winterstern", h:"Dein Profilrahmen „Winterstern“", p:"Nikolaus und 2. Advent an einem Tag, deshalb gibt es heute etwas Besonderes: einen Profilrahmen, der dir für immer bleibt. Er liegt jetzt in deinem Rucksack." },
   7:{ t:"tip", ep:0, h:"Teile jedes Video in deiner Story", p:"Wenn du ein Video postest, teile es direkt auch in deiner Story. Das geht schnell und wird oft vergessen. So sehen es auch die Follower, denen es im Feed nicht angezeigt wird, und du erinnerst nebenbei an dein nächstes Live." },
-  8:{ t:"ep", ep:10, h:"Punkte für dich", p:"Ein Drittel geschafft. Bleib dran, am 24. wartet noch ein besonderer Rahmen." },
+  8:{ t:"snow", h:"Schneefall in deiner App", p:"Ab jetzt schneit es in deiner App, bis Ende Januar. Nur bei dir und allen, die dieses Türchen geöffnet haben. Du kannst den Schnee hier oder in deinem Profil an- und ausschalten." },
   9:{ t:"stamp", ep:0, k:"x-tanne", h:"Stempel: Tannenzweig", p:"Neu in deinem Malwerkzeug. Zusammen mit der Schneeflocke wird deine Traumwand-Kachel winterlich." },
-  10:{ t:"quiz", h:"Mini-Quiz", q:"Wie oft pro Woche empfehlen wir dir, live zu gehen?", a:["Einmal im Monat reicht","Mindestens 3-mal pro Woche, zu festen Zeiten","Nur wenn du gerade Lust hast"], why:"Regelmäßige, feste Live-Zeiten helfen deiner Community, dich zu finden, und TikTok lernt, wann du da bist." },
+  10:{ t:"wish", h:"Dein Wunschzettel in der Lounge", p:"Schreib bis zu drei Live-Ziele auf deinen Wunschzettel. Er hängt in der Lounge, alle können ihn sehen und dich anfeuern. Du kannst ihn bis Ende Januar ändern." },
   11:{ t:"tip", ep:0, h:"Pinne eine Frage an", p:"Pinne gleich zu Beginn einen Kommentar mit einer Frage an, zum Beispiel „Was wünscht ihr euch zu Weihnachten?“. Wer neu reinkommt, sieht sofort, worum es geht, und schreibt eher mit." },
   12:{ t:"tip", ep:0, h:"Stichwort-Filter für deinen Chat", p:"In den Live-Einstellungen kannst du Wörter festlegen, die im Chat automatisch ausgeblendet werden. So bleibt dein Chat auch angenehm, wenn über die Feiertage viele Neue vorbeikommen." },
   13:{ t:"tt", ep:0, src:"frames/tiktok-rauchglas.png", nm:"Rauchglas", h:"3. Advent: dein TikTok-Rahmen „Rauchglas“", p:"Zum dritten Advent gibt es einen edlen TikTok-Profilrahmen in Rauchglas und Schwarzmetall. Lade ihn hier herunter, mit deinem Profilbild drin oder nur den Rahmen, und setz ihn auf TikTok als Profilbild ein. Du findest ihn hier im Kalender, solange er da ist." },
   14:{ t:"stamp", ep:0, k:"x-kerze", h:"Stempel: Kerze", p:"Neu in deinem Malwerkzeug. Eine kleine Kerze für gemütliche Bilder im Lounge-Chat." },
-  15:{ t:"ep", ep:10, h:"Punkte für dich", p:"Noch neun Türchen bis Weihnachten." },
-  16:{ t:"quiz", h:"Mini-Quiz", q:"Was hilft am meisten, damit Zuschauer in deinem Live bleiben?", a:["Sie mit Namen begrüßen und ins Gespräch holen","Den Chat lieber nicht lesen","Lange still aufs Handy schauen"], why:"Wer sich gesehen fühlt, bleibt. Begrüße neue Zuschauer und stell Fragen, auf die man leicht antworten kann." },
+  15:{ t:"ovl", src:"advent/schneefall-overlay.mp4", h:"Weihnachts-Overlay: Schneefall", p:"Für PC-Streamer: ein Schneefall-Loop auf Greenscreen (Full HD, 12 Sekunden). In OBS oder TikTok LIVE Studio als Medienquelle einfügen, Endlosschleife einschalten und das Grün per Chroma-Key ausblenden." },
+  16:{ t:"bubble", h:"Deine festliche Chatblase", p:"Wenn du jetzt in der Lounge schreibst, erscheinen deine Nachrichten in einer winterlichen Chatblase. Alle sehen sie, bis Ende Januar." },
   17:{ t:"tip", ep:0, h:"Hol Neue regelmäßig ab", p:"Viele kommen mitten ins Live. Sag immer wieder kurz in einem Satz, wer du bist und was gerade passiert. So bleiben Neue länger, statt verwirrt weiterzuwischen." },
-  18:{ t:"ep", ep:10, h:"Punkte für dich", p:"Fast geschafft. Ab dem 20. geht es mit großen Schritten auf Weihnachten zu." },
+  18:{ t:"plan", h:"Dein Feiertags-Live-Plan", p:"Trag für jeden Wochentag ein, wann du live bist, und lade dir das Bild herunter. Perfekt für deine Story, damit deine Community weiß, wann sie dich findet." },
   19:{ t:"stamp", ep:0, k:"x-komet", h:"Stempel: Stern mit Schweif", p:"Neu in deinem Malwerkzeug. Der Weihnachtsstern für deine Bilder." },
   20:{ t:"tt", ep:0, src:"frames/tiktok-winter.png", nm:"Eiskristall", h:"4. Advent: dein TikTok-Rahmen „Eiskristall“", p:"Zum vierten Advent gibt es einen winterlichen TikTok-Profilrahmen in Eisblau mit Schneeflocken. Lade ihn hier herunter, mit deinem Profilbild drin oder nur den Rahmen, und setz ihn auf TikTok als Profilbild ein. Noch vier Tage bis Weihnachten!" },
   21:{ t:"tip", ep:0, h:"Schneide ein Dankeschön-Video", p:"Schneide aus deinem Live ein kurzes Video: ein Dankeschön an deine Unterstützer oder die schönsten Highlights aus dem Stream. Das freut deine Community und bringt neue Leute in dein nächstes Live." },
   22:{ t:"quiz", h:"Mini-Quiz", q:"Du suchst einen Partner für ein Match. Wo findest du ihn am schnellsten?", a:["Irgendwen zufällig anschreiben","Gar nicht, Matches bringen nichts","In der Match-Börse hier in der App"], why:"In der Match-Börse findest du Creator aus der Agentur, die zur selben Zeit matchen wollen." },
-  23:{ t:"quiz", h:"Mini-Quiz", q:"Was bringt dir ein fester Live-Plan?", a:["Gar nichts, spontan ist immer besser","Deine Zuschauer wissen, wann du da bist","Weniger Zuschauer"], why:"Feste Zeiten machen dich verlässlich. Deine Community kann sich darauf einstellen und kommt wieder." },
+  23:{ t:"profil", h:"Dein Profil als Bild", p:"Dein Profil als Bild: Rahmen, Stufe, Erfahrungspunkte und Abzeichen, genau auf deinem aktuellen Stand. Du darfst es gern auf TikTok posten. Bitte erwähne dabei die App nicht, also keine Werbung für die App." },
   24:{ t:"frame", ep:0, k:"advent-heiligenacht", h:"Frohe Weihnachten! Dein Rahmen „Heilige Nacht“", p:"Danke, dass du dieses Jahr Teil der LIVEdream-Familie bist. Zu Heiligabend gibt es deinen zweiten Weihnachtsrahmen. Er bleibt dir für immer im Rucksack." }
 };
-const QUIZ_OK = { 5:0, 10:1, 16:0, 22:2, 23:1 };
+const QUIZ_OK = { 5:0, 22:2 };
+const SNOW_END = "2027-01-31";  /* Schnee, Wunschzettel und Chatblase bleiben bis Ende Januar (Zofy 1.12.) */
 /* Die Reihenfolge der Türchen im Kalender (wie bei einem echten Adventskalender durcheinander) */
 const ORDER = [7,19,2,22,13,5,11,24,16,3,9,18,1,14,21,8,20,12,4,23,10,6,17,15];
 
@@ -75,6 +76,7 @@ window.adventActive = active;
 
 /* ---------- kleine Bilder ---------- */
 const GOLD="#FFB017";
+const EMO = { wall:"📱", snow:"❄️", wish:"📜", ovl:"🎬", bubble:"💬", plan:"🗓️", profil:"🪪" };
 function doorArt(d){
   const x=D[d];
   if (x.t==="tt") return `<img class="advst" src="${x.src}" alt="">`;
@@ -82,6 +84,7 @@ function doorArt(d){
   if (x.t==="stamp") { const src=window.loungeStampIcon?.(x.k); return src?`<img class="advst" src="${src}" alt="">`:ic("i-palette"); }
   if (x.t==="quiz") return ic("i-quiz");
   if (x.t==="tip") return ic("i-bulb");
+  if (EMO[x.t]) return `<span class="advemo">${EMO[x.t]}</span>`;
   return `<b class="advep">+${x.ep}</b>`;
 }
 function earned(d){ const e=openedEv(d); return e ? e.xp : null; }
@@ -98,6 +101,7 @@ window.adventCard = () => {
 /* Einmalige Ankündigung beim Öffnen der App (wie das Fenster für neue Rahmen) */
 let introWait=null;
 window.adventIntro = () => {
+  snowSync();
   const n=todayN();
   if (introWait || !active() || n<1 || n>24 || !S.me || S.me.role!=="creator" || (preview() && !window.__ADV_INTRO_TEST) || (!window.__ADV_INTRO_TEST && S.real?.["em"+"ail"]!==S.me["em"+"ail"])) return;
   const key="ldb-advintro-"+S.me["em"+"ail"]; if (storeGet(key)) return;
@@ -106,7 +110,7 @@ window.adventIntro = () => {
   const done=isOpen(n);
   sheet(`<div class="advnews stack"><span class="advm-d big"><b>${n}</b></span><span class="eyebrow">Neu bis Weihnachten</span>
     <h2>Der LIVEdream-<em>Adventskalender</em></h2>
-    <p class="soft">Ab jetzt wartet jeden Tag bis Heiligabend ein Türchen auf dich: Erfahrungspunkte, Live-Tipps, Mini-Quizze, Mal-Stempel für die Lounge, Weihnachts-Profilrahmen und TikTok-Rahmen zum Herunterladen.</p>
+    <p class="soft">Ab jetzt wartet jeden Tag bis Heiligabend ein Türchen auf dich: Live-Tipps, Mal-Stempel und Extras für die Lounge, Schnee in der App, Downloads, Weihnachts-Profilrahmen und TikTok-Rahmen.</p>
     <p class="soft"><b>Wichtig:</b> Jedes Türchen geht nur an seinem Tag auf. Verpasst ist verpasst, also denk bitte jeden Tag daran! Du findest den Kalender auf deiner Startseite unter deiner Stufe.</p>
     <div class="frnbtns"><button class="btn" data-tab-adv="advent">${done?"Zum Kalender":`Türchen ${n} öffnen`}</button><button class="btn ghost" id="sheet-x2" data-advclose="1">Später</button></div></div>`, true);
 };
@@ -123,6 +127,8 @@ function nudgeText(n){
     : x.t==="stamp" ? "Heute wartet ein neuer Mal-Stempel für die Lounge. 🎨"
     : x.t==="quiz" ? "Heute gibt es ein Mini-Quiz. Wer richtig liegt, bekommt mehr Punkte! 🧠"
     : x.t==="tip" ? "Heute steckt ein Live-Tipp dahinter. 💡"
+    : x.t==="wall" || x.t==="ovl" || x.t==="plan" || x.t==="profil" ? "Heute gibt es etwas zum Herunterladen! 📥"
+    : x.t==="snow" || x.t==="wish" || x.t==="bubble" ? "Heute schaltet ihr eine Überraschung in der App frei! ❄️"
     : "Heute gibt es Erfahrungspunkte für euch. ⭐";
   return `Hey ihr Lieben! 🎄\nIm LIVEdream-Adventskalender ist heute Türchen ${n} offen${SUN[n]?" ("+SUN[n]+")":""}.\n${teaser}\nÖffnet es heute noch in der App, jedes Türchen gibt es nur an seinem Tag. Verpasst ist verpasst!\n👉 ${location.origin}`;
 }
@@ -157,7 +163,7 @@ window.adventView = () => {
   const pv = preview();
   return `<div class="hi"><span class="eyebrow">1. bis 24. Dezember</span><h1>Advents<em>kalender</em></h1></div>
   ${pv?`<div class="panel advpv"><b>Vorschau</b><small class="muted">${creator()?"In der Ansicht als Creator wird nichts gespeichert.":"So sehen die Creator den Kalender. Du kannst alle Türchen öffnen, es wird nichts gespeichert."}</small></div>`:""}
-  <p class="soft advintro">Jeden Tag ein Türchen. Dahinter: Erfahrungspunkte, Live-Tipps, Mini-Quizze, Mal-Stempel für die Lounge, zwei Weihnachts-Profilrahmen für deinen Rucksack und zwei TikTok-Profilrahmen. Jedes Türchen geht nur an seinem Tag auf, also schau jeden Tag rein!</p>
+  <p class="soft advintro">Jeden Tag ein Türchen. Dahinter: Live-Tipps, Mal-Stempel und Extras für die Lounge, Schnee in der App, Downloads wie Handy-Hintergrund und Live-Plan, zwei Weihnachts-Profilrahmen für deinen Rucksack und zwei TikTok-Profilrahmen. Jedes Türchen geht nur an seinem Tag auf, also schau jeden Tag rein!</p>
   <div class="advwrap">${GARLAND}<div class="advgrid">${doors}</div></div>
   <p class="muted advfoot">${openedCount()} von 24 geöffnet</p>`;
 };
@@ -182,11 +188,28 @@ function contentSheet(d, pts, picked){
     const ok=QUIZ_OK[d];
     body=`<p class="advq">${esc(x.q)}</p><div class="advans">${x.a.map((a,i)=>`<button class="advan${picked!=null?(i===ok?" ok":i===picked?" no":""):""}" ${picked!=null?"disabled":`data-advans="${i}" data-advd="${d}"`}>${esc(a)}</button>`).join("")}</div>
       ${picked!=null?`<p class="soft">${picked===ok?"<b>Richtig!</b> ":"<b>Fast.</b> "}${esc(x.why)}</p>`:`<small class="muted">Richtig: 15 EP, sonst 5 EP.</small>`}`;
+  } else if (x.t==="wall"){
+    body=`<img class="advwall" src="${x.src}" alt="Handy-Hintergrund"><p class="soft">${esc(x.p)}</p><button class="btn" data-advdl="${d}">${ic("i-share")} Hintergrund speichern</button>`;
+  } else if (x.t==="ovl"){
+    body=`<video class="advovl" src="${x.src}" autoplay loop muted playsinline></video><p class="soft">${esc(x.p)}</p><button class="btn" data-advdl="${d}">${ic("i-share")} Overlay herunterladen (MP4)</button>`;
+  } else if (x.t==="snow"){
+    body=`<p class="soft">${esc(x.p)}</p>${snowBtn()}`;
+  } else if (x.t==="wish"){
+    body=`<div class="advemobig">📜</div><p class="soft">${esc(x.p)}</p>${window.chatReady?.()?`<button class="btn" data-advwish="1">Wunschzettel schreiben</button>`:""}`;
+  } else if (x.t==="bubble"){
+    body=`<div class="cm me deco-winter advbubprev"><div class="cmb"><p>So sieht deine Nachricht jetzt in der Lounge aus ✨</p></div></div><p class="soft">${esc(x.p)}</p>${window.chatReady?.()?`<button class="btn ghost" data-tab-adv="lounge">Zur Lounge</button>`:""}`;
+  } else if (x.t==="plan"){
+    const v=storeGet(planKey())||[];
+    body=`<p class="soft">${esc(x.p)}</p><div class="advplan">${DAYS.map((n,i)=>`<label><b>${n}</b><input data-advplan="${i}" maxlength="24" placeholder="z. B. 19–21 Uhr oder frei" value="${esc(v[i]||"")}"></label>`).join("")}</div>
+      <button class="btn" data-advplanmk="1">${ic("i-share")} Bild erstellen und speichern</button>`;
+  } else if (x.t==="profil"){
+    body=`<div class="advprof" id="advprof"><p class="muted">Bild wird erstellt …</p></div><p class="soft">${esc(x.p)}</p><button class="btn" data-advprofdl="1">${ic("i-share")} Bild speichern</button>`;
   } else body=`<p class="soft">${esc(x.p)}</p>`;
   const canShare = creator() && isOpen(d) && (x.t!=="quiz" || picked!=null);
   const shared = storeGet(shareKey(d));
   const share = canShare ? `<button class="btn ghost advshare" data-advshare="${d}"${shared?" disabled":""}>${ic("i-trophy")} ${shared?"Auf der Erfolge-Wand geteilt ✓":"Auf der Erfolge-Wand teilen"}</button>` : "";
   sheet(`<div class="stack advsheet"><span class="eyebrow">${d}. Dezember${SUN[d]?" · "+SUN[d]:""}</span><h2>${esc(x.h)}</h2>${ep}${body}${share}</div>`, true);
+  if (x.t==="profil") profPreview();
 }
 
 /* ---------- Auf der Erfolge-Wand teilen: Bild (1080 px, festlich) + kurzer Text ---------- */
@@ -197,7 +220,10 @@ function shareText(d){
     : x.t==="tt" ? `den TikTok-Rahmen „${x.nm}“${ep}`
     : x.t==="stamp" ? `den Mal-Stempel „${x.h.replace(/^Stempel: /,"")}“${ep}`
     : x.t==="quiz" ? (e!=null && e>=15 ? `die Quizfrage richtig beantwortet und ${e} Erfahrungspunkte` : `beim Mini-Quiz mitgemacht${ep}`)
-    : x.t==="tip" ? `einen Live-Tipp: „${x.h}“${ep}` : (e!=null?`${e} Erfahrungspunkte`:"eine Überraschung");
+    : x.t==="tip" ? `einen Live-Tipp: „${x.h}“${ep}`
+    : x.t==="wall" ? "einen winterlichen Handy-Hintergrund" : x.t==="snow" ? "Schneefall für meine App ❄️" : x.t==="wish" ? "einen Wunschzettel für meine Live-Ziele"
+    : x.t==="ovl" ? "ein Schneefall-Overlay für meine Lives" : x.t==="bubble" ? "eine festliche Chatblase für die Lounge" : x.t==="plan" ? "meinen Feiertags-Live-Plan"
+    : x.t==="profil" ? "mein Profil als Bild" : (e>0?`${e} Erfahrungspunkte`:"eine Überraschung");
   return `🎄 Adventskalender, Türchen ${d}${SUN[d]?" ("+SUN[d]+")":""}: Ich habe ${what} bekommen!`;
 }
 const FRAME_NM = k => window.FRAMES?.[k]?.name || "";
@@ -219,14 +245,19 @@ async function shareImage(d){
     if (x.t==="frame"){ const su=URL.createObjectURL(new Blob([window.frameSvg(x.k, box, true)],{ type:"image/svg+xml" })); try{ g.drawImage(await load(su),bx,by,box,box); } finally { URL.revokeObjectURL(su); } }
     else if (x.t==="tt") g.drawImage(await load(x.src),bx,by,box,box);
     else if (x.t==="stamp"){ const src=window.loungeStampIcon?.(x.k); if (src) g.drawImage(await load(src),bx+40,by+40,box-80,box-80); }
+    else if (EMO[x.t]){ g.font='260px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.fillText(EMO[x.t], N/2, by+box/2+90); }
     else { const e=earned(d); g.fillStyle="#FFB017"; g.font='800 170px "Unbounded", Arial, sans-serif'; g.fillText(e!=null?`+${e}`:"★", N/2, by+box/2+40); g.font='700 60px "Unbounded", Arial, sans-serif'; g.fillText("EP", N/2, by+box/2+130); }
   } catch(e){ console.warn(e); }
-  const sub = x.t==="frame" ? `Profilrahmen „${FRAME_NM(x.k)}“` : x.t==="tt" ? `TikTok-Rahmen „${x.nm}“` : x.t==="stamp" ? x.h.replace(/^Stempel: /,"Mal-Stempel: ") : x.t==="quiz" ? "Mini-Quiz" : x.t==="tip" ? "Live-Tipp" : (SUN[d]||"Erfahrungspunkte");
+  const sub = x.t==="frame" ? `Profilrahmen „${FRAME_NM(x.k)}“` : x.t==="tt" ? `TikTok-Rahmen „${x.nm}“` : x.t==="stamp" ? x.h.replace(/^Stempel: /,"Mal-Stempel: ") : x.t==="quiz" ? "Mini-Quiz" : x.t==="tip" ? "Live-Tipp" : EMO[x.t] ? x.h.replace(/^Dein(e)? /,"") : (SUN[d]||"Erfahrungspunkte");
   g.fillStyle="#fff3d6"; g.font='600 50px "Poppins", Arial, sans-serif'; g.fillText(sub, N/2, 860);
   const e=earned(d); if (e>0 && x.t!=="ep"){ g.fillStyle="#FFB017"; g.font='700 46px "Unbounded", Arial, sans-serif'; g.fillText(`+${e} EP`, N/2, 940); }
   return await new Promise(r=>c.toBlob(r,"image/jpeg",.86));
 }
 window.adventShareImage = shareImage;
+async function shareBlob(d){
+  if (D[d].t!=="profil") return shareImage(d);
+  const c=await profCanvas(); return await new Promise(r=>c.toBlob(r,"image/jpeg",.88));
+}
 async function shareWin(d){
   if (preview()) return toast("In der Vorschau wird nichts gespeichert.");
   if (storeGet(shareKey(d))) return toast("Schon auf der Erfolge-Wand geteilt.");
@@ -234,7 +265,7 @@ async function shareWin(d){
   const who=S.me["em"+"ail"]; let path=null;
   try {
     toast("Wird geteilt …");
-    const blob=await shareImage(d); path=`${who}/${Date.now()}.jpg`;
+    const blob=await shareBlob(d); path=`${who}/${Date.now()}.jpg`;
     const u=await L.sb.storage.from("erfolge").upload(path, blob, { contentType:"image/jpeg" }); if (u.error) throw u.error;
     const r=await L.sb.from("wins").insert({ author_email:who, handle:S.me.handle||null, name:S.me.name, path, body:shareText(d) });
     if (r.error) throw r.error;
@@ -263,7 +294,7 @@ async function claim(d, ans){
   let pts=null;
   if (preview()){
     PV.add(d); const x=D[d];
-    pts = x.t==="quiz" ? (ans===QUIZ_OK[d]?15:5) : x.ep;
+    pts = x.t==="quiz" ? (ans===QUIZ_OK[d]?15:5) : (x.ep||0);
   } else {
     const r=await L.sb.rpc("open_advent",{ d, a:ans });
     if (r.error){ btn?.classList.remove("opening"); return /open_advent|function|schema/i.test(r.error.message||"") ? toast("Der Adventskalender startet mit dem nächsten Update.") : fail(r.error); }
@@ -275,8 +306,197 @@ async function claim(d, ans){
   if (ans!=null) storeSet("ldb-adv-q-"+mine()+"-"+d, ans);
   window.MF_clear?.();
   if (d===24 || D[d].t==="frame") L.confetti?.();
+  if (D[d].t==="snow") storeSet(snowKey(), null);
   L.render(true);
   contentSheet(d, pts, D[d].t==="quiz" ? ans : null);
+}
+
+/* ---------- Gemeinsame Hilfen für Downloads ---------- */
+const loadImg = (src, cors) => new Promise((ok,no)=>{ const im=new Image(); if (cors) im.crossOrigin="anonymous"; im.onload=()=>ok(im); im.onerror=()=>no(new Error("Bild konnte nicht gelesen werden.")); im.src=src; });
+async function saveFile(blob, name, msg){
+  const f=new File([blob], name, { type:blob.type });
+  if (navigator.canShare?.({ files:[f] }) && /iP(hone|ad|od)|Android/i.test(navigator.userAgent)){ try{ await navigator.share({ files:[f] }); return; }catch(e){ if (e?.name==="AbortError") return; } }
+  const u=URL.createObjectURL(blob), a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u), 4000);
+  if (msg) toast(msg);
+}
+async function dlStatic(d){
+  const x=D[d];
+  try { const r=await fetch(x.src); if (!r.ok) throw new Error("Datei nicht gefunden.");
+    await saveFile(await r.blob(), x.t==="ovl" ? "LIVEdream-Schneefall-Overlay-Greenscreen.mp4" : "LIVEdream-Handy-Hintergrund.jpg", "Gespeichert."); }
+  catch(e){ fail(e); }
+}
+const fontsReady = async () => { try { await Promise.all(['800 60px "Unbounded"','700 60px "Unbounded"','600 40px "Poppins"','400 40px "Poppins"'].map(f=>document.fonts?.load?.(f))); } catch {} };
+const pubLabel = () => { const m=S.me||{}, h=L.cleanH?.(m.handle)||""; return { name:L.nickOf?.(m) || (h?"@"+h:"Creator"), h }; };
+function festiveBg(g, W, H){
+  const bg=g.createLinearGradient(0,0,W,H); bg.addColorStop(0,"#6a1424"); bg.addColorStop(.5,"#2a0a12"); bg.addColorStop(1,"#0f3323");
+  g.fillStyle=bg; g.fillRect(0,0,W,H);
+  const gl=g.createRadialGradient(W/2,H*.3,40,W/2,H*.3,W*.8); gl.addColorStop(0,"rgba(255,210,122,.22)"); gl.addColorStop(1,"rgba(255,210,122,0)"); g.fillStyle=gl; g.fillRect(0,0,W,H);
+  snowDots(g, W, H, 90);
+  g.strokeStyle="rgba(233,194,122,.75)"; g.lineWidth=6; g.strokeRect(30,30,W-60,H-60);
+  g.strokeStyle="rgba(233,194,122,.35)"; g.lineWidth=2; g.strokeRect(48,48,W-96,H-96);
+}
+function snowDots(g, W, H, n){ let r=7; const rnd=()=>{ r=(r*9301+49297)%233280; return r/233280; };
+  for (let i=0;i<n;i++){ g.fillStyle=`rgba(255,255,255,${(.15+rnd()*.45).toFixed(2)})`; g.beginPath(); g.arc(rnd()*W, rnd()*H, 1.5+rnd()*4, 0, 2*Math.PI); g.fill(); } }
+async function drawLogo(g, cx, y, h){ try { const im=await loadImg("logos/LIVEdream-Logo.png"); const w=h*im.naturalWidth/im.naturalHeight; g.drawImage(im, cx-w/2, y, w, h); } catch {} }
+
+/* ---------- Türchen 8: Schneefall in der App (bis Ende Januar, nur wer das Türchen geöffnet hat) ---------- */
+const snowKey = () => "ldb-snow-off-"+(S.me?.["em"+"ail"]||"");
+const snowHas = () => !!S.me && S.me.role==="creator" && isOpen(8) && today()<=SNOW_END;
+const snowOn = () => snowHas() && !storeGet(snowKey()) && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+let SN=null;
+function snowSync(){ const on=snowOn(); if (on && !SN) snowStart(); else if (!on && SN) snowStop(); }
+function snowStart(){
+  const c=document.createElement("canvas"); c.className="advsnow"; c.setAttribute("aria-hidden","true"); document.body.appendChild(c);
+  const g=c.getContext("2d"), dpr=Math.min(2, window.devicePixelRatio||1);
+  const fit=()=>{ c.width=innerWidth*dpr; c.height=innerHeight*dpr; };
+  fit(); addEventListener("resize", fit);
+  const F=Array.from({ length:Math.round(Math.min(70, innerWidth/9)) }, ()=>({ x:Math.random(), y:Math.random(), r:1+Math.random()*2.6, v:.25+Math.random()*.7, p:Math.random()*6.3, a:.35+Math.random()*.5 }));
+  let last=performance.now();
+  const tick=t=>{ SN.raf=requestAnimationFrame(tick); if (document.hidden) { last=t; return; } const dt=Math.min(50, t-last)/16.7; last=t;
+    g.clearRect(0,0,c.width,c.height);
+    for (const f of F){ f.y+=f.v*dt/innerHeight*1.6; f.p+=.02*dt; if (f.y>1.02){ f.y=-.02; f.x=Math.random(); }
+      g.fillStyle=`rgba(255,255,255,${f.a})`; g.beginPath(); g.arc((f.x*innerWidth+Math.sin(f.p)*14)*dpr, f.y*innerHeight*dpr, f.r*dpr, 0, 2*Math.PI); g.fill(); } };
+  SN={ c, fit, raf:requestAnimationFrame(tick) };
+}
+function snowStop(){ cancelAnimationFrame(SN.raf); removeEventListener("resize", SN.fit); SN.c.remove(); SN=null; }
+function snowBtn(){ const off=!!storeGet(snowKey()); return `<button class="btn${off?"":" ghost"}" data-advsnow="1">❄️ Schneefall ${off?"einschalten":"ausschalten"}</button>`; }
+/* Für das Profil (app.js): Schalter, solange der Schnee freigeschaltet ist */
+window.adventSnowBtn = () => snowHas() ? `<button class="btn ghost small" data-advsnow="1">❄️ Schnee ${storeGet(snowKey())?"an":"aus"}</button>` : "";
+window.adventSnowSync = snowSync;
+
+/* ---------- Türchen 10: Wunschzettel in der Lounge (alle sehen ihn, bis Ende Januar) ---------- */
+const WL = { list:null, loading:false, noUpd:false };
+const wishHas = () => !!S.me && S.me.role==="creator" && isOpen(10) && today()<=SNOW_END;
+async function loadWishes(){
+  if (WL.loading) return; WL.loading=true;
+  const r=await L.sb.from("advent_wishes").select("*"); WL.loading=false;
+  if (r.error){ WL.noUpd=true; WL.list=[]; } else WL.list=(r.data||[]).sort((a,b)=>String(b.updated_at).localeCompare(String(a.updated_at)));
+  if (S.tab==="lounge") L.render(true);
+}
+const wishName = w => w["em"+"ail"]===S.real?.["em"+"ail"] ? "Du" : esc(w.name || (w.handle?"@"+w.handle:"Jemand"));
+window.adventWishes = () => {
+  if (today()>SNOW_END || WL.noUpd) return "";
+  if (!WL.list){ setTimeout(loadWishes); return ""; }
+  const mineE=S.real?.["em"+"ail"], my=WL.list.find(w=>w["em"+"ail"]===mineE), others=WL.list.filter(w=>w!==my);
+  if (!others.length && !my && !wishHas()) return "";
+  const card = w => `<div class="advwish${w===my?" me":""}"><b>📜 ${wishName(w)}</b>${w.handle&&w!==my?`<small>@${esc(w.handle)}</small>`:""}
+    <ul>${String(w.goals).split("\n").filter(Boolean).map(z=>`<li>${esc(z)}</li>`).join("")}</ul>${w===my?`<button class="lnk" data-advwish="1">Bearbeiten</button>`:""}</div>`;
+  return `<div class="advwishes"><div class="sec"><span>🎄 Wunschzettel: Live-Ziele</span><small>bis Ende Januar</small></div>
+    <div class="advwrow">${!my&&wishHas()?`<button class="advwish add" data-advwish="1"><b>📜 Dein Wunschzettel</b><small>Schreib deine Live-Ziele auf</small></button>`:""}${[my, ...others].filter(Boolean).map(card).join("")}</div></div>`;
+};
+function wishSheet(){
+  const my=(WL.list||[]).find(w=>w["em"+"ail"]===S.real?.["em"+"ail"]), v=String(my?.goals||"").split("\n");
+  sheet(`<div class="stack advsheet"><span class="eyebrow">Wunschzettel · Lounge</span><h2>Deine <em>Live-Ziele</em></h2>
+    <p class="soft">Was wünschst du dir für deine Lives? Zum Beispiel „1.000 Follower bis Silvester“ oder „jede Woche 3 Lives“. Alle in der Lounge sehen deinen Wunschzettel.</p>
+    ${[0,1,2].map(i=>`<label class="f">Ziel ${i+1}<input data-advwi="${i}" maxlength="120" value="${esc(v[i]||"")}"></label>`).join("")}
+    <button class="btn" data-advwishsave="1">Aufhängen</button>${my?`<button class="btn ghost" data-advwishdel="1">Wunschzettel abnehmen</button>`:""}</div>`, true);
+}
+async function wishSave(del){
+  const g=del ? "" : [...document.querySelectorAll("[data-advwi]")].map(i=>i.value.trim()).filter(Boolean).join("\n");
+  if (!del && !g) return toast("Schreib mindestens ein Ziel auf.");
+  if (!del && window.loungeIsBad?.(g)) return toast("Da steht ein Wort drin, das in der Lounge nicht erlaubt ist.");
+  const mineE=S.real?.["em"+"ail"];
+  if (preview()){
+    WL.list=(WL.list||[]).filter(w=>w["em"+"ail"]!==mineE);
+    if (!del) WL.list.unshift({ ["em"+"ail"]:mineE, name:L.nickOf?.(S.real)||"", handle:L.cleanH?.(S.real?.handle)||null, goals:g, updated_at:new Date().toISOString() });
+    closeSheet(); L.render(true); return toast("Vorschau: nichts gespeichert.");
+  }
+  const r=await L.sb.rpc("set_wish",{ g }); if (r.error) return /gesperrtes Wort/.test(r.error.message)?toast("Da steht ein Wort drin, das in der Lounge nicht erlaubt ist."):fail(r.error);
+  closeSheet(); WL.list=null; toast(del?"Wunschzettel abgenommen.":"Dein Wunschzettel hängt in der Lounge! 🎄"); await loadWishes();
+}
+
+/* ---------- Türchen 16: festliche Chatblase (die Datenbank markiert die Nachricht, alle sehen sie) ---------- */
+window.adventBubble = () => isOpen(16) && today()<=SNOW_END;
+
+/* ---------- Türchen 18: Feiertags-Live-Plan (Mo–So) als Story-Bild ---------- */
+const DAYS = ["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"];
+const planKey = () => "ldb-advplan-"+(S.me?.["em"+"ail"]||"");
+async function planMake(){
+  const v=[...document.querySelectorAll("[data-advplan]")].map(i=>i.value.trim()); storeSet(planKey(), v);
+  if (!v.some(Boolean)) return toast("Trag mindestens einen Tag ein.");
+  await fontsReady();
+  const W=1080, H=1920, c=document.createElement("canvas"); c.width=W; c.height=H; const g=c.getContext("2d");
+  festiveBg(g, W, H); g.textAlign="center";
+  g.fillStyle="#f3d48e"; g.font='700 40px "Unbounded", Arial, sans-serif'; g.fillText("MEIN FEIERTAGS-", W/2, 220);
+  g.fillStyle="#fff3d6"; g.font='800 112px "Unbounded", Arial, sans-serif'; g.fillText("Live-Plan", W/2, 350);
+  const { name, h }=pubLabel(); g.fillStyle="#f3d48e"; g.font='600 46px "Poppins", Arial, sans-serif'; g.fillText(h?"@"+h:name, W/2, 430);
+  const top=500, rh=150;
+  DAYS.forEach((dn,i)=>{ const y=top+i*rh, has=!!v[i];
+    g.fillStyle=has?"rgba(255,243,214,.95)":"rgba(255,243,214,.14)"; rr(g, 110, y, W-220, rh-28, 34); g.fill();
+    g.textAlign="left"; g.fillStyle=has?"#6a1424":"rgba(255,243,214,.7)"; g.font='700 44px "Unbounded", Arial, sans-serif'; g.fillText(dn, 160, y+86);
+    g.textAlign="right"; g.fillStyle=has?"#0f3323":"rgba(255,243,214,.55)"; g.font=`${has?600:400} 46px "Poppins", Arial, sans-serif`; g.fillText(has?fitText(g, v[i], 430):"–", W-160, y+88); });
+  g.textAlign="center"; g.fillStyle="#fff3d6"; g.font='600 42px "Poppins", Arial, sans-serif'; g.fillText("Schaut vorbei! 🎄", W/2, top+7*rh+70);
+  await drawLogo(g, W/2, H-250, 140);
+  const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+  await saveFile(blob, "Feiertags-Live-Plan.png", "Dein Live-Plan ist gespeichert.");
+}
+function rr(g,x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
+function fitText(g, t, w){ t=String(t); if (g.measureText(t).width<=w) return t; while (t.length>1 && g.measureText(t+"…").width>w) t=t.slice(0,-1); return t+"…"; }
+
+/* ---------- Türchen 23: Profil als Bild (aktueller Stand, mit Logo) ---------- */
+const symSrc = (id, col) => { const sy=document.getElementById(id); if (!sy) return null;
+  return "data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${sy.getAttribute("viewBox")||"0 0 24 24"}" width="96" height="96" fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${sy.innerHTML}</svg>`); };
+function hexPath(g, cx, cy, r){ g.beginPath(); for (let k=0;k<6;k++){ const a=Math.PI/6+k*Math.PI/3; g[k?"lineTo":"moveTo"](cx+r*Math.cos(a), cy+r*Math.sin(a)); } g.closePath(); }
+async function profCanvas(noAva){
+  await fontsReady();
+  const W=1080, H=1920, c=document.createElement("canvas"); c.width=W; c.height=H; const g=c.getContext("2d");
+  const me=S.me||{}, em=me["em"+"ail"], xp=L.xpOf?.(em)||0, lv=L.levelOf?.(xp)||{ n:1, name:"", pct:0 }, [ca,cb]=L.lvColors?.(lv.i)||["#e6a8f7","#9b2fc9"];
+  const bg=g.createLinearGradient(0,0,0,H); bg.addColorStop(0,"#1c0820"); bg.addColorStop(.55,"#2a0c30"); bg.addColorStop(1,"#0d0812"); g.fillStyle=bg; g.fillRect(0,0,W,H);
+  [[W*.2,H*.22,"rgba(194,79,224,.30)"],[W*.85,H*.62,"rgba(214,64,159,.22)"]].forEach(([x,y,col])=>{ const r=g.createRadialGradient(x,y,10,x,y,W*.7); r.addColorStop(0,col); r.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle=r; g.fillRect(0,0,W,H); });
+  snowDots(g, W, H, 70);
+  g.strokeStyle="rgba(233,194,122,.6)"; g.lineWidth=5; g.strokeRect(30,30,W-60,H-60);
+  await drawLogo(g, W/2, 80, 170);
+  /* Profilbild mit Fortschrittsring und Rahmen */
+  const cx=W/2, cy=610, R=320, fk=L.frameOf?.(em), F=fk&&window.FRAMES?.[fk];
+  g.lineWidth=18; g.strokeStyle="rgba(255,255,255,.1)"; g.beginPath(); g.arc(cx,cy,R,0,2*Math.PI); g.stroke();
+  const lg=g.createLinearGradient(cx-R,cy-R,cx+R,cy+R); lg.addColorStop(0,ca); lg.addColorStop(1,cb);
+  if (lv.pct>0){ g.strokeStyle=lg; g.lineCap="round"; g.shadowColor=ca; g.shadowBlur=24; g.beginPath(); g.arc(cx,cy,R,-Math.PI/2,-Math.PI/2+2*Math.PI*lv.pct/100); g.stroke(); g.shadowBlur=0; }
+  const fd=600, ar=fk?fd*.3:R-40;
+  g.save(); g.beginPath(); g.arc(cx,cy,ar,0,2*Math.PI); g.clip();
+  const ag=g.createLinearGradient(cx-ar,cy-ar,cx+ar,cy+ar); ag.addColorStop(0,"#9b2fc9"); ag.addColorStop(1,"#d6409f"); g.fillStyle=ag; g.fillRect(cx-ar,cy-ar,2*ar,2*ar);
+  const src=!noAva && (String(L.avaInner?.(me)||"").match(/src="([^"]+)"/)||[])[1];
+  let drawn=false;
+  if (src){ try { const im=await loadImg(src.replace(/&amp;/g,"&"), true), s=Math.min(im.naturalWidth,im.naturalHeight); g.drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,cx-ar,cy-ar,2*ar,2*ar); drawn=true; } catch {} }
+  if (!drawn){ g.fillStyle="#fff"; g.textAlign="center"; g.font=`800 ${Math.round(ar*.8)}px "Unbounded", Arial, sans-serif`; g.fillText(String(pubLabel().name).replace(/^@/,"").charAt(0).toUpperCase(), cx, cy+ar*.28); }
+  g.restore();
+  if (F){ try {
+    if (F.file){ const im=await loadImg(`frames/${fk}.webp`), s=fd/260; g.drawImage(im, cx-fd/2+(-100+30)*s, cy-fd/2+(-150+30)*s, 400*s, 400*s); }
+    else { const su=URL.createObjectURL(new Blob([window.frameSvg(fk, fd, true)],{ type:"image/svg+xml" })); try { g.drawImage(await loadImg(su), cx-fd/2, cy-fd/2, fd, fd); } finally { URL.revokeObjectURL(su); } }
+  } catch(e){ console.warn(e); } }
+  /* Stufenzahl */
+  g.fillStyle=lg; g.beginPath(); g.arc(cx+R*.72, cy+R*.72, 56, 0, 2*Math.PI); g.fill();
+  g.fillStyle="#1c0820"; g.textAlign="center"; g.font='800 56px "Unbounded", Arial, sans-serif'; g.fillText(String(lv.n), cx+R*.72, cy+R*.72+20);
+  /* Name, Stufe, EP */
+  const { name, h }=pubLabel();
+  g.fillStyle="#fff"; g.font='800 70px "Unbounded", Arial, sans-serif'; g.fillText(fitText(g, name, W-200), W/2, 1020);
+  if (h && name!=="@"+h){ g.fillStyle="rgba(255,255,255,.7)"; g.font='500 40px "Poppins", Arial, sans-serif'; g.fillText("@"+h, W/2, 1075); }
+  g.fillStyle="#FFB017"; g.font='700 50px "Unbounded", Arial, sans-serif'; g.fillText(`Stufe ${lv.n} · ${lv.name}`, W/2, 1160);
+  g.fillStyle="#fff"; g.font='600 44px "Poppins", Arial, sans-serif'; g.fillText(`${Number(xp).toLocaleString("de-DE")} Erfahrungspunkte`, W/2, 1225);
+  const bw=720, bx=(W-bw)/2; g.fillStyle="rgba(255,255,255,.12)"; rr(g,bx,1255,bw,22,11); g.fill();
+  if (lv.pct>0){ g.fillStyle=lg; rr(g,bx,1255,Math.max(22,bw*lv.pct/100),22,11); g.fill(); }
+  if (lv.next){ g.fillStyle="rgba(255,255,255,.65)"; g.font='400 32px "Poppins", Arial, sans-serif'; g.fillText(`noch ${Number(lv.next-xp).toLocaleString("de-DE")} EP bis ${lv.nextName}`, W/2, 1322); }
+  /* Abzeichen */
+  const bs=(L.allBadges?.(em)||[]).filter(b=>b.on).slice(0,8);
+  g.fillStyle="#f3d48e"; g.font='700 36px "Unbounded", Arial, sans-serif'; g.fillText(bs.length?`ABZEICHEN · ${bs.length}`:"ABZEICHEN", W/2, 1405);
+  if (!bs.length){ g.fillStyle="rgba(255,255,255,.6)"; g.font='400 34px "Poppins", Arial, sans-serif'; g.fillText("Die ersten kommen bestimmt bald!", W/2, 1475); }
+  for (let i=0;i<bs.length;i++){ const row=Math.floor(i/4), inRow=Math.min(4, bs.length-row*4), col=i%4, step=220, x0=W/2-(inRow-1)*step/2, x=x0+col*step, y=1495+row*165;
+    hexPath(g,x,y,58); g.fillStyle="rgba(155,47,201,.35)"; g.fill(); g.lineWidth=4; g.strokeStyle=bs[i].p?"#ffd76a":"#e6a8f7"; g.stroke();
+    const s=symSrc(bs[i].ic, bs[i].p?"#ffd76a":"#f1d6fb"); if (s){ try { g.drawImage(await loadImg(s), x-32, y-32, 64, 64); } catch {} }
+    g.fillStyle="#fff"; g.font='500 24px "Poppins", Arial, sans-serif'; g.fillText(fitText(g, bs[i].t, 200), x, y+92); }
+  g.fillStyle="rgba(243,212,142,.85)"; g.font='600 30px "Poppins", Arial, sans-serif';
+  g.fillText(`LIVEdream Agency · Stand ${new Date().toLocaleDateString("de-DE")}`, W/2, H-80);
+  try { c.toDataURL(); } catch { return profCanvas(true); }  /* Profilbild ohne Freigabe: lieber ohne Foto als kaputt */
+  return c;
+}
+let profBlob=null;
+async function profPreview(){
+  const box=$("#advprof"); if (!box) return;
+  try { const c=await profCanvas(); profBlob=await new Promise(r=>c.toBlob(r,"image/png")); const u=URL.createObjectURL(profBlob); box.innerHTML=`<img src="${u}" alt="Dein Profil als Bild">`; }
+  catch(e){ box.innerHTML=`<p class="err">Das Bild konnte nicht erstellt werden.</p>`; console.warn(e); }
+}
+async function profSave(){
+  if (!profBlob){ const c=await profCanvas(); profBlob=await new Promise(r=>c.toBlob(r,"image/png")); }
+  await saveFile(profBlob, "Mein-LIVEdream-Profil.png", "Bild gespeichert. Viel Spaß beim Posten!");
 }
 
 /* TikTok-Rahmen zum Herunterladen (1080 px), wie frameRender in app.js: Foto rund (Radius 0,4·N) unter den Rahmen */
@@ -300,7 +520,15 @@ async function ttRender(d, file){
 document.addEventListener("change", e => { if (e.target.id==="advtt-file" && e.target.files?.[0]) ttRender(+e.target.dataset.advd, e.target.files[0]); });
 
 document.addEventListener("click", e => {
-  const t=e.target.closest("[data-adv],[data-advans],[data-advwear],[data-tab-adv],[data-advtt],[data-advnudge],[data-advclose],[data-advshare],[data-advcopy],[data-advwa]"); if (!t) return;
+  const t=e.target.closest("[data-adv],[data-advans],[data-advwear],[data-tab-adv],[data-advtt],[data-advnudge],[data-advclose],[data-advshare],[data-advcopy],[data-advwa],[data-advdl],[data-advsnow],[data-advwish],[data-advwishsave],[data-advwishdel],[data-advplanmk],[data-advprofdl]"); if (!t) return;
+  if (t.dataset.advdl){ dlStatic(+t.dataset.advdl); return; }
+  if (t.dataset.advsnow){ storeGet(snowKey()) ? storeSet(snowKey(), null) : storeSet(snowKey(), 1); snowSync(); const off=!!storeGet(snowKey());
+    if (t.closest(".advsheet")) t.outerHTML=snowBtn(); else L.render(true); toast(off?"Schneefall aus.":"Es schneit! ❄️"); return; }
+  if (t.dataset.advwishsave){ wishSave(false); return; }
+  if (t.dataset.advwishdel){ wishSave(true); return; }
+  if (t.dataset.advwish){ if (!WL.list) loadWishes(); if (!t.closest(".advwishes")){ closeSheet(); S.tab="lounge"; L.render(); } setTimeout(wishSheet, t.closest(".advwishes")?0:400); return; }
+  if (t.dataset.advplanmk){ planMake(); return; }
+  if (t.dataset.advprofdl){ profSave(); return; }
   if (t.dataset.adv){ openDoor(+t.dataset.adv); return; }
   if (t.dataset.advans!=null){ claim(+t.dataset.advd, +t.dataset.advans); return; }
   if (t.dataset.advwear){ closeSheet(); L.pickFrame?.(t.dataset.advwear); return; }

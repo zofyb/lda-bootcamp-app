@@ -174,9 +174,11 @@ db.members.forEach(m=>{ if(m.role==="creator" && m.bootcamp===undefined) m.bootc
     { id:"cm4", email:"c3@demo", name:"@jenny.mama", handle:"jenny.mama", role:"creator", body:"hat Kachel 4 der Traumwand gemalt 🎨", img:T[2], created_at:hAgo(5) },
     { id:"cm5", email:"lena@demo", name:"Lena", handle:null, role:"manager", body:"Wie schön die Wand diese Woche wird 😍", created_at:hAgo(3) },
     { id:"cm6", email:"c4@demo", name:"@tim.talks", handle:"tim.talks", role:"creator", img:T[4], created_at:hAgo(1) },
-    { id:"cm7", email:"c2@demo", name:"Kev", handle:"gamer_kevin", role:"creator", body:"Danke für die Rosen gestern im Live, ihr seid die Besten", created_at:hAgo(.5) }
+    { id:"cm7", email:"c2@demo", name:"Kev", handle:"gamer_kevin", role:"creator", body:"Danke für die Rosen gestern im Live, ihr seid die Besten", created_at:hAgo(.5), deco:"winter" }
   ];
   db.chat_reports=[{ msg_id:"cm7", email:"c3@demo", created_at:hAgo(.2) }]; db.chat_muted=[];
+  db.advent_wishes=[{ email:"c2@demo", name:"Kev", handle:"gamer_kevin", goals:"500 neue Follower bis Silvester\nJede Woche 3 Lives\nEin Match mit Luna", updated_at:hAgo(2) },
+    { email:"c4@demo", name:"@tim.talks", handle:"tim.talks", goals:"Live Pro erreichen\nZu Weihnachten 2 Stunden live", updated_at:hAgo(6) }];
 }
 window.__DEMO_DB = db;
 const keys = { roster:["handle"], progress:["creator_email","area"], activity:["creator_email","day"], settings:["key"], snapshots:["creator_email","kind"], quiz_results:["creator_email","quiz"], goals:["creator_email","month"], referrals:["recruit_handle"], guide_checks:["creator_email","item"], guide_notes:["creator_email","chapter"] };
