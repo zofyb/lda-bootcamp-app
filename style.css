@@ -1581,16 +1581,38 @@ button.wt{cursor:pointer}
 .advprof{display:flex;justify-content:center;min-height:120px;align-items:center}
 .advprof img{width:62%;max-width:260px;border-radius:16px;border:1px solid rgba(233,194,122,.45);box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .advwishes{margin:4px 0 6px}
-.advwrow{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x mandatory}
-.advwish{flex:0 0 200px;scroll-snap-align:start;display:flex;flex-direction:column;gap:3px;text-align:left;padding:10px 12px 12px;border-radius:14px;
-  background:linear-gradient(160deg,#fff6e2,#f3e2bf);color:#3b1a10;border:1px solid rgba(233,194,122,.8);box-shadow:0 6px 18px rgba(0,0,0,.35);position:relative}
-.advwish::before{content:"";position:absolute;top:-6px;left:50%;width:34px;height:12px;margin-left:-17px;background:#b3242f;border-radius:3px;opacity:.9}
-.advwish b{font-size:14px;color:#6a1424}
-.advwish small{font-size:12px;color:#7a5a3a}
-.advwish ul{margin:4px 0 0;padding-left:18px;font-size:13.5px;line-height:1.35}
-.advwish .lnk{align-self:flex-start;color:#0f5a3a;font-weight:600;margin-top:4px}
-.advwish.add{cursor:pointer;justify-content:center;align-items:center;text-align:center;border-style:dashed;background:linear-gradient(160deg,rgba(255,246,226,.92),rgba(243,226,191,.85))}
-.advwish.me{outline:2px solid #1f7a4f;outline-offset:1px}
+.advwrow{display:flex;gap:14px;overflow-x:auto;padding:14px 6px 18px;scroll-snap-type:x mandatory}
+/* Wunschzettel: Papier mit Linien, Handschrift, Schleife oben, gezackter Rand unten */
+.advwish{flex:0 0 212px;scroll-snap-align:start;position:relative;transform:rotate(-1.6deg);filter:drop-shadow(0 8px 12px rgba(0,0,0,.45));
+  background:none;border:0;padding:0;text-align:left;color:#4a2412}
+.advwrow .advwish:nth-child(even){transform:rotate(1.3deg)}
+.advwp{--paper:#fbf3df;display:flex;flex-direction:column;gap:2px;min-height:100%;padding:24px 16px 28px 32px;font-family:"Caveat","Poppins",cursive;
+  background:linear-gradient(90deg,transparent 23px,rgba(200,60,60,.4) 23px,rgba(200,60,60,.4) 24.5px,transparent 24.5px),
+    repeating-linear-gradient(180deg,transparent 0 25px,rgba(110,140,200,.3) 25px 26px),
+    radial-gradient(120% 80% at 30% 10%,#fffaf0,var(--paper) 60%,#ecdab2);
+  background-position:0 0,0 10px,0 0;
+  -webkit-mask:radial-gradient(7px at 50% 100%,#0000 96%,#000) 50% 100%/14px 51% repeat-x,linear-gradient(#000 0 0) top/100% 51% no-repeat;
+          mask:radial-gradient(7px at 50% 100%,#0000 96%,#000) 50% 100%/14px 51% repeat-x,linear-gradient(#000 0 0) top/100% 51% no-repeat}
+.advwish.me .advwp{--paper:#f6eaca}
+.advwbow{position:absolute;top:-13px;left:50%;width:48px;margin-left:-24px;z-index:1;--rb:#c0242f;line-height:0}
+.advwbow .advbow{position:static;width:48px;height:29px;transform:none}
+.advwt{font-size:28px;font-weight:700;color:#a3162a;line-height:1;margin:2px 0 0}
+.advwt::after{content:" ✦";color:#d9a326;font-size:18px}
+.advwv{font-size:19px;color:#6b4a2a;line-height:1.1;margin-bottom:4px}
+.advwp ul{list-style:none;margin:2px 0 0;padding:0;font-size:21px;line-height:26px}
+.advwp li{position:relative;padding-left:20px}
+.advwp li::before{content:"★";position:absolute;left:0;top:0;color:#d9a326;font-size:15px}
+.advwp .lnk{align-self:flex-start;font-family:"Poppins",sans-serif;color:#1f6b45;font-weight:600;font-size:12.5px;margin-top:6px;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+.advwish.add{cursor:pointer;opacity:.94}
+.advwish.add .advwp{justify-content:center;align-items:center;text-align:center;min-height:190px;padding-left:28px}
+.advwish.add .advwt::after{content:""}
+.advwish.add .advwv{font-size:21px}
+/* Bearbeiten im Fenster: großer Zettel zum Reinschreiben */
+.advwish.edit{display:block;width:100%;max-width:330px;margin:16px auto 4px;transform:rotate(-.8deg)}
+.advwish.edit .advwp{padding:28px 20px 34px 40px}
+.advwish.edit input{width:100%;background:transparent;border:0;outline:none;font:inherit;font-size:23px;line-height:26px;height:26px;color:#3b1a10;padding:0}
+.advwish.edit input::placeholder{color:rgba(107,74,42,.45)}
+.advwish.prev{display:block;width:210px;margin:16px auto 4px}
 .cm.deco-winter .cmb{position:relative;background:linear-gradient(135deg,#9c1f2e,#5e1020 55%,#145236);border:1.5px solid rgba(233,194,122,.85);
   box-shadow:0 0 14px rgba(255,210,122,.22),inset 0 0 0 1px rgba(255,255,255,.06)}
 .cm.deco-winter .cmb::after{content:"❄";position:absolute;top:-9px;right:-6px;font-size:15px;color:#fff;text-shadow:0 0 6px rgba(255,255,255,.8)}
