@@ -12,29 +12,29 @@ const SUN = { 6:"2. Advent und Nikolaus", 13:"3. Advent", 20:"4. Advent", 24:"He
 /* Inhalt der 24 Türchen. Punkte müssen zur Liste in update-32-advent.sql passen. */
 const D = {
   1:{ t:"ep", ep:10, h:"Willkommen im Adventskalender", p:"Ab heute wartet bis Weihnachten jeden Tag ein Türchen auf dich. Mal Punkte, mal ein Live-Tipp, mal ein Stempel für die Lounge, und an zwei Tagen ein Profilrahmen für deinen Rucksack. Schau morgen wieder rein!" },
-  2:{ t:"tip", ep:5, h:"Kündige deine Feiertags-Lives als LIVE-Event an", p:"In TikTok kannst du ein Live vorab als Event planen. Deine Follower können sich erinnern lassen und bekommen Bescheid, sobald du startest. Perfekt, um deine Lives über die Feiertage anzukündigen." },
-  3:{ t:"stamp", ep:5, k:"x-flocke", h:"Stempel: Schneeflocke", p:"Neu in deinem Malwerkzeug. Du findest ihn beim Malen im Lounge-Chat und auf der Traumwand." },
+  2:{ t:"tip", ep:0, h:"Kündige deine Feiertags-Lives als LIVE-Event an", p:"In TikTok kannst du ein Live vorab als Event planen. Deine Follower können sich erinnern lassen und bekommen Bescheid, sobald du startest. Perfekt, um deine Lives über die Feiertage anzukündigen." },
+  3:{ t:"stamp", ep:0, k:"x-flocke", h:"Stempel: Schneeflocke", p:"Neu in deinem Malwerkzeug. Du findest ihn beim Malen im Lounge-Chat und auf der Traumwand." },
   4:{ t:"ep", ep:10, h:"Punkte für dich", p:"Einfach so, weil du da bist. Der Dezember ist ein starker Live-Monat, nutz ihn!" },
   5:{ t:"quiz", h:"Mini-Quiz", q:"Was gehört in die ersten Sekunden deines Videos?", a:["Ein starker Hook, der neugierig macht","Ein langes Intro mit deinem Namen","Erst mal ein paar Sekunden Stille"], why:"Die ersten Sekunden entscheiden, ob jemand weiterschaut. Ein guter Hook macht neugierig auf den Rest." },
-  6:{ t:"frame", ep:30, k:"advent-winterstern", h:"Dein Profilrahmen „Winterstern“", p:"Nikolaus und 2. Advent an einem Tag, deshalb gibt es heute doppelt: 30 Erfahrungspunkte und einen Profilrahmen, der dir für immer bleibt. Er liegt jetzt in deinem Rucksack." },
-  7:{ t:"tip", ep:5, h:"Hol dir Moderatoren dazu", p:"Ernenne ein, zwei treue Zuschauer zu Moderatoren. Sie können Störenfriede stummschalten und den Chat freundlich halten, während du dich ganz auf dein Live konzentrierst." },
+  6:{ t:"frame", ep:0, k:"advent-winterstern", h:"Dein Profilrahmen „Winterstern“", p:"Nikolaus und 2. Advent an einem Tag, deshalb gibt es heute etwas Besonderes: einen Profilrahmen, der dir für immer bleibt. Er liegt jetzt in deinem Rucksack." },
+  7:{ t:"tip", ep:0, h:"Teile jedes Video in deiner Story", p:"Wenn du ein Video postest, teile es direkt auch in deiner Story. Das geht schnell und wird oft vergessen. So sehen es auch die Follower, denen es im Feed nicht angezeigt wird, und du erinnerst nebenbei an dein nächstes Live." },
   8:{ t:"ep", ep:10, h:"Punkte für dich", p:"Ein Drittel geschafft. Bleib dran, am 24. wartet noch ein besonderer Rahmen." },
-  9:{ t:"stamp", ep:5, k:"x-tanne", h:"Stempel: Tannenzweig", p:"Neu in deinem Malwerkzeug. Zusammen mit der Schneeflocke wird deine Traumwand-Kachel winterlich." },
+  9:{ t:"stamp", ep:0, k:"x-tanne", h:"Stempel: Tannenzweig", p:"Neu in deinem Malwerkzeug. Zusammen mit der Schneeflocke wird deine Traumwand-Kachel winterlich." },
   10:{ t:"quiz", h:"Mini-Quiz", q:"Wie oft pro Woche empfehlen wir dir, live zu gehen?", a:["Einmal im Monat reicht","Mindestens 3-mal pro Woche, zu festen Zeiten","Nur wenn du gerade Lust hast"], why:"Regelmäßige, feste Live-Zeiten helfen deiner Community, dich zu finden, und TikTok lernt, wann du da bist." },
-  11:{ t:"tip", ep:5, h:"Pinne eine Frage an", p:"Pinne gleich zu Beginn einen Kommentar mit einer Frage an, zum Beispiel „Was wünscht ihr euch zu Weihnachten?“. Wer neu reinkommt, sieht sofort, worum es geht, und schreibt eher mit." },
-  12:{ t:"tip", ep:5, h:"Stichwort-Filter für deinen Chat", p:"In den Live-Einstellungen kannst du Wörter festlegen, die im Chat automatisch ausgeblendet werden. So bleibt dein Chat auch angenehm, wenn über die Feiertage viele Neue vorbeikommen." },
-  13:{ t:"tt", ep:30, src:"frames/tiktok-rauchglas.png", nm:"Rauchglas", h:"3. Advent: dein TikTok-Rahmen „Rauchglas“", p:"Zum dritten Advent gibt es 30 Erfahrungspunkte und einen edlen TikTok-Profilrahmen in Rauchglas und Schwarzmetall. Lade ihn hier herunter, mit deinem Profilbild drin oder nur den Rahmen, und setz ihn auf TikTok als Profilbild ein. Du findest ihn hier im Kalender, solange er da ist." },
-  14:{ t:"stamp", ep:5, k:"x-kerze", h:"Stempel: Kerze", p:"Neu in deinem Malwerkzeug. Eine kleine Kerze für gemütliche Bilder im Lounge-Chat." },
+  11:{ t:"tip", ep:0, h:"Pinne eine Frage an", p:"Pinne gleich zu Beginn einen Kommentar mit einer Frage an, zum Beispiel „Was wünscht ihr euch zu Weihnachten?“. Wer neu reinkommt, sieht sofort, worum es geht, und schreibt eher mit." },
+  12:{ t:"tip", ep:0, h:"Stichwort-Filter für deinen Chat", p:"In den Live-Einstellungen kannst du Wörter festlegen, die im Chat automatisch ausgeblendet werden. So bleibt dein Chat auch angenehm, wenn über die Feiertage viele Neue vorbeikommen." },
+  13:{ t:"tt", ep:0, src:"frames/tiktok-rauchglas.png", nm:"Rauchglas", h:"3. Advent: dein TikTok-Rahmen „Rauchglas“", p:"Zum dritten Advent gibt es einen edlen TikTok-Profilrahmen in Rauchglas und Schwarzmetall. Lade ihn hier herunter, mit deinem Profilbild drin oder nur den Rahmen, und setz ihn auf TikTok als Profilbild ein. Du findest ihn hier im Kalender, solange er da ist." },
+  14:{ t:"stamp", ep:0, k:"x-kerze", h:"Stempel: Kerze", p:"Neu in deinem Malwerkzeug. Eine kleine Kerze für gemütliche Bilder im Lounge-Chat." },
   15:{ t:"ep", ep:10, h:"Punkte für dich", p:"Noch neun Türchen bis Weihnachten." },
   16:{ t:"quiz", h:"Mini-Quiz", q:"Was hilft am meisten, damit Zuschauer in deinem Live bleiben?", a:["Sie mit Namen begrüßen und ins Gespräch holen","Den Chat lieber nicht lesen","Lange still aufs Handy schauen"], why:"Wer sich gesehen fühlt, bleibt. Begrüße neue Zuschauer und stell Fragen, auf die man leicht antworten kann." },
-  17:{ t:"tip", ep:5, h:"Alle 10 Minuten neu abholen", p:"Viele kommen mitten ins Live. Sag alle 10 bis 15 Minuten in einem Satz, wer du bist und was gerade passiert. So bleiben Neue länger, statt verwirrt weiterzuwischen." },
+  17:{ t:"tip", ep:0, h:"Hol Neue regelmäßig ab", p:"Viele kommen mitten ins Live. Sag immer wieder kurz in einem Satz, wer du bist und was gerade passiert. So bleiben Neue länger, statt verwirrt weiterzuwischen." },
   18:{ t:"ep", ep:10, h:"Punkte für dich", p:"Fast geschafft. Ab dem 20. geht es mit großen Schritten auf Weihnachten zu." },
-  19:{ t:"stamp", ep:5, k:"x-komet", h:"Stempel: Stern mit Schweif", p:"Neu in deinem Malwerkzeug. Der Weihnachtsstern für deine Bilder." },
-  20:{ t:"tt", ep:30, src:"frames/tiktok-winter.png", nm:"Eiskristall", h:"4. Advent: dein TikTok-Rahmen „Eiskristall“", p:"Zum vierten Advent gibt es 30 Erfahrungspunkte und einen winterlichen TikTok-Profilrahmen in Eisblau mit Schneeflocken. Lade ihn hier herunter, mit deinem Profilbild drin oder nur den Rahmen, und setz ihn auf TikTok als Profilbild ein. Noch vier Tage bis Weihnachten!" },
-  21:{ t:"tip", ep:5, h:"Mach aus deinem Live ein Video", p:"Schau dir nach dem Live die Wiederholung an und schneide den witzigsten oder schönsten Moment als kurzes Video. Das bringt neue Leute in dein nächstes Live." },
+  19:{ t:"stamp", ep:0, k:"x-komet", h:"Stempel: Stern mit Schweif", p:"Neu in deinem Malwerkzeug. Der Weihnachtsstern für deine Bilder." },
+  20:{ t:"tt", ep:0, src:"frames/tiktok-winter.png", nm:"Eiskristall", h:"4. Advent: dein TikTok-Rahmen „Eiskristall“", p:"Zum vierten Advent gibt es einen winterlichen TikTok-Profilrahmen in Eisblau mit Schneeflocken. Lade ihn hier herunter, mit deinem Profilbild drin oder nur den Rahmen, und setz ihn auf TikTok als Profilbild ein. Noch vier Tage bis Weihnachten!" },
+  21:{ t:"tip", ep:0, h:"Schneide ein Dankeschön-Video", p:"Schneide aus deinem Live ein kurzes Video: ein Dankeschön an deine Unterstützer oder die schönsten Highlights aus dem Stream. Das freut deine Community und bringt neue Leute in dein nächstes Live." },
   22:{ t:"quiz", h:"Mini-Quiz", q:"Du suchst einen Partner für ein Match. Wo findest du ihn am schnellsten?", a:["Irgendwen zufällig anschreiben","Gar nicht, Matches bringen nichts","In der Match-Börse hier in der App"], why:"In der Match-Börse findest du Creator aus der Agentur, die zur selben Zeit matchen wollen." },
   23:{ t:"quiz", h:"Mini-Quiz", q:"Was bringt dir ein fester Live-Plan?", a:["Gar nichts, spontan ist immer besser","Deine Zuschauer wissen, wann du da bist","Weniger Zuschauer"], why:"Feste Zeiten machen dich verlässlich. Deine Community kann sich darauf einstellen und kommt wieder." },
-  24:{ t:"frame", ep:50, k:"advent-heiligenacht", h:"Frohe Weihnachten! Dein Rahmen „Heilige Nacht“", p:"Danke, dass du dieses Jahr Teil der LIVEdream-Familie bist. Zu Heiligabend gibt es 50 Erfahrungspunkte und deinen zweiten Weihnachtsrahmen. Er bleibt dir für immer im Rucksack." }
+  24:{ t:"frame", ep:0, k:"advent-heiligenacht", h:"Frohe Weihnachten! Dein Rahmen „Heilige Nacht“", p:"Danke, dass du dieses Jahr Teil der LIVEdream-Familie bist. Zu Heiligabend gibt es deinen zweiten Weihnachtsrahmen. Er bleibt dir für immer im Rucksack." }
 };
 const QUIZ_OK = { 5:0, 10:1, 16:0, 22:2, 23:1 };
 /* Die Reihenfolge der Türchen im Kalender (wie bei einem echten Adventskalender durcheinander) */
@@ -122,7 +122,7 @@ function nudgeText(n){
     : x.t==="tt" ? "Heute gibt es einen TikTok-Profilrahmen zum Herunterladen! ✨"
     : x.t==="stamp" ? "Heute wartet ein neuer Mal-Stempel für die Lounge. 🎨"
     : x.t==="quiz" ? "Heute gibt es ein Mini-Quiz. Wer richtig liegt, bekommt mehr Punkte! 🧠"
-    : x.t==="tip" ? "Heute steckt ein Live-Tipp dahinter, den viele noch nicht kennen. 💡"
+    : x.t==="tip" ? "Heute steckt ein Live-Tipp dahinter. 💡"
     : "Heute gibt es Erfahrungspunkte für euch. ⭐";
   return `Hey ihr Lieben! 🎄\nIm LIVEdream-Adventskalender ist heute Türchen ${n} offen${SUN[n]?" ("+SUN[n]+")":""}.\n${teaser}\nÖffnet es heute noch in der App, jedes Türchen gibt es nur an seinem Tag. Verpasst ist verpasst!\n👉 ${location.origin}`;
 }
@@ -165,7 +165,7 @@ window.adventView = () => {
 /* ---------- Türchen öffnen ---------- */
 function contentSheet(d, pts, picked){
   const x=D[d];
-  const ep = pts!=null ? `<span class="advpts">+${pts} EP</span>` : "";
+  const ep = pts>0 ? `<span class="advpts">+${pts} EP</span>` : "";
   let body="";
   if (x.t==="frame"){
     const me=S.me||{};
@@ -192,7 +192,7 @@ function contentSheet(d, pts, picked){
 /* ---------- Auf der Erfolge-Wand teilen: Bild (1080 px, festlich) + kurzer Text ---------- */
 const shareKey = d => "ldb-advshare-"+(S.me?.["em"+"ail"]||"")+"-"+d;
 function shareText(d){
-  const x=D[d], e=earned(d), ep=e!=null?` und ${e} Erfahrungspunkte`:"";
+  const x=D[d], e=earned(d), ep=e>0?` und ${e} Erfahrungspunkte`:"";
   const what = x.t==="frame" ? `den Profilrahmen „${FRAME_NM(x.k)}“${ep}`
     : x.t==="tt" ? `den TikTok-Rahmen „${x.nm}“${ep}`
     : x.t==="stamp" ? `den Mal-Stempel „${x.h.replace(/^Stempel: /,"")}“${ep}`
@@ -223,7 +223,7 @@ async function shareImage(d){
   } catch(e){ console.warn(e); }
   const sub = x.t==="frame" ? `Profilrahmen „${FRAME_NM(x.k)}“` : x.t==="tt" ? `TikTok-Rahmen „${x.nm}“` : x.t==="stamp" ? x.h.replace(/^Stempel: /,"Mal-Stempel: ") : x.t==="quiz" ? "Mini-Quiz" : x.t==="tip" ? "Live-Tipp" : (SUN[d]||"Erfahrungspunkte");
   g.fillStyle="#fff3d6"; g.font='600 50px "Poppins", Arial, sans-serif'; g.fillText(sub, N/2, 860);
-  const e=earned(d); if (e!=null && x.t!=="ep"){ g.fillStyle="#FFB017"; g.font='700 46px "Unbounded", Arial, sans-serif'; g.fillText(`+${e} EP`, N/2, 940); }
+  const e=earned(d); if (e>0 && x.t!=="ep"){ g.fillStyle="#FFB017"; g.font='700 46px "Unbounded", Arial, sans-serif'; g.fillText(`+${e} EP`, N/2, 940); }
   return await new Promise(r=>c.toBlob(r,"image/jpeg",.86));
 }
 window.adventShareImage = shareImage;
@@ -267,9 +267,10 @@ async function claim(d, ans){
   } else {
     const r=await L.sb.rpc("open_advent",{ d, a:ans });
     if (r.error){ btn?.classList.remove("opening"); return /open_advent|function|schema/i.test(r.error.message||"") ? toast("Der Adventskalender startet mit dem nächsten Update.") : fail(r.error); }
-    pts=r.data||0;
-    if (pts>0){ S.xp.push({ creator_email:mine(), kind:"advent", ref:dayKey(d), xp:pts, created_at:new Date().toISOString() }); L.xpToast?.(pts); L.checkLevelUp?.(mine()); }
-    else { toast("Dieses Türchen ist heute nicht mehr zu öffnen."); }
+    pts=r.data==null?-1:r.data;
+    if (pts<0){ btn?.classList.remove("opening"); toast("Dieses Türchen ist heute nicht mehr zu öffnen."); return; }
+    S.xp.push({ creator_email:mine(), kind:"advent", ref:dayKey(d), xp:pts, created_at:new Date().toISOString() });
+    if (pts>0){ L.xpToast?.(pts); L.checkLevelUp?.(mine()); }
   }
   if (ans!=null) storeSet("ldb-adv-q-"+mine()+"-"+d, ans);
   window.MF_clear?.();
