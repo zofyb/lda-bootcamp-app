@@ -1245,19 +1245,29 @@ function titleChips(email, own){
 function allBadges(email){
   const m=member(email)||S.me, out=[];
   for (const q of QZ()){ const r=qzRes(email,q.id), t=r&&qzType(q.id,r.result);
-    out.push(t ? { ic:TYPE_IC[t.key]||"i-star", t:t.name, on:true, p:true, qz:q.id, who:email } : { ic:"i-quiz", t:q.title, on:false, qz:q.id, play:true, how:`Mach das Quiz „${q.title}“. Dein Ergebnis wird dann zu deinem Abzeichen.` }); }
-  if (inBootcamp(m)) for (const b of badgesFor(email)) out.push({ ic:BADGE_IC[b.k]||"i-star", t:BADGE_SHORT[b.k]||b.t, on:b.on, k:b.k, how:BADGE_HOW[b.k]||b.t });
-  out.push(...giftBadges(email), ...memBadges(email));
+    out.push(t ? { ic:TYPE_IC[t.key]||"i-star", t:t.name, on:true, p:true, qz:q.id, who:email, fr:q.id==="streamer"?TYPE_FRAME[t.key]||null:null } : { ic:"i-quiz", t:q.title, on:false, qz:q.id, play:true, fr:q.id==="streamer"?"typ":null, how:`Mach das Quiz „${q.title}“. Dein Ergebnis wird dann zu deinem Abzeichen.` }); }
+  if (inBootcamp(m)) for (const b of badgesFor(email)) out.push({ ic:BADGE_IC[b.k]||"i-star", t:BADGE_SHORT[b.k]||b.t, on:b.on, k:b.k, how:BADGE_HOW[b.k]||b.t, fr:BADGE_FRAME[b.k]||null });
+  out.push(...giftBadges(email).map(b=>({ ...b, fr:BADGE_FRAME["g:"+b.t]||null })), ...memBadges(email));
   return out;
 }
-const bInfo = b => `data-bd="${esc(JSON.stringify({ ic:b.ic, t:b.t, how:b.how||"", on:!!b.on }))}"`;
+/* Abzeichen mit Profilrahmen (nur App, kein TikTok-Rahmen). Streamer-Typ-Quiz: Thema je nach Ergebnis */
+const TYPE_FRAME = { matcher:"abz-phoenix", entertainer:"abz-phoenix", gamer:"abz-phoenix", abenteurer:"abz-phoenix",
+  gastgeber:"abz-licht", begleiter:"abz-licht", kuenstler:"abz-licht", talkmaster:"abz-drache", ruhepol:"abz-drache", experte:"abz-drache" };
+const BADGE_FRAME = { pass:"abz-bestanden", "g:Großes Herz":"abz-herz" };
+const FRAME_LABEL = { "abz-phoenix":"Phönix", "abz-licht":"Lichtschwingen", "abz-drache":"Schattendrache", "abz-bestanden":"Bootcamp-Held", "abz-herz":"Großes Herz" };
+function frameNote(fr){
+  if (!fr) return "";
+  const nm=fr==="typ" ? "" : (window.FRAMES?.[fr]?.name || FRAME_LABEL[fr] || "");
+  return `Mit diesem Abzeichen bekommst du ${fr==="typ"?"einen Profilrahmen passend zu deinem Streamer-Typ (Phönix, Lichtschwingen oder Schattendrache)":nm?`den Profilrahmen „${nm}“`:"einen Profilrahmen"}. Er landet in deinem Rucksack im Profil und gilt nur in der App, nicht als TikTok-Rahmen.${fr!=="typ"&&!window.FRAMES?.[fr]?" Der Rahmen kommt in Kürze.":""}`;
+}
+const bInfo = b => `data-bd="${esc(JSON.stringify({ ic:b.ic, t:b.t, how:b.how||"", on:!!b.on, fr:b.fr||null }))}"`;
 function badgeInfo(b){
-  return `<div class="bdinfo"><span class="bd big ${b.on?"":"off"}"><span class="hx">${ic(b.ic)}</span></span><span class="eyebrow">${b.on?"Abzeichen erreicht":"Noch offen · so bekommst du es"}</span><h2>${esc(b.t)}</h2>
-    <p>${esc(b.how||"")}</p>${b.on?`<span class="bdst on">✓ Hast du schon</span>`:""}</div>`;
+  return `<div class="bdinfo"><span class="bd big ${b.on?"":"off"}${b.fr?" fr":""}"><span class="hx">${ic(b.ic)}</span>${b.fr?`<i class="bdfr" aria-hidden="true"></i>`:""}</span><span class="eyebrow">${b.on?"Abzeichen erreicht":"Noch offen · so bekommst du es"}</span><h2>${esc(b.t)}</h2>
+    <p>${esc(b.how||"")}</p>${b.fr?`<p class="bdfrnote">🖼️ ${esc(frameNote(b.fr))}</p>`:""}${b.on?`<span class="bdst on">✓ Hast du schon</span>`:""}</div>`;
 }
 function hexBadge(b){
   const attr = b.qz ? (b.on ? `data-qzshow="${b.qz}" data-who="${esc(b.who||"")}"` : (S.me.role==="creator" ? `data-qz="${b.qz}"` : bInfo(b))) : bInfo(b);
-  return `<button class="bd ${b.p?"p":""} ${b.on?"":"off"}" ${attr} title="${esc(b.t)}${b.on?"":" (noch offen)"}"><span class="hx">${ic(b.on?b.ic:(b.play?"i-quiz":b.ic))}</span><small>${esc(b.t)}</small></button>`;
+  return `<button class="bd ${b.p?"p":""} ${b.on?"":"off"}${b.fr?" fr":""}" ${attr} title="${esc(b.t)}${b.fr?" · mit Profilrahmen":""}${b.on?"":" (noch offen)"}"><span class="hx">${ic(b.on?b.ic:(b.play?"i-quiz":b.ic))}</span>${b.fr?`<i class="bdfr" aria-hidden="true"></i>`:""}<small>${esc(b.t)}</small></button>`;
 }
 function nextCard(e){
   const card=(i,t,sub,attr)=>`<button class="next" ${attr}><span class="nic">${ic(i)}</span><span class="nt"><b>${esc(t)}</b><small>${esc(sub)}</small></span><span class="ngo">${ic("i-chev")}</span></button>`;
@@ -1368,6 +1378,7 @@ function profileView(email){
   ${bagBlock(email)}
   <div class="sec"><span>Abzeichen</span><small>${on} von ${bs.length}</small></div>
   <div class="hexes">${bs.map(hexBadge).join("")}</div>
+  ${bs.some(b=>b.fr)?`<p class="muted bdleg"><i class="bdfr" aria-hidden="true"></i> Abzeichen mit goldenem Ring schenken dir einen Profilrahmen für die App.</p>`:""}
   ${unlocksBlock(email)}
   ${own ? `<div class="actions"><button class="btn ghost small" id="tour-open">${ic("i-compass")} App-Tour</button>${S.viewAs?"":`<button class="btn ghost small" id="pw-open">${ic("i-lock")} Passwort festlegen</button><button class="btn ghost small" id="logout">${ic("i-out")} Abmelden</button>`}</div>` : ""}`;
 }
@@ -2651,13 +2662,12 @@ const myDraw = (email, lv) => (S.draws||[]).find(d=>d.creator_email===email && d
 const drawnExtra = (email, lv) => { const d=myDraw(email,lv); return d ? S.extras.find(x=>x.id===d.extra_id) : null; };
 /* Profilrahmen: Varianten mit path "frame:<key>" (Design in frames.js). Der Rahmen der höchsten Stufe erscheint automatisch ums Profilbild. */
 const isFrame = p => /^frame:/.test(p||"");
-/* Rahmen im Rucksack: gezogene Stufen-Rahmen (später auch Abzeichen-Rahmen über BADGE_FRAMES) */
-const BADGE_FRAMES = {};   /* Abzeichen-Schlüssel → Rahmen-Schlüssel, kommt mit Zofys Rahmen-Designs */
+/* Rahmen im Rucksack: gezogene Stufen-Rahmen + Abzeichen-Rahmen (BADGE_FRAME / TYPE_FRAME, sobald das Design in frames.js steht) */
 function myFrames(email){
   const out=[];
   (S.draws||[]).filter(d=>d.creator_email===email).sort((a,b)=>a.level-b.level).forEach(d=>{ const x=S.extras.find(e=>e.id===d.extra_id);
     if (x && isFrame(x.path) && FRAMES[x.path.slice(6)]) out.push({ k:x.path.slice(6), from:`Stufe ${d.level} · ${LEVELS[d.level-1]?.[1]||""}` }); });
-  if (Object.keys(BADGE_FRAMES).length) allBadges(email).filter(b=>b.on && BADGE_FRAMES[b.k]).forEach(b=>{ if (!out.some(o=>o.k===BADGE_FRAMES[b.k])) out.push({ k:BADGE_FRAMES[b.k], from:"Abzeichen "+b.t }); });
+  if (Object.keys(FRAMES).some(k=>k.startsWith("abz-"))) allBadges(email).filter(b=>b.on && b.fr && FRAMES[b.fr]).forEach(b=>{ if (!out.some(o=>o.k===b.fr)) out.push({ k:b.fr, from:"Abzeichen "+b.t }); });
   return out;
 }
 function frameOf(email){

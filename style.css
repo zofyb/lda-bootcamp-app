@@ -1344,3 +1344,11 @@ details.faqstd.off summary b{opacity:.55}
 .bagit small{font-size:11px;color:var(--mut,#b9a6c2);line-height:1.3}
 .bagit.on{border-color:#FFB017;box-shadow:0 0 0 1px #FFB017 inset,0 0 18px rgba(214,64,159,.25)}
 .bagit.on small{color:#FFB017}
+/* Abzeichen mit Profilrahmen: kleiner goldener Ring oben rechts */
+.bd.fr{position:relative}
+.bd .bdfr{position:absolute;top:-3px;left:50%;margin-left:16px;width:17px;height:17px;border-radius:50%;border:2.5px solid #FFB017;background:#2a0d2e;box-shadow:0 0 0 2px #12060f,0 0 8px rgba(255,176,23,.45)}
+.bd.off .bdfr{opacity:.7}
+.bd.big .bdfr{top:0;margin-left:34px;width:22px;height:22px}
+.bdfrnote{margin:4px 0 0;padding:10px 12px;border-radius:12px;background:rgba(255,176,23,.08);border:1px solid rgba(255,176,23,.28);font-size:13px;line-height:1.45}
+.bdleg{display:flex;align-items:center;gap:8px;font-size:12px;margin:10px 0 0}
+.bdleg .bdfr{position:static;flex:none;width:13px;height:13px;border-radius:50%;border:2.5px solid #FFB017;background:#2a0d2e}
