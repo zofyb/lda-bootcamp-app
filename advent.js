@@ -52,6 +52,8 @@ const GARLAND = (() => { let n="", l="";
   return `<svg class="advgar" viewBox="0 -4 400 50" preserveAspectRatio="none" aria-hidden="true"><path d="${n}" stroke="#1f5a3e" stroke-width="3" stroke-linecap="round"/><path d="${n}" stroke="#4f9a72" stroke-opacity=".45" stroke-width="1" stroke-linecap="round"/><g class="advlights">${l}</g></svg>`; })();
 
 /* ---------- Datum (Berlin) ---------- */
+/* Ausnahme (Zofy, 1.12. abends): Türchen 1 darf am 2.12. einmalig nachgeholt werden, alle anderen nicht */
+const lateOk = d => d===1 && today()===`${YEAR}-12-02`;
 const today = () => window.__ADV_TODAY || berlinDay(new Date());
 const dayKey = d => `${YEAR}-12-${String(d).padStart(2,"0")}`;
 const active = () => { const t=today(); return t>=`${YEAR}-12-01` && t<=LAST_DAY; };
@@ -146,12 +148,12 @@ function nudgeWa(n){ window.open("https://wa.me/?text="+encodeURIComponent(nudge
 window.adventView = () => {
   const n=todayN();
   const doors = ORDER.map(d=>{
-    const st = isOpen(d) ? "open" : d>n ? "lock" : d===n ? "now" : "gone";
+    const st = isOpen(d) ? "open" : d>n ? "lock" : d===n ? "now" : lateOk(d) ? "late" : "gone";
     const lbl = st==="lock" ? `Türchen ${d}, öffnet am ${d}. Dezember` : st==="open" ? `Türchen ${d}, geöffnet` : st==="gone" ? `Türchen ${d}, verpasst` : `Türchen ${d} öffnen`;
     const big = d===24 || d===6 ? " big" : d===13 || d===20 ? " wide" : "", [sty,pos,rib]=LOOK[d];
     return `<button class="advd ${st}${big} s-${sty} p-${pos}" data-adv="${d}" aria-label="${lbl}"${st==="lock"||st==="gone"?" aria-disabled=\"true\"":""}>
       <span class="advin">${st==="open"?doorArt(d):""}</span>
-      <span class="advleaf">${rib?`<i class="advrib"></i>${BOW}`:""}<b>${d}</b>${st==="gone"?`<small>verpasst</small>`:st==="now"?`<small class="advtoday">heute</small>`:st==="lock"?ic("i-lock"):""}</span></button>`; }).join("");
+      <span class="advleaf">${rib?`<i class="advrib"></i>${BOW}`:""}<b>${d}</b>${st==="gone"?`<small>verpasst</small>`:st==="now"?`<small class="advtoday">heute</small>`:st==="late"?`<small class="advtoday">noch heute</small>`:st==="lock"?ic("i-lock"):""}</span></button>`; }).join("");
   const pv = preview();
   return `<div class="hi"><span class="eyebrow">1. bis 24. Dezember</span><h1>Advents<em>kalender</em></h1></div>
   ${pv?`<div class="panel advpv"><b>Vorschau</b><small class="muted">${creator()?"In der Ansicht als Creator wird nichts gespeichert.":"So sehen die Creator den Kalender. Du kannst alle Türchen öffnen, es wird nichts gespeichert."}</small></div>`:""}
@@ -249,7 +251,7 @@ async function shareWin(d){
 async function openDoor(d){
   const n=todayN(), x=D[d];
   if (d>n){ toast(`Geduld! Türchen ${d} öffnet am ${d}. Dezember.`); return; }
-  if (d<n && !isOpen(d)){ toast(`Türchen ${d} ist leider verpasst. Jedes Türchen geht nur an seinem Tag auf.`); return; }
+  if (d<n && !isOpen(d) && !lateOk(d)){ toast(`Türchen ${d} ist leider verpasst. Jedes Türchen geht nur an seinem Tag auf.`); return; }
   if (n>24 && !active()){ toast("Der Adventskalender ist vorbei."); return; }
   if (isOpen(d)){ const e=earned(d), pk=storeGet("ldb-adv-q-"+mine()+"-"+d); contentSheet(d, e, x.t==="quiz" ? (pk!=null?pk:(e!=null && e>=15?QUIZ_OK[d]:-1)) : null); return; }
   if (x.t==="quiz"){ contentSheet(d, null, null); return; }

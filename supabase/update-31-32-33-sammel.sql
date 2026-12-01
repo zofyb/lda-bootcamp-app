@@ -195,7 +195,8 @@ begin
   if public.my_role() is distinct from 'creator' then return 0; end if;
   if d is null or d < 1 or d > 24 then return 0; end if;
   door := make_date(2026, 12, d);
-  if today <> door then return 0; end if;
+  -- Ausnahme: Türchen 1 darf am 2.12. einmalig nachgeholt werden
+  if today <> door and not (d = 1 and today = date '2026-12-02') then return 0; end if;
   -- Punkte pro Türchen (gleiche Liste wie in advent.js)
   pts := case
     when d in (6,13,20) then 30                     -- Adventssonntage (6. Profilrahmen, 13./20. TikTok-Rahmen)
