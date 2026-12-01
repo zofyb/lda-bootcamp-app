@@ -1360,7 +1360,10 @@ details.faqstd.off summary b{opacity:.55}
 .frprev.big{width:150px;height:150px}
 .frprev.big .lava{width:90px;height:90px;font-size:32px}
 .lframe .frvcv,.frprev .frvcv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.lframe svg[data-frvid]~.frvcv,.frprev svg[data-frvid]~.frvcv{left:-19.23%;top:-19.23%;width:138.46%;height:138.46%;inset:auto}
+.lframe svg[data-frvid]~.frvcv,.frprev svg[data-frvid]~.frvcv{inset:auto;left:-26.923%;top:-46.154%;width:153.846%;height:153.846%}
+/* Tier-Rahmen ragen weit nach oben: große Karten bekommen oben mehr Platz */
+.lvhero:has(.lframe svg image){padding-top:46px}
+.prof:has(.lframe svg image){padding-top:40px}
 
 /* ---------- Lounge: Chat + Traumwand (lounge.js) ---------- */
 .lgnote{font-size:12.5px;margin:0;display:flex;gap:6px;align-items:flex-start}

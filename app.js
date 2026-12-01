@@ -538,19 +538,15 @@ function render(keepScroll){
   window.tourAuto?.();
   frameNews(); frameVids();
 }
-/* Kling-Rahmen in großen Ansichten: erst einmal die Verwandlung (gestapeltes Alpha-Video, höchstens 1x pro Minute),
-   danach läuft der Loop-Clip in Dauerschleife (falls vorhanden), sonst steht das Standbild. */
-const FRV=new Map();
+/* Kling-Rahmen in großen Ansichten: eine Endlosschleife (leerer Ring -> Tier -> leerer Ring) als gestapeltes Alpha-Video.
+   Sie startet an der Stelle des Standbilds (#t=…), deshalb springt nichts. Höchstens 2 Rahmen-Videos gleichzeitig. */
 function frameVids(){
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   document.querySelectorAll("svg[data-frvid]:not([data-frvon])").forEach(s=>{ s.dataset.frvon="1";
-    const src=s.dataset.frvid, lp=s.dataset.frloop, hide=()=>{ s.style.visibility="hidden"; };
-    const canvas=()=>{ const c=document.createElement("canvas"); c.className="frvcv"; c.setAttribute("aria-hidden","true"); s.after(c); return c; };
-    const loop=old=>{ if (!s.isConnected) return; const c=canvas(), off=()=>{ s.style.visibility=""; c.remove(); old?.remove(); };
-      if (!playAlphaVideo(c, lp, off, ()=>{ hide(); old?.remove(); }, true)) off(); };
-    if (Date.now()-(FRV.get(src)||0)<60000){ if (lp) loop(); return; }
-    FRV.set(src, Date.now()); const c=canvas(), back=()=>{ s.style.visibility=""; c.remove(); };
-    if (!playAlphaVideo(c, src, err=>{ if (lp && !err) loop(c); else back(); }, hide)) back(); });
+    if (document.querySelectorAll("canvas.frvcv").length>=2) return;
+    const c=document.createElement("canvas"); c.className="frvcv"; c.setAttribute("aria-hidden","true"); s.after(c);
+    const back=()=>{ s.style.visibility=""; c.remove(); };
+    if (!playAlphaVideo(c, s.dataset.frvid, back, ()=>{ s.style.visibility="hidden"; }, true)) back(); });
 }
 /* Einmaliger Hinweis beim Öffnen: neuer Abzeichen-Rahmen (z. B. nach dem Streamer-Typ-Quiz). Er wird automatisch getragen,
    solange der Creator keinen Stufen-Rahmen hat und nichts anderes gewählt hat. Gemerkt pro Gerät. */
