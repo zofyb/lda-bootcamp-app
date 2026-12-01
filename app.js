@@ -535,7 +535,18 @@ function render(keepScroll){
   afterRender(); watchAni(); fab(); useTrackView();
   hydrate().catch(console.error);
   window.tourAuto?.();
-  frameNews();
+  frameNews(); frameVids();
+}
+/* Kling-Rahmen: in großen Ansichten läuft einmal die Verwandlung (gestapeltes Alpha-Video), danach steht das Standbild.
+   Pro Rahmen höchstens einmal pro Minute, damit sie beim Neuzeichnen nicht ständig neu startet. */
+const FRV=new Map();
+function frameVids(){
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.querySelectorAll("svg[data-frvid]:not([data-frvon])").forEach(s=>{ s.dataset.frvon="1";
+    const src=s.dataset.frvid; if (Date.now()-(FRV.get(src)||0)<60000) return; FRV.set(src, Date.now());
+    const cv=document.createElement("canvas"); cv.className="frvcv"; cv.setAttribute("aria-hidden","true"); s.after(cv);
+    const back=()=>{ s.style.visibility=""; cv.remove(); };
+    if (!playAlphaVideo(cv, src, back, ()=>{ s.style.visibility="hidden"; })) back(); });
 }
 /* Einmaliger Hinweis beim Öffnen: neuer Abzeichen-Rahmen (z. B. nach dem Streamer-Typ-Quiz). Er wird automatisch getragen,
    solange der Creator keinen Stufen-Rahmen hat und nichts anderes gewählt hat. Gemerkt pro Gerät. */
@@ -2738,8 +2749,9 @@ async function frameRender(k, file){
       g.drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,N*.1,N*.1,N*.8,N*.8); g.restore();
     } finally { URL.revokeObjectURL(u); }
   }
-  const su=URL.createObjectURL(new Blob([frameSvg(k,N,true,true)],{ type:"image/svg+xml" }));
-  try{ g.drawImage(await load(su),0,0,N,N); } finally { URL.revokeObjectURL(su); }
+  if (FRAMES[k]?.file) g.drawImage(await load(frameRoundSrc(k)),0,0,N,N);
+  else { const su=URL.createObjectURL(new Blob([frameSvg(k,N,true,true)],{ type:"image/svg+xml" }));
+    try{ g.drawImage(await load(su),0,0,N,N); } finally { URL.revokeObjectURL(su); } }
   const blob=await new Promise(r=>c.toBlob(r,"image/png")), name=`LIVEdream-Rahmen-${FRAMES[k].name}${file?"-Profilbild":""}.png`;
   const f=new File([blob], name, { type:"image/png" });
   if (navigator.canShare?.({ files:[f] }) && /iP(hone|ad|od)|Android/i.test(navigator.userAgent)){ try{ await navigator.share({ files:[f] }); return; }catch(e){ if (e?.name==="AbortError") return; } }
@@ -3001,7 +3013,7 @@ function sheet(html, center){
   w.classList.toggle("center", !!center);
   w.innerHTML=`<div class="sheet panel stack" role="dialog" aria-modal="true"><button class="x" id="sheet-x" aria-label="Schließen">✕</button>${html}</div>`;
   requestAnimationFrame(()=>w.classList.add("show")); document.body.classList.add("noscroll");
-  hydrate().catch(console.error);
+  hydrate().catch(console.error); frameVids();
 }
 function closeSheet(){ const w=$("#sheet"); if (w){ w.classList.remove("show"); document.body.classList.remove("noscroll"); } }
 
@@ -3886,7 +3898,7 @@ async function giftOpen(id){
   if (!S.viewAs && !S.me.preview){ const r=await sb.from("gifts").update({ opened_at:new Date().toISOString() }).eq("id",g.id); if (r.error) return fail(r.error); await refresh(); render(true); }
 }
 /* Spielt gifts/<k>.mp4 (obere Hälfte Farbe, untere Hälfte Deckkraft) durchsichtig auf einem Canvas ab */
-function playAlphaVideo(cv, src, onEnd){
+function playAlphaVideo(cv, src, onEnd, onFirst){
   const gl=cv.getContext("webgl",{ premultipliedAlpha:false, alpha:true }); if (!gl) return null;
   const sh=(t,c)=>{ const o=gl.createShader(t); gl.shaderSource(o,c); gl.compileShader(o); return o; };
   const pr=gl.createProgram();
@@ -3901,7 +3913,7 @@ function playAlphaVideo(cv, src, onEnd){
   let alive=true, raf=0;
   const draw=()=>{ if (!alive) return;
     if (v.readyState>=2 && v.videoWidth){ if (cv.width!==v.videoWidth){ cv.width=v.videoWidth; cv.height=v.videoHeight/2; gl.viewport(0,0,cv.width,cv.height); }
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,v); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); }
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,v); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); if (onFirst){ onFirst(); onFirst=null; } }
     raf=requestAnimationFrame(draw); };
   v.addEventListener("ended",()=>{ onEnd&&onEnd(); });
   v.addEventListener("error",()=>{ alive=false; onEnd&&onEnd(true); });

@@ -386,14 +386,26 @@
         <g>${`<animateTransform attributeName="transform" type="rotate" values="0;40;-25;12;-5;0;0" keyTimes="0;.15;.3;.45;.6;.7;1" dur="4s" repeatCount="indefinite"/>`}
           <path d="M0 -8.4L2.4 0L-2.4 0Z" fill="#ff5f7a"/><path d="M0 8.4L2.4 0L-2.4 0Z" fill="#e8f0f4"/></g><circle r="1.4" fill="#d8b56a"/></g>`; } };
 
+  /* Datei-Rahmen aus Kling (Greenscreen, von Claude ausgestanzt). Pro Rahmen im Ordner frames/:
+     <key>.png      App-Standbild, transparent, gleiche Geometrie wie die SVG-Rahmen (Loch r=78 in 200, Bild deckt -30..230)
+     <key>.mp4      Verwandlung als gestapeltes Alpha (oben Farbe, unten Maske), letzte Szene = Standbild; läuft nur in großen Ansichten
+     tiktok-<tt>.png TikTok-Version, rund, mit Logo im Banner; eine pro Stufe, für alle Varianten gleich (tt = z. B. "rookie")
+     Eintrag: "rookie-fuchs-feuer": { name:"Fuchs · Feuer", lv:2, tt:"rookie" } */
+  const FILE_FR = {};
+  for (const [k,v] of Object.entries(FILE_FR)) FR[k]={ ...v, file:true };
+
   let uid=0;
   /* still=true: ohne Animation (für PNG) */
   /* round=true: TikTok-Version, alles im Kreis. Sonst App-Version: Loch = 60 % der Fläche, Elemente dürfen überstehen */
   function frameSvg(key, size, still, round){
     const F=FR[key]; if (!F) return "";
+    if (F.file){ const vb=round?"0 0 200 200":"-30 -30 260 260", o=round?0:-30, w=round?200:260, vid=!still && !round && size>=120 && F.video!==false;
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="${size}" height="${size}" aria-hidden="true"${vid?` data-frvid="frames/${key}.mp4"`:""}><image href="${round?`frames/tiktok-${F.tt||key}.png`:`frames/${key}.png`}" x="${o}" y="${o}" width="${w}" height="${w}"/></svg>`; }
     let s=F.svg("fr"+(uid++)+"_", !!round);
     if (still) s=s.replace(/<animate[^>]*\/>/g,"");
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${round?"0 0 200 200":"-30 -30 260 260"}" width="${size}" height="${size}" aria-hidden="true">${s}</svg>`;
   }
+  /* Pfad der runden TikTok-Datei eines Datei-Rahmens (für den Download) */
+  window.frameRoundSrc = k => FR[k]?.file ? `frames/tiktok-${FR[k].tt||k}.png` : null;
   window.FRAMES=FR; window.frameSvg=frameSvg;
 })();
