@@ -1359,3 +1359,4 @@ details.faqstd.off summary b{opacity:.55}
 .frnews .frnbtns{display:flex;gap:10px;justify-content:center;margin-top:8px;flex-wrap:wrap}
 .frprev.big{width:150px;height:150px}
 .frprev.big .lava{width:90px;height:90px;font-size:32px}
+.drop.over{border-style:solid;background:rgba(214,64,159,.16)}
