@@ -1498,28 +1498,17 @@ button.wt{cursor:pointer}
 /* Profilbild mit Rahmen (Standbild) in Ranglisten, Empfehlung der Woche und auf der Erfolge-Wand */
 .rkava{position:relative;flex:none;width:var(--s);height:var(--s);display:grid;place-items:center}
 .rkava .lava{width:100%;height:100%}
-.rkava.fr{margin:0 calc((var(--f) - var(--s))/2 + 12px) calc((var(--f) - var(--s))/2 + 6px)}
+.rkava.fr{--g:10px;margin:calc(var(--s)*.34 + var(--g)) calc(var(--s)*.34 + var(--g))}
+/* Tier-Rahmen ragen oben weiter heraus (Tier) als unten: Abstand nach der sichtbaren Grafik, damit oben und unten gleich viel Luft bleibt */
+.rkava.fr.tall{margin:calc(var(--s)*.92 + var(--g)) calc(var(--s)*.68 + var(--g)) calc(var(--s)*.37 + var(--g))}
 .rkava .lframe{width:var(--f);height:var(--f)}
 .rkava .lframe svg{display:block;width:100%;height:100%;overflow:visible}
 .lvrank li{grid-template-columns:28px auto 1fr auto}
-.lvrank li:has(.rkava.fr){padding-top:16px;padding-bottom:16px}
-.lvrank li:has(.rkava.tall){padding-top:40px}
 .wwho{display:flex;align-items:center;gap:10px;min-width:0}
-.wcard:has(.wtop .rkava.fr){padding-top:22px}
-.wcard:has(.wtop .rkava.tall){padding-top:44px}
-.eow:has(.eowp .rkava.tall) .eowp{padding-top:50px;padding-bottom:14px}
-.eow:has(.eowp .rkava.fr:not(.tall)) .eowp{padding:16px 0 14px}
 .lvrank .lvn{display:flex;flex-direction:column;gap:2px;min-width:0;grid-column:span 2}
-.row:has(.rwho .rkava.fr){padding-top:16px}
-.row:has(.rwho .rkava.tall){padding-top:42px}
-.row .head:has(.rwho .rkava.fr){margin-bottom:22px}
 /* Lounge: Profilbild mit Rahmen (Standbild) vor dem Namen, Tippen zeigt die Person groß */
 .cmh{align-items:center}
 .cmava{background:none;border:0;padding:0;cursor:pointer;display:grid;place-items:center}
-.cmh .rkava.fr{margin:0 12px 0 10px}
-.cm:has(.cmh .rkava.fr){margin-top:14px}
-.cmh:has(.rkava.fr){margin-bottom:10px}
-.cm:has(.cmh .rkava.tall){margin-top:30px}
 .lgperson{align-items:center;text-align:center}
 .lgperson .frprev.big{margin:20px auto 4px}
 .lgperson .frprev.big.tall{margin-top:76px}
