@@ -1353,3 +1353,9 @@ details.faqstd.off summary b{opacity:.55}
 .bdleg{display:flex;align-items:center;gap:8px;font-size:12px;margin:10px 0 0}
 .bdleg .bdfr{position:static;flex:none;width:13px;height:13px;border-radius:50%;border:2.5px solid #FFB017;background:#2a0d2e}
 .lring.framed .lnum{left:84%;bottom:calc(16% - var(--s)*.5)}
+.frnews{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.frnews h2{margin:4px 0 2px}
+.frnews p{margin:0;line-height:1.45}
+.frnews .frnbtns{display:flex;gap:10px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+.frprev.big{width:150px;height:150px}
+.frprev.big .lava{width:90px;height:90px;font-size:32px}

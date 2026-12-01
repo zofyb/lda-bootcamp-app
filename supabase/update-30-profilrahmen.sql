@@ -25,14 +25,20 @@ end $$;
 revoke all on function public.set_frame(text) from public, anon;
 grant execute on function public.set_frame(text) to authenticated;
 
--- Rahmen einer Person: der ausgewählte, sonst der gezogene Rahmen der höchsten Stufe (ohne "frame:")
+-- Rahmen einer Person: der ausgewählte, sonst der gezogene Rahmen der höchsten Stufe (ohne "frame:"), sonst der Streamer-Typ-Rahmen
 create or replace function public.frame_of(e text) returns text
 language sql stable security definer set search_path = public as $$
   select case
     when m.frame = 'none' then null
     when m.frame is not null then m.frame
-    else (select substr(x.path, 7) from public.level_draws d join public.extras x on x.id = d.extra_id
-          where d.creator_email = e and x.path like 'frame:%' order by d.level desc limit 1)
+    else coalesce(
+      (select substr(x.path, 7) from public.level_draws d join public.extras x on x.id = d.extra_id
+        where d.creator_email = e and x.path like 'frame:%' order by d.level desc limit 1),
+      -- noch kein Stufen-Rahmen: der Rahmen zum Ergebnis des Streamer-Typ-Quiz
+      (select 'typ-' || q.result from public.quiz_results q
+        where q.creator_email = e and q.quiz = 'streamer'
+          and q.result in ('matcher','gastgeber','entertainer','gamer','kuenstler','begleiter','ruhepol','experte','talkmaster','abenteurer')
+        limit 1))
   end
   from public.members m where m.email = e
 $$;

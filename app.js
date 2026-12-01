@@ -535,6 +535,26 @@ function render(keepScroll){
   afterRender(); watchAni(); fab(); useTrackView();
   hydrate().catch(console.error);
   window.tourAuto?.();
+  frameNews();
+}
+/* Einmaliger Hinweis beim Öffnen: neuer Abzeichen-Rahmen (z. B. nach dem Streamer-Typ-Quiz). Er wird automatisch getragen,
+   solange der Creator keinen Stufen-Rahmen hat und nichts anderes gewählt hat. Gemerkt pro Gerät. */
+let frNewsDone=false, frNewsWait=null;
+function frameNews(){
+  if (frNewsDone || frNewsWait || !window.FRAMES || !S.me || S.me.role!=="creator" || S.viewAs || S.me.preview || S.real?.email!==S.me.email) return;
+  const key="ldb-frseen-"+S.me.email, seen=storeGet(key)||[], neu=myFrames(S.me.email).filter(f=>!f.lv && !seen.includes(f.k));
+  if (!neu.length){ frNewsDone=true; return; }
+  if (document.querySelector("#sheet.show, .tour") || S.openArea || S.qz){ frNewsWait=setTimeout(()=>{ frNewsWait=null; frameNews(); }, 1500); return; }
+  frNewsDone=true; storeSet(key, [...seen, ...neu.map(f=>f.k)]);
+  const f=neu[0], cur=frameOf(S.me.email), typ=/^typ-/.test(f.k);
+  const why=typ ? `Weil du das <b>Streamer-Typ-Quiz</b> gemacht hast, bekommst du den Rahmen <b>„${esc(FRAMES[f.k].name)}“</b>, passend zu deinem Ergebnis.`
+                : `Für dein ${esc(f.from)} bekommst du den Rahmen <b>„${esc(FRAMES[f.k].name)}“</b>.`;
+  const wear=cur===f.k ? `Du trägst ihn ab jetzt automatisch um dein Profilbild. Auch die anderen sehen ihn, zum Beispiel bei Geschenken, Followern und auf der Erfolge-Wand.`
+                       : `Du kannst ihn jederzeit statt deines jetzigen Rahmens tragen.`;
+  sheet(`<div class="frnews"><span class="frprev big"><span class="lava">${avaInner(S.me)}</span>${frameSvg(f.k,150)}</span>
+    <h2>Neuer Profilrahmen für dich!</h2><p>${why}</p><p>${wear}</p>
+    <p class="muted">Alle deine Rahmen findest du in deinem <b>Profil</b> unter <b>🎒 Rucksack</b>. Dort tippst du an, welchen du trägst, oder gehst ohne Rahmen.</p>
+    <div class="frnbtns"><button class="btn" data-frnews="bag">Zum Rucksack</button><button class="btn ghost" data-frnews="ok">Super!</button></div></div>`, true);
 }
 function initSortables(){
   if (!window.Sortable || S.viewAs || S.me?.role!=="lead") return;
@@ -4507,6 +4527,7 @@ document.addEventListener("click", async e => {
   if (t.dataset.lvdraw) return drawReward(+t.dataset.lvdraw);
   if (t.dataset.frdl) return frameDownload(t.dataset.frdl, t.dataset.frmode);
   if (t.dataset.frpick) return pickFrame(t.dataset.frpick);
+  if (t.dataset.frnews){ closeSheet(); if (t.dataset.frnews==="bag"){ S.tab="profil"; render(); setTimeout(()=>$(".bag")?.scrollIntoView({ behavior:"smooth", block:"center" }), 150); } return; }
   if (t.id==="ro-preview") return rosterPreview();
   if (t.id==="ro-apply") return rosterApply();
   if (t.id==="ro-cancel"){ S.rosterPreview=null; return render(true); }
