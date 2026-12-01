@@ -3,7 +3,7 @@
 -- Erfahrungspunkte gibt es nur in Türchen 1 und beim Mini-Quiz (Zofy 1.12.: EP sind ein eigenes Geschenk).
 -- Alle anderen Türchen werden mit 0 EP gespeichert, damit die App weiß, was freigeschaltet ist.
 -- Jedes Türchen geht nur an seinem Tag auf (Berliner Zeit). Verpasst ist verpasst.
--- Dazu: Wunschzettel in der Lounge (Türchen 10) und festliche Chatblase (Türchen 16), beides bis 31.01.2027.
+-- Dazu: Wunschzettel in der Lounge (Türchen 10) und festliche Chatblase (Türchen 3), beides bis 31.01.2027.
 -- Braucht update-31 (Lounge). Kann gefahrlos mehrfach ausgeführt werden. In Supabase: SQL Editor > New query > alles einfügen > Run
 
 create or replace function public.open_advent(d int, a int default null)
@@ -36,12 +36,12 @@ $$;
 revoke all on function public.has_advent(int) from public, anon;
 grant execute on function public.has_advent(int) to authenticated;
 
--- ---------- Festliche Chatblase (Türchen 16) ----------
+-- ---------- Festliche Chatblase (Türchen 3) ----------
 alter table public.chat_msgs add column if not exists deco text;
 create or replace function public.chat_deco() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  new.deco := case when now() < timestamptz '2027-02-01 00:00 Europe/Berlin' and public.has_advent(16) then 'winter' else null end;
+  new.deco := case when now() < timestamptz '2027-02-01 00:00 Europe/Berlin' and public.has_advent(3) then 'winter' else null end;
   return new;
 end $$;
 drop trigger if exists chat_deco on public.chat_msgs;

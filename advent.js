@@ -13,20 +13,20 @@ const SUN = { 6:"2. Advent und Nikolaus", 13:"3. Advent", 20:"4. Advent", 24:"He
 const D = {
   1:{ t:"ep", ep:10, h:"Willkommen im Adventskalender", p:"Ab heute wartet bis Weihnachten jeden Tag ein Türchen auf dich: Live-Tipps, Stempel für die Lounge, Downloads, Überraschungen für die App und zwei Profilrahmen für deinen Rucksack. Schau morgen wieder rein!" },
   2:{ t:"tip", ep:0, h:"Kündige deine Feiertags-Lives als LIVE-Event an", p:"In TikTok kannst du ein Live vorab als Event planen. Deine Follower können sich erinnern lassen und bekommen Bescheid, sobald du startest. Perfekt, um deine Lives über die Feiertage anzukündigen." },
-  3:{ t:"stamp", ep:0, k:"x-flocke", h:"Stempel: Schneeflocke", p:"Neu in deinem Malwerkzeug. Du findest ihn beim Malen im Lounge-Chat und auf der Traumwand." },
+  3:{ t:"bubble", h:"Deine festliche Chatblase", p:"Wenn du jetzt in der Lounge schreibst, erscheinen deine Nachrichten in einer winterlichen Chatblase. Alle sehen sie, bis Ende Januar." },
   4:{ t:"wall", src:"advent/handy-hintergrund.jpg", h:"Dein Handy-Hintergrund", p:"Ein winterlicher Hintergrund für dein Handy, mit kleinem LIVEdream-Logo. Lade ihn herunter und stell ihn als Sperrbildschirm oder Hintergrundbild ein." },
   5:{ t:"quiz", h:"Mini-Quiz", q:"Was gehört in die ersten Sekunden deines Videos?", a:["Ein starker Hook, der neugierig macht","Ein langes Intro mit deinem Namen","Erst mal ein paar Sekunden Stille"], why:"Die ersten Sekunden entscheiden, ob jemand weiterschaut. Ein guter Hook macht neugierig auf den Rest." },
   6:{ t:"frame", ep:0, k:"advent-winterstern", h:"Dein Profilrahmen „Winterstern“", p:"Nikolaus und 2. Advent an einem Tag, deshalb gibt es heute etwas Besonderes: einen Profilrahmen, der dir für immer bleibt. Er liegt jetzt in deinem Rucksack." },
   7:{ t:"tip", ep:0, h:"Teile jedes Video in deiner Story", p:"Wenn du ein Video postest, teile es direkt auch in deiner Story. Das geht schnell und wird oft vergessen. So sehen es auch die Follower, denen es im Feed nicht angezeigt wird, und du erinnerst nebenbei an dein nächstes Live." },
   8:{ t:"snow", h:"Schneefall in deiner App", p:"Ab jetzt schneit es in deiner App, bis Ende Januar. Nur bei dir und allen, die dieses Türchen geöffnet haben. Du kannst den Schnee hier oder in deinem Profil an- und ausschalten." },
-  9:{ t:"stamp", ep:0, k:"x-tanne", h:"Stempel: Tannenzweig", p:"Neu in deinem Malwerkzeug. Zusammen mit der Schneeflocke wird deine Traumwand-Kachel winterlich." },
+  9:{ t:"stamp", ep:0, k:"x-tanne", h:"Stempel: Tannenzweig", p:"Neu in deinem Malwerkzeug. Damit wird deine Traumwand-Kachel winterlich." },
   10:{ t:"wish", h:"Dein Wunschzettel in der Lounge", p:"Schreib bis zu drei Live-Ziele auf deinen Wunschzettel. Er hängt in der Lounge, alle können ihn sehen und dich anfeuern. Du kannst ihn bis Ende Januar ändern." },
   11:{ t:"tip", ep:0, h:"Pinne eine Frage an", p:"Pinne gleich zu Beginn einen Kommentar mit einer Frage an, zum Beispiel „Was wünscht ihr euch zu Weihnachten?“. Wer neu reinkommt, sieht sofort, worum es geht, und schreibt eher mit." },
   12:{ t:"tip", ep:0, h:"Stichwort-Filter für deinen Chat", p:"In den Live-Einstellungen kannst du Wörter festlegen, die im Chat automatisch ausgeblendet werden. So bleibt dein Chat auch angenehm, wenn über die Feiertage viele Neue vorbeikommen." },
   13:{ t:"tt", ep:0, src:"frames/tiktok-rauchglas.png", nm:"Rauchglas", h:"3. Advent: dein TikTok-Rahmen „Rauchglas“", p:"Zum dritten Advent gibt es einen edlen TikTok-Profilrahmen in Rauchglas und Schwarzmetall. Lade ihn hier herunter, mit deinem Profilbild drin oder nur den Rahmen, und setz ihn auf TikTok als Profilbild ein. Du findest ihn hier im Kalender, solange er da ist." },
   14:{ t:"stamp", ep:0, k:"x-kerze", h:"Stempel: Kerze", p:"Neu in deinem Malwerkzeug. Eine kleine Kerze für gemütliche Bilder im Lounge-Chat." },
   15:{ t:"ovl", src:"advent/schneefall-overlay.mp4", h:"Weihnachts-Overlay: Schneefall", p:"Für PC-Streamer: ein Schneefall-Loop auf Greenscreen (Full HD, 12 Sekunden). In OBS oder TikTok LIVE Studio als Medienquelle einfügen, Endlosschleife einschalten und das Grün per Chroma-Key ausblenden." },
-  16:{ t:"bubble", h:"Deine festliche Chatblase", p:"Wenn du jetzt in der Lounge schreibst, erscheinen deine Nachrichten in einer winterlichen Chatblase. Alle sehen sie, bis Ende Januar." },
+  16:{ t:"stamp", ep:0, k:"x-flocke", h:"Stempel: Schneeflocke", p:"Neu in deinem Malwerkzeug. Du findest ihn beim Malen im Lounge-Chat und auf der Traumwand." },
   17:{ t:"tip", ep:0, h:"Hol Neue regelmäßig ab", p:"Viele kommen mitten ins Live. Sag immer wieder kurz in einem Satz, wer du bist und was gerade passiert. So bleiben Neue länger, statt verwirrt weiterzuwischen." },
   18:{ t:"plan", h:"Dein Feiertags-Live-Plan", p:"Trag für jeden Wochentag ein, wann du live bist, und lade dir das Bild herunter. Perfekt für deine Story, damit deine Community weiß, wann sie dich findet." },
   19:{ t:"stamp", ep:0, k:"x-komet", h:"Stempel: Stern mit Schweif", p:"Neu in deinem Malwerkzeug. Der Weihnachtsstern für deine Bilder." },
@@ -71,7 +71,7 @@ const openedCount = () => { let n=0; for (let d=1;d<=24;d++) if (isOpen(d)) n++;
 
 /* Für app.js (Rucksack) und lounge.js (Stempel): was man hinter Türchen gefunden hat */
 window.adventFrames = email => { const out=[]; for (const d of [6,24]){ const has=email===mine() && (preview() ? PV.has(d) : (S.xp||[]).some(x=>x.creator_email===email && x.kind==="advent" && x.ref===dayKey(d))); if (has) out.push({ k:D[d].k, from:`Adventskalender · ${d}. Dezember` }); } return out; };
-window.adventStamps = () => { const out=[]; for (const d of [3,9,14,19]) if (isOpen(d)) out.push(D[d].k); return out; };
+window.adventStamps = () => { const out=[]; for (const d of [9,14,16,19]) if (isOpen(d)) out.push(D[d].k); return out; };
 window.adventActive = active;
 
 /* ---------- kleine Bilder ---------- */
@@ -407,8 +407,8 @@ async function wishSave(del){
   closeSheet(); WL.list=null; toast(del?"Wunschzettel abgenommen.":"Dein Wunschzettel hängt in der Lounge! 🎄"); await loadWishes();
 }
 
-/* ---------- Türchen 16: festliche Chatblase (die Datenbank markiert die Nachricht, alle sehen sie) ---------- */
-window.adventBubble = () => isOpen(16) && today()<=SNOW_END;
+/* ---------- Türchen 3: festliche Chatblase (die Datenbank markiert die Nachricht, alle sehen sie) ---------- */
+window.adventBubble = () => isOpen(3) && today()<=SNOW_END;
 
 /* ---------- Türchen 18: Feiertags-Live-Plan (Mo–So) als Story-Bild ---------- */
 const DAYS = ["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"];
