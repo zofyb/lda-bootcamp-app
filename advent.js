@@ -222,7 +222,7 @@ function shareText(d){
     : x.t==="tt" ? `den TikTok-Rahmen „${x.nm}“${ep}`
     : x.t==="stamp" ? `den Mal-Stempel „${x.h.replace(/^Stempel: /,"")}“${ep}`
     : x.t==="quiz" ? (e!=null && e>=15 ? `die Quizfrage richtig beantwortet und ${e} Erfahrungspunkte` : `beim Mini-Quiz mitgemacht${ep}`)
-    : x.t==="tip" ? `einen Live-Tipp: „${x.h}“${ep}`
+    : x.t==="tip" ? `einen Live-Tipp${ep}`
     : x.t==="wall" ? "einen winterlichen Handy-Hintergrund" : x.t==="snow" ? "Schneefall für meine App ❄️" : x.t==="wish" ? "einen Wunschzettel für meine Live-Ziele"
     : x.t==="ovl" ? "ein Schneefall-Overlay für meine Lives" : x.t==="bubble" ? "eine festliche Chatblase für die Lounge" : x.t==="plan" ? "meinen Feiertags-Live-Plan"
     : x.t==="profil" ? "mein Profil als Bild" : (e>0?`${e} Erfahrungspunkte`:"eine Überraschung");
@@ -247,8 +247,9 @@ async function shareImage(d){
     if (x.t==="frame"){ const su=URL.createObjectURL(new Blob([window.frameSvg(x.k, box, true)],{ type:"image/svg+xml" })); try{ g.drawImage(await load(su),bx,by,box,box); } finally { URL.revokeObjectURL(su); } }
     else if (x.t==="tt") g.drawImage(await load(x.src),bx,by,box,box);
     else if (x.t==="stamp"){ const src=window.loungeStampIcon?.(x.k); if (src) g.drawImage(await load(src),bx+40,by+40,box-80,box-80); }
+    else if (x.t==="tip" || x.t==="quiz"){ g.font='260px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.fillText(x.t==="tip"?"💡":"🧠", N/2, by+box/2+90); }
     else if (EMO[x.t]){ g.font='260px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.fillText(EMO[x.t], N/2, by+box/2+90); }
-    else { const e=earned(d); g.fillStyle="#FFB017"; g.font='800 170px "Unbounded", Arial, sans-serif'; g.fillText(e!=null?`+${e}`:"★", N/2, by+box/2+40); g.font='700 60px "Unbounded", Arial, sans-serif'; g.fillText("EP", N/2, by+box/2+130); }
+    else { const e=earned(d); g.fillStyle="#FFB017"; g.font='800 170px "Unbounded", Arial, sans-serif'; g.fillText(e>0?`+${e}`:"★", N/2, by+box/2+40); if (e>0){ g.font='700 60px "Unbounded", Arial, sans-serif'; g.fillText("EP", N/2, by+box/2+130); } }
   } catch(e){ console.warn(e); }
   const sub = x.t==="frame" ? `Profilrahmen „${FRAME_NM(x.k)}“` : x.t==="tt" ? `TikTok-Rahmen „${x.nm}“` : x.t==="stamp" ? x.h.replace(/^Stempel: /,"Mal-Stempel: ") : x.t==="quiz" ? "Mini-Quiz" : x.t==="tip" ? "Live-Tipp" : EMO[x.t] ? x.h.replace(/^Dein(e)? /,"") : (SUN[d]||"Erfahrungspunkte");
   g.fillStyle="#fff3d6"; g.font='600 50px "Poppins", Arial, sans-serif'; g.fillText(sub, N/2, 860);
