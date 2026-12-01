@@ -304,6 +304,10 @@ async function claim(d, ans){
     if (pts<0){ btn?.classList.remove("opening"); toast("Dieses Türchen ist heute nicht mehr zu öffnen."); return; }
     S.xp.push({ creator_email:mine(), kind:"advent", ref:dayKey(d), xp:pts, created_at:new Date().toISOString() });
     if (pts>0){ L.xpToast?.(pts); L.checkLevelUp?.(mine()); }
+    /* Zofy 2.12.: Neuer Rahmen wird sofort getragen; das Türchen zeigt ihn schon, also kein zweites Rahmen-Fenster */
+    const fk=D[d].t==="frame" && D[d].k;
+    if (fk){ const s=await L.sb.rpc("set_frame",{ k:fk }); if (!s.error){ [S.me, S.real, L.member?.(mine())].forEach(m=>{ if (m && m["em"+"ail"]===mine()) m.frame=fk; }); }
+      const sk="ldb-frseen-"+mine(), seen=storeGet(sk)||[]; if (!seen.includes(fk)) storeSet(sk, [...seen, fk]); }
   }
   if (ans!=null) storeSet("ldb-adv-q-"+mine()+"-"+d, ans);
   window.MF_clear?.();
