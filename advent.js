@@ -163,7 +163,8 @@ window.adventView = () => {
       <span class="advleaf">${rib?`<i class="advrib"></i>${BOW}`:""}<b>${d}</b>${st==="gone"?`<small>verpasst</small>`:st==="now"?`<small class="advtoday">heute</small>`:st==="late"?`<small class="advtoday">noch heute</small>`:st==="lock"?ic("i-lock"):""}</span></button>`; }).join("");
   const pv = preview();
   return `<div class="hi"><span class="eyebrow">1. bis 24. Dezember</span><h1>Advents<em>kalender</em></h1></div>
-  ${pv?`<div class="panel advpv"><b>Vorschau</b><small class="muted">${creator()?"In der Ansicht als Creator wird nichts gespeichert.":"So sehen die Creator den Kalender. Du kannst alle Türchen öffnen, es wird nichts gespeichert."}</small></div>`:""}
+  ${pv?`<div class="panel advpv"><b>Vorschau</b><small class="muted">${creator()?"In der Ansicht als Creator wird nichts gespeichert.":"So sehen die Creator den Kalender. Du kannst alle Türchen öffnen, es wird nichts gespeichert."}</small>
+    ${S.real?.role==="lead"?`<div class="frbtns"><button class="chip" data-advdl="15">🎬 Overlay herunterladen</button></div>`:""}</div>`:""}
   <p class="soft advintro">Jeden Tag ein Türchen. Dahinter: Live-Tipps, Mal-Stempel und Extras für die Lounge, Schnee in der App, Downloads wie Handy-Hintergrund und Live-Plan, zwei Weihnachts-Profilrahmen für deinen Rucksack und zwei TikTok-Profilrahmen. Jedes Türchen geht nur an seinem Tag auf, also schau jeden Tag rein!</p>
   <div class="advwrap">${GARLAND}<div class="advgrid">${doors}</div></div>
   <p class="muted advfoot">${openedCount()} von 24 geöffnet</p>`;
@@ -342,8 +343,10 @@ async function drawLogo(g, cx, y, h){ try { const im=await loadImg("logos/LIVEdr
 
 /* ---------- Türchen 8: Schneefall in der App (bis Ende Januar, nur wer das Türchen geöffnet hat) ---------- */
 const snowKey = () => "ldb-snow-off-"+(S.me?.["em"+"ail"]||"");
-const snowHas = () => !!S.me && S.me.role==="creator" && isOpen(8) && today()<=SNOW_END;
-const snowOn = () => snowHas() && !storeGet(snowKey()) && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* Leitung: kann den Schnee zum Testen für sich einschalten (Kalender-Vorschau unter Mehr) */
+const leadTest = () => S.real?.role==="lead" && !!storeGet("ldb-snow-test");
+const snowHas = () => !!S.me && today()<=SNOW_END && ((S.me.role==="creator" && isOpen(8)) || leadTest());
+const snowOn = () => snowHas() && (leadTest() || !storeGet(snowKey())) && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 let SN=null;
 function snowSync(){ const on=snowOn(); if (on && !SN) snowStart(); else if (!on && SN) snowStop(); }
 function snowStart(){
@@ -362,7 +365,8 @@ function snowStart(){
 function snowStop(){ cancelAnimationFrame(SN.raf); removeEventListener("resize", SN.fit); SN.c.remove(); SN=null; }
 function snowBtn(){ const off=!!storeGet(snowKey()); return `<button class="btn${off?"":" ghost"}" data-advsnow="1">❄️ Schneefall ${off?"einschalten":"ausschalten"}</button>`; }
 /* Für das Profil (app.js): Schalter, solange der Schnee freigeschaltet ist */
-window.adventSnowBtn = () => snowHas() ? `<button class="btn ghost small" data-advsnow="1">❄️ Schnee ${storeGet(snowKey())?"an":"aus"}</button>` : "";
+window.adventSnowBtn = () => S.real?.role==="lead" && !S.viewAs && today()<=SNOW_END ? `<button class="btn ghost small" data-advsnowtest="1">❄️ Schnee ${leadTest()?"aus":"an"} (Test)</button>`
+  : snowHas() ? `<button class="btn ghost small" data-advsnow="1">❄️ Schnee ${storeGet(snowKey())?"an":"aus"}</button>` : "";
 window.adventSnowSync = snowSync;
 
 /* ---------- Türchen 10: Wunschzettel in der Lounge (alle sehen ihn, bis Silvester) ---------- */
@@ -523,8 +527,9 @@ async function ttRender(d, file){
 document.addEventListener("change", e => { if (e.target.id==="advtt-file" && e.target.files?.[0]) ttRender(+e.target.dataset.advd, e.target.files[0]); });
 
 document.addEventListener("click", e => {
-  const t=e.target.closest("[data-adv],[data-advans],[data-advwear],[data-tab-adv],[data-advtt],[data-advnudge],[data-advclose],[data-advshare],[data-advcopy],[data-advwa],[data-advdl],[data-advsnow],[data-advwish],[data-advwishsave],[data-advwishdel],[data-advplanmk],[data-advprofdl]"); if (!t) return;
+  const t=e.target.closest("[data-adv],[data-advans],[data-advwear],[data-tab-adv],[data-advtt],[data-advnudge],[data-advclose],[data-advshare],[data-advcopy],[data-advwa],[data-advdl],[data-advsnowtest],[data-advsnow],[data-advwish],[data-advwishsave],[data-advwishdel],[data-advplanmk],[data-advprofdl]"); if (!t) return;
   if (t.dataset.advdl){ dlStatic(+t.dataset.advdl); return; }
+  if (t.dataset.advsnowtest){ storeSet("ldb-snow-test", leadTest()?null:1); snowSync(); if (t.closest("#sheet")) t.outerHTML=window.adventSnowBtn(); else L.render(true); toast(leadTest()?"Es schneit! ❄️ (nur bei dir)":"Schneefall aus."); return; }
   if (t.dataset.advsnow){ storeGet(snowKey()) ? storeSet(snowKey(), null) : storeSet(snowKey(), 1); snowSync(); const off=!!storeGet(snowKey());
     if (t.closest(".advsheet")) t.outerHTML=snowBtn(); else L.render(true); toast(off?"Schneefall aus.":"Es schneit! ❄️"); return; }
   if (t.dataset.advwishsave){ wishSave(false); return; }
