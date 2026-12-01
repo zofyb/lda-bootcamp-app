@@ -215,21 +215,25 @@
       <g transform="translate(100 190) scale(1.45) translate(-100 -196)"><circle cx="100" cy="190" r="15" fill="#ff8cc6" opacity=".22" filter="url(#${u}bl)"/>${glass(-1)}${glass(1)}
         <path d="${star4(100,180,3.6)}" fill="#fff6dc" opacity="0">${pulse("opacity","0;0;1;0;0",3.6,0,"0;.16;.2;.32;1")}</path></g>`; } };
 
-  /* Entertainer: Bühnenvorhang oben links/rechts (wiegt), Lauflichter, Maske zwinkert, zwei schwenkende Scheinwerfer, Bühnenstern unten */
+  /* Entertainer: Lauflichter-Ring, oben ein Volant mit zwei gerafften Vorhängen direkt auf dem Ring (stehen nur leicht über), Maske zwinkert, Bühnenstern unten */
   FR["typ-entertainer"] = { name:"Der Entertainer", svg:(u)=>{
-    const beam=(x,s)=>`<g>${sway(14,x,205,4+s)}<path d="M${x} 205L${x-12} 118L${x+12} 118Z" fill="url(#${u}bm)" opacity=".5"/><rect x="${x-7}" y="199" width="14" height="10" rx="3" fill="#2a1030" stroke="#FFB017" stroke-width="1.1"/><ellipse cx="${x}" cy="199.5" rx="5" ry="1.6" fill="#fff6dc"/></g>`;
-    const folds=[8,22,36,50].map((x,k)=>`<path d="M${x} -12Q${x-8} ${8+k*4} ${f(x*.25-6)} ${30+k*3}" fill="none" stroke="#2a0418" stroke-opacity=".45" stroke-width="2.2"/>`).join("");
-    const curtain=`<g>${sway(2.2,-14,-16,5)}<path d="M-14 -16H64Q40 22 6 34Q-6 60 -4 84Q-16 40 -14 -16Z" fill="url(#${u}cu)"/>${folds}
-        <path d="M64 -16Q40 22 6 34Q-6 60 -4 84" fill="none" stroke="#ffc35a" stroke-opacity=".75" stroke-width="1.4"/>
-        <path d="M-14 -16H64C52 -6 30 -4 -14 -9Z" fill="#6a0e3a"/><path d="M64 -16C52 -6 30 -4 -14 -9" fill="none" stroke="#ffc35a" stroke-width="1.3"/>
-        <path d="M2 30C8 30 12 36 10 42" fill="none" stroke="#ffc35a" stroke-width="2.4" stroke-linecap="round"/><circle cx="10" cy="44" r="2.6" fill="#ffc35a"/></g>`;
-    return `<defs><linearGradient id="${u}bm" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffe7a8" stop-opacity=".9"/><stop offset="1" stop-color="#ffe7a8" stop-opacity="0"/></linearGradient>
-        <linearGradient id="${u}cu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d0306e"/><stop offset=".6" stop-color="#8a124a"/><stop offset="1" stop-color="#3e0624"/></linearGradient>
+    const drape=(()=>{ let d=`M${P(103,-97).map(f).join(" ")}A103 103 0 0 0 ${P(103,-158).map(f).join(" ")}L${P(95,-166).map(f).join(" ")}`;
+      for (let a=-162;a<=-97;a+=5){ const t=(a+97)/-69, r=80.6+12*t*t; d+=`L${P(r,a).map(f).join(" ")}`; } return d+"Z"; })();
+    const folds=[-106,-118,-130,-142].map(a=>`<path d="M${P(101,a).map(f).join(" ")}Q${P(92,(a-160)/2).map(f).join(" ")} ${P(93,-160).map(f).join(" ")}" fill="none" stroke="#2a0418" stroke-opacity=".45" stroke-width="1.8"/>`).join("");
+    const tie=P(94,-160);
+    const curtain=`<g><path d="${drape}" fill="url(#${u}cu)" stroke="#ffc35a" stroke-opacity=".8" stroke-width="1.1"/>${folds}
+        <path d="M${P(101,-104).map(f).join(" ")}Q${P(94,-128).map(f).join(" ")} ${P(97,-150).map(f).join(" ")}" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2.4" stroke-linecap="round"/>
+        <g transform="translate(${f(tie[0])} ${f(tie[1])}) rotate(-70)"><rect x="-6" y="-2" width="12" height="4" rx="2" fill="#ffc35a"/>
+          <g>${sway(10,0,2,2.6)}<line x1="0" y1="2" x2="0" y2="9" stroke="#ffc35a" stroke-width="1.4"/><path d="M-2.6 9H2.6L3.4 15H-3.4Z" fill="#ffc35a"/></g></g></g>`;
+    const val=(()=>{ let d=`M${P(104,-131).map(f).join(" ")}A104 104 0 0 1 ${P(104,-49).map(f).join(" ")}`; for (let a=-49;a>=-131;a-=1){ const k=((-49-a)%10.25)/10.25, r=93-Math.sin(k*PI)*4.6; d+=`L${P(r,a).map(f).join(" ")}`; } return d+"Z"; })();
+    return `<defs><linearGradient id="${u}cu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0407a"/><stop offset=".6" stop-color="#8a124a"/><stop offset="1" stop-color="#4a0628"/></linearGradient>
+        <linearGradient id="${u}va" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b01e5a"/><stop offset="1" stop-color="#5a0830"/></linearGradient>
         <linearGradient id="${u}mk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6dc"/><stop offset="1" stop-color="#ffc861"/></linearGradient>${qRing(u,["#ffb04a","#d0308c","#4a0e5a"],"#fff0c0")}
       ${[...Array(36)].map((_,k)=>{ const [x,y]=P(88,k*10); return `<circle cx="${f(x)}" cy="${f(y)}" r="1.6" fill="#fff6dc" filter="url(#${u}gl)">${pulse("opacity",".15;1;.15",1.5,((k%6)*.25).toFixed(2))}</circle>`; }).join("")}
-      ${beam(36,0)}${beam(164,.7)}
-      <rect x="-18" y="-20" width="236" height="4" rx="2" fill="#ffc35a"/><circle cx="-18" cy="-18" r="3.4" fill="#ffc35a"/><circle cx="218" cy="-18" r="3.4" fill="#ffc35a"/>
+      ${sweep(u,6)}
       ${curtain}<g transform="translate(200 0) scale(-1 1)">${curtain}</g>
+      <path d="${val}" fill="url(#${u}va)" stroke="#ffc35a" stroke-width="1.1"/>
+      ${[...Array(7)].map((_,k)=>{ const [x,y]=P(99,-123+k*12.3); return `<circle cx="${f(x)}" cy="${f(y)}" r="1.3" fill="#ffc35a"/>`; }).join("")}
       <g transform="translate(100 2) scale(1.45)"><circle r="18" fill="#ffd27a" opacity=".4" filter="url(#${u}bl)"/>
         <path d="M-15 -11C-8 -15 8 -15 15 -11C16 2 10 13 0 15C-10 13 -16 2 -15 -11Z" fill="url(#${u}mk)" stroke="#8a3a1a" stroke-width="1"/>
         <path d="M-12 -9C-6 -12 6 -12 12 -9" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.2" stroke-linecap="round"/>
@@ -238,8 +242,8 @@
         <circle cx="-10" cy="2" r="2.4" fill="#ff7aa8" opacity=".55"/><circle cx="10" cy="2" r="2.4" fill="#ff7aa8" opacity=".55"/>
         <path d="M-7 4Q0 11 7 4Q0 7 -7 4Z" fill="#c2275a"/><path d="M-15 -11L-21 -17L-16 -5Z" fill="#d6409f"/><path d="M15 -11L21 -17L16 -5Z" fill="#d6409f"/>
         <circle cx="-21" cy="-17" r="1.8" fill="#FFB017"/><circle cx="21" cy="-17" r="1.8" fill="#FFB017"/></g>
-      <g transform="translate(100 193)"><ellipse rx="22" ry="5" fill="#ffc35a" opacity=".25" filter="url(#${u}bl)"/>
-        <path d="${star5(0,0,11,4.6)}" fill="#FFB017" stroke="#5a1a2e" stroke-width=".9">${`<animateTransform attributeName="transform" type="rotate" values="-10;10;-10" dur="3s" repeatCount="indefinite"/>`}</path>
+      <g transform="translate(100 193)"><ellipse rx="18" ry="5" fill="#ffc35a" opacity=".25" filter="url(#${u}bl)"/>
+        <path d="${star5(0,0,10,4.2)}" fill="#FFB017" stroke="#5a1a2e" stroke-width=".9">${`<animateTransform attributeName="transform" type="rotate" values="-10;10;-10" dur="3s" repeatCount="indefinite"/>`}</path>
         <path d="${star4(9,-8,3)}" fill="#fff6dc" opacity="0">${pulse("opacity","0;1;0",1.4)}</path></g>`; } };
 
   /* Künstler: Farbring mit tropfender Farbe unten, Pinsel malt den Ring nach, Farbtropfen kreisen, große Palette links unten */
@@ -262,16 +266,25 @@
         <ellipse cx="7" cy="3.5" rx="3" ry="2.4" fill="#2a0a30" opacity=".85"/>
         ${[[-10,-3,"#ff6fae"],[-4,-8,"#ffd27a"],[4,-8,"#7fd6ff"],[10,-4,"#b98bff"],[-9,4,"#7fe6c8"]].map(([x,y,c],k)=>`<circle cx="${x}" cy="${y}" r="2.8" fill="${c}">${pulse("r","2.8;3.3;2.8",2,(k*.4).toFixed(1))}</circle>`).join("")}</g>`; } };
 
-  /* Begleiter: gemütlicher Ring mit Steppnaht, Strickschal um die linke Seite (Ende baumelt), große Tasse mit Dampf und aufsteigendem Herz, zwei Kerzen */
+  /* Begleiter: gemütlicher Ring mit Steppnaht und Strickschal, oben schaut eine Katze über den Rand (blinzelt, Ohr zuckt, Herzchen),
+     Schwanz wedelt rechts hinter dem Ring hervor, unten eine dampfende Tasse */
   FR["typ-begleiter"] = { name:"Der Begleiter", svg:(u)=>{
-    const steam=[-6,0,6].map((x,k)=>`<path d="M${x} -15C${x-3} -18 ${x+3} -20 ${x} -23C${x-3} -26 ${x+3} -28 ${x} -31" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity="0">${pulse("opacity","0;.85;0",2.6,(k*.8).toFixed(1))}${`<animateTransform attributeName="transform" type="translate" values="0 4;0 -4" dur="2.6s" begin="${(k*.8).toFixed(1)}s" repeatCount="indefinite"/>`}</path>`).join("");
+    const steam=[-6,0,6].map((x,k)=>`<path d="M${x} -14C${x-2.4} -16.5 ${x+2.4} -18.5 ${x} -21C${x-2.4} -23.5 ${x+2.4} -25.5 ${x} -28" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity="0">${pulse("opacity","0;.85;0",2.6,(k*.8).toFixed(1))}${`<animateTransform attributeName="transform" type="translate" values="0 4;0 -2" dur="2.6s" begin="${(k*.8).toFixed(1)}s" repeatCount="indefinite"/>`}</path>`).join("");
     const arc=(r,a1,a2)=>{ const [x1,y1]=P(r,a1), [x2,y2]=P(r,a2); return `M${f(x1)} ${f(y1)}A${r} ${r} 0 0 1 ${f(x2)} ${f(y2)}`; };
     const [ex,ey]=P(88,192);
-    const candle=(x,y,h,b)=>`<g transform="translate(${x} ${y})"><circle cy="${-h-6}" r="8" fill="#ffb347" opacity=".35" filter="url(#${u}bl)">${pulse("opacity",".25;.45;.3;.4;.25",1.4,b)}</circle><rect x="-4" y="${-h}" width="8" height="${h}" rx="1.6" fill="url(#${u}cd)" stroke="#8a4a5e" stroke-width=".7"/><line x1="0" y1="${-h}" x2="0" y2="${-h-2.5}" stroke="#3a1a1a" stroke-width=".8"/>
-        <path d="M0 ${-h-12}C3.4 ${-h-8} 3.4 ${-h-4} 0 ${-h-2}C-3.4 ${-h-4} -3.4 ${-h-8} 0 ${-h-12}Z" fill="#FFB017" filter="url(#${u}gl)">${`<animateTransform attributeName="transform" type="scale" values="1 1;.88 1.14;1.06 .94;1 1" dur=".9s" begin="${b}s" repeatCount="indefinite" additive="sum"/>`}</path><path d="M0 ${-h-8}C1.4 ${-h-6} 1.4 ${-h-4} 0 ${-h-3}C-1.4 ${-h-4} -1.4 ${-h-6} 0 ${-h-8}Z" fill="#fff6dc"/></g>`;
+    const hearts=[[-24,-22,0],[22,-26,1.6]].map(([x,y,b])=>`<g transform="translate(${x} ${y})"><path d="${heart(.4)}" fill="#ff8cb0" opacity="0">${pulse("opacity","0;0;1;0",3.2,b,"0;.5;.62;1")}${`<animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 -6" keyTimes="0;.5;1" dur="3.2s" begin="${b}s" repeatCount="indefinite"/>`}</path></g>`).join("");
+    const ear=(s,anim)=>`<g>${anim}<path d="M${s*7} -14L${s*15} -26L${s*16.5} -9Z" fill="url(#${u}ct)" stroke="#7a3a2a" stroke-width="1" stroke-linejoin="round"/><path d="M${s*9.4} -13L${s*14.4} -21L${s*15} -11Z" fill="#ffb0b8"/></g>`;
+    const eye=(x)=>`<g><ellipse cx="${x}" cy="-4" rx="2.6" ry="3.4" fill="#2a1420">${`<animate attributeName="ry" values="3.4;3.4;.4;3.4;3.4" keyTimes="0;.55;.6;.65;1" dur="3.4s" repeatCount="indefinite"/>`}</ellipse><circle cx="${x+.9}" cy="-5.4" r=".9" fill="#fff">${pulse("opacity","1;1;0;1;1",3.4,0,"0;.55;.6;.65;1")}</circle></g>`;
+    const paw=(x)=>`<g transform="translate(${x} 11)"><ellipse rx="7.4" ry="5" fill="url(#${u}ct)" stroke="#7a3a2a" stroke-width="1"/><path d="M-2.4 1.6V4.4M2.4 1.6V4.4" stroke="#7a3a2a" stroke-width=".8" stroke-linecap="round"/></g>`;
     return `<defs><linearGradient id="${u}cp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff4ea"/><stop offset=".6" stop-color="#f2d6c0"/><stop offset="1" stop-color="#c89a88"/></linearGradient>
-        <linearGradient id="${u}cd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff6ea"/><stop offset="1" stop-color="#e8c8b0"/></linearGradient>
+        <radialGradient id="${u}ct" cx=".4" cy=".3" r=".85"><stop offset="0" stop-color="#ffe6c8"/><stop offset=".6" stop-color="#f4b27a"/><stop offset="1" stop-color="#d0804a"/></radialGradient>
         <linearGradient id="${u}sc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e06a7a"/><stop offset="1" stop-color="#8a2a5a"/></linearGradient>${qRing(u,["#e8a880","#9a4466","#3a1230"],"#ffe0b8")}
+      <g transform="translate(158 30)"><g>${`<animateTransform attributeName="transform" type="rotate" values="-14;16;-14" dur="2.4s" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" repeatCount="indefinite"/>`}
+        <path d="M0 0C10 -6 20 -14 18 -28C17 -36 24 -40 28 -36" fill="none" stroke="#7a3a2a" stroke-width="8.4" stroke-linecap="round"/>
+        <path d="M0 0C10 -6 20 -14 18 -28C17 -36 24 -40 28 -36" fill="none" stroke="url(#${u}ct)" stroke-width="6.4" stroke-linecap="round"/>
+        <path d="M15 -12L21 -14M17 -22L23 -22" stroke="#c0703a" stroke-width="2" stroke-linecap="round"/></g></g>
+      <circle cx="100" cy="100" r="88" fill="none" stroke="url(#${u}r)" stroke-width="15"/><circle cx="100" cy="100" r="88" fill="none" stroke="url(#${u}sh)" stroke-width="15"/>
+      <circle cx="100" cy="100" r="79.4" fill="none" stroke="#ffe0b8" stroke-opacity=".9" stroke-width="1.1"/>
       <circle cx="100" cy="100" r="88" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1" stroke-dasharray="3 3"/>
       ${sweep(u,9)}
       <path d="${arc(88,100,196)}" fill="none" stroke="#07030f" stroke-opacity=".5" stroke-width="22"/>
@@ -281,14 +294,23 @@
       <g>${sway(6,f(ex),f(ey),4)}<path d="M${f(ex-8)} ${f(ey-2)}L${f(ex+8)} ${f(ey+2)}L${f(ex+2)} ${f(ey+34)}L${f(ex-12)} ${f(ey+30)}Z" fill="url(#${u}sc)"/>
         <path d="M${f(ex-9)} ${f(ey+10)}L${f(ex+6)} ${f(ey+13)}M${f(ex-10.5)} ${f(ey+20)}L${f(ex+4)} ${f(ey+23)}" stroke="#ffd0b8" stroke-opacity=".7" stroke-width="2.4"/>
         ${[...Array(6)].map((_,k)=>`<line x1="${f(ex-11+k*2.6)}" y1="${f(ey+30.5+k*.7)}" x2="${f(ex-11.6+k*2.6)}" y2="${f(ey+37+k*.7)}" stroke="#e06a7a" stroke-width="1.3" stroke-linecap="round"/>`).join("")}</g>
-      <g transform="translate(100 7) scale(1.5)"><circle r="20" fill="#ffc9a0" opacity=".4" filter="url(#${u}bl)"/>${steam}
-        <g opacity="0">${pulse("opacity","0;1;1;0",3.2,.4,"0;.2;.7;1")}${`<animateTransform attributeName="transform" type="translate" values="0 -14;0 -26" dur="3.2s" begin=".4s" repeatCount="indefinite"/>`}<path d="${heart(.38)}" fill="#ff8cb0"/></g>
+      <g transform="translate(100 2) scale(1.15)"><circle cy="-2" r="24" fill="#ffc9a0" opacity=".35" filter="url(#${u}bl)"/>
+        ${ear(-1,"")}${ear(1,`<animateTransform attributeName="transform" type="rotate" values="0 10 -12;0 10 -12;-12 10 -12;0 10 -12;0 10 -12" keyTimes="0;.3;.34;.4;1" dur="4s" repeatCount="indefinite"/>`)}
+        <ellipse cx="0" cy="-1" rx="18" ry="14.5" fill="url(#${u}ct)" stroke="#7a3a2a" stroke-width="1"/>
+        <path d="M-4 -15C-3 -11 -3 -9 -2 -8M0 -15.4V-8.6M4 -15C3 -11 3 -9 2 -8" stroke="#c0703a" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+        ${eye(-7)}${eye(7)}
+        <path d="M-1.8 1.6H1.8L0 3.6Z" fill="#e0587a"/><path d="M0 3.6Q-1.6 6.4 -4 5.2M0 3.6Q1.6 6.4 4 5.2" fill="none" stroke="#7a3a2a" stroke-width=".9" stroke-linecap="round"/>
+        <circle cx="-11.5" cy="3" r="2.6" fill="#ff8cb0" opacity=".45"/><circle cx="11.5" cy="3" r="2.6" fill="#ff8cb0" opacity=".45"/>
+        <path d="M-10 1.5L-22 -.5M-10 3.5L-21 5M10 1.5L22 -.5M10 3.5L21 5" stroke="#fff" stroke-opacity=".75" stroke-width=".7" stroke-linecap="round"/>
+        <path d="M-14 9.4C-6 13.6 6 13.6 14 9.4L13 14C6 17 -6 17 -13 14Z" fill="url(#${u}sc)"/><path d="M-10 11.6V15.4M-4 12.8V16.4M2 12.8V16.4M8 12V15.8" stroke="#ffd0b8" stroke-opacity=".7" stroke-width="1.4"/>
+        ${paw(-11)}${paw(11)}
+        ${hearts}</g>
+      <g transform="translate(100 198) scale(1.05)"><circle r="16" fill="#ffc9a0" opacity=".3" filter="url(#${u}bl)"/>${steam}
         <path d="M-12 -12H12L10 6C9.6 9 7.5 11 4.5 11H-4.5C-7.5 11 -9.6 9 -10 6Z" fill="url(#${u}cp)" stroke="#8a4a5e" stroke-width="1"/>
-        <path d="M-12 -12H12L11.6 -8.5H-11.6Z" fill="#7a3a2a"/><path d="M-9 -11.4H-2" stroke="#fff" stroke-opacity=".5" stroke-width="1" stroke-linecap="round"/>
+        <path d="M-12 -12H12L11.6 -8.5H-11.6Z" fill="#7a3a2a"/>
         <path d="M12 -7C19.5 -7 19.5 4 10.5 4" fill="none" stroke="#e8c8b0" stroke-width="3.2"/>
-        <path d="${heart(.42)}" transform="translate(0 0)" fill="#e0587a" opacity=".9"/>
-        <ellipse cx="0" cy="12.5" rx="16" ry="2.8" fill="#f2d6c0" stroke="#8a4a5e" stroke-width=".8"/></g>
-      ${candle(190,138,16,0)}${candle(180,150,10,.4)}`; } };
+        <path d="${heart(.42)}" fill="#e0587a" opacity=".9"/>
+        <ellipse cx="0" cy="12.5" rx="16" ry="2.8" fill="#f2d6c0" stroke="#8a4a5e" stroke-width=".8"/></g>`; } };
 
   /* Experte: Uhrwerk-Ring mit römischen Ziffern und tickendem Zeiger, große Zahnräder hinter dem Ring, Glühbirne geht an (Strahlen), Bücherstapel unten */
   FR["typ-experte"] = { name:"Der Experte", svg:(u)=>{
