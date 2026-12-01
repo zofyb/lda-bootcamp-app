@@ -70,7 +70,14 @@ window.loungeView = () => {
   const muted=LG.muted.some(x=>x.email===S.real?.email) && !lead();
   return `<div class="stack"><span class="eyebrow">Hier trefft ihr euch</span><h1>Die <em>Lounge</em></h1></div>
   ${segs("lounge")}
-  <p class="muted lgnote">${ic("i-lock")} Nur für alle in der LIVEdream Academy. Nachrichten verschwinden nach 7 Tagen. Bleib nett: Beleidigungen werden nicht verschickt, und jede Nachricht kann gemeldet werden.</p>
+  <details class="chrules" ${storeGet("ldb-chatrules-"+S.real?.email)?"":"open"}><summary>📌 Chat-Regeln: bitte lesen</summary>
+    <ul><li><b>Respektvoll bleiben.</b> Keine Beleidigungen, kein Mobbing, keine Hetze. Solche Wörter werden gar nicht erst verschickt.</li>
+    <li><b>Der Chat wird betreut.</b> Die Agenturleitung schaut regelmäßig rein und prüft jede gemeldete Nachricht.</li>
+    <li><b>Melden statt streiten.</b> Stört dich etwas, tipp unter der Nachricht auf „Melden“.</li>
+    <li><b>Wer sich nicht benimmt, wird gesperrt.</b> Dann kann man nur noch mitlesen.</li>
+    <li><b>Nichts Privates posten:</b> keine Telefonnummern, Adressen oder Passwörter.</li>
+    <li>Nur für alle in der LIVEdream Academy. Nachrichten verschwinden nach 7 Tagen.</li></ul>
+    <button class="chip" id="ch-rules-ok">Verstanden 💜</button></details>
   ${lead()?leadBox():""}
   ${wallCard()}
   <div class="chat" id="chatlist">${LG.full?chatList():`<p class="muted">Lädt …</p>`}</div>
@@ -299,6 +306,7 @@ document.addEventListener("click", async e => {
   try {
     if (t.id==="sheet-x2") return closeSheet();
     if (t.id==="ch-send") return send();
+    if (t.id==="ch-rules-ok"){ storeSet("ldb-chatrules-"+S.real.email, 1); t.closest("details").open=false; return; }
     if (t.id==="ch-draw"){ if (preview()) return toast("In der Vorschau wird nichts gespeichert.");
       return openPainter({ title:"Bild für den Chat", sub:"Lounge-Chat", btn:"In den Chat schicken", onSave:img=>{ closeSheet(); return send(img); } }); }
     if (t.dataset.cmrep) return reportSheet(t.dataset.cmrep);

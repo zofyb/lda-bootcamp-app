@@ -1424,3 +1424,7 @@ button.wt{cursor:pointer}
 .wallst{font-size:12.5px;margin:0}
 .ptstamps button img{width:28px;height:28px;display:block;margin:auto}
 .ptav{align-self:center}
+.chrules{border:1px solid rgba(255,176,23,.4);background:rgba(255,176,23,.07);border-radius:16px;padding:10px 14px}
+.chrules summary{cursor:pointer;font-weight:600;font-size:13.5px;color:var(--gold)}
+.chrules ul{margin:8px 0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--soft)}
+.chrules .chip{margin-top:2px}
