@@ -1643,3 +1643,4 @@ button.wt{cursor:pointer}
 .pfbag .bagit{cursor:default}
 .pfwin{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(230,168,247,.12)}
 .pfwin p{margin:4px 0 0;font-size:13.5px;line-height:1.45}
+.drop.over{border-style:solid;background:rgba(214,64,159,.16)}

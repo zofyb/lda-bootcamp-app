@@ -2874,22 +2874,45 @@ async function readXlsx(file){
     if (f.m===0) return td.decode(d); return await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text(); };
   const P=x=>new DOMParser().parseFromString(x,"application/xml"), ss=[];
   const sx=await get("xl/sharedStrings.xml"); if (sx) for (const si of P(sx).getElementsByTagName("si")) ss.push([...si.getElementsByTagName("t")].map(t=>t.textContent).join(""));
-  const sheetName=Object.keys(files).filter(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort()[0];
-  const doc=P(await get(sheetName)||""), rows=[];
+  const sheets=Object.keys(files).filter(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort((a,b)=>parseInt(a.match(/\d+/))-parseInt(b.match(/\d+/)));
+  if (!sheets.length) throw new Error("In der Datei ist keine Tabelle. Bitte den Export als .xlsx speichern.");
+  const all=[];
+  for (const sheetName of sheets){ const doc=P(await get(sheetName)||""), rows=[];
   for (const r of doc.getElementsByTagName("row")){ const row=[];
     for (const c of r.getElementsByTagName("c")){ const ref=c.getAttribute("r")||"", col=[...ref.replace(/\d+/g,"")].reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0)-1, t=c.getAttribute("t");
       const v=c.getElementsByTagName("v")[0]?.textContent ?? "", val = t==="s" ? ss[+v] : t==="inlineStr" ? [...c.getElementsByTagName("t")].map(x=>x.textContent).join("") : v;
       row[col<0?row.length:col]=val; }
     rows.push(row); }
-  return rows;
+  all.push(rows); }
+  return all;
 }
-function parseBackstage(rows){
-  const hi=rows.findIndex(r=>r && r.some(x=>/Anmeldename/i.test(x||""))); if (hi<0) throw new Error("Spalte „Anmeldename“ nicht gefunden. Ist das der Export „Creator*innen verwalten“?");
-  const H=rows[hi].map(x=>String(x||"").replace(/\s+/g," ")), col=rx=>H.findIndex(x=>rx.test(x));
-  const cH=col(/Anmeldename/i), cD=col(/^Diamanten in den letzten 30/i), cT=col(/G.ltige LIVE-Gehen-Tage/i), cL=col(/LIVE-Dauer/i);
-  if (cD<0 || cT<0) throw new Error("Spalten für Diamanten oder Live-Tage fehlen im Export.");
-  const num=v=>{ const x=parseFloat(String(v??"").replace(/\s/g,"").replace(",",".")); return isFinite(x)?x:0; };
-  const out=rows.slice(hi+1).filter(r=>r && r[cH]).map(r=>({ handle:hnorm(r[cH]), diamonds:Math.round(num(r[cD])), days:Math.round(num(r[cT])), hours:cL>=0?Math.round(num(r[cL])*100)/100:0 }));
+const BS_HANDLE=/Anmeldename|Benutzername|User ?name|Creator.?(Name|Handle|ID)|TikTok.?(Name|Handle)/i;
+function parseBackstage(sheets){
+  let rows=null, hi=-1;
+  for (const sh of sheets){ const i=sh.findIndex(r=>r && r.some(x=>BS_HANDLE.test(String(x||"")))); if (i>=0){ rows=sh; hi=i; break; } }
+  if (hi<0) throw new Error("Die Spalte mit den TikTok-Namen („Anmeldename“) wurde nicht gefunden. Ist das der Export „Creator*innen verwalten“?");
+  const H=rows[hi].map(x=>String(x||"").replace(/\s+/g," ").trim()), col=rx=>H.findIndex(x=>rx.test(x));
+  const cA=col(/Anmeldename/i), cH=cA>=0?cA:col(BS_HANDLE);
+  const cD=[/^Diamanten in den letzten 30/i,/Diamanten.*30/i,/Diamonds.*30/i,/^Diamanten/i,/^Diamonds/i].map(col).find(i=>i>=0)??-1;
+  const cT=[/G.ltige LIVE-Gehen-Tage/i,/G.ltige.*Tage/i,/Valid.*days/i,/LIVE.*Tage/i].map(col).find(i=>i>=0)??-1;
+  const cAg=col(/^(Agent|Agent\*in|Manager)$/i);
+  const cL=[/LIVE-Dauer/i,/LIVE.?Dauer|Live.?Zeit/i,/LIVE duration/i].map(col).find(i=>i>=0)??-1;
+  const miss=[cD<0&&"Diamanten",cT<0&&"gültige Live-Tage"].filter(Boolean);
+  if (miss.length) throw new Error(`Im Export fehlt die Spalte für ${miss.join(" und ")}. Gefundene Spalten: ${H.filter(Boolean).slice(0,14).join(", ")}`);
+  const num=v=>{ if (typeof v==="number") return v; let t=String(v??"").replace(/[\s\u00a0']/g,"");
+    if (/,/.test(t) && /\./.test(t)) t = t.lastIndexOf(",")>t.lastIndexOf(".") ? t.replace(/\./g,"").replace(",",".") : t.replace(/,/g,"");
+    else if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) t=t.replace(/\./g,"");
+    else t=t.replace(",",".");
+    const x=parseFloat(t); return isFinite(x)?x:0; };
+  const dur=v=>{ const t=String(v??"").trim();
+    let m=t.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/); if (m) return +m[1]+(+m[2])/60+(+(m[3]||0))/3600;
+    if (/\d\s*(h|std|min|m\b|s\b)/i.test(t)){ const g=rx=>{ const x=t.match(rx); return x?num(x[1]):0; };
+      return g(/([\d.,]+)\s*(h|std)/i)+g(/([\d.,]+)\s*(min|m)(?![a-z])/i)/60+g(/([\d.,]+)\s*(s|sek)(?![a-z])/i)/3600; }
+    return num(v); };
+  const out=rows.slice(hi+1).filter(r=>r && r[cH] && String(r[cH]).trim()).map(r=>({ handle:hnorm(String(r[cH]).trim()), diamonds:Math.round(num(r[cD])), days:Math.round(num(r[cT])), hours:cL>=0?Math.round(dur(r[cL])*100)/100:0, agent:cAg>=0?String(r[cAg]||"").trim().toLowerCase():"" }));
+  if (!out.length) throw new Error("Die Datei enthält keine Creator-Zeilen.");
+  const cP=col(/Datenzeitraum|Zeitraum/i), per=cP>=0 ? String(rows.slice(hi+1).find(r=>r&&r[cP])?.[cP]||"").match(/(\d{4})-(\d{2})-\d{2}\D+(\d{4})-(\d{2})-\d{2}/) : null;
+  if (per) out.period={ from:per[0].slice(0,10), to:per[0].slice(-10), month: per[1]+"-"+per[2] };
   const by=(k,k2)=>out.filter(x=>x[k]>0).sort((a,b)=>b[k]-a[k] || (k2?b[k2]-a[k2]:0));
   by("diamonds").forEach((x,i)=>x.rank_d=i+1); by("days","hours").forEach((x,i)=>x.rank_t=i+1);
   return out;
@@ -2899,17 +2922,28 @@ function backstagePanel(){
   const P=S.bsPrev, d=new Date(), def=d.getDate()<=10 ? new Date(d.getFullYear(), d.getMonth()-1, 1) : d, months=[...new Set(S.bs.map(b=>b.month))].sort().reverse();
   const known=new Set(S.members.filter(m=>m.role==="creator").map(m=>hnorm(m.handle)));
   return `<div class="panel stack"><h2>Backstage-Liste</h2>
-    <p class="muted">Export „Creator*innen verwalten“ aus dem LIVE Backstage hochladen. Die Zahlen gelten für die letzten 30 Tage, also am besten am 1. des Monats für den Vormonat. Daraus kommen die EP für Live-Tage, die Plätze und die zwei Top-5-Listen.${months.length?` Hochgeladen: ${months.map(ymLabel).join(", ")}.`:""}</p>
+    <p class="muted">Export „Creator*innen verwalten“ aus dem LIVE Backstage hochladen. Am besten im Backstage den Zeitraum auf den ganzen Vormonat stellen (z. B. 01.11. bis 30.11.), die App erkennt den Monat dann selbst. Daraus kommen die EP für Live-Tage, die Plätze und die zwei Top-5-Listen.${months.length?` Hochgeladen: ${months.map(ymLabel).join(", ")}.`:""}</p>
     <div class="grid2"><label class="f" for="bs-month">Monat<input id="bs-month" type="month" value="${P?.month||`${def.getFullYear()}-${pad(def.getMonth()+1)}`}"></label>
-    <label class="f" for="bs-file">Excel-Datei (.xlsx)<input id="bs-file" type="file" accept=".xlsx"></label></div>
-    ${P?`<div class="bsprev"><p><b>${P.rows.length} Creator</b> erkannt, davon ${P.rows.filter(r=>known.has(r.handle)).length} mit Konto in der App.</p>
+    <label class="f" for="bs-file">Excel-Datei (.xlsx)<input id="bs-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label></div>
+    ${P?"":`<label class="drop" id="bs-drop" for="bs-file"><span class="ic">📊</span><strong>Excel-Datei hier ablegen oder antippen</strong><small>Danach erscheint die Vorschau mit dem Knopf zum Speichern.</small></label>`}
+    ${S.bsErr?`<p class="err" style="margin:0">${esc(S.bsErr)}</p>`:""}
+    ${P?`<div class="bsprev"><p>${P.period?`Zeitraum laut Datei: ${esc(P.period.from)} bis ${esc(P.period.to)}. `:""}<b>${P.rows.length} Creator</b> erkannt, davon ${P.rows.filter(r=>known.has(r.handle)).length} mit Konto in der App.</p>
+      ${P.rows.some(r=>r.agent)?(()=>{ const staff=new Set(S.members.filter(m=>m.role!=="creator").map(m=>m.email)), withM=P.rows.filter(r=>staff.has(r.agent)).length, without=P.rows.length-withM;
+        const inList=new Set(P.rows.map(r=>r.handle)), gone=(S.roster||[]).filter(r=>!inList.has(r.handle));
+        return `<label class="qopt" style="font-size:13px;color:var(--soft)"><input type="checkbox" id="bs-roster" checked> Auch die TikTok-Liste aktualisieren: alle Creator aus der Datei bekommen Zugang, Manager laut Spalte „Agent“ (${withM} mit Manager, ${without} ohne: dort bleibt der bisherige Manager)</label>
+        <label class="qopt" style="font-size:13px;color:var(--soft)"><input type="checkbox" id="bs-replace"> Wer nicht in der Datei steht, verliert den Zugang${gone.length?` (${gone.length}: ${gone.slice(0,10).map(r=>"@"+esc(r.handle)).join(", ")}${gone.length>10?" …":""})`:" (niemand)"}</label>`; })():""}
       <div class="top2">${[["Diamanten","rank_d"],["Fleißigste","rank_t"]].map(([t,k])=>`<div class="tl5"><span class="tl5h">${t}</span><ol>${P.rows.filter(r=>r[k]&&r[k]<=5).sort((a,b)=>a[k]-b[k]).map(r=>`<li><span class="pl">${r[k]}</span><b>@${esc(r.handle)}</b><small class="muted">${k==="rank_d"?fmtN(r.diamonds)+" 💎":r.days+" Tage"}</small></li>`).join("")}</ol></div>`).join("")}</div>
       <div class="actions"><button class="btn small" id="bs-save">Für ${esc(ymLabel(P.month))} speichern</button><button class="btn small ghost" id="bs-cancel">Abbrechen</button></div></div>`:""}</div>`;
 }
-async function backstageRead(){
-  const f=$("#bs-file").files[0]; if (!f) return;
-  try{ const rows=parseBackstage(await readXlsx(f)); S.bsPrev={ month:$("#bs-month").value, rows }; render(true); }
-  catch(e){ toast(e.message||String(e)); }
+async function backstageRead(file){
+  const inp=$("#bs-file"), f=file||inp?.files[0]; if (!f) return;
+  if (inp) inp.value="";
+  S.bsErr="";
+  try{
+    if (!/\.xlsx$/i.test(f.name||"")) throw new Error(/\.(xls|csv|numbers)$/i.test(f.name||"") ? `„${f.name}“ ist keine .xlsx-Datei. Bitte in Excel öffnen und als .xlsx speichern (oder direkt den .xlsx-Export aus dem Backstage nehmen).` : `„${f.name}“ ist keine Excel-Datei (.xlsx).`);
+    const rows=parseBackstage(await readXlsx(f)); S.bsPrev={ month:rows.period?.month||$("#bs-month")?.value, rows, period:rows.period }; }
+  catch(e){ S.bsPrev=null; S.bsErr=e.message||String(e); toast(S.bsErr); }
+  render(true);
 }
 async function backstageSave(){
   const P=S.bsPrev; if (!P) return; P.month=$("#bs-month").value||P.month;
@@ -2918,7 +2952,14 @@ async function backstageSave(){
   let r=await sb.from("backstage").delete().eq("month",P.month); if (r.error) return fail(r.error);
   r=await sb.from("backstage").insert(P.rows.map(x=>({ month:P.month, handle:x.handle, days:x.days, hours:x.hours, diamonds:x.diamonds, rank_d:x.rank_d||null, rank_t:x.rank_t||null })));
   if (r.error) return fail(r.error);
-  S.bsPrev=null; await refresh(); render(true); toast("Backstage-Liste gespeichert.");
+  let extra="";
+  if ($("#bs-roster")?.checked && !S.noRoster){
+    const staff=new Set(S.members.filter(m=>m.role!=="creator").map(m=>m.email));
+    const rr=await sb.rpc("import_roster",{ rows:P.rows.map(x=>staff.has(x.agent)?{ handle:x.handle, manager_email:x.agent }:{ handle:x.handle }), replace_all:!!$("#bs-replace")?.checked });
+    if (rr.error) return fail(rr.error);
+    extra=` TikTok-Liste aktualisiert (${rr.data} Namen).`;
+  }
+  S.bsPrev=null; await refresh(); render(true); toast("Backstage-Liste gespeichert."+extra);
 }
 
 /* ---------- Sag's uns (anonym) ---------- */
@@ -4409,6 +4450,9 @@ async function mrAdd(){
   if (r.data==="ok"){ await refresh(); render(true); } toast(msg);
 }
 
+document.addEventListener("dragover", e => { const z=e.target.closest?.("#bs-drop"); if (z){ e.preventDefault(); z.classList.add("over"); } });
+document.addEventListener("dragleave", e => { e.target.closest?.("#bs-drop")?.classList.remove("over"); });
+document.addEventListener("drop", e => { const z=e.target.closest?.("#bs-drop"); if (!z) return; e.preventDefault(); z.classList.remove("over"); const f=e.dataTransfer?.files?.[0]; if (f) backstageRead(f); });
 document.addEventListener("click", async e => {
   { const g=e.target.closest("[data-goto]"); if (g){ const el=$(g.dataset.goto); if (el){ el.scrollIntoView({ behavior:"smooth", block:"center" }); el.classList.add("flash"); setTimeout(()=>el.classList.remove("flash"),1600); } return; } }
   if (e.target.closest("#cert-png")) { dl(S._cert.url, S._cert.base+".png"); return; }
@@ -4560,7 +4604,7 @@ document.addEventListener("click", async e => {
   if (t.dataset.goalundo) return goalSet(t.dataset.goalundo,{ done:false });
   if (t.dataset.goaldel) return goalDelete(t.dataset.goaldel);
   if (t.id==="bs-save") return backstageSave();
-  if (t.id==="bs-cancel"){ S.bsPrev=null; return render(true); }
+  if (t.id==="bs-cancel"){ S.bsPrev=null; S.bsErr=""; return render(true); }
   if (t.dataset.kk){ S.kkDraft=$("#qbox")?.value||""; S.kkKind=t.dataset.kk; return openKK(); }
   if (t.dataset.cal){ return openCal(t.dataset.cal); }
   if (t.dataset.calnav){ const m=calMonth(); S.calMonth=new Date(m.getFullYear(), m.getMonth()+ +t.dataset.calnav, 1); return render(true); }
