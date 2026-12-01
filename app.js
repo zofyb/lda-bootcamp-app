@@ -2867,10 +2867,12 @@ function parseBackstage(sheets){
   const dur=v=>{ const t=String(v??"").trim();
     let m=t.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/); if (m) return +m[1]+(+m[2])/60+(+(m[3]||0))/3600;
     if (/\d\s*(h|std|min|m\b|s\b)/i.test(t)){ const g=rx=>{ const x=t.match(rx); return x?num(x[1]):0; };
-      return g(/([\d.,]+)\s*(h|std)/i)+g(/([\d.,]+)\s*(min|m)(?![a-z])/i)/60+g(/([\d.,]+)\s*s(?![a-z])/i)/3600; }
+      return g(/([\d.,]+)\s*(h|std)/i)+g(/([\d.,]+)\s*(min|m)(?![a-z])/i)/60+g(/([\d.,]+)\s*(s|sek)(?![a-z])/i)/3600; }
     return num(v); };
   const out=rows.slice(hi+1).filter(r=>r && r[cH] && String(r[cH]).trim()).map(r=>({ handle:hnorm(String(r[cH]).trim()), diamonds:Math.round(num(r[cD])), days:Math.round(num(r[cT])), hours:cL>=0?Math.round(dur(r[cL])*100)/100:0 }));
   if (!out.length) throw new Error("Die Datei enthält keine Creator-Zeilen.");
+  const cP=col(/Datenzeitraum|Zeitraum/i), per=cP>=0 ? String(rows.slice(hi+1).find(r=>r&&r[cP])?.[cP]||"").match(/(\d{4})-(\d{2})-\d{2}\D+(\d{4})-(\d{2})-\d{2}/) : null;
+  if (per) out.period={ from:per[0].slice(0,10), to:per[0].slice(-10), month: per[1]+"-"+per[2] };
   const by=(k,k2)=>out.filter(x=>x[k]>0).sort((a,b)=>b[k]-a[k] || (k2?b[k2]-a[k2]:0));
   by("diamonds").forEach((x,i)=>x.rank_d=i+1); by("days","hours").forEach((x,i)=>x.rank_t=i+1);
   return out;
@@ -2880,12 +2882,12 @@ function backstagePanel(){
   const P=S.bsPrev, d=new Date(), def=d.getDate()<=10 ? new Date(d.getFullYear(), d.getMonth()-1, 1) : d, months=[...new Set(S.bs.map(b=>b.month))].sort().reverse();
   const known=new Set(S.members.filter(m=>m.role==="creator").map(m=>hnorm(m.handle)));
   return `<div class="panel stack"><h2>Backstage-Liste</h2>
-    <p class="muted">Export „Creator*innen verwalten“ aus dem LIVE Backstage hochladen. Die Zahlen gelten für die letzten 30 Tage, also am besten am 1. des Monats für den Vormonat. Daraus kommen die EP für Live-Tage, die Plätze und die zwei Top-5-Listen.${months.length?` Hochgeladen: ${months.map(ymLabel).join(", ")}.`:""}</p>
+    <p class="muted">Export „Creator*innen verwalten“ aus dem LIVE Backstage hochladen. Am besten im Backstage den Zeitraum auf den ganzen Vormonat stellen (z. B. 01.11. bis 30.11.), die App erkennt den Monat dann selbst. Daraus kommen die EP für Live-Tage, die Plätze und die zwei Top-5-Listen.${months.length?` Hochgeladen: ${months.map(ymLabel).join(", ")}.`:""}</p>
     <div class="grid2"><label class="f" for="bs-month">Monat<input id="bs-month" type="month" value="${P?.month||`${def.getFullYear()}-${pad(def.getMonth()+1)}`}"></label>
     <label class="f" for="bs-file">Excel-Datei (.xlsx)<input id="bs-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label></div>
     ${P?"":`<label class="drop" id="bs-drop" for="bs-file"><span class="ic">📊</span><strong>Excel-Datei hier ablegen oder antippen</strong><small>Danach erscheint die Vorschau mit dem Knopf zum Speichern.</small></label>`}
     ${S.bsErr?`<p class="err" style="margin:0">${esc(S.bsErr)}</p>`:""}
-    ${P?`<div class="bsprev"><p><b>${P.rows.length} Creator</b> erkannt, davon ${P.rows.filter(r=>known.has(r.handle)).length} mit Konto in der App.</p>
+    ${P?`<div class="bsprev"><p>${P.period?`Zeitraum laut Datei: ${esc(P.period.from)} bis ${esc(P.period.to)}. `:""}<b>${P.rows.length} Creator</b> erkannt, davon ${P.rows.filter(r=>known.has(r.handle)).length} mit Konto in der App.</p>
       <div class="top2">${[["Diamanten","rank_d"],["Fleißigste","rank_t"]].map(([t,k])=>`<div class="tl5"><span class="tl5h">${t}</span><ol>${P.rows.filter(r=>r[k]&&r[k]<=5).sort((a,b)=>a[k]-b[k]).map(r=>`<li><span class="pl">${r[k]}</span><b>@${esc(r.handle)}</b><small class="muted">${k==="rank_d"?fmtN(r.diamonds)+" 💎":r.days+" Tage"}</small></li>`).join("")}</ol></div>`).join("")}</div>
       <div class="actions"><button class="btn small" id="bs-save">Für ${esc(ymLabel(P.month))} speichern</button><button class="btn small ghost" id="bs-cancel">Abbrechen</button></div></div>`:""}</div>`;
 }
@@ -2895,7 +2897,7 @@ async function backstageRead(file){
   S.bsErr="";
   try{
     if (!/\.xlsx$/i.test(f.name||"")) throw new Error(/\.(xls|csv|numbers)$/i.test(f.name||"") ? `„${f.name}“ ist keine .xlsx-Datei. Bitte in Excel öffnen und als .xlsx speichern (oder direkt den .xlsx-Export aus dem Backstage nehmen).` : `„${f.name}“ ist keine Excel-Datei (.xlsx).`);
-    const rows=parseBackstage(await readXlsx(f)); S.bsPrev={ month:$("#bs-month")?.value, rows }; }
+    const rows=parseBackstage(await readXlsx(f)); S.bsPrev={ month:rows.period?.month||$("#bs-month")?.value, rows, period:rows.period }; }
   catch(e){ S.bsPrev=null; S.bsErr=e.message||String(e); toast(S.bsErr); }
   render(true);
 }
