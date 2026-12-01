@@ -1305,3 +1305,7 @@ label.f input:disabled{opacity:.55}
 .qcat.k-erledigt[aria-pressed="true"]{background:rgba(95,227,168,.18);border-color:rgba(95,227,168,.6)}
 .qcat.k-kritik[aria-pressed="true"]{background:rgba(255,95,120,.16);border-color:rgba(255,95,120,.55)}
 .row.qdone{opacity:.6}
+.lgfile{display:grid;place-items:center;gap:4px;color:var(--lilac)}
+.lgfile .ico{width:28px;height:28px}
+.logo-dl a.chip{text-decoration:none}
+.logo-dl .chip+.chip{margin-top:2px}

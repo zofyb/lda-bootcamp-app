@@ -161,6 +161,12 @@ async function hydrate(){
     const { data:d } = await sb.storage.from("unterlagen").createSignedUrl(i.dataset.cimg, 3600);
     if (d?.signedUrl){ i.src = d.signedUrl; const a=i.closest("a[data-chref]"); if (a) a.href=d.signedUrl; }
   }
+  for (const i of document.querySelectorAll("img[data-dlimg]:not([src])")) {
+    const { data:d } = await sb.storage.from("unterlagen").createSignedUrl(i.dataset.dlimg, 3600); if (d?.signedUrl) i.src = d.signedUrl;
+  }
+  for (const a of document.querySelectorAll("a[data-dlfile]:not([href])")) {
+    const { data:d } = await sb.storage.from("unterlagen").createSignedUrl(a.dataset.dlfile, 3600, { download: a.dataset.dlname || true }); if (d?.signedUrl) a.href = d.signedUrl;
+  }
   for (const e of document.querySelectorAll("a[data-handout]:not([href])")) {
     const { data:d } = await sb.storage.from("unterlagen").createSignedUrl(e.dataset.handout, 3600);
     if (d?.signedUrl) e.href = d.signedUrl;
@@ -1110,22 +1116,29 @@ async function delQ(id){
 
 /* ---------- Akademie ---------- */
 /* ---------- Logos zum Herunterladen (Dateien liegen im Ordner logos/) ---------- */
-const LOGOS = [["LIVEdream-Logo.png","Logo mit Schriftzug","PNG, transparent"],["LIVEdream-Logo-Hexagon.png","Logo im Sechseck","PNG, groß"],["LIVEdream-Wolke.png","Nur die Wolke","PNG, transparent"],["LIVEdream-Schriftzug.png","Nur der Schriftzug","PNG, transparent, weiße Schrift"]];
-function logosBlock(){
-  return `<div class="wkh"><span>LOGOS ZUM HERUNTERLADEN</span><small class="muted">Für Profil, Overlay und Videos</small></div>
-    <div class="logos">${LOGOS.map(([f,t,k])=>`<a class="logo-dl" href="logos/${f}" download="${f}"><span class="lgimg"><img src="logos/${f}" alt="${esc(t)}" loading="lazy"></span><b>${esc(t)}</b><small class="muted">${esc(k)}</small><span class="chip">Herunterladen</span></a>`).join("")}</div>
-    <p class="muted lgnote">Bitte nur für LIVEdream verwenden, nicht verändern und nicht als eigenes Logo ausgeben.</p>`;
+const LOGOS = [["LIVEdream-Logo.png","Logo mit Schriftzug","PNG, transparent"],["LIVEdream-Logo-Hexagon.png","Logo im Sechseck","PNG, transparent, groß"],["LIVEdream-Wolke.png","Nur die Wolke","PNG, transparent"],["LIVEdream-Schriftzug.png","Nur der Schriftzug","PNG, transparent, weiße Schrift"]];
+const LG_CAT = "Logos & Overlays";
+const isLgCat = c => /^(logos?|overlays?|logos?\s*(&|und)\s*overlays?)$/i.test(String(c||"").trim());
+function logosBlock(ups, lead){
+  const fixed=LOGOS.map(([f,t,k])=>`<a class="logo-dl" href="logos/${f}" download="${f}"><span class="lgimg"><img src="logos/${f}" alt="${esc(t)}" loading="lazy"></span><b>${esc(t)}</b><small class="muted">${esc(k)}</small><span class="chip">Herunterladen</span></a>`);
+  const more=ups.map(x=>{ const img=/\.(png|webp|gif|jpe?g|svg)$/i.test(x.path||""), name=(String(x.title||"LIVEdream").replace(/[^\wäöüÄÖÜß -]+/g,"").trim().replace(/\s+/g,"-")||"LIVEdream")+"."+(String(x.path).match(/\.([a-z0-9]{2,5})$/i)?.[1]||"png").toLowerCase();
+    return `<div class="logo-dl"><span class="lgimg">${img?`<img data-dlimg="${esc(x.path)}" alt="${esc(x.title)}">`:`<span class="lgfile">${ic(isVid(x.path)?"i-play":"i-list")}<small>${esc(fileKind(x.path))}</small></span>`}</span><b>${esc(x.title)}</b><small class="muted">${esc(x.note||fileKind(x.path))}</small>
+      <a class="chip" data-dlfile="${esc(x.path)}" data-dlname="${esc(name)}" download="${esc(name)}">Herunterladen</a>${lead?`<button class="chip" data-delextra="${esc(x.id)}">${S.confirmDelete===x.id?"Wirklich löschen?":"Löschen"}</button>`:""}</div>`; });
+  return `<div class="wkh"><span>LOGOS UND OVERLAYS ZUM HERUNTERLADEN</span><small class="muted">Für Profil, Live und Videos</small></div>
+    <div class="logos">${fixed.concat(more).join("")}</div>
+    <p class="muted lgnote">Die Dateien laden mit transparentem Hintergrund herunter (PNG). Auf dem iPhone findest du sie danach in der App „Dateien“ unter Downloads. Bitte nur für LIVEdream verwenden und nicht verändern.${lead?` Neue Logos oder Overlays lädst du oben unter „Inhalt hinzufügen“ mit der Rubrik „${LG_CAT}“ hoch, am besten als PNG mit transparentem Hintergrund.`:""}</p>`;
 }
 function academyView(){
   const me=S.me, staff=me.role!=="creator", lead=me.role==="lead";
   const xs=S.extras.filter(x=>x.kind!=="reward" && x.kind!=="tiktok" && !x.variant && (x.level==null || lead) && (audOf(x)==="all" || (audOf(x)==="team" && staff)));
   const seen=storeGet("ldb-extras-"+me.email)||[];
-  const groups={}; xs.forEach(x=>{ (groups[x.category||"Allgemein"] ||= []).push(x); });
+  const lgUps=xs.filter(x=>isLgCat(x.category) && x.path && x.path!=="youtube"), groups={};
+  xs.filter(x=>!lgUps.includes(x)).forEach(x=>{ (groups[x.category||"Allgemein"] ||= []).push(x); });
   let h=`<div class="stack"><span class="eyebrow">LIVEdream Academy</span><h1>Die <em>Akademie</em></h1>
     <p class="muted">Schulungen, Videos und Infos. Immer offen, ohne Punkte.</p></div>` + ttStrip(0) + (lead && !S.noUpd11 ? ttAdmin() : "") + (staff ? quizCards() : "");
   if (lead) h += S.noRoster ? `<div class="panel"><p class="err">Zuerst update-6.sql in Supabase ausführen, dann kannst du hier Inhalte hochladen.</p></div>` : `<div class="panel stack"><h2>Inhalt hinzufügen</h2>
     <div class="grid2"><label class="f" for="ak-title">Titel<input id="ak-title" type="text" placeholder="z. B. Schulung Videoproduktion"></label>
-    <label class="f" for="ak-cat">Rubrik<input id="ak-cat" type="text" list="ak-cats" placeholder="z. B. Schulungen"><datalist id="ak-cats">${[...new Set(S.extras.map(x=>x.category).filter(Boolean).concat(["Schulungen","Infos","Videos"]))].map(c=>`<option value="${esc(c)}">`).join("")}</datalist></label>
+    <label class="f" for="ak-cat">Rubrik<input id="ak-cat" type="text" list="ak-cats" placeholder="z. B. Schulungen"><datalist id="ak-cats">${[...new Set(S.extras.map(x=>x.category).filter(Boolean).concat(["Schulungen","Infos","Videos",LG_CAT]))].map(c=>`<option value="${esc(c)}">`).join("")}</datalist></label>
     <label class="f" for="ak-note">Kurzbeschreibung (optional)<input id="ak-note" type="text"></label>
     <label class="f" for="ak-aud">Wer sieht es?<select id="ak-aud"><option value="all">Alle Creator der Agentur</option><option value="team">Nur Manager und Leitung</option></select></label>
     <label class="f" for="ak-level">Freischaltung (Overlay, Animation …)<select id="ak-level"><option value="">Nein, normaler Inhalt</option>${LEVELS.slice(1).map(([,n],i)=>`<option value="${i+2}">Ab Stufe ${i+2} · ${n}</option>`).join("")}</select></label></div>
@@ -1139,7 +1152,7 @@ function academyView(){
       ? `<div class="row" data-sid="${esc(x.id)}"><div class="head"><span class="drag" aria-label="Ziehen zum Sortieren">⠿</span>${extraCard(x,seen)}</div><div class="actions"><span class="tag">${x.level!=null?"Freischaltung ab Stufe "+x.level:audOf(x)==="team"?"nur Team":"alle Creator"}</span>${isVid(x.path)?vCoverBtn(x.path):""}<button class="chip" data-delextra="${esc(x.id)}">${S.confirmDelete===x.id?"Wirklich löschen?":"Löschen"}</button></div></div>`
       : extraCard(x,seen)).join("")}</div>`;
   }
-  h += logosBlock();
+  h += logosBlock(lgUps, lead && !S.viewAs);
   if (S.me.role==="creator" && !S.noUpd5) h += `<div class="panel stack akwish"><div class="sh"><span class="eyebrow">Dein Wunsch</span><h2>Welche Schulung <em>wünschst du dir?</em></h2></div>
     <p class="muted" style="margin:0">Sag uns, zu welchem Thema du als Nächstes etwas lernen willst. Anonym.</p>
     <textarea id="ak-wish" maxlength="500" placeholder="z. B. Mehr Geschenke im Match, Licht am Handy, …"></textarea>
