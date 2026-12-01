@@ -86,16 +86,41 @@ function earned(d){ const e=openedEv(d); return e ? e.xp : null; }
 
 /* ---------- Startseiten-Karte ---------- */
 window.adventCard = () => {
-  if (!active() || !S.me) return "";
-  const n=todayN(), open=openedCount(), left=[]; for (let d=1; d<=Math.min(n,24); d++) if (!isOpen(d)) left.push(d);
-  const todayDoor = n>=1 && n<=24 ? n : null, todayDone = todayDoor && isOpen(todayDoor);
-  const line = todayDoor && !todayDone ? `Türchen <b>${todayDoor}</b> wartet auf dich${SUN[todayDoor]?" · "+SUN[todayDoor]:""}.`
-    : todayDoor ? "Heute schon geöffnet. Morgen wartet das nächste Türchen." : "Alle Türchen geöffnet. Frohe Weihnachten!";
-  return `<button class="advcard" data-tab="advent">
-    <span class="advc-l"><span class="eyebrow">Bis Weihnachten</span><h2>Advents<em>kalender</em></h2><small class="muted">${line}</small>
-      <span class="advbar"><i style="width:${Math.round(open/24*100)}%"></i></span><small class="advc-n">${open} von 24 geöffnet</small></span>
-    <span class="advc-d${todayDoor && !todayDone?" now":""}"><b>${todayDoor||24}</b></span></button>`;
+  if (!active() || !S.me || S.me.role!=="creator") return "";
+  const n=todayN(), todayDoor = n>=1 && n<=24 ? n : null, todayDone = todayDoor && isOpen(todayDoor);
+  const line = todayDoor && !todayDone ? `Türchen ${todayDoor} wartet${SUN[todayDoor]?" · "+SUN[todayDoor]:""}` : todayDoor ? "Heute schon geöffnet" : "Frohe Weihnachten!";
+  return `<button class="advmini${todayDoor && !todayDone?" now":""}" data-tab="advent"><span class="advm-d"><b>${todayDoor||24}</b></span>
+    <span class="advm-t"><b>Adventskalender</b><small>${line}</small></span>${ic("i-chev")}</button>`;
 };
+
+/* Einmalige Ankündigung beim Öffnen der App (wie das Fenster für neue Rahmen) */
+let introWait=null;
+window.adventIntro = () => {
+  const n=todayN();
+  if (introWait || !active() || n<1 || n>24 || !S.me || S.me.role!=="creator" || (preview() && !window.__ADV_INTRO_TEST) || (!window.__ADV_INTRO_TEST && S.real?.["em"+"ail"]!==S.me["em"+"ail"])) return;
+  const key="ldb-advintro-"+S.me["em"+"ail"]; if (storeGet(key)) return;
+  if (document.querySelector("#sheet.show, .tour") || S.openArea || S.qz){ introWait=setTimeout(()=>{ introWait=null; window.adventIntro(); }, 1800); return; }
+  storeSet(key, today());
+  const done=isOpen(n);
+  sheet(`<div class="advnews stack"><span class="advm-d big"><b>${n}</b></span><span class="eyebrow">Neu bis Weihnachten</span>
+    <h2>Der LIVEdream-<em>Adventskalender</em></h2>
+    <p class="soft">Ab jetzt wartet jeden Tag bis Heiligabend ein Türchen auf dich: Erfahrungspunkte, Live-Tipps, Mini-Quizze, Mal-Stempel für die Lounge, Weihnachts-Profilrahmen und TikTok-Rahmen zum Herunterladen.</p>
+    <p class="soft"><b>Wichtig:</b> Jedes Türchen geht nur an seinem Tag auf. Verpasst ist verpasst, also denk bitte jeden Tag daran! Du findest den Kalender auf deiner Startseite unter deiner Stufe.</p>
+    <div class="frnbtns"><button class="btn" data-tab-adv="advent">${done?"Zum Kalender":`Türchen ${n} öffnen`}</button><button class="btn ghost" id="sheet-x2" data-advclose="1">Später</button></div></div>`, true);
+};
+
+/* Manager: einmal am Tag daran erinnern, die Creator auf das Türchen hinzuweisen (WhatsApp mit fertigem Text) */
+window.adventNudge = () => {
+  const n=todayN(); if (!active() || n<1 || n>24 || S.me?.role!=="manager" || S.me?.preview) return [];
+  return [{ id:"advnudge"+dayKey(n), t:`Adventskalender: Heute ist Türchen ${n} offen`, s:"Erinnere deine Creator daran, es heute zu öffnen. Verpasste Türchen bleiben zu.", go:`data-advnudge="${n}"` }];
+};
+const nudgeText = n => `Hey ihr Lieben! 🎄 Heute ist im LIVEdream-Adventskalender Türchen ${n} offen${SUN[n]?" ("+SUN[n]+")":""}. Öffnet es heute in der App, morgen ist es weg! ` + location.origin;
+function nudgeSend(n){
+  const who=S.me?.["em"+"ail"], k="ldb-crem-"+who, h=storeGet(k)||[], id="advnudge"+dayKey(n);
+  window.open("https://wa.me/?text="+encodeURIComponent(nudgeText(n)), "_blank", "noopener");
+  if (!h.includes(id)){ h.push(id); storeSet(k,h); }
+  setTimeout(()=>L.render(true), 400);
+}
 
 /* ---------- Kalender-Seite ---------- */
 window.adventView = () => {
@@ -190,12 +215,14 @@ async function ttRender(d, file){
 document.addEventListener("change", e => { if (e.target.id==="advtt-file" && e.target.files?.[0]) ttRender(+e.target.dataset.advd, e.target.files[0]); });
 
 document.addEventListener("click", e => {
-  const t=e.target.closest("[data-adv],[data-advans],[data-advwear],[data-tab-adv],[data-advtt]"); if (!t) return;
+  const t=e.target.closest("[data-adv],[data-advans],[data-advwear],[data-tab-adv],[data-advtt],[data-advnudge],[data-advclose]"); if (!t) return;
   if (t.dataset.adv){ openDoor(+t.dataset.adv); return; }
   if (t.dataset.advans!=null){ claim(+t.dataset.advd, +t.dataset.advans); return; }
   if (t.dataset.advwear){ closeSheet(); L.pickFrame?.(t.dataset.advwear); return; }
   if (t.dataset.advtt==="frame"){ ttRender(+t.dataset.advd, null); return; }
   if (t.dataset.advtt==="pic"){ document.getElementById("advtt-file")?.click(); return; }
+  if (t.dataset.advclose){ closeSheet(); return; }
+  if (t.dataset.advnudge){ nudgeSend(+t.dataset.advnudge); return; }
   if (t.dataset.tabAdv){ closeSheet(); S.tab=t.dataset.tabAdv; L.render(); }
 });
 })();
