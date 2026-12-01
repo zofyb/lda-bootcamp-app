@@ -3976,7 +3976,6 @@ function giftCard(){
   const status = !all.length ? (cr?"Du folgst noch niemandem. Folge jemandem, dann kannst du loslegen.":"Noch niemand zum Beschenken da.")
     : !left ? "Heute hast du schon allen etwas geschickt. Morgen geht es wieder."
     : `Heute kannst du noch <b>${left}</b> ${left===1?"Person":"Leuten"} etwas schicken.`;
-  const open = giftsOut().length<3;
   return `<div class="gcard">
     <div class="gchead"><span class="eyebrow">Jeden Tag neu</span>${fresh?`<button class="gcnew" data-tab="geschenke">🎁 ${fresh} ${fresh===1?"Geschenk wartet":"Geschenke warten"}</button>`:""}</div>
     <h2>Geschenke <em>schicken</em></h2>
@@ -3985,7 +3984,7 @@ function giftCard(){
     <div class="gcbtns">${all.length?`<button class="btn" data-tab="geschenke">${ic("i-gift")} Geschenk schicken</button>`:`<button class="btn" data-tab="erfolge">${ic("i-heart")} Leute zum Folgen finden</button>`}</div>
     ${cr?`<div class="gcfol"><button data-tab="folgen"><b>${fol}</b>Folgen dir${nf?` <i class="dot">${nf}</i>`:""}</button><button data-tab="folgen"><b>${ing}</b>Du folgst</button><button data-tab="memory"><b>${ic("i-game")}</b>Im Memory finden</button></div>`
       :`<div class="gcfol"><button data-tab="geschenke"><b>${giftsIn().length}</b>Bekommen</button><button data-tab="geschenke"><b>${giftsOut().length}</b>Verschickt</button><button data-tab="memory"><b>${ic("i-game")}</b>Memory spielen</button></div>`}
-    <details class="gchow" ${open?"open":""}><summary>So funktioniert's</summary>
+    <details class="gchow"><summary>So funktioniert's</summary>
       <ol>${giftSteps().map(([n,t,d])=>`<li><span>${n}</span><div><b>${t}</b><small>${d}</small></div></li>`).join("")}</ol></details>
   </div>`;
 }
@@ -3997,7 +3996,7 @@ function giftsView(){
   const cr=S.me.role==="creator";
   return `<div class="stack"><span class="eyebrow">Jeden Tag neu</span><h1>Kleine <em>Geschenke</em></h1>
     <p class="muted">Schick jeden Tag kleine Geschenke mit ein paar netten Worten. Jedes Geschenk, das du bekommst, landet als Sammelobjekt in deinem Regal.</p></div>
-    <details class="gchow solo" ${giftsOut().length<3?"open":""}><summary>So funktioniert's</summary><ol>${giftSteps().map(([n,t,d])=>`<li><span>${n}</span><div><b>${t}</b><small>${d}</small></div></li>`).join("")}</ol></details>
+    <details class="gchow solo"><summary>So funktioniert's</summary><ol>${giftSteps().map(([n,t,d])=>`<li><span>${n}</span><div><b>${t}</b><small>${d}</small></div></li>`).join("")}</ol></details>
     ${fresh.length?`<div class="list">${fresh.map(g=>`<button class="remind gnew" data-gopen="${esc(g.id)}"><span class="kic">🎁</span><div><b>Geschenk von ${esc(fullLabel(member(g.from_email))||"jemandem")}</b><small>Antippen zum Auspacken</small></div><span class="rgo">${ic("i-chev")}</span></button>`).join("")}</div>`:""}
     <div class="panel stack">
       <h2>Geschenk verschicken</h2>
