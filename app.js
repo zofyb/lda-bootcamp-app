@@ -1243,7 +1243,9 @@ function quizResult(q, key, fresh, second){
     <ul class="qzlist">${t.mech.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>
     ${t.ideas?`<div class="wkh"><span>5 VIDEOIDEEN</span></div><ol class="qzlist">${t.ideas.map(m=>`<li>${esc(m)}</li>`).join("")}</ol>`:""}
     <p class="feedback gold"><b>${nische?"Live-Idee:":"Tipp:"}</b> ${esc(t.tip)}</p>
-    ${S.me.role==="creator"?`<button class="btn ghost small" data-qz-again="${q.id}">Quiz nochmal machen</button>`:""}</div>`;
+    ${S.me.role!=="creator"?"":q.id==="streamer"
+      ? (S.me.quiz_retakes>0?`<button class="btn ghost small" data-qz-again="${q.id}">Quiz nochmal machen (freigeschaltet)</button>`:`<p class="muted qzonce">Das Streamer-Typ-Quiz machst du nur einmal, dein Ergebnis bleibt. Dein Rahmen-Thema bleibt ebenfalls fest.</p>`)
+      : `<button class="btn ghost small" data-qz-again="${q.id}">Quiz nochmal machen</button>`}</div>`;
 }
 async function quizAnswer(j){
   const R=S.qz, q=QZ().find(x=>x.id===R.id); if (!R || R.done || R.busy) return;
@@ -4376,7 +4378,8 @@ document.addEventListener("click", async e => {
   if (t.id==="qsend") return sendQuestion();
   if (t.id==="kk-fab" || t.id==="kk-open") return openKK();
   if (t.dataset.qz){ const r=S.me.role==="creator" && qzRes(S.me.email,t.dataset.qz); if (r){ const q=QZ().find(x=>x.id===t.dataset.qz); return sheet(quizResult(q, r.result, false, r.scores?._second)); } return quizStart(t.dataset.qz); }
-  if (t.dataset.qzAgain){ closeSheet(); return quizStart(t.dataset.qzAgain); }
+  if (t.dataset.qzAgain){ if (t.dataset.qzAgain==="streamer" && qzRes(S.me.email,"streamer") && !(S.me.quiz_retakes>0)) return toast("Das Streamer-Typ-Quiz machst du nur einmal.");
+    closeSheet(); return quizStart(t.dataset.qzAgain); }
   if (t.dataset.lvsheet) return openLvSheet(t.dataset.lvsheet);
   if (t.dataset.gset) return guideSet(t.dataset.who, t.dataset.gset, t.dataset.gst);
   if (t.id==="inv-open" || t.id==="inv-open2") return openInvite();

@@ -1,5 +1,5 @@
 -- Sammel-Update 31 + 32 + 33 (01.12.2026): Lounge, Adventskalender, Rookie-Rahmen. Einmal komplett ausführen.
--- Stand: naechstes-update 51eac8b. Alle Teile sind wiederholbar (create or replace / if not exists).
+-- Alle Teile sind wiederholbar (create or replace / if not exists).
 
 -- ===================== update-31-lounge.sql =====================
 -- Update 31 (1.12.2026): Lounge mit Chat und Traumwand
@@ -228,11 +228,14 @@ update public.members set frame = case frame
     when 'rookie-umlaufbahn' then 'rookie-schatten' when 'rookie-lorbeer' then 'rookie-natur' end
   where frame in ('rookie-morgenrot','rookie-mondschaukel','rookie-umlaufbahn','rookie-lorbeer');
 
+alter table public.members add column if not exists theme_pick text;
 -- 2) Rahmen-Thema: Feuer, Eis, Schatten oder Natur. Fest ab dem ersten gezogenen Themen-Rahmen (Rookie),
 --    damit man sich nicht per Quiz-Wiederholung ein anderes Thema holt. Vorher zählt das Streamer-Typ-Quiz, ohne Quiz null.
 create or replace function public.frame_theme(e text) returns text
 language sql stable security definer set search_path = public as $$
   select coalesce(
+    -- später: Thema per In-App-Währung frei gewählt (eine der 4 Linien)
+    (select nullif(m.theme_pick,'') from public.members m where m.email = e and m.theme_pick in ('feuer','eis','schatten','natur')),
     (select substring(x.path from '-(feuer|eis|schatten|natur)$') from public.level_draws d join public.extras x on x.id = d.extra_id
       where d.creator_email = e and x.path ~ '^frame:.*-(feuer|eis|schatten|natur)$' order by d.level limit 1),
     (select case q.result
@@ -285,3 +288,18 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.peer_people_h(text[]) from public, anon;
 grant execute on function public.peer_people_h(text[]) to authenticated;
+
+-- 5) Streamer-Typ-Quiz nur einmal (Zofy 1.12.): ein vorhandenes Ergebnis kann nicht überschrieben werden.
+--    Später per In-App-Währung freischaltbar: members.quiz_retakes > 0 erlaubt genau eine Wiederholung.
+alter table public.members add column if not exists quiz_retakes int not null default 0;
+create or replace function public.quiz_once() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if old.quiz = 'streamer' and new.result is distinct from old.result then
+    update public.members set quiz_retakes = quiz_retakes - 1 where email = old.creator_email and quiz_retakes > 0;
+    if not found then raise exception 'Das Streamer-Typ-Quiz kann man nur einmal machen.'; end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists quiz_once on public.quiz_results;
+create trigger quiz_once before update on public.quiz_results for each row execute function public.quiz_once();
