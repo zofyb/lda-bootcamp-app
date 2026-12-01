@@ -1,0 +1,364 @@
+/* LIVEdream Academy – Lounge: gemeinsamer Chat (Text + gemalte Bilder, keine Fotos) und Traumwand (1 Kachel pro Woche).
+   Datenbank: supabase/update-31-lounge.sql. Chat-Nachrichten verschwinden nach 7 Tagen.
+   Wortfilter: feste Liste (auch in der Datenbank) + eigene Wörter der Leitung (settings 'chatfilter'). */
+(() => {
+const L = window.LDA_LIB;
+const { S, $, esc, ic, sheet, closeSheet, toast, fail, storeGet, storeSet, berlinDay, member, fullLabel, nickOf, cleanH, followBtn } = L;
+const LG = window.LG = { msgs:[], heads:[], reps:[], muted:[], noUpd:false, full:false, wall:{}, wk:0, wallLoading:false, poll:null };
+const me = () => S.me?.email;
+const lead = () => S.real?.role==="lead" && !S.viewAs;
+const preview = () => !!(S.viewAs || S.me?.preview);
+const seenKey = () => "ldb-chatseen-"+S.real?.email;
+
+/* ---------- Wortfilter (gleiche Logik wie chat_bad in der Datenbank) ---------- */
+const BAD = ["arschloch","arschgeige","hurensohn","hurenkind","hure","fotze","missgeburt","spast","spasti","mongo","behindert",
+  "schlampe","nutte","schwuchtel","kanake","neger","nigger","nigga","wichser","wixxer","wixer","fickdich","fickt","ficken","ficker","fick",
+  "bastard","drecksau","dreckssau","penner","vollidiot","idiot","krüppel","krueppel","transe","missgestalt","verreck","verrecke",
+  "bringdichum","tötedich","toetedich","kys","killyourself","siegheil","heilhitler","fuck","bitch","cunt","whore","slut","retard","faggot"];
+const TR = { "0":"o","1":"i","3":"e","4":"a","5":"s","7":"t","8":"b","@":"a","$":"s","!":"i","|":"i","€":"e" };
+const norm = t => String(t||"").toLowerCase().replace(/[013578@$!|€4]/g, c=>TR[c]).replace(/[^a-zäöüß]/g,"");
+const extraWords = () => Array.isArray(S.settings?.chatfilter) ? S.settings.chatfilter : [];
+const isBad = t => { const n=norm(t); if (!n) return false; return BAD.some(w=>n.includes(w)) || extraWords().map(norm).some(w=>w.length>=3 && n.includes(w)); };
+
+/* ---------- Laden ---------- */
+// leicht, bei jedem refresh(): nur Kopfdaten für Punkte auf der Startseite
+window.loungeLoad = async () => {
+  if (!L.sb || !S.real) return;
+  const h=await L.sb.from("chat_msgs").select("id,email,created_at").order("created_at",{ ascending:false }).limit(300);
+  LG.noUpd=!!h.error; LG.heads=h.data||[];
+  if (LG.noUpd) return;
+  const [rp,mu]=await Promise.all([ L.sb.from("chat_reports").select("*"), L.sb.from("chat_muted").select("*") ]);
+  LG.reps=rp.data||[]; LG.muted=mu.data||[];
+  setTimeout(()=>window.wallArchive?.(), 3000);
+};
+async function loadChat(){
+  const r=await L.sb.from("chat_msgs").select("*").order("created_at",{ ascending:true }).limit(400);
+  if (r.error){ LG.noUpd=true; return; }
+  LG.msgs=r.data||[]; LG.full=true;
+}
+async function loadWall(key){
+  if (LG.wallLoading) return; LG.wallLoading=true;
+  const r=await L.sb.from("wall_tiles").select("*").eq("week", key);
+  LG.wallLoading=false;
+  if (r.error){ LG.noUpd=true; LG.wall[key]=[]; } else LG.wall[key]=r.data||[];
+  if (S.tab==="wand") window.LDA_APP.render(true);
+  else if (S.tab==="lounge"){ const c=$("#wallcard"); if (c) c.outerHTML=wallCard(); }
+}
+
+/* ---------- Punkte für Startseite / Mehr ---------- */
+window.chatDot = () => {
+  if (LG.noUpd) return 0;
+  if (lead()) { const open=new Set(LG.reps.map(r=>r.msg_id)); if (open.size) return open.size; }
+  const seen=+(storeGet(seenKey())||0);
+  return LG.heads.filter(m=>m.email!==S.real?.email && +new Date(m.created_at)>seen).length;
+};
+window.chatReady = () => !LG.noUpd;
+
+/* ---------- Gemeinsamer Kopf ---------- */
+const segs = act => `<div class="seg" role="group" aria-label="Lounge"><button data-tab="lounge" aria-pressed="${act==="lounge"}">💬 Chat</button><button data-tab="wand" aria-pressed="${act==="wand"}">🎨 Traumwand</button></div>`;
+const soon = () => `<div class="stack"><span class="eyebrow">Hier trefft ihr euch</span><h1>Die <em>Lounge</em></h1>
+  <p class="muted">Kommt mit dem nächsten Update.${S.real?.role==="lead"?" Dafür muss noch update-31-lounge.sql in Supabase ausgeführt werden.":""}</p></div>`;
+const tm = d => new Date(d).toLocaleTimeString("de-DE",{ hour:"2-digit", minute:"2-digit" });
+const dayLbl = d => { const x=berlinDay(d), t=berlinDay(new Date()), y=berlinDay(new Date(Date.now()-864e5));
+  return x===t?"Heute":x===y?"Gestern":new Date(d).toLocaleDateString("de-DE",{ weekday:"long", day:"numeric", month:"numeric" }); };
+const who = m => esc(m.name || (m.handle?"@"+m.handle:"Jemand"));
+
+/* ---------- Chat ---------- */
+window.loungeView = () => {
+  if (LG.noUpd) return soon();
+  if (!LG.full){ loadChat().then(()=>{ if (S.tab==="lounge") window.LDA_APP.render(true); }); }
+  const muted=LG.muted.some(x=>x.email===S.real?.email) && !lead();
+  return `<div class="stack"><span class="eyebrow">Hier trefft ihr euch</span><h1>Die <em>Lounge</em></h1></div>
+  ${segs("lounge")}
+  <details class="chrules" ${storeGet("ldb-chatrules-"+S.real?.email)?"":"open"}><summary>📌 Chat-Regeln: bitte lesen</summary>
+    <ul><li><b>Respektvoll bleiben.</b> Keine Beleidigungen, kein Mobbing, keine Hetze. Solche Wörter werden gar nicht erst verschickt.</li>
+    <li><b>Der Chat wird betreut.</b> Die Agenturleitung schaut regelmäßig rein und prüft jede gemeldete Nachricht.</li>
+    <li><b>Melden statt streiten.</b> Stört dich etwas, tipp unter der Nachricht auf „Melden“.</li>
+    <li><b>Wer sich nicht benimmt, wird gesperrt.</b> Dann kann man nur noch mitlesen.</li>
+    <li><b>Nichts Privates posten:</b> keine Telefonnummern, Adressen oder Passwörter.</li>
+    <li>Nur für alle in der LIVEdream Academy. Nachrichten verschwinden nach 7 Tagen.</li></ul>
+    <button class="chip" id="ch-rules-ok">Verstanden 💜</button></details>
+  ${lead()?leadBox():""}
+  ${wallCard()}
+  <div class="chat" id="chatlist">${LG.full?chatList():`<p class="muted">Lädt …</p>`}</div>
+  ${muted?`<p class="err">Du bist gerade für den Chat gesperrt. Bei Fragen meld dich bei der Agenturleitung.</p>`
+  :`<div class="chatbar"><button class="chdraw" id="ch-draw" aria-label="Bild malen" title="Bild malen">${ic("i-palette")}</button>
+    <textarea id="ch-in" rows="1" maxlength="500" placeholder="Schreib was Nettes …" aria-label="Nachricht"></textarea>
+    <button class="btn small" id="ch-send">Senden</button></div>`}`;
+};
+/* Traumwand-Knopf im Chat: zeigt, wie voll die Wand dieser Woche ist */
+function wallCard(){
+  const key=wkOf(0), tiles=LG.wall[key];
+  if (!tiles && !LG.wallLoading) setTimeout(()=>loadWall(key));
+  const mine=(tiles||[]).filter(t=>t.email===S.real?.email), n=WN();
+  const mini=tiles?`<span class="wcmini" style="grid-template-columns:repeat(${n},1fr)">${Array.from({length:n*n},(_,i)=>{ const t=tiles.find(x=>x.slot===i); return t?`<img src="${esc(t.img)}" alt="">`:`<i></i>`; }).join("")}</span>`:`<span class="wcmini"></span>`;
+  return `<button class="wallcard" id="wallcard" data-tab="wand">${mini}<span><b>🎨 Traumwand der Woche</b><small>${tiles?`${tiles.length} von ${n*n} Kacheln bemalt. `:""}${mine.length?`Du hast Kachel ${mine.map(t=>t.slot+1).join(", ")} gemalt ✓${!PER()||mine.length<PER()?" Noch eine?":""}`:"Such dir eine Kachel aus und mal mit!"}</small></span>${ic("i-chev")}</button>`;
+}
+function leadBox(){
+  const open=[...new Set(LG.reps.map(r=>r.msg_id))];
+  return `<div class="panel lgmod"><div class="lgmodh"><b>${open.length?`⚠️ ${open.length} gemeldete ${open.length===1?"Nachricht":"Nachrichten"}`:"Keine Meldungen"}</b>
+    <button class="chip" id="ch-filter">Wortfilter${extraWords().length?` (${extraWords().length})`:""}</button></div>
+    ${open.length?`<small class="muted">Gemeldete Nachrichten sind im Chat rot markiert.</small> <button class="lnk" data-goto=".cm.rep">Zur ersten</button>`:""}
+    ${LG.muted.length?`<small class="muted">Für den Chat gesperrt: ${LG.muted.map(x=>esc(fullLabel(member(x.email))||x.email)).join(", ")}</small>`:""}</div>`;
+}
+function chatList(){
+  if (!LG.msgs.length) return `<p class="muted chempty">Noch ist es still hier. Schreib die erste Nachricht oder mal ein Bild! 🎨</p>`;
+  let out="", lastDay="", last=null;
+  for (const m of LG.msgs){
+    const d=dayLbl(m.created_at); if (d!==lastDay){ out+=`<div class="chday"><span>${esc(d)}</span></div>`; lastDay=d; last=null; }
+    const mine=m.email===S.real?.email, cnt=LG.reps.filter(r=>r.msg_id===m.id).length, iRep=LG.reps.some(r=>r.msg_id===m.id && r.email===S.real?.email);
+    const same=last && last.email===m.email && (+new Date(m.created_at)-+new Date(last.created_at))<5*6e4;
+    const muted=LG.muted.some(x=>x.email===m.email);
+    out+=`<div class="cm${mine?" me":""}${same?" cont":""}${lead()&&cnt?" rep":""}" id="cm-${esc(m.id)}">
+      ${same?"":`<div class="cmh"><b>${mine?"Du":who(m)}</b>${!mine&&m.handle&&m.name!=="@"+m.handle?`<a href="https://www.tiktok.com/@${encodeURIComponent(m.handle)}" target="_blank" rel="noopener">@${esc(m.handle)}</a>`:""}${m.role&&m.role!=="creator"?`<span class="cmteam">Team</span>`:""}</div>`}
+      <div class="cmb">${m.body?`<p>${esc(m.body)}</p>`:""}${m.img?`<button class="cmimg" data-cmimg="${esc(m.id)}" aria-label="Bild groß ansehen"><img src="${esc(m.img)}" alt="Gemaltes Bild"></button>`:""}</div>
+      <div class="cma"><time>${tm(m.created_at)}</time>
+        ${!mine&&!preview()?(iRep?`<span>Gemeldet ✓</span>`:`<button data-cmrep="${esc(m.id)}">Melden</button>`):""}
+        ${mine||lead()?`<button data-cmdel="${esc(m.id)}">Löschen</button>`:""}
+        ${!mine?followBtn(m.email):""}
+        ${lead()&&cnt?`<b class="cmcnt">${cnt}× gemeldet</b><button data-cmok="${esc(m.id)}">Ist okay</button>`:""}
+        ${lead()&&!mine&&m.role==="creator"?`<button data-cmmute="${esc(m.email)}">${muted?"Entsperren":"Sperren"}</button>`:""}</div>
+    </div>`;
+    last=m;
+  }
+  return out;
+}
+function paintChat(stick){
+  const el=$("#chatlist"); if (!el) return;
+  const near=stick || el.scrollHeight-el.scrollTop-el.clientHeight<80;
+  el.innerHTML=chatList(); if (near) el.scrollTop=el.scrollHeight;
+  storeSet(seenKey(), Date.now());
+}
+async function poll(){
+  if (S.tab!=="lounge" || document.hidden || LG.noUpd || !LG.full || !S.real) return;
+  const lastAt=LG.msgs.length?LG.msgs[LG.msgs.length-1].created_at:new Date(Date.now()-7*864e5).toISOString();
+  const r=await L.sb.from("chat_msgs").select("*").gt("created_at", lastAt).order("created_at",{ ascending:true }).limit(100);
+  if (r.error || !r.data?.length) return;
+  const have=new Set(LG.msgs.map(m=>m.id)); const add=r.data.filter(m=>!have.has(m.id));
+  if (add.length){ LG.msgs.push(...add); add.forEach(m=>LG.heads.unshift({ id:m.id, email:m.email, created_at:m.created_at })); paintChat(); }
+}
+setInterval(()=>poll().catch(console.warn), 8000);
+
+async function send(img){
+  if (preview()) return toast("In der Vorschau wird nichts gespeichert.");
+  const inp=$("#ch-in"), body=(inp?.value||"").trim();
+  if (!body && !img) return;
+  if (isBad(body)) return toast("Deine Nachricht enthält ein Wort, das im Chat nicht erlaubt ist.");
+  const btn=$("#ch-send"); if (btn) btn.disabled=true;
+  const r=await L.sb.from("chat_msgs").insert(img?{ body:body||null, img }:{ body });
+  if (btn) btn.disabled=false;
+  if (r.error){ return toast(/gesperrtes Wort/.test(r.error.message)?"Deine Nachricht enthält ein Wort, das im Chat nicht erlaubt ist.":/gesperrt|Pause|Höchstens/.test(r.error.message)?r.error.message:"Fehler: "+r.error.message); }
+  if (inp) inp.value="";
+  if (window.__DEMO){ const l=window.__DEMO_DB?.chat_msgs, x=l&&l[l.length-1]; if (x) Object.assign(x,{ email:S.real.email, name:nickOf(S.real)||S.real.name, handle:cleanH(S.real.handle)||null, role:S.real.role }); }
+  await loadChat(); paintChat(true);
+}
+
+function reportSheet(id){
+  sheet(`<div class="stack"><span class="eyebrow">Melden</span><h2>Nachricht melden?</h2>
+    <p class="muted">Die Agenturleitung schaut sie sich an und löscht sie, wenn sie gegen unsere Regeln verstößt. Wer gemeldet hat, sieht niemand außer der Leitung.</p>
+    <button class="btn" data-cmrepok="${esc(id)}">Ja, melden</button><button class="btn ghost" id="sheet-x2">Abbrechen</button></div>`, true);
+}
+function imgSheet(id){
+  const m=LG.msgs.find(x=>x.id===id); if (!m?.img) return;
+  sheet(`<div class="stack lgbig"><img src="${esc(m.img)}" alt="Gemaltes Bild"><p class="muted">Gemalt von <b>${m.email===S.real?.email?"dir":who(m)}</b>${m.handle&&m.email!==S.real?.email?` (@${esc(m.handle)})`:""}</p>${m.email!==S.real?.email?followBtn(m.email):""}</div>`, true);
+}
+function filterSheet(){
+  sheet(`<div class="stack"><span class="eyebrow">Nur für die Leitung</span><h2>Wortfilter</h2>
+    <p class="muted">Diese Wörter können im Chat nicht verschickt werden. Gängige Beleidigungen sind schon fest eingebaut (${BAD.length} Wörter). Hier kannst du eigene ergänzen, durch Komma getrennt. Auch Schreibweisen wie „H.u.r.3“ werden erkannt.</p>
+    <label class="f" for="cf-words">Eigene Wörter<textarea id="cf-words" rows="4" placeholder="z. B. wort1, wort2">${esc(extraWords().join(", "))}</textarea></label>
+    <button class="btn" id="cf-save">Speichern</button>
+    <details><summary class="muted">Fest eingebaute Wörter ansehen</summary><p class="muted" style="font-size:12px">${esc(BAD.join(", "))}</p></details></div>`);
+}
+
+/* ---------- Malen (Chat-Bild und Traumwand) ---------- */
+const COLS=["#ffffff","#111111","#e6a8f7","#c24fe0","#9b2fc9","#d6409f","#ff5a5a","#ff9f40","#FFB017","#ffe066","#5fe3a8","#3fb8ff","#2d5bff","#8b5a2b"];
+const P = { col:"#e6a8f7", size:10, tool:"pen", stamp:"💜", brand:"stern-gold", bg:"#1a0c20", undo:[], ctx:null, cv:null, onSave:null };
+/* LIVEdream-Stempel: unsere Wolke und die Funkel-Sterne aus dem Logo */
+const BRAND=[["wolke","Wolke"],["stern-gold","Stern gold"],["stern-weiss","Stern weiß"],["stern-lila","Stern lila"],["funkeln","Funkeln"]];
+const CLOUD=new Image(); CLOUD.src="logos/LIVEdream-Wolke.png";
+function star(ctx, x, y, r, col){
+  const c=r*.16, P4=[[0,-r],[r,0],[0,r],[-r,0]], C4=[[c,-c],[c,c],[-c,c],[-c,-c]];
+  ctx.save(); ctx.translate(x,y); ctx.fillStyle=col; ctx.shadowColor=col; ctx.shadowBlur=r*.4;
+  ctx.beginPath(); ctx.moveTo(0,-r); for (let i=0;i<4;i++){ const n=P4[(i+1)%4]; ctx.quadraticCurveTo(C4[i][0],C4[i][1],n[0],n[1]); }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function brandStamp(ctx, k, x, y, sz){
+  if (k==="wolke"){ if (!CLOUD.complete || !CLOUD.naturalWidth) return; const w=sz*1.6, h=w*CLOUD.naturalHeight/CLOUD.naturalWidth; ctx.drawImage(CLOUD, x-w/2, y-h/2, w, h); return; }
+  if (k==="funkeln"){ star(ctx,x,y,sz*.45,"#FFB017"); star(ctx,x+sz*.42,y-sz*.32,sz*.22,"#ffffff"); star(ctx,x-sz*.38,y+sz*.3,sz*.16,"#e6a8f7"); return; }
+  star(ctx, x, y, sz*.5, k==="stern-gold"?"#FFB017":k==="stern-weiss"?"#ffffff":"#e6a8f7");
+}
+const brandIcon = k => { const c=document.createElement("canvas"); c.width=c.height=72; brandStamp(c.getContext("2d"), k, 36, 36, 52); return c.toDataURL(); };
+/* Eigenes Profilbild halb durchsichtig als Vorlage */
+async function avatarImg(){
+  const p=S.real?.avatar; if (!p) return null;
+  let url=null;
+  const st=L.sb.storage.from("profilbilder");
+  if (typeof st.download==="function"){ const d=await st.download(p); if (!d.error && d.data) url=URL.createObjectURL(d.data); }
+  if (!url) url=document.querySelector(`img[data-avatar="${CSS.escape(p)}"]`)?.src || null;
+  if (!url) return null;
+  return await new Promise(res=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=()=>res(null); im.src=url; });
+}
+function openPainter({ title, sub, btn, init, onSave }){
+  P.onSave=onSave; P.undo=[]; P.tool="pen";
+  sheet(`<div class="stack painter"><span class="eyebrow">${esc(sub||"Malen")}</span><h2>${esc(title)}</h2>
+    <canvas id="pnt-cv" width="240" height="240" aria-label="Malfläche"></canvas>
+    <div class="ptcols">${COLS.map(c=>`<button class="ptc${c===P.col?" on":""}" data-ptcol="${c}" style="--c:${c}" aria-label="Farbe ${c}"></button>`).join("")}</div>
+    <div class="pttools">
+      <button class="chip${P.size===4?" on":""}" data-ptsz="4">Fein</button><button class="chip${P.size===10?" on":""}" data-ptsz="10">Mittel</button><button class="chip${P.size===22?" on":""}" data-ptsz="22">Dick</button>
+      <button class="chip" data-pttool="eraser">Radierer</button><button class="chip" data-pttool="fill">Ganz füllen</button>
+      <button class="chip" id="pnt-undo">↶ Zurück</button><button class="chip" id="pnt-clear">Neu</button></div>
+    <div class="ptstamps"><small class="muted">Stempel:</small>${BRAND.map(([k,l])=>`<button data-ptbrand="${k}" aria-label="Stempel ${l}"><img src="${brandIcon(k)}" alt=""></button>`).join("")}</div>
+    ${S.real?.avatar?`<button class="chip ptav" id="pnt-avatar">${ic("i-user")} Mein Profilbild als Vorlage</button>`:""}
+    <button class="btn" id="pnt-save">${esc(btn)}</button></div>`);
+  const cv=$("#pnt-cv"), ctx=cv.getContext("2d"); P.cv=cv; P.ctx=ctx;
+  ctx.fillStyle=P.bg; ctx.fillRect(0,0,240,240);
+  if (init){ const im=new Image(); im.onload=()=>ctx.drawImage(im,0,0,240,240); im.src=init; }
+  let down=false, lx=0, ly=0;
+  const pos=e=>{ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*240/r.width, (e.clientY-r.top)*240/r.height]; };
+  const snap=()=>{ P.undo.push(ctx.getImageData(0,0,240,240)); if (P.undo.length>25) P.undo.shift(); };
+  cv.addEventListener("pointerdown", e=>{ e.preventDefault(); const [x,y]=pos(e); snap();
+    if (P.tool==="brand"){ brandStamp(ctx, P.brand, x, y, P.size*3+34); return; }
+    if (P.tool==="stamp"){ ctx.font=`${Math.round(P.size*3+18)}px system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif`; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(P.stamp,x,y); return; }
+    down=true; lx=x; ly=y; cv.setPointerCapture(e.pointerId); dot(x,y); });
+  cv.addEventListener("pointermove", e=>{ if (!down) return; const [x,y]=pos(e);
+    ctx.strokeStyle=P.tool==="eraser"?P.bg:P.col; ctx.lineWidth=P.size; ctx.lineCap="round"; ctx.lineJoin="round";
+    ctx.beginPath(); ctx.moveTo(lx,ly); ctx.lineTo(x,y); ctx.stroke(); lx=x; ly=y; });
+  const up=()=>{ down=false; }; cv.addEventListener("pointerup",up); cv.addEventListener("pointercancel",up); cv.addEventListener("pointerleave",up);
+  function dot(x,y){ ctx.fillStyle=P.tool==="eraser"?P.bg:P.col; ctx.beginPath(); ctx.arc(x,y,P.size/2,0,Math.PI*2); ctx.fill(); }
+}
+function exportPainter(){
+  const cv=P.cv; let u=cv.toDataURL("image/webp",.85);
+  if (!/^data:image\/webp/.test(u)) u=cv.toDataURL("image/jpeg",.85);
+  if (u.length>118000) u=cv.toDataURL("image/jpeg",.6);
+  return u;
+}
+const blankPainter = () => { if (!P.ctx) return true; const d=P.ctx.getImageData(0,0,240,240).data, [r,g,b]=[parseInt(P.bg.slice(1,3),16),parseInt(P.bg.slice(3,5),16),parseInt(P.bg.slice(5,7),16)];
+  for (let i=0;i<d.length;i+=16) if (Math.abs(d[i]-r)+Math.abs(d[i+1]-g)+Math.abs(d[i+2]-b)>24) return false; return true; };
+
+/* ---------- Traumwand ---------- */
+// Größe und Kacheln pro Person: settings 'traumwand' = { n:6, per:3 } (wie in der Datenbank)
+const WN = () => +(S.settings?.traumwand?.n) || 6;
+const PER = () => +(S.settings?.traumwand?.per) || 0;   // 0 = unbegrenzt
+const wkOf = off => { const d=new Date(berlinDay(new Date())+"T12:00:00Z"); d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7)+7*off); return d.toISOString().slice(0,10); };
+const wkTxt = k => { const a=new Date(k+"T12:00:00Z"), b=new Date(+a+6*864e5); const f=x=>`${x.getUTCDate()}.${x.getUTCMonth()+1}.`; return `${f(a)} bis ${f(b)}`; };
+window.wallView = () => {
+  if (LG.noUpd) return soon();
+  const key=wkOf(LG.wk), tiles=LG.wall[key], cur=LG.wk===0;
+  if (!tiles) loadWall(key);
+  const n=WN(), mine=(tiles||[]).filter(t=>t.email===S.real?.email), left=lead()||!PER()?99:PER()-mine.length, canNew=cur && left>0 && !preview();
+  const cells=[]; for (let i=0;i<n*n;i++){ const t=(tiles||[]).find(x=>x.slot===i);
+    cells.push(t?`<button class="wt${t.email===S.real?.email?" mine":""}" data-wt="${i}" aria-label="Kachel ${i+1} von ${who(t)}"><img src="${esc(t.img)}" alt=""></button>`
+      : canNew?`<button class="wt free" data-wtnew="${i}" aria-label="Kachel ${i+1} bemalen">${i+1}</button>`:`<span class="wt empty">${i+1}</span>`); }
+  return `<div class="stack"><span class="eyebrow">Jede Woche neu</span><h1>Die <em>Traumwand</em></h1></div>
+  ${segs("wand")}
+  <p class="muted lgnote">Jede Woche darf jeder ${PER()?`bis zu ${PER()}`:"so viele"} Kacheln bemalen${PER()?"":", wie frei sind"}. Such dir eine freie Nummer aus und mal los. Deine Kachel kommt an ihren Platz und gleichzeitig in den Chat. Tipp auf eine bemalte Kachel, dann siehst du, wer sie gemalt hat. Am Montag kommt das fertige Kunstwerk auf die Erfolge-Wand, und eine neue Wand startet.</p>
+  <div class="wkbar"><button class="chip" data-wkoff="-1" ${LG.wk<=-12?"disabled":""} aria-label="Woche davor">‹</button><b>${cur?"Diese Woche":"Woche"} · ${wkTxt(key)}</b><button class="chip" data-wkoff="1" ${cur?"disabled":""} aria-label="Woche danach">›</button></div>
+  ${tiles?`<div class="wall" style="grid-template-columns:repeat(${n},1fr)">${cells.join("")}</div>
+    <p class="muted wallst">${tiles.filter(t=>t.slot<n*n).length} von ${n*n} Kacheln bemalt.${cur&&!preview()?(left>0?` Du kannst diese Woche noch ${left>9?"beliebig viele":left} ${left===1?"Kachel":"Kacheln"} malen. Tipp auf eine freie Nummer!`:` Du hast deine ${PER()} Kacheln für diese Woche gemalt.`)+(mine.length?" Deine sind golden umrandet, du kannst sie bis Sonntag neu malen.":""):""}</p>`:`<p class="muted">Lädt …</p>`}`;
+};
+function tileSheet(slot){
+  const key=wkOf(LG.wk), t=(LG.wall[key]||[]).find(x=>x.slot===slot); if (!t) return;
+  const mine=t.email===S.real?.email, cur=LG.wk===0;
+  sheet(`<div class="stack lgbig"><img src="${esc(t.img)}" alt="Kachel"><p>Gemalt von <b>${mine?"dir":who(t)}</b>${!mine&&t.handle?` <a href="https://www.tiktok.com/@${encodeURIComponent(t.handle)}" target="_blank" rel="noopener">@${esc(t.handle)}</a>`:""}</p>
+    <small class="muted">Woche ${wkTxt(key)}</small>
+    <div class="btns">${!mine?followBtn(t.email):""}${mine&&cur&&!preview()?`<button class="btn small" data-wtedit="${slot}">Neu malen</button>`:""}${(mine&&cur||lead())&&!preview()?`<button class="btn ghost small" data-wtdel="${slot}">${mine?"Löschen":"Kachel entfernen"}</button>`:""}</div></div>`, true);
+}
+async function saveTile(slot, img, edit){
+  const key=wkOf(0);
+  const r = edit ? await L.sb.from("wall_tiles").update({ img }).eq("week", key).eq("slot", slot)
+                 : await L.sb.from("wall_tiles").insert({ week:key, slot, email:S.real.email, img });
+  if (r.error){ return toast(/duplicate|unique|wall_tiles_pkey/i.test(r.error.message)?"Die Kachel hat gerade jemand anderes genommen. Such dir eine andere aus.":/Höchstens/.test(r.error.message)?r.error.message:"Fehler: "+r.error.message); }
+  if (window.__DEMO){ const x=(window.__DEMO_DB?.wall_tiles||[]).find(t=>t.slot===slot && t.week===key); if (x) Object.assign(x,{ email:S.real.email, name:nickOf(S.real)||S.real.name, handle:cleanH(S.real.handle)||null }); }
+  /* gleichzeitig in den Chat */
+  const c=await L.sb.from("chat_msgs").insert({ body:`hat Kachel ${slot+1} der Traumwand ${edit?"neu ":""}gemalt 🎨`, img });
+  if (c.error) console.warn(c.error);
+  else if (window.__DEMO){ const l=window.__DEMO_DB?.chat_msgs, x=l&&l[l.length-1]; if (x) Object.assign(x,{ email:S.real.email, name:nickOf(S.real)||S.real.name, handle:cleanH(S.real.handle)||null, role:S.real.role }); }
+  LG.full=false;
+  closeSheet(); toast("Deine Kachel hängt an der Wand und ist im Chat 🎨"); delete LG.wall[key]; LG.wk=0; window.LDA_APP.render(true);
+}
+
+/* Montags: fertige Wand der Vorwoche als Gesamtbild auf die Erfolge-Wand (macht die App der Leitung, einmal pro Woche) */
+let archTried=false;
+async function wallArchive(){
+  if (archTried || !lead() || window.__DEMO || LG.noUpd || S.noUpd16) return; archTried=true;
+  const key=wkOf(-1), title=`🎨 Traumwand ${wkTxt(key)}`;
+  if (storeGet("ldb-wallpost-"+key) || (S.wins||[]).some(w=>String(w.body||"").startsWith(title))) return;
+  const r=await L.sb.from("wall_tiles").select("*").eq("week", key); if (r.error || !r.data?.length) return;
+  const n=WN(), tiles=r.data.filter(t=>t.slot<n*n).sort((a,b)=>a.slot-b.slot), cv=document.createElement("canvas"), T=Math.round(960/n), G=4; cv.width=cv.height=n*T+(n+1)*G;
+  const ctx=cv.getContext("2d"); ctx.fillStyle="#0c0510"; ctx.fillRect(0,0,cv.width,cv.height);
+  for (let i=0;i<n*n;i++){ ctx.fillStyle="#1a0c20"; ctx.fillRect(G+(i%n)*(T+G), G+Math.floor(i/n)*(T+G), T, T); }
+  await Promise.all(tiles.map(t=>new Promise(res=>{ const im=new Image(); im.onload=()=>{ ctx.drawImage(im, G+(t.slot%n)*(T+G), G+Math.floor(t.slot/n)*(T+G), T, T); res(); }; im.onerror=res; im.src=t.img; })));
+  const blob=await new Promise(res=>cv.toBlob(res,"image/jpeg",.88)); if (!blob) return;
+  const path=`${S.real.email}/traumwand-${key}.jpg`;
+  const u=await L.sb.storage.from("erfolge").upload(path, blob, { contentType:"image/jpeg", upsert:true }); if (u.error) return console.warn(u.error);
+  const credits=tiles.map(t=>`${t.slot+1}: ${t.name||"?"}${t.handle&&t.name!=="@"+t.handle?` (@${t.handle})`:""}`).join(" · ");
+  const ppl=new Set(tiles.map(t=>t.email)).size;
+  const body=`${title}: unser gemeinsames Kunstwerk! ${tiles.length} ${tiles.length===1?"Kachel":"Kacheln"} von ${ppl} ${ppl===1?"Person":"Leuten"}. Gemalt haben (Kachel: Name): ${credits}`.slice(0,2990);
+  const w=await L.sb.from("wins").insert({ author_email:S.real.email, handle:S.real.handle||null, name:S.real.name, path, body });
+  if (w.error){ L.sb.storage.from("erfolge").remove([path]).catch(()=>{}); return console.warn(w.error); }
+  storeSet("ldb-wallpost-"+key, 1);
+}
+window.wallArchive = () => wallArchive().catch(console.warn);
+
+/* ---------- Klicks ---------- */
+document.addEventListener("click", async e => {
+  const t=e.target.closest("button"); if (!t) return;
+  try {
+    if (t.id==="sheet-x2") return closeSheet();
+    if (t.id==="ch-send") return send();
+    if (t.id==="ch-rules-ok"){ storeSet("ldb-chatrules-"+S.real.email, 1); t.closest("details").open=false; return; }
+    if (t.id==="ch-draw"){ if (preview()) return toast("In der Vorschau wird nichts gespeichert.");
+      return openPainter({ title:"Bild für den Chat", sub:"Lounge-Chat", btn:"In den Chat schicken", onSave:img=>{ closeSheet(); return send(img); } }); }
+    if (t.dataset.cmrep) return reportSheet(t.dataset.cmrep);
+    if (t.dataset.cmrepok){ const r=await L.sb.from("chat_reports").insert({ msg_id:t.dataset.cmrepok, email:S.real.email }); if (r.error && !/duplicate/i.test(r.error.message)) return fail(r.error);
+      if (window.__DEMO) LG.reps.push({ msg_id:t.dataset.cmrepok, email:S.real.email });
+      closeSheet(); toast("Danke, die Agenturleitung schaut es sich an."); await window.loungeLoad(); return paintChat(); }
+    if (t.dataset.cmdel){ const id=t.dataset.cmdel; if (LG._del!==id){ LG._del=id; t.textContent="Wirklich löschen?"; return; }
+      const r=await L.sb.from("chat_msgs").delete().eq("id", id); if (r.error) return fail(r.error); LG.msgs=LG.msgs.filter(m=>m.id!==id); LG.reps=LG.reps.filter(x=>x.msg_id!==id); return window.LDA_APP.render(true); }
+    if (t.dataset.cmok){ const r=await L.sb.from("chat_reports").delete().eq("msg_id", t.dataset.cmok); if (r.error) return fail(r.error); LG.reps=LG.reps.filter(x=>x.msg_id!==t.dataset.cmok); return window.LDA_APP.render(true); }
+    if (t.dataset.cmmute){ const em=t.dataset.cmmute, on=LG.muted.some(x=>x.email===em);
+      const r=on?await L.sb.from("chat_muted").delete().eq("email", em):await L.sb.from("chat_muted").insert({ email:em }); if (r.error) return fail(r.error);
+      if (window.__DEMO) LG.muted=on?LG.muted.filter(x=>x.email!==em):[...LG.muted,{ email:em }]; else await window.loungeLoad();
+      toast(on?"Wieder für den Chat freigeschaltet":"Für den Chat gesperrt. Die Person kann mitlesen, aber nichts schreiben."); return window.LDA_APP.render(true); }
+    if (t.dataset.cmimg) return imgSheet(t.dataset.cmimg);
+    if (t.id==="ch-filter") return filterSheet();
+    if (t.id==="cf-save"){ const v=[...new Set(($("#cf-words")?.value||"").split(/[,\n]/).map(s=>s.trim().toLowerCase()).filter(s=>s.length>=3))];
+      if (!window.__DEMO){ const r=await L.sb.from("settings").upsert({ key:"chatfilter", value:v }, { onConflict:"key" }); if (r.error) return fail(r.error); }
+      S.settings.chatfilter=v; closeSheet(); toast("Wortfilter gespeichert ✓"); return window.LDA_APP.render(true); }
+    /* Malen */
+    if (t.dataset.ptcol){ P.col=t.dataset.ptcol; if (P.tool!=="pen") P.tool="pen"; document.querySelectorAll(".ptc").forEach(b=>b.classList.toggle("on", b===t)); document.querySelectorAll("[data-pttool],[data-ptstamp],[data-ptbrand]").forEach(b=>b.classList.remove("on")); return; }
+    if (t.dataset.ptsz){ P.size=+t.dataset.ptsz; document.querySelectorAll("[data-ptsz]").forEach(b=>b.classList.toggle("on", b===t)); return; }
+    if (t.dataset.pttool==="eraser"){ P.tool=P.tool==="eraser"?"pen":"eraser"; t.classList.toggle("on", P.tool==="eraser"); document.querySelectorAll("[data-ptstamp],[data-ptbrand]").forEach(b=>b.classList.remove("on")); return; }
+    if (t.dataset.pttool==="fill"){ if (!P.ctx) return; P.undo.push(P.ctx.getImageData(0,0,240,240)); P.bg=P.col; P.ctx.fillStyle=P.col; P.ctx.fillRect(0,0,240,240); return; }
+    if (t.dataset.ptstamp){ const on=!(P.tool==="stamp" && P.stamp===t.dataset.ptstamp); P.tool=on?"stamp":"pen"; P.stamp=t.dataset.ptstamp;
+      document.querySelectorAll("[data-ptstamp],[data-ptbrand]").forEach(b=>b.classList.toggle("on", on && b===t)); document.querySelector('[data-pttool="eraser"]')?.classList.remove("on"); return; }
+    if (t.dataset.ptbrand){ const on=!(P.tool==="brand" && P.brand===t.dataset.ptbrand); P.tool=on?"brand":"pen"; P.brand=t.dataset.ptbrand;
+      document.querySelectorAll("[data-ptstamp],[data-ptbrand]").forEach(b=>b.classList.toggle("on", on && b===t)); document.querySelector('[data-pttool="eraser"]')?.classList.remove("on"); return; }
+    if (t.id==="pnt-avatar"){ if (!P.ctx) return; t.disabled=true; const im=await avatarImg(); t.disabled=false; if (!im) return toast("Dein Profilbild konnte nicht geladen werden.");
+      P.undo.push(P.ctx.getImageData(0,0,240,240)); const s0=Math.min(im.naturalWidth, im.naturalHeight);
+      P.ctx.save(); P.ctx.globalAlpha=.4; P.ctx.drawImage(im, (im.naturalWidth-s0)/2, (im.naturalHeight-s0)/2, s0, s0, 0, 0, 240, 240); P.ctx.restore();
+      return toast("Vorlage eingefügt. Jetzt nachmalen! ✏️"); }
+    if (t.id==="pnt-undo"){ const u=P.undo.pop(); if (u) P.ctx.putImageData(u,0,0); return; }
+    if (t.id==="pnt-clear"){ if (!P.ctx) return; P.undo.push(P.ctx.getImageData(0,0,240,240)); P.bg="#1a0c20"; P.ctx.fillStyle=P.bg; P.ctx.fillRect(0,0,240,240); return; }
+    if (t.id==="pnt-save"){ if (blankPainter()) return toast("Mal erst etwas 🎨"); t.disabled=true; const img=exportPainter(); await P.onSave?.(img); t.disabled=false; return; }
+    /* Traumwand */
+    if (t.dataset.wkoff){ LG.wk=Math.min(0, Math.max(-12, LG.wk + +t.dataset.wkoff)); return window.LDA_APP.render(true); }
+    if (t.dataset.wtnew){ const slot=+t.dataset.wtnew; P.bg="#1a0c20";
+      return openPainter({ title:"Deine Kachel", sub:"Traumwand · Platz "+(slot+1), btn:"An die Wand hängen", onSave:img=>saveTile(slot, img, false) }); }
+    if (t.dataset.wt) return tileSheet(+t.dataset.wt);
+    if (t.dataset.wtedit){ const slot=+t.dataset.wtedit, cur=(LG.wall[wkOf(0)]||[]).find(x=>x.slot===slot); P.bg="#1a0c20";
+      return openPainter({ title:"Deine Kachel neu malen", sub:"Traumwand", btn:"Speichern", init:cur?.img, onSave:img=>saveTile(slot, img, true) }); }
+    if (t.dataset.wtdel){ const slot=+t.dataset.wtdel, key=wkOf(LG.wk);
+      if (LG._wdel!==key+slot){ LG._wdel=key+slot; t.textContent="Wirklich löschen?"; return; }
+      const r=await L.sb.from("wall_tiles").delete().eq("week", key).eq("slot", slot); if (r.error) return fail(r.error);
+      closeSheet(); delete LG.wall[key]; return window.LDA_APP.render(true); }
+  } catch(err){ fail(err); }
+});
+/* Enter schickt ab, Umschalt+Enter macht eine neue Zeile */
+document.addEventListener("keydown", e => { if (e.target?.id==="ch-in" && e.key==="Enter" && !e.shiftKey){ e.preventDefault(); send(); } });
+/* Nach dem Rendern: Chat nach unten scrollen und als gelesen merken */
+const mo=new MutationObserver(()=>{ const el=document.getElementById("chatlist"); if (el && !el.dataset.done && LG.full){ el.dataset.done="1"; el.scrollTop=el.scrollHeight; if (!S.viewAs) storeSet(seenKey(), Date.now()); } });
+document.addEventListener("DOMContentLoaded", ()=>{ const v=document.getElementById("view"); if (v) mo.observe(v,{ childList:true }); });
+/* War die App schon fertig geladen, bevor diese Datei kam (z. B. Demo), jetzt nachladen */
+if (S.real) window.loungeLoad().then(()=>{ if (S.me && !document.querySelector("#sheet.show")) window.LDA_APP.render(true); }).catch(console.warn);
+})();
