@@ -1247,18 +1247,17 @@ function allBadges(email){
   for (const q of QZ()){ const r=qzRes(email,q.id), t=r&&qzType(q.id,r.result);
     out.push(t ? { ic:TYPE_IC[t.key]||"i-star", t:t.name, on:true, p:true, qz:q.id, who:email, fr:q.id==="streamer"?TYPE_FRAME[t.key]||null:null } : { ic:"i-quiz", t:q.title, on:false, qz:q.id, play:true, fr:q.id==="streamer"?"typ":null, how:`Mach das Quiz „${q.title}“. Dein Ergebnis wird dann zu deinem Abzeichen.` }); }
   if (inBootcamp(m)) for (const b of badgesFor(email)) out.push({ ic:BADGE_IC[b.k]||"i-star", t:BADGE_SHORT[b.k]||b.t, on:b.on, k:b.k, how:BADGE_HOW[b.k]||b.t, fr:BADGE_FRAME[b.k]||null });
-  out.push(...giftBadges(email).map(b=>({ ...b, fr:BADGE_FRAME["g:"+b.t]||null })), ...memBadges(email));
+  out.push(...[...giftBadges(email), ...memBadges(email)].map(b=>({ ...b, fr:BADGE_FRAME["g:"+b.t]||null })));
   return out;
 }
 /* Abzeichen mit Profilrahmen (nur App, kein TikTok-Rahmen). Streamer-Typ-Quiz: Thema je nach Ergebnis */
-const TYPE_FRAME = { matcher:"abz-phoenix", entertainer:"abz-phoenix", gamer:"abz-phoenix", abenteurer:"abz-phoenix",
-  gastgeber:"abz-licht", begleiter:"abz-licht", kuenstler:"abz-licht", talkmaster:"abz-drache", ruhepol:"abz-drache", experte:"abz-drache" };
-const BADGE_FRAME = { pass:"abz-bestanden", "g:Großes Herz":"abz-herz" };
-const FRAME_LABEL = { "abz-phoenix":"Phönix", "abz-licht":"Lichtschwingen", "abz-drache":"Schattendrache", "abz-bestanden":"Bootcamp-Held", "abz-herz":"Großes Herz" };
+const TYPE_FRAME = Object.fromEntries(["matcher","gastgeber","entertainer","gamer","kuenstler","begleiter","ruhepol","experte","talkmaster","abenteurer"].map(k=>[k,"typ-"+k]));
+const BADGE_FRAME = { pass:"abz-bestanden", "g:Großes Herz":"abz-herz", "g:Volles Regal":"abz-regal", "g:Herz der Agentur":"abz-agentur" };
+const FRAME_LABEL = { "abz-bestanden":"Bootcamp-Held", "abz-herz":"Großes Herz", "abz-regal":"Volles Regal", "abz-agentur":"Herz der Agentur" };
 function frameNote(fr){
   if (!fr) return "";
   const nm=fr==="typ" ? "" : (window.FRAMES?.[fr]?.name || FRAME_LABEL[fr] || "");
-  return `Mit diesem Abzeichen bekommst du ${fr==="typ"?"einen Profilrahmen passend zu deinem Streamer-Typ (Phönix, Lichtschwingen oder Schattendrache)":nm?`den Profilrahmen „${nm}“`:"einen Profilrahmen"}. Er landet in deinem Rucksack im Profil und gilt nur in der App, nicht als TikTok-Rahmen.${fr!=="typ"&&!window.FRAMES?.[fr]?" Der Rahmen kommt in Kürze.":""}`;
+  return `Mit diesem Abzeichen bekommst du ${fr==="typ"?"einen Basic-Profilrahmen in den Farben deines Streamer-Typs":nm?`den Profilrahmen „${nm}“`:"einen Profilrahmen"}. Er landet in deinem Rucksack im Profil und gilt nur in der App, nicht als TikTok-Rahmen.${fr!=="typ"&&!window.FRAMES?.[fr]?" Der Rahmen kommt in Kürze.":""}`;
 }
 const bInfo = b => `data-bd="${esc(JSON.stringify({ ic:b.ic, t:b.t, how:b.how||"", on:!!b.on, fr:b.fr||null }))}"`;
 function badgeInfo(b){
@@ -2663,11 +2662,16 @@ const drawnExtra = (email, lv) => { const d=myDraw(email,lv); return d ? S.extra
 /* Profilrahmen: Varianten mit path "frame:<key>" (Design in frames.js). Der Rahmen der höchsten Stufe erscheint automatisch ums Profilbild. */
 const isFrame = p => /^frame:/.test(p||"");
 /* Rahmen im Rucksack: gezogene Stufen-Rahmen + Abzeichen-Rahmen (BADGE_FRAME / TYPE_FRAME, sobald das Design in frames.js steht) */
+const MF = new Map();   /* kurzer Zwischenspeicher: lvRing fragt in Listen oft dieselben Personen ab */
 function myFrames(email){
+  const c=MF.get(email); if (c && Date.now()-c.t<800) return c.v;
+  const v=myFramesCalc(email); MF.set(email,{ t:Date.now(), v }); return v;
+}
+function myFramesCalc(email){
   const out=[];
   (S.draws||[]).filter(d=>d.creator_email===email).sort((a,b)=>a.level-b.level).forEach(d=>{ const x=S.extras.find(e=>e.id===d.extra_id);
-    if (x && isFrame(x.path) && FRAMES[x.path.slice(6)]) out.push({ k:x.path.slice(6), from:`Stufe ${d.level} · ${LEVELS[d.level-1]?.[1]||""}` }); });
-  if (Object.keys(FRAMES).some(k=>k.startsWith("abz-"))) allBadges(email).filter(b=>b.on && b.fr && FRAMES[b.fr]).forEach(b=>{ if (!out.some(o=>o.k===b.fr)) out.push({ k:b.fr, from:"Abzeichen "+b.t }); });
+    if (x && isFrame(x.path) && FRAMES[x.path.slice(6)]) out.push({ k:x.path.slice(6), lv:d.level, from:`Stufe ${d.level} · ${LEVELS[d.level-1]?.[1]||""}` }); });
+  allBadges(email).filter(b=>b.on && b.fr && FRAMES[b.fr]).forEach(b=>{ if (!out.some(o=>o.k===b.fr)) out.push({ k:b.fr, from:"Abzeichen "+b.t }); });
   return out;
 }
 function frameOf(email){
@@ -2675,7 +2679,7 @@ function frameOf(email){
   const p=member(email) || (S.me?.email===email ? S.me : null), ch=p?.frame;
   if (ch==="none") return null;
   if (ch && FRAMES[ch]) return ch;
-  const own=myFrames(email); return own.length ? own[own.length-1].k : null;
+  const own=myFrames(email), lv=own.filter(f=>f.lv); return lv.length ? lv[lv.length-1].k : own.length ? own[0].k : null;
 }
 function bagBlock(email){
   if (!window.FRAMES || S.me.role!=="creator" || email!==S.me.email) return "";
@@ -2687,7 +2691,7 @@ function bagBlock(email){
 }
 async function pickFrame(k){
   if (S.viewAs || S.me.preview || readOnly()) return toast("In der Vorschau wird nichts gespeichert.");
-  const r=await sb.rpc("set_frame",{ k }); if (r.error) return fail(r.error);
+  const r=await sb.rpc("set_frame",{ k }); if (r.error) return fail(r.error); MF.clear();
   [S.me, S.real, member(S.me.email)].forEach(x=>{ if (x && x.email===S.me.email) x.frame=k; });
   render(true); toast(k==="none"?"Du trägst jetzt keinen Rahmen.":`Du trägst jetzt „${FRAMES[k]?.name||""}“.`);
 }

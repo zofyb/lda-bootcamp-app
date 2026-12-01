@@ -68,6 +68,22 @@
       ${leaves}
       <path d="${star5(sx,sy,sr,sr*.43)}" fill="#FFB017" stroke="#1a0618" stroke-width=".8"><animateTransform attributeName="transform" type="rotate" values="-8 ${f(sx)} ${f(sy)};8 ${f(sx)} ${f(sy)};-8 ${f(sx)} ${f(sy)}" dur="5s" repeatCount="indefinite"/></path>`; } }
   };
+
+  /* Basic-Rahmen fürs Streamer-Typ-Quiz (nur App): schlichter Ring in Typ-Farben, oben ein Medaillon mit dem Typ-Symbol */
+  const TYPES = { matcher:["Der Matcher","#ff9a7a","#c2275a","i-sword"], gastgeber:["Der Gastgeber","#ffc0de","#c2408f","i-heart"],
+    entertainer:["Der Entertainer","#ffd27a","#d6409f","i-spark"], gamer:["Der Gamer","#9fdcff","#7a3bd9","i-game"],
+    kuenstler:["Der Künstler","#ffc9b6","#b8358a","i-palette"], begleiter:["Der Begleiter","#f3c9a0","#9a4a6e","i-cup"],
+    ruhepol:["Der Ruhepol","#c7c2ff","#4b2a9e","i-moon"], experte:["Der Experte","#ffe08a","#8a3ab0","i-bulb"],
+    talkmaster:["Der Talkmaster","#f0b2ff","#9b2fc9","i-mic"], abenteurer:["Der Abenteurer","#a8f0d8","#2f7fa0","i-compass"] };
+  for (const [k,[nm,a,b,icn]] of Object.entries(TYPES)) FR["typ-"+k] = { name:"Basic · "+nm.replace(/^Der /,""), basic:true, svg:(u)=>`
+      <defs><linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>
+        <filter id="${u}b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter></defs>
+      <circle cx="100" cy="100" r="87" fill="none" stroke="#1a0618" stroke-opacity=".5" stroke-width="16"/>
+      <circle cx="100" cy="100" r="87" fill="none" stroke="url(#${u}a)" stroke-width="8"/>
+      <g filter="url(#${u}b)"><circle cx="100" cy="100" r="87" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="7" stroke-linecap="round" stroke-dasharray="40 507">${spin(9,-90,270)}</circle></g>
+      <circle cx="100" cy="11" r="15" fill="#1a0618" stroke="url(#${u}a)" stroke-width="3"/>
+      <use href="#${icn}" x="90" y="1" width="20" height="20" fill="none" stroke="${a}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` };
+
   let uid=0;
   /* still=true: ohne Animation (für PNG) */
   /* round=true: TikTok-Version, alles im Kreis. Sonst App-Version: Loch = 60 % der Fläche, Elemente dürfen überstehen */
