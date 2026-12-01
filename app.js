@@ -2056,12 +2056,13 @@ function lvRing(email, size, opt={}){
     ticks+=`<line x1="${(h+r1*Math.cos(an)).toFixed(1)}" y1="${(h+r1*Math.sin(an)).toFixed(1)}" x2="${(h+r2*Math.cos(an)).toFixed(1)}" y2="${(h+r2*Math.sin(an)).toFixed(1)}" stroke="${k/40<p?a:"rgba(255,255,255,.12)"}" stroke-width="1.4" stroke-linecap="round"/>`; }
   const circ=extra=>`<circle cx="${h}" cy="${h}" r="${r.toFixed(1)}" fill="none" stroke-width="${sw.toFixed(1)}" ${extra}/>`;
   const arc=`stroke="url(#${id})" stroke-linecap="round" stroke-dasharray="${(C*p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${h} ${h})"`;
-  const av=Math.round(2*r-sw-size*.04);
-  return `<span class="lring${opt.cls?" "+opt.cls:""}" style="width:${size}px;height:${size}px;${lvVars(L.i)}">
-    <svg width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
+  /* Mit Profilrahmen: Rahmen statt Fortschrittsring, Loch = 60 % der Rahmenfläche, Rahmen ragt etwas über */
+  const fk=frameOf(email), av=fk?Math.round(size*.74):Math.round(2*r-sw-size*.04), fd=fk?Math.round(av/.6):0;
+  return `<span class="lring${opt.cls?" "+opt.cls:""}${fk?" framed":""}" style="width:${size}px;height:${size}px;${lvVars(L.i)}">
+    ${fk?"":`<svg width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
     ${ticks}${circ('stroke="rgba(255,255,255,.09)"')}${p>0?circ(`class="lglow" ${arc}`)+circ(arc):""}
-    ${L.i===LEVELS.length-1?`<g class="lshine">${circ(`stroke="#fff" stroke-opacity=".85" stroke-linecap="round" stroke-dasharray="${(C*.035).toFixed(1)} ${C.toFixed(1)}" style="stroke-width:${(sw*.4).toFixed(1)}px"`)}</g>`:""}</svg>
-    <span class="lava" style="width:${av}px;height:${av}px;font-size:${Math.round(av*.38)}px">${avaInner(m)}</span>
+    ${L.i===LEVELS.length-1?`<g class="lshine">${circ(`stroke="#fff" stroke-opacity=".85" stroke-linecap="round" stroke-dasharray="${(C*.035).toFixed(1)} ${C.toFixed(1)}" style="stroke-width:${(sw*.4).toFixed(1)}px"`)}</g>`:""}</svg>`}
+    <span class="lava" style="width:${av}px;height:${av}px;font-size:${Math.round(av*.38)}px">${avaInner(m)}</span>${fk?`<span class="lframe" style="width:${fd}px;height:${fd}px">${frameSvg(fk,fd)}</span>`:""}
     ${opt.badge===false?"":`<span class="lnum" style="--s:${Math.max(18,Math.round(size*.24))}px">${L.n}</span>`}</span>`;
 }
 function donut(P, size){
@@ -2647,6 +2648,43 @@ function unlocksBlock(email){
 const lvVariants = lv => S.extras.filter(x=>x.variant && x.level===lv);
 const myDraw = (email, lv) => (S.draws||[]).find(d=>d.creator_email===email && d.level===lv);
 const drawnExtra = (email, lv) => { const d=myDraw(email,lv); return d ? S.extras.find(x=>x.id===d.extra_id) : null; };
+/* Profilrahmen: Varianten mit path "frame:<key>" (Design in frames.js). Der Rahmen der höchsten Stufe erscheint automatisch ums Profilbild. */
+const isFrame = p => /^frame:/.test(p||"");
+function frameOf(email){
+  if (!window.FRAMES || !email) return null;
+  const ds=(S.draws||[]).filter(d=>d.creator_email===email).sort((a,b)=>b.level-a.level);
+  for (const d of ds){ const x=S.extras.find(e=>e.id===d.extra_id); if (x && isFrame(x.path) && FRAMES[x.path.slice(6)]) return x.path.slice(6); }
+  const p=member(email); return p?.frame && FRAMES[p.frame] ? p.frame : null;
+}
+function frameCard(x, note){
+  const k=x.path.slice(6), me=S.me||{};
+  return `<div class="doc frcard"><span class="frprev"><span class="lava">${avaInner(me)}</span>${frameSvg(k,80)}</span><span class="frtx"><b>${esc(x.title)}</b><small class="muted">${note?note+" · ":""}Profilrahmen · in der App automatisch um dein Profilbild</small>
+    <span class="frbtns"><button class="chip" data-frdl="${esc(k)}" data-frmode="pic">${ic("i-cam")} Profilbild mit Rahmen</button><button class="chip" data-frdl="${esc(k)}" data-frmode="frame">Nur Rahmen (PNG)</button></span></span></div>`;
+}
+/* PNG erzeugen: "frame" = Rahmen mit transparenter Mitte, "pic" = eigenes Foto im Rahmen (rund, passt für TikTok) */
+function frameDownload(k, mode){
+  if (mode==="pic"){ const i=document.createElement("input"); i.type="file"; i.accept="image/*"; i.onchange=()=>{ const f=i.files[0]; if (f) frameRender(k, f).catch(fail); }; i.click(); return; }
+  frameRender(k, null).catch(fail);
+}
+async function frameRender(k, file){
+  const N=1080, c=document.createElement("canvas"); c.width=c.height=N; const g=c.getContext("2d");
+  const load=src=>new Promise((ok,no)=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>no(new Error("Bild konnte nicht gelesen werden.")); im.src=src; });
+  if (file){
+    const u=URL.createObjectURL(file);
+    try{ const im=await load(u), s=Math.min(im.naturalWidth,im.naturalHeight);
+      g.fillStyle="#12060f"; g.beginPath(); g.arc(N/2,N/2,N/2,0,2*Math.PI); g.fill();
+      g.save(); g.beginPath(); g.arc(N/2,N/2,N*.4,0,2*Math.PI); g.clip();
+      g.drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,N*.1,N*.1,N*.8,N*.8); g.restore();
+    } finally { URL.revokeObjectURL(u); }
+  }
+  const su=URL.createObjectURL(new Blob([frameSvg(k,N,true,true)],{ type:"image/svg+xml" }));
+  try{ g.drawImage(await load(su),0,0,N,N); } finally { URL.revokeObjectURL(su); }
+  const blob=await new Promise(r=>c.toBlob(r,"image/png")), name=`LIVEdream-Rahmen-${FRAMES[k].name}${file?"-Profilbild":""}.png`;
+  const f=new File([blob], name, { type:"image/png" });
+  if (navigator.canShare?.({ files:[f] }) && /iP(hone|ad|od)|Android/i.test(navigator.userAgent)){ try{ await navigator.share({ files:[f] }); return; }catch(e){ if (e?.name==="AbortError") return; } }
+  const u=URL.createObjectURL(blob); dl(u, name); setTimeout(()=>URL.revokeObjectURL(u), 4000);
+  toast(file?"Profilbild mit Rahmen gespeichert.":"Rahmen gespeichert.");
+}
 /* Stufen mit Varianten, die die Person erreicht, aber noch nicht gezogen hat */
 function drawsOpen(email){
   if (S.noUpd28 || S.noUpd9) return [];
@@ -2655,6 +2693,7 @@ function drawsOpen(email){
   return out;
 }
 function variantCard(x, note){
+  if (isFrame(x.path)) return frameCard(x, note);
   const img=/\.(png|jpe?g|webp|gif)$/i.test(x.path||"");
   return `<a class="doc" data-handout="${esc(x.path)}" target="_blank" rel="noopener"><span class="paper ${isVid(x.path)?"vid":img?"vid pimg":""}">${isVid(x.path)?`<img class="vth" data-vposter="${esc(x.path)}" alt="">`:img?`<img class="vth" data-cimg="${esc(x.path)}" alt="">`:""}</span><span><b>${esc(x.title)}</b><small class="muted">${note?note+" · ":""}${fileKind(x.path)}${x.note?" · "+esc(x.note):""} · herunterladen</small></span></a>`;
 }
@@ -4425,6 +4464,7 @@ document.addEventListener("click", async e => {
   if (t.id==="ak-add") return addExtra("ak");
   if (t.dataset.varadd) return addVariant(+t.dataset.varadd);
   if (t.dataset.lvdraw) return drawReward(+t.dataset.lvdraw);
+  if (t.dataset.frdl) return frameDownload(t.dataset.frdl, t.dataset.frmode);
   if (t.id==="ro-preview") return rosterPreview();
   if (t.id==="ro-apply") return rosterApply();
   if (t.id==="ro-cancel"){ S.rosterPreview=null; return render(true); }

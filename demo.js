@@ -36,6 +36,7 @@ const db = {
     {id:"s10", creator_email:"c5@demo", area:2, points:2, files:[], submitted_at:iso(now-4*D), rated_by:"demo@demo", rated_at:iso(now-4*D)}
   ],
   progress: [], snapshots: [],
+  level_draws: [ {creator_email:"c2@demo", level:2, extra_id:"v22"}, {creator_email:"c3@demo", level:2, extra_id:"v24"}, {creator_email:"c5@demo", level:2, extra_id:"v21"} ],
   extras: [
     {id:"e0", title:"Begrüßung zum Bootcamp", note:"So läuft das Bootcamp", path:"demo-0.mp4", audience:"bootcamp", kind:"extra"},
     {id:"e1", title:"Richtlinien & Tabus", note:"Was im Live erlaubt ist", path:"demo-1.pdf", audience:"all", category:"Infos", kind:"extra"},
@@ -43,9 +44,10 @@ const db = {
     {id:"e3", title:"Schulung Videoproduktion", note:"Aufzeichnung der Agentur-Schulung", path:"demo-3.mp4", audience:"all", category:"Schulungen", kind:"extra"},
     {id:"e4", title:"Leitfaden für Manager", path:"demo-4.pdf", audience:"team", category:"Team", kind:"extra"},
     {id:"e5", title:"Untertitel erstellen", path:"demo-5.mp4", audience:"bootcamp", area:2, kind:"extra"},
-    {id:"v21", title:"Profilrahmen Gold", path:"demo-v21.png", audience:"all", category:"Freischaltungen", kind:"extra", level:2, variant:true},
-    {id:"v22", title:"Profilrahmen Neon", path:"demo-v22.png", audience:"all", category:"Freischaltungen", kind:"extra", level:2, variant:true},
-    {id:"v23", title:"Profilrahmen Traumwolke", path:"demo-v23.png", audience:"all", category:"Freischaltungen", kind:"extra", level:2, variant:true},
+    {id:"v21", title:"Profilrahmen Morgenrot", path:"frame:rookie-morgenrot", audience:"all", category:"Freischaltungen", kind:"extra", level:2, variant:true},
+    {id:"v22", title:"Profilrahmen Mondschaukel", path:"frame:rookie-mondschaukel", audience:"all", category:"Freischaltungen", kind:"extra", level:2, variant:true},
+    {id:"v23", title:"Profilrahmen Umlaufbahn", path:"frame:rookie-umlaufbahn", audience:"all", category:"Freischaltungen", kind:"extra", level:2, variant:true},
+    {id:"v24", title:"Profilrahmen Lorbeer", path:"frame:rookie-lorbeer", audience:"all", category:"Freischaltungen", kind:"extra", level:2, variant:true},
     {id:"v31", title:"Overlay Mondnacht", path:"demo-v31.png", audience:"all", category:"Freischaltungen", kind:"extra", level:3, variant:true},
     {id:"v32", title:"Overlay Lila Glow", path:"demo-v32.png", audience:"all", category:"Freischaltungen", kind:"extra", level:3, variant:true},
     {id:"v33", title:"Overlay Sternenstaub", path:"demo-v33.png", audience:"all", category:"Freischaltungen", kind:"extra", level:3, variant:true},
