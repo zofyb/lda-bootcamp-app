@@ -165,7 +165,6 @@ function filterSheet(){
 
 /* ---------- Malen (Chat-Bild und Traumwand) ---------- */
 const COLS=["#ffffff","#111111","#e6a8f7","#c24fe0","#9b2fc9","#d6409f","#ff5a5a","#ff9f40","#FFB017","#ffe066","#5fe3a8","#3fb8ff","#2d5bff","#8b5a2b"];
-const STAMPS=["💜","⭐","🔥","🎉","😂","👑","🌙","☁️","🦊","🎮","🎤","💎"];
 const P = { col:"#e6a8f7", size:10, tool:"pen", stamp:"💜", brand:"stern-gold", bg:"#1a0c20", undo:[], ctx:null, cv:null, onSave:null };
 /* LIVEdream-Stempel: unsere Wolke und die Funkel-Sterne aus dem Logo */
 const BRAND=[["wolke","Wolke"],["stern-gold","Stern gold"],["stern-weiss","Stern weiß"],["stern-lila","Stern lila"],["funkeln","Funkeln"]];
@@ -201,8 +200,7 @@ function openPainter({ title, sub, btn, init, onSave }){
       <button class="chip${P.size===4?" on":""}" data-ptsz="4">Fein</button><button class="chip${P.size===10?" on":""}" data-ptsz="10">Mittel</button><button class="chip${P.size===22?" on":""}" data-ptsz="22">Dick</button>
       <button class="chip" data-pttool="eraser">Radierer</button><button class="chip" data-pttool="fill">Ganz füllen</button>
       <button class="chip" id="pnt-undo">↶ Zurück</button><button class="chip" id="pnt-clear">Neu</button></div>
-    <div class="ptstamps"><small class="muted">LIVEdream:</small>${BRAND.map(([k,l])=>`<button data-ptbrand="${k}" aria-label="Stempel ${l}"><img src="${brandIcon(k)}" alt=""></button>`).join("")}</div>
-    <div class="ptstamps"><small class="muted">Sticker:</small>${STAMPS.map(s=>`<button data-ptstamp="${s}" aria-label="Sticker ${s}">${s}</button>`).join("")}</div>
+    <div class="ptstamps"><small class="muted">Stempel:</small>${BRAND.map(([k,l])=>`<button data-ptbrand="${k}" aria-label="Stempel ${l}"><img src="${brandIcon(k)}" alt=""></button>`).join("")}</div>
     ${S.real?.avatar?`<button class="chip ptav" id="pnt-avatar">${ic("i-user")} Mein Profilbild als Vorlage</button>`:""}
     <button class="btn" id="pnt-save">${esc(btn)}</button></div>`);
   const cv=$("#pnt-cv"), ctx=cv.getContext("2d"); P.cv=cv; P.ctx=ctx;
