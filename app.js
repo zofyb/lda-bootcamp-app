@@ -500,8 +500,8 @@ function render(keepScroll){
   const sw=$("#switch"); sw.innerHTML = switcher(); sw.hidden = !sw.innerHTML.trim();
   const st = me.role==="creator" && !me.preview ? streakInfo(me.email).cur : 0;
   who.innerHTML = me.role==="creator"
-    ? `<button class="chip invchip" id="inv-open" aria-label="Streamer einladen">${ic("i-rocket")}<span>Einladen</span></button>${waBtn()}${S.noUpd9?`<button class="avabtn" data-tab="profil" aria-label="Mein Profil">${esc(initialOf(me))}</button>`:`<button class="avabtn rg" data-tab="profil" aria-label="Mein Profil">${lvRing(me.email,46,{badge:false})}</button>`}`
-    : `${waBtn()}<button class="hbtn share" id="share-app" aria-label="App teilen" title="App teilen">${ic("i-share")}</button><button class="avabtn hav" id="pw-open" aria-label="Mein Konto" title="${esc(S.real.name)} · Passwort">${avaInner(S.real)}</button><button class="hbtn" id="logout" aria-label="Abmelden" title="Abmelden">${ic("i-power")}</button>`;
+    ? `<button class="chip invchip" id="inv-open" aria-label="Streamer einladen">${ic("i-rocket")}<span>Einladen</span></button>${waBtn()}<button class="hbtn helpbtn" id="bot-open" aria-label="Fragen & Antworten" title="Fragen & Antworten">?</button>${S.noUpd9?`<button class="avabtn" data-tab="profil" aria-label="Mein Profil">${esc(initialOf(me))}</button>`:`<button class="avabtn rg" data-tab="profil" aria-label="Mein Profil">${lvRing(me.email,46,{badge:false})}</button>`}`
+    : `${waBtn()}<button class="hbtn helpbtn" id="bot-open" aria-label="Fragen & Antworten" title="Fragen & Antworten">?</button><button class="hbtn share" id="share-app" aria-label="App teilen" title="App teilen">${ic("i-share")}</button><button class="avabtn hav" id="pw-open" aria-label="Mein Konto" title="${esc(S.real.name)} · Passwort">${avaInner(S.real)}</button><button class="hbtn" id="logout" aria-label="Abmelden" title="Abmelden">${ic("i-power")}</button>`;
   if (me.role==="creator"){
     if (S.tab==="themen"){ S.tab="lernen"; S.learn="bootcamp"; }
     if (S.tab==="akademie"){ S.tab="lernen"; S.learn=S.learn==="quiz"?"quiz":"akademie"; }
@@ -1090,6 +1090,13 @@ async function delQ(id){
 }
 
 /* ---------- Akademie ---------- */
+/* ---------- Logos zum Herunterladen (Dateien liegen im Ordner logos/) ---------- */
+const LOGOS = [["LIVEdream-Logo.png","Logo mit Schriftzug","PNG, transparent"],["LIVEdream-Logo-Hexagon.png","Logo im Sechseck","PNG, groß"],["LIVEdream-Wolke.png","Nur die Wolke","PNG, transparent"],["LIVEdream-Schriftzug.png","Nur der Schriftzug","PNG, transparent, weiße Schrift"]];
+function logosBlock(){
+  return `<div class="wkh"><span>LOGOS ZUM HERUNTERLADEN</span><small class="muted">Für Profil, Overlay und Videos</small></div>
+    <div class="logos">${LOGOS.map(([f,t,k])=>`<a class="logo-dl" href="logos/${f}" download="${f}"><span class="lgimg"><img src="logos/${f}" alt="${esc(t)}" loading="lazy"></span><b>${esc(t)}</b><small class="muted">${esc(k)}</small><span class="chip">Herunterladen</span></a>`).join("")}</div>
+    <p class="muted lgnote">Bitte nur für LIVEdream verwenden, nicht verändern und nicht als eigenes Logo ausgeben.</p>`;
+}
 function academyView(){
   const me=S.me, staff=me.role!=="creator", lead=me.role==="lead";
   const xs=S.extras.filter(x=>x.kind!=="reward" && x.kind!=="tiktok" && !x.variant && (x.level==null || lead) && (audOf(x)==="all" || (audOf(x)==="team" && staff)));
@@ -1113,6 +1120,7 @@ function academyView(){
       ? `<div class="row" data-sid="${esc(x.id)}"><div class="head"><span class="drag" aria-label="Ziehen zum Sortieren">⠿</span>${extraCard(x,seen)}</div><div class="actions"><span class="tag">${x.level!=null?"Freischaltung ab Stufe "+x.level:audOf(x)==="team"?"nur Team":"alle Creator"}</span>${isVid(x.path)?vCoverBtn(x.path):""}<button class="chip" data-delextra="${esc(x.id)}">${S.confirmDelete===x.id?"Wirklich löschen?":"Löschen"}</button></div></div>`
       : extraCard(x,seen)).join("")}</div>`;
   }
+  h += logosBlock();
   if (S.me.role==="creator" && !S.noUpd5) h += `<div class="panel stack akwish"><div class="sh"><span class="eyebrow">Dein Wunsch</span><h2>Welche Schulung <em>wünschst du dir?</em></h2></div>
     <p class="muted" style="margin:0">Sag uns, zu welchem Thema du als Nächstes etwas lernen willst. Anonym.</p>
     <textarea id="ak-wish" maxlength="500" placeholder="z. B. Mehr Geschenke im Match, Licht am Handy, …"></textarea>
@@ -1272,6 +1280,7 @@ function startView(){
   ${xpTodayBlock(e)}
   ${S.noUpd9?"":lvHero(e,true)}
   ${giftCard()}
+  ${eowCard()}
   ${S.noUpd9?"":rewardCard(e,true)}
   ${inviteBar()}
   ${nextCard(e)}
@@ -1335,7 +1344,7 @@ function moreTiles(){
   return `<div class="tiles">${it.map(([k,i,l,n])=>`<button class="tile" data-tab="${k}"><span class="tic">${ic(i)}</span>${l}${n?`<i class="dot">${n}</i>`:""}</button>`).join("")}<a class="tile" href="${esc(MERCH_URL())}" target="_blank" rel="noopener"><span class="tic">${ic("i-heart")}</span>Merch-Shop</a>${waTile()}${partnerTiles()}</div>`;
 }
 function leadStart(){ if (S.me.role==="manager") return mgrStart(); const own=S.me.role==="lead" && !S.viewAs;
-  return teamNudge() + leadDash() + (own ? riserBlock(S.real.email) : "") + giftCard() + (own ? mBadgeBlock(S.real.email) : "") + (S.me.role==="lead" ? `<div class="sec"><span>Bereiche</span></div>${moreTiles()}${tourCards()}` : ""); }
+  return teamNudge() + leadDash() + (own ? riserBlock(S.real.email) : "") + giftCard() + eowCard() + (own ? mBadgeBlock(S.real.email) : "") + (S.me.role==="lead" ? `<div class="sec"><span>Bereiche</span></div>${moreTiles()}${tourCards()}` : ""); }
 function tourCards(){
   if (S.real?.role!=="lead" || S.viewAs) return "";
   const c=(r,t,x)=>`<button class="tcard" data-tourprev="${r}"><span class="tci">${ic("i-compass")}</span><span><b>${t}</b><small>${x}</small></span><span class="tplay">${ic("i-play")}</span></button>`;
@@ -1453,7 +1462,7 @@ function dCat(id,i,title,rows,emptyTxt,openIt){
     <div class="drows">${rows.length?rows.map(([go,l,n])=>`<button class="drow" ${go}><b>${n}</b><span>${l}</span>${ic("i-chev")}</button>`).join(""):`<p class="muted">${emptyTxt}</p>`}</div></details>`;
 }
 function leadDash(){
-  setTimeout(lvRankSave, 500);
+  setTimeout(()=>{ lvRankSave(); eowSave(); }, 500);
   const c=dashCounts(), lead=c.lead, rem=[...(lead?usageReminders():[]), ...myReminders(), ...(lead?monthReminders():[])], T=x=>`data-tab="${x}"`;
   return `<div class="stack"><span class="eyebrow">Agenturleitung</span><h1>Hallo, <em>${esc(firstName(S.real))}</em></h1></div>
     ${remindRows(rem)}
@@ -1687,6 +1696,7 @@ function mgrStart(){
     ${dCat("cal","i-cal","Termine",[[T("termine"),"1:1-Gespräche gebucht",bk]],"Keine Termine gebucht")}
     </div>
     ${giftCard()}
+    ${eowCard()}
     ${riserBlock(me.email)}
     ${mBadgeBlock(me.email)}
     <div class="sec"><span>Bereiche</span></div>
@@ -2034,7 +2044,7 @@ function mixRow(P, mine){
   const top=MIX.filter(([k])=>P[k]).sort((x,y)=>P[y[0]]-P[x[0]])[0];
   const say=!top ? (mine?"Sammle deine ersten Erfahrungspunkte mit dem Hook des Tages.":"Noch keine Erfahrungspunkte gesammelt.")
     : `${mine?"Du wächst":"Wächst"} vor allem durch <b>${MIX_SAY[top[0]]}</b>.`;
-  return `<div class="mixrow">${donut(P,96)}<div class="mixr"><div class="legend">${MIX.map(([k,l,c])=>`<span><i style="background:${c}"></i>${l} <b>${fmtN(P[k])}</b></span>`).join("")}</div><div class="typeline">${say}</div></div></div>`;
+  return `<div class="mixrow">${donut(P,96)}<div class="mixr"><div class="legend">${MIX.map(([k,l,c])=>k==="live"?`<button class="mixinfo" data-livewhy="1" aria-label="Warum Live erst am 1. zählt"><i style="background:${c}"></i>${l}&nbsp;<b>${fmtN(P[k])}</b><em>i</em></button>`:`<span><i style="background:${c}"></i>${l} <b>${fmtN(P[k])}</b></span>`).join("")}</div><div class="typeline">${say}</div></div></div>`;
 }
 function lvHero(email, mine){
   const xp=xpOf(email), L=levelOf(xp), nx=LV_STYLE[L.i+1];
@@ -2057,7 +2067,7 @@ function openLvSheet(email){
   const xp=xpOf(email), L=levelOf(xp);
   const ways=[["i-check","Tagesbonus abholen","5 EP pro Tag, am 7. Tag +25"],["i-spark","Hook des Tages öffnen","10 EP pro Tag"],["i-bulb","Impuls der Woche","20 EP + 10 je richtige Antwort"],
     ["i-cal","Kampagne durchlesen","15 EP je Kampagne"],["i-play","Akademie-Inhalt ansehen","15 EP je Inhalt"],["i-quiz","Quiz machen","50 EP je Quiz"],
-    ["i-fire","Live gehen","10 EP je gültigem Live-Tag im Monat"],["i-trophy","Top 10 der Agentur","bis 300 EP im Monat"],["i-star","Monatsziel erreichen","250 EP"],["i-rocket","Streamer einladen","300 EP + Money Gun je neuem Streamer"]];
+    ["i-fire","Live gehen","10 EP je gültigem Live-Tag, gutgeschrieben am 1. für den Vormonat"],["i-trophy","Top 10 der Agentur","bis 300 EP im Monat"],["i-star","Monatsziel erreichen","250 EP"],["i-rocket","Streamer einladen","300 EP + Money Gun je neuem Streamer"]];
   if (inBootcamp(m)) ways.push(["i-learn","Bootcamp","50 EP je Abgabe, 200 EP fürs Bestehen"]);
   sheet(`<div class="sh lvsh" style="${lvVars(L.i)}">${lvRing(email,92)}<div><span class="eyebrow">Stufe ${L.n} · ${esc(L.name)}</span><h2>${fmtN(xp)} EP</h2>
       <small class="muted">${L.next!=null?`noch ${fmtN(L.next-xp)} bis ${esc(L.nextName)}`:"höchste Stufe erreicht"}</small></div></div>
@@ -2132,6 +2142,7 @@ function openInvite(){
   const url=INVITE_URL(), creator=S.me.role==="creator";
   sheet(`<div class="sh"><span class="eyebrow">LIVEdream Agency</span><h2>Streamer einladen</h2></div>
     <p class="soft">Schick diesen Link an Streamer, die zu uns passen. Wer über dich zur Agentur kommt, bringt dir eine <b>Money Gun</b> und <b>${REC_XP} EP</b>, sobald wir es bestätigt haben.</p>
+    <p class="livewhy">${ic("i-lock")}<span><b>Gut zu wissen:</b> Die Agenturleitung schaut sich jede Bewerbung an und darf Streamer auch ablehnen, wenn sie nicht zu unseren Standards passen. Dann gibt es leider keine Belohnung. Lade also am besten nur Streamer ein, die regelmäßig live gehen und zu uns passen.</span></p>
     <div class="invlink"><code>${esc(url)}</code></div>
     <div class="actions"><button class="btn" id="inv-share">${ic("i-rocket")} Link teilen</button><button class="btn ghost" id="inv-copy">Kopieren</button></div>
     ${creator && !S.noUpd11 && !S.viewAs ? `<div class="sec"><span>Jemand ist über dich gekommen?</span></div>
@@ -2160,7 +2171,7 @@ function recruitView(){
   const open=S.refs.filter(r=>r.status==="offen"), ok=S.refs.filter(r=>r.status==="ok"), who=e=>{ const m=member(e); return m?esc(label(m)):esc(e); };
   const creators=S.members.filter(m=>m.role==="creator").sort((a,b)=>label(a).localeCompare(label(b)));
   const board=[...new Set(ok.map(r=>r.recruiter_email))].map(e=>[e,recOk(e)]).sort((a,b)=>b[1]-a[1]);
-  return `<div class="stack"><span class="eyebrow">Agenturleitung</span><h1>Recruiting</h1><p class="muted">Gemeldete Streamer bestätigen, Money Guns abhaken.</p></div>
+  return `<div class="stack"><span class="eyebrow">Agenturleitung</span><h1>Recruiting</h1><p class="muted">Gemeldete Streamer bestätigen, Money Guns abhaken. Passt jemand nicht zu unseren Standards, darfst du ablehnen. Creator sehen beim Einladen einen Hinweis dazu.</p></div>
   ${inviteBar()}
   <div class="sec"><span>Wartet auf Bestätigung</span><small>${open.length}</small></div>
   ${open.length?`<div class="list">${open.map(r=>`<div class="row"><div class="head"><b>@${esc(r.recruit_handle)}</b><span class="muted">${r.source==="registrierung"?"bei Registrierung":"gemeldet"} · ${fmtDate(r.created_at.slice(0,10))}</span></div>
@@ -2376,35 +2387,71 @@ function topLists(){
     <div class="panel top2">${col("Diamanten","i-gem",L("d"))}${col("Fleißigste","i-fire",L("t"))}</div>`;
 }
 
-/* ---------- App-Rangliste nach Erfahrungspunkten: Leitung berechnet, Top 10 wird für alle in settings.lvrank gespeichert ---------- */
+/* ---------- App-Rangliste nach Erfahrungspunkten der laufenden Woche: Leitung berechnet, Top 10 wird für alle in settings.lvrank gespeichert ---------- */
+/* Woche = Montag 0 Uhr bis Sonntag 24 Uhr. Gezählt werden alle EP mit Datum (App, Lernen, Quizze); Live-EP kommen erst am 1. und zählen hier nicht. */
+const wkStart = (n=0) => { const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)+7*n); return +d; };
+const xpBetween = (e, a, b) => xpSince(e, a-1) - xpSince(e, b-1);
 function lvRankAll(){
-  return allCreators().filter(m=>m.handle).map(m=>{ const x=xpOf(m.email); return { e:m.email, h:String(m.handle).replace(/^@/,""), x, l:levelOf(x).i }; })
-    .sort((a,b)=>b.x-a.x || a.h.localeCompare(b.h));
+  const t0=wkStart(0), t1=wkStart(1), p0=wkStart(-1);
+  return allCreators().filter(m=>m.handle).map(m=>{ const x=xpOf(m.email); return { e:m.email, h:String(m.handle).replace(/^@/,""), x, l:levelOf(x).i, w:xpBetween(m.email,t0,t1), pw:xpBetween(m.email,p0,t0) }; })
+    .sort((a,b)=>b.w-a.w || b.x-a.x || a.h.localeCompare(b.h));
 }
 function lvRankTop(){
-  if (window.__DEMO || (S.real?.role!=="creator")) return lvRankAll().slice(0,10).map(r=>({ h:r.h, l:r.l }));
-  try { return JSON.parse(S.settings.lvrank||"{}").top || []; } catch { return []; }
+  if (window.__DEMO || (S.real?.role!=="creator")) return lvRankAll().filter(r=>r.w>0).slice(0,10).map(r=>({ h:r.h, l:r.l }));
+  try { const v=JSON.parse(S.settings.lvrank||"{}"); return v.at && v.at>=isoDay(new Date(wkStart(0))) ? (v.top||[]) : []; } catch { return []; }
 }
 let lvRankSaved=false;
 function lvRankSave(){
   if (lvRankSaved || window.__DEMO || S.real?.role!=="lead" || S.viewAs) return; lvRankSaved=true;
-  const top=lvRankAll().slice(0,10).map(r=>({ h:r.h, l:r.l }));
+  const top=lvRankAll().filter(r=>r.w>0).slice(0,10).map(r=>({ h:r.h, l:r.l, n:nickOf(member(r.e))||"" }));
   let old=null; try { old=JSON.parse(S.settings.lvrank||"null"); } catch {}
   if (old && JSON.stringify(old.top)===JSON.stringify(top) && old.at===isoDay(new Date())) return;
   const v=JSON.stringify({ at:isoDay(new Date()), top });
   sb.from("settings").upsert({ key:"lvrank", value:v }, { onConflict:"key" }).then(r=>{ if (!r.error) S.settings.lvrank=v; else console.warn(r.error); });
 }
 function lvRankBlock(){
-  const top=lvRankTop(); if (top.length<3) return "";
-  const medal=["🥇","🥈","🥉"], meH=S.me?.handle?String(S.me.handle).replace(/^@/,"").toLowerCase():"";
-  return `<div class="sec"><span>App-Rangliste</span><small>nach Erfahrungspunkten</small></div>
-    <div class="panel"><ol class="lvrank">${top.map((r,i)=>`<li class="${r.h.toLowerCase()===meH?"me":""}"><span class="pl">${medal[i]||i+1}</span>${lvHex(r.l,26)}<b>@${esc(r.h)}</b><small>${esc(LEVELS[r.l]?.[1]||"")}</small></li>`).join("")}</ol></div>`;
+  if (S.noUpd9) return "";
+  const top=lvRankTop(), medal=["🥇","🥈","🥉"], meH=S.me?.handle?String(S.me.handle).replace(/^@/,"").toLowerCase():"";
+  return `<div class="sec"><span>App-Rangliste · diese Woche</span><small>wöchentlich</small></div>
+    <div class="panel stack"><p class="lvrinfo">${ic("i-crown")}<span>Die Rangliste startet <b>jeden Montag neu</b>. Wer in der Woche die meisten Erfahrungspunkte sammelt und am Sonntag auf <b>Platz 1</b> steht, wird die ganze nächste Woche als <b>Empfehlung der Woche</b> allen in der App vorgestellt.</span></p>
+    ${top.length?`<ol class="lvrank">${top.map((r,i)=>`<li class="${r.h.toLowerCase()===meH?"me":""}"><span class="pl">${medal[i]||i+1}</span>${lvHex(r.l,26)}<b>@${esc(r.h)}</b><small>${esc(LEVELS[r.l]?.[1]||"")}</small></li>`).join("")}</ol>`
+      :`<p class="muted" style="margin:0">Diese Woche hat noch niemand Erfahrungspunkte gesammelt. Hol dir den Tagesbonus und sei vorne mit dabei!</p>`}</div>`;
 }
 function lvRankView(){
   const all=lvRankAll();
   return `<div class="sh"><span class="eyebrow">Alle Creator</span><h2>App-<em>Rangliste</em></h2></div>
-    <p class="muted">Sortiert nach Erfahrungspunkten. Creator sehen nur die Top 10 mit Stufe, ohne Zahlen.</p>
-    <div class="panel"><ol class="lvrank full">${all.map((r,i)=>`<li><span class="pl">${i+1}</span>${lvHex(r.l,26)}<b>@${esc(r.h)}</b><small>${esc(LEVELS[r.l][1])} · ${fmtN(r.x)} EP</small></li>`).join("")||`<p class="muted">Noch keine Creator registriert.</p>`}</ol></div>`;
+    <p class="muted">Sortiert nach den Erfahrungspunkten dieser Woche (Montag bis Sonntag), jeden Montag geht es von vorn los. Live-EP zählen hier nicht, weil sie erst am 1. für den ganzen Vormonat kommen. Platz 1 der Vorwoche wird die ganze Woche als Empfehlung der Woche gezeigt. Creator sehen nur die Top 10 mit Stufe, ohne Zahlen.</p>
+    <div class="panel"><ol class="lvrank full">${all.map((r,i)=>`<li><span class="pl">${i+1}</span>${lvHex(r.l,26)}<b>@${esc(r.h)}</b><small>${fmtN(r.w)} EP diese Woche · ${fmtN(r.x)} gesamt</small></li>`).join("")||`<p class="muted">Noch keine Creator registriert.</p>`}</ol></div>`;
+}
+/* ---------- Empfehlung der Woche: Platz 1 der App-Rangliste, fest für die ganze Woche (Leitung speichert ihn in settings.lvweek) ---------- */
+function eowPick(){
+  let w=null; try { w=JSON.parse(S.settings.lvweek||"null"); } catch {}
+  if (w && w.wk===weekKey() && w.h) return w;
+  if (!window.__DEMO && S.real?.role==="creator") return null;
+  const r=[...lvRankAll()].sort((a,b)=>b.pw-a.pw || b.x-a.x)[0]; if (!r || !r.pw) return null;
+  return { wk:weekKey(), h:r.h, l:r.l, n:nickOf(member(r.e))||"" };
+}
+let eowSaved=false;
+function eowSave(){
+  if (eowSaved || window.__DEMO || S.real?.role!=="lead" || S.viewAs) return; eowSaved=true;
+  let w=null; try { w=JSON.parse(S.settings.lvweek||"null"); } catch {}
+  if (w && w.wk===weekKey()) return;
+  const r=[...lvRankAll()].sort((a,b)=>b.pw-a.pw || b.x-a.x)[0]; if (!r || !r.pw) return;
+  const v=JSON.stringify({ wk:weekKey(), at:isoDay(new Date()), h:r.h, l:r.l, n:nickOf(member(r.e))||"" });
+  sb.from("settings").upsert({ key:"lvweek", value:v }, { onConflict:"key" }).then(x=>{ if (!x.error) S.settings.lvweek=v; else console.warn(x.error); });
+}
+function eowCard(){
+  if (S.noUpd9) return ""; const w=eowPick(); if (!w) return "";
+  const meH=S.me?.handle?hnorm(S.me.handle):"", mine=hnorm(w.h)===meH && S.me.role==="creator";
+  const p=[...S.members, ...(S.peers||[])].find(m=>hnorm(m.handle)===hnorm(w.h));
+  const pic=p?.avatar?`<span class="avabtn hav eowava">${avaInner(p)}</span>`:lvHex(w.l,52);
+  const lv=LEVELS[w.l]?.[1]||"";
+  return `<div class="panel eow" style="${lvVars(w.l)}">
+    <div class="eowh"><span class="eyebrow">${ic("i-crown")} Empfehlung der Woche</span><small class="muted">Platz 1 der App-Rangliste letzte Woche</small></div>
+    <div class="eowp">${pic}<div class="eowt"><b>${w.n?esc(w.n)+" ":""}<span class="eowhd">@${esc(w.h)}</span></b><small>Stufe ${w.l+1} · ${esc(lv)}</small></div></div>
+    <p class="eowtx">${mine?"Das bist du! Du warst letzte Woche die Nummer 1, deshalb stellen wir dich diese Woche allen in der App vor. Stark gemacht! 🏆"
+      :"Niemand hat letzte Woche in der App mehr Erfahrungspunkte gesammelt. Schau in den Lives vorbei und lass ein bisschen Liebe da. 💜"}</p>
+    ${mine?"":`<a class="btn ghost small" href="https://www.tiktok.com/@${encodeURIComponent(w.h)}" target="_blank" rel="noopener">${ic("i-tiktok")} Auf TikTok ansehen</a>`}</div>`;
 }
 /* ---------- App-Nutzung: was jede Person an einem Tag in der App gemacht hat (nur Agenturleitung) ---------- */
 const USE_PAGE = { start:"Start", lernen:"Lernen", "lernen:bootcamp":"Bootcamp", "lernen:akademie":"Akademie", "lernen:quiz":"Quizze", kalender:"Kalender", anim:"Animationen", profil:"Profil", termine:"1:1-Termine", match:"Match-Börse", erfolge:"Erfolge-Wand", team:"Unser Team", geschenke:"Geschenke", memory:"Memory", folgen:"Follower",
@@ -2425,6 +2472,7 @@ const dayShift = (k, n) => { const d=new Date(k+"T12:00"); d.setDate(d.getDate()
 function useText(r){
   const k=USE_KIND[r.kind] || ["i-spark", r.kind], i=String(r.info||"");
   let t=k[1];
+  if (r.kind==="view" && i.startsWith("bot:")) return `Fragen-Bot: ${esc(i.slice(4))}`;
   if (r.kind==="view"){ const [p,sub]=i.split(":"); t = p==="thema" ? `Bootcamp-Thema ${esc(sub)} geöffnet${S.areas.find(a=>String(a.n)===sub)?": "+esc(S.areas.find(a=>String(a.n)===sub).title):""}` : p==="person" ? "Creator-Profil angesehen" : `Seite: ${esc(USE_PAGE[i]||USE_PAGE[p]||i)}`; return t; }
   if (r.kind==="gift"){ const [g,to]=i.split("|"); return `${t}: ${esc((GIFTS.find(x=>x[0]===g)||[0,g])[1])}${to?" an "+esc(to):""}`; }
   if (r.kind==="giftopen") return `${t}: ${esc((GIFTS.find(x=>x[0]===i)||[0,i])[1])}`;
@@ -2738,6 +2786,40 @@ async function sendQuestion(){
   S.kkDraft=""; closeSheet(); toast("Danke! Deine Nachricht ist anonym angekommen. 💜");
 }
 
+/* ---------- Fragen-Bot: feste Antworten aus faq.js plus beantwortete Fragen aus „Sag's uns“, ohne KI ---------- */
+function botList(){
+  const base=window.ldaFaqFor ? window.ldaFaqFor(S.me.role) : [];
+  const pub=(S.questions||[]).filter(q=>q.published && q.answer).map(q=>({ q:q.body, a:q.answer, k:[] , sag:true }));
+  return base.concat(pub);
+}
+function botGo(f){
+  const g=S.me.role==="creator" ? (f.goC||f.go) : (f.goS||(f.go && !["start","profil","termine"].includes(f.go[1]) ? f.go : null));
+  return g ? `<button class="btn ghost small" data-tab="${esc(g[1])}" ${g[2]?`data-learn="${esc(g[2])}"`:""}>${esc(g[0])} ${ic("i-chev")}</button>` : "";
+}
+function botMsgs(){
+  return (S.bot||[]).map(m=> m.me ? `<div class="bm me">${esc(m.t)}</div>`
+    : `<div class="bm"><span class="bav">${ic("i-chat")}</span><div>${m.html}</div></div>`).join("");
+}
+function botAnswer(f){ return `<b>${esc(f.q)}</b><p>${esc(f.a)}</p>${botGo(f)}`; }
+function botChips(list){ return `<div class="bchips">${list.slice(0,6).map(f=>`<button class="chip" data-botq="${esc(f.q)}">${esc(f.q)}</button>`).join("")}</div>`; }
+function openBot(){
+  const L=botList();
+  if (!S.bot) S.bot=[{ html:`<p>Hi ${esc(firstName(S.me))}! 👋 Ich beantworte häufige Fragen zur App und zur Agentur. Tipp eine Frage an oder schreib sie unten rein.</p>${botChips(L)}` }];
+  sheet(`<div class="sh"><span class="eyebrow">Hilfe</span><h2>Fragen & <em>Antworten</em></h2></div>
+    <div class="botlog" id="botlog">${botMsgs()}</div>
+    <div class="botin"><input id="botq" type="text" maxlength="200" placeholder="Deine Frage, z. B. Wie bekomme ich EP?" autocomplete="off"><button class="btn small" id="bot-send">Fragen</button></div>
+    <button class="lnk botall" id="bot-all">Alle Fragen anzeigen</button>`);
+  requestAnimationFrame(()=>{ const l=$("#botlog"); if (l) l.scrollTop=l.scrollHeight; });
+}
+function botAsk(text){
+  text=String(text||"").trim(); if (!text) return;
+  const L=botList(), exact=L.find(f=>f.q===text), hits=exact?[exact]:window.ldaFaqFind(text, L);
+  S.bot.push({ me:true, t:text });
+  if (hits.length) S.bot.push({ html: botAnswer(hits[0]) + (hits.length>1 && !exact ? `<small class="muted">Meintest du vielleicht:</small>${botChips(hits.slice(1,4))}` : "") });
+  else S.bot.push({ html:`<p>Dazu habe ich leider keine Antwort. ${S.me.role==="creator"?"Frag am besten deinen Manager oder schick die Frage anonym über „Sag's uns“. Die Antwort erscheint dann auch hier.":"Frag am besten in der Agenturleitung nach."}</p>${S.me.role==="creator"&&!S.noUpd5?`<button class="btn ghost small" id="kk-open">Anonym fragen</button>`:""}${botChips(L.slice(0,4))}` });
+  if (!window.__DEMO && S.real && !S.viewAs) useLog("view", ("bot:"+(hits[0]?hits[0].q:"ohne passende Antwort")).slice(0,80));
+  openBot(); setTimeout(()=>$("#botq")?.focus(),50);
+}
 /* ---------- Fenster (Sheet) ---------- */
 function sheet(html, center){
   let w=$("#sheet");
@@ -3875,6 +3957,13 @@ function rwOf(b){
   const tier=i>=0?REWARDS[i]:null, next=REWARDS[i+1]||null, ok=h>=RW_HOURS;
   return { d, h, ok, tier, next, got:ok&&tier?tier:null, missH:Math.max(0,Math.ceil((RW_HOURS-h)*10)/10), missD:next?next[0]-d:0 };
 }
+function openLiveWhy(){
+  const mine=S.me.role==="creator";
+  sheet(`<div class="sh"><span class="eyebrow">${ic("i-clock")} Live-Daten</span><h2>Warum ändert sich <em>Live</em> nicht sofort?</h2></div>
+    <p>TikTok gibt uns die Live-Daten nicht täglich, sondern nur <b>einmal im Monat</b> als Liste.</p>
+    <p>Am <b>1. jedes Monats</b> tragen wir den ganzen Vormonat ein. Dann ${mine?"siehst du deine":"stehen hier die"} Live-Zeit, Diamanten und Live-Belohnung, und ${mine?"du bekommst":"es gibt"} die EP für alle Live-Tage.</p>
+    <p class="muted">${mine?"Bis dahin bleibt Live bei dir unverändert, auch wenn du live warst. Keine Sorge: Jedes Live zählt trotzdem schon jetzt. 💜":"Bis dahin bleibt Live unverändert, auch wenn live gegangen wurde."}</p>`, true);
+}
 const fmtH = h => String(Math.round((h||0)*10)/10).replace(".",",");
 const rwBar = (v,max) => `<div class="rwbar"><i style="width:${max?Math.min(100,Math.round(v/max*100)):100}%"></i></div>`;
 function rewardCard(email, mine){
@@ -3886,7 +3975,7 @@ function rewardCard(email, mine){
     : r.ok ? `<p class="rwmiss">Bis zur ersten Belohnung (${first[2]} ${esc(first[1])}) fehlten noch <b>${fmtN(first[0]-r.d)} 💎</b>.</p>`
     : `<p class="rwmiss">Für die erste Belohnung (${first[2]} ${esc(first[1])}) fehlten <b>${fmtH(r.missH)} Std.</b> Live-Zeit und <b>${fmtN(first[0]-r.d)} 💎</b>.</p>`;
   const goal=r.next||r.tier;
-  return `<div class="sec"><span>Live-Belohnung · ${esc(mon)}</span><small>laut Backstage</small></div>
+  return `<div class="sec"><span>Live-Belohnung · ${esc(mon)}</span><button class="mixinfo sm" data-livewhy="1" aria-label="Warum sich die Live-Zahlen erst am 1. ändern">laut Backstage <em>i</em></button></div>
   <div class="panel rw stack">${msg}
     <div class="rwrow"><span>${ic("i-clock")} Live-Zeit</span><small>${fmtH(r.h)} / ${RW_HOURS} Std.${r.ok?" ✓":""}</small></div>${rwBar(r.h,RW_HOURS)}
     <div class="rwrow"><span>${ic("i-gem")} Diamanten</span><small>${fmtN(r.d)} / ${fmtN(goal[0])}${r.next?` bis ${r.next[2]} ${esc(r.next[1])}`:" · höchste Stufe"}</small></div>${rwBar(r.d,goal[0])}
@@ -4092,6 +4181,11 @@ document.addEventListener("click", async e => {
   if (t.id==="rf-add") return refAdd();
   if (t.id==="tt-add") return addTikTok();
   if (t.id==="share-app") return openShare();
+  if (t.dataset.livewhy) return openLiveWhy();
+  if (t.id==="bot-open") return openBot();
+  if (t.id==="bot-send") return botAsk($("#botq")?.value);
+  if (t.dataset.botq) return botAsk(t.dataset.botq);
+  if (t.id==="bot-all"){ S.bot.push({ html:`<p>Das sind alle Fragen, die ich kenne:</p><div class="bchips">${botList().map(f=>`<button class="chip" data-botq="${esc(f.q)}">${esc(f.q)}</button>`).join("")}</div>` }); return openBot(); }
   if (t.id==="sh-copy") return copyTxt($("#sh-text").value, "Text kopiert ✓");
   if (t.id==="sh-link") return copyTxt(APP_URL(), "Link kopiert ✓");
   if (t.id==="sh-wa"){ const u="https://wa.me/?text="+encodeURIComponent($("#sh-text").value); window.open(u,"_blank","noopener") || (location.href=u); return; }
@@ -4284,6 +4378,7 @@ document.addEventListener("keydown", e => {
   if (e.target.id==="email" && !$("#pw")) (S._loginMode==="register" ? register() : sendLink());
   if (e.target.id==="code") verifyCode();
   if (e.target.id==="an-wa") aniWaSave();
+  if (e.target.id==="botq") botAsk(e.target.value);
 });
 
 /* Brücke für tour.js */

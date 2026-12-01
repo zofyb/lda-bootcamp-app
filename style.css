@@ -1234,3 +1234,62 @@ label.f input:disabled{opacity:.55}
 .svh{display:flex;gap:12px;align-items:center}
 .svh>div{flex:1;min-width:0}
 .svh small{display:block}
+/* Empfehlung der Woche */
+.eow{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:10px;box-shadow:inset 0 0 0 1px rgba(255,176,23,.28)}
+.eow::before{content:"";position:absolute;inset:-40% -20% auto auto;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--lb) 30%,transparent),transparent 70%);pointer-events:none}
+.eowh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.eowh .eyebrow{display:inline-flex;align-items:center;gap:6px;color:var(--gold)}
+.eowh .eyebrow .ico{width:15px;height:15px}
+.eowh small{font-size:12px}
+.eowp{display:flex;align-items:center;gap:14px;position:relative}
+.eowava{width:52px;height:52px;flex:none}
+.eowt{display:flex;flex-direction:column;min-width:0}
+.eowt b{font:800 18px var(--head);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eowt .eowhd{color:var(--lilac);font-weight:700;font-size:15px}
+.eowt small{color:var(--muted);font-size:12.5px}
+.eowtx{margin:0;font-size:14px;line-height:1.45}
+.eow .btn{align-self:flex-start;display:inline-flex;align-items:center;gap:6px}
+.eow .btn .ico{width:15px;height:15px}
+/* Logos zum Herunterladen */
+.logos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.logo-dl{display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--line);color:var(--fg);text-decoration:none}
+.logo-dl:hover{border-color:rgba(214,64,159,.45)}
+.logo-dl .lgimg{display:grid;place-items:center;aspect-ratio:4/3;border-radius:10px;margin-bottom:4px;
+  background:repeating-conic-gradient(rgba(255,255,255,.07) 0 25%,transparent 0 50%) 0 0/16px 16px,rgba(0,0,0,.25)}
+.logo-dl img{max-width:86%;max-height:86%;object-fit:contain}
+.logo-dl b{font-size:13.5px}
+.logo-dl small{font-size:11.5px}
+.logo-dl .chip{align-self:flex-start;margin-top:4px}
+.lgnote{font-size:12px;margin:2px 0 0}
+/* Hinweis: Live-Daten kommen einmal im Monat */
+.livewhy{display:flex;gap:9px;align-items:flex-start;margin:2px 0 0;padding:9px 11px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);font-size:12.5px;line-height:1.45;color:var(--muted)}
+.livewhy b{color:var(--fg);font-weight:700}
+.livewhy .ico{width:15px;height:15px;flex:none;margin-top:2px;color:var(--lilac)}
+/* Fragen-Bot */
+.hbtn.helpbtn{font:800 17px var(--head);color:var(--lilac)}
+.botlog{display:flex;flex-direction:column;gap:10px;max-height:min(52vh,460px);overflow-y:auto;padding:2px 2px 4px;overscroll-behavior:contain}
+.bm{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.45}
+.bm>div{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:4px 16px 16px 16px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.bm p{margin:0}
+.bm b{font-size:14px}
+.bm .btn{align-self:flex-start;display:inline-flex;align-items:center;gap:4px}
+.bm .btn .ico{width:14px;height:14px}
+.bm.me{align-self:flex-end;max-width:85%;background:linear-gradient(135deg,var(--rose),var(--plum));color:#fff;border-radius:16px 4px 16px 16px;padding:9px 12px}
+.bav{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--rose),var(--plum));color:#fff}
+.bav .ico{width:16px;height:16px}
+.bchips{display:flex;flex-wrap:wrap;gap:6px}
+.bchips .chip{text-align:left;white-space:normal;line-height:1.3;font-size:12.5px}
+.botin{display:flex;gap:8px}
+.botin input{flex:1;min-width:0}
+.botall{align-self:center;font-size:13px}
+/* Info-Zeichen zum Antippen (Live-Daten) */
+.mixinfo{all:unset;cursor:pointer;display:inline-flex;align-items:center;font:inherit;color:inherit;text-align:left}
+.legend .mixinfo i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}
+.mixinfo em{font:italic 700 11px Georgia,serif;width:16px;height:16px;border-radius:50%;display:inline-grid;place-items:center;margin-left:6px;color:var(--gold);border:1px solid rgba(255,176,23,.55);background:rgba(255,176,23,.1)}
+.mixinfo.sm{font-size:12px;color:var(--muted)}
+.avabtn.hav.eowava{width:52px;height:52px}
+.lvrinfo{display:flex;gap:9px;align-items:flex-start;margin:0;font-size:13px;line-height:1.45;color:var(--soft)}
+.lvrinfo b{color:#fff}
+.lvrinfo .ico{width:16px;height:16px;flex:none;margin-top:2px;color:var(--gold)}
+.sec .mixinfo.sm{letter-spacing:0;text-transform:none;font:500 12px var(--body);color:var(--muted);white-space:nowrap;flex:none}
+.sec .mixinfo.sm em{font:italic 700 11px Georgia,serif;letter-spacing:0}
