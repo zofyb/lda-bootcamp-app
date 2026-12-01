@@ -539,7 +539,7 @@ function render(keepScroll){
   afterRender(); watchAni(); fab(); useTrackView();
   hydrate().catch(console.error);
   window.tourAuto?.();
-  frameNews(); frameVids();
+  frameNews(); frameVids(); window.adventIntro?.();
 }
 /* Kling-Rahmen in großen Ansichten: eine Endlosschleife (leerer Ring -> Tier -> leerer Ring) als gestapeltes Alpha-Video.
    Sie startet an der Stelle des Standbilds (#t=…), deshalb springt nichts. Höchstens 2 Rahmen-Videos gleichzeitig. */
@@ -1357,9 +1357,9 @@ function startView(){
   const hk=hookToday(), im=impulsNow(), hkDone=S.xp.some(x=>x.creator_email===e&&x.kind==="hook"&&x.ref===todayKey()), imDone=S.xp.some(x=>x.creator_email===e&&x.kind==="impuls"&&x.ref===weekKey());
   return `<div class="hi"><h1>${hello}, <em>${esc(firstName(me))}</em></h1><div class="hirow">${mt?`<button class="title" data-qzshow="${main.quiz}" data-who="${esc(e)}"><i>${ic(TYPE_IC[mt.key]||"i-star")}</i>${esc(mt.name)}</button>`:""}</div></div>
   ${remindRows(myReminders())}
-  ${window.adventCard?.()||""}
   ${xpTodayBlock(e)}
   ${S.noUpd9?"":lvHero(e,true)}
+  ${window.adventCard?.()||""}
   ${giftCard()}
   ${eowCard()}
   ${S.noUpd9?"":rewardCard(e,true)}
@@ -1424,7 +1424,7 @@ function profileView(email){
 }
 function moreTiles(){
   const qn=S.questions.filter(qNew).length;
-  const it=[...(window.adventActive?.()?[["advent","i-gift","Adventskalender"]]:[]),...(S.real?.role==="lead"?[["nutzung","i-list","App-Nutzung"],["faq","i-chat","Fragen-Bot"]]:[]),["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(window.chatReady?.()?[["lounge","i-chat","Lounge-Chat",window.chatDot()],["wand","i-palette","Traumwand"]]:[]),...(S.noUpd24?[]:[["memory","i-game","Memory"]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.real?.role==="lead"&&!S.noUpd9?[["stufen","i-gift","Stufen-Belohnungen"]]:[]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
+  const it=[...(S.real?.role==="lead" && window.adventActive?.()?[["advent","i-gift","Adventskalender"]]:[]),...(S.real?.role==="lead"?[["nutzung","i-list","App-Nutzung"],["faq","i-chat","Fragen-Bot"]]:[]),["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(window.chatReady?.()?[["lounge","i-chat","Lounge-Chat",window.chatDot()],["wand","i-palette","Traumwand"]]:[]),...(S.noUpd24?[]:[["memory","i-game","Memory"]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.real?.role==="lead"&&!S.noUpd9?[["stufen","i-gift","Stufen-Belohnungen"]]:[]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
   return `<div class="tiles">${it.map(([k,i,l,n])=>`<button class="tile" data-tab="${k}"><span class="tic">${ic(i)}</span>${l}${n?`<i class="dot">${n}</i>`:""}</button>`).join("")}<a class="tile" href="${esc(MERCH_URL())}" target="_blank" rel="noopener"><span class="tic">${ic("i-heart")}</span>Merch-Shop</a>${waTile()}${partnerTiles()}</div>`;
 }
 function leadStart(){ if (S.me.role==="manager") return mgrStart(); const own=S.me.role==="lead" && !S.viewAs;
@@ -1740,6 +1740,7 @@ function myReminders(){
   }
   if (me.role==="creator") drawsOpen(me.email).forEach(lv=>out.unshift({ id:"lvdraw"+lv, hot:true, t:`Stufe ${lv} erreicht: Deine Belohnung wartet 🎁`, s:"Antippen und eine von mehreren Varianten ziehen", go:`data-lvdraw="${lv}"` }));
   if (!S.noUpd24) giftNew().forEach(g=>out.unshift({ id:"gift"+g.id, t:`Du hast ein Geschenk von ${esc(fullLabel(member(g.from_email))||"jemandem")} 🎁`, s:"Antippen zum Auspacken", go:`data-gopen="${esc(g.id)}"` }));
+  if (me.role==="manager") (window.adventNudge?.()||[]).forEach(x=>out.unshift(x));
   if (!S.noUpd14 && me.role==="manager" && !(S.av||[]).some(a=>a.owner_email===me.email))
     out.unshift({ id:"avset"+t, hot:true, t:"Trag deine festen Zeiten für 1:1-Termine ein", s:"Erst dann können deine Creator ein Gespräch bei dir buchen.", go:`data-tab="termine"` });
   if (!S.noUpd7){
