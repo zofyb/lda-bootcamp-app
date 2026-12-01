@@ -148,6 +148,110 @@
         </g>
       <g>${spin(18,0,360,100,-4)}<path d="${star4(124,-18,3.2)}" fill="#fff6dc" opacity=".9"/></g>`; } };
 
+  /* Gemeinsamer Ring der Quiz-Rahmen: dunkle Basis, Verlaufsband mit Licht oben/Schatten unten, feine Kanten */
+  const qRing=(u,c,edge,w=15)=>`
+      <linearGradient id="${u}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".3" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient>
+      <linearGradient id="${u}sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient>
+      <filter id="${u}gl" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <filter id="${u}bl" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4"/></filter></defs>
+      <circle cx="100" cy="100" r="88" fill="none" stroke="#07030f" stroke-opacity=".7" stroke-width="${w+10}"/>
+      <circle cx="100" cy="100" r="88" fill="none" stroke="url(#${u}r)" stroke-width="${w}"/>
+      <circle cx="100" cy="100" r="88" fill="none" stroke="url(#${u}sh)" stroke-width="${w}"/>
+      <circle cx="100" cy="100" r="${88-w/2-.6}" fill="none" stroke="${edge}" stroke-opacity=".9" stroke-width="1.1"/>
+      <circle cx="100" cy="100" r="${88+w/2+.6}" fill="none" stroke="${edge}" stroke-opacity=".7" stroke-width="1"/>`;
+  const sweep=(u,dur=6)=>`<g filter="url(#${u}bl)"><circle cx="100" cy="100" r="88" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="8" stroke-linecap="round" stroke-dasharray="30 523">${spin(dur,-90,270)}</circle></g>`;
+  const pulse=(attr,vals,dur,begin=0)=>`<animate attributeName="${attr}" values="${vals}" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/>`;
+  const sway=(a,cx,cy,dur)=>`<animateTransform attributeName="transform" type="rotate" values="${-a} ${cx} ${cy};${a} ${cx} ${cy};${-a} ${cx} ${cy}" dur="${dur}s" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" repeatCount="indefinite"/>`;
+
+  FR["typ-matcher"] = { name:"Der Matcher", svg:(u)=>{
+    const notch=[...Array(24)].map((_,k)=>{ const a=k*15; if (a>240&&a<300) return ""; const [x,y]=P(88,a); return `<rect x="${f(x-1.6)}" y="${f(y-4)}" width="3.2" height="8" rx="1" transform="rotate(${a+90} ${f(x)} ${f(y)})" fill="#1a0510" opacity=".55"/>`; }).join("");
+    const sword=(s)=>`<g>${`<animateTransform attributeName="transform" type="rotate" values="0 100 18;${s*9} 100 18;0 100 18;0 100 18" keyTimes="0;.12;.24;1" dur="2.6s" repeatCount="indefinite"/>`}
+        <g transform="rotate(${s*40} 100 18)"><path d="M100 -18L102.8 -13L102.8 20L100 23L97.2 20L97.2 -13Z" fill="url(#${u}bd)"/><rect x="93" y="20" width="14" height="3" rx="1.5" fill="#FFB017"/><rect x="98.5" y="23" width="3" height="8" rx="1" fill="#5a1a2e"/><circle cx="100" cy="32.5" r="2.2" fill="#FFB017"/></g></g>`;
+    return `<defs><linearGradient id="${u}bd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#b9b3c9"/></linearGradient>${qRing(u,["#ff8a7a","#c8204a","#4a0626"],"#ffcf8a")}
+      ${notch}${sweep(u,5)}
+      <circle cx="100" cy="12" r="20" fill="#e03a5f" opacity=".35" filter="url(#${u}bl)"/>
+      <g transform="translate(100 16) scale(1.3) translate(-100 -16)">${sword(1)}${sword(-1)}
+      <g transform="translate(100 4)"><path d="${star4(0,0,9)}" fill="#ffe7a8" filter="url(#${u}gl)" opacity="0">${`<animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;.1;.13;.3;1" dur="2.6s" repeatCount="indefinite"/>`}</path></g></g>
+      <path d="M86 186L100 198L114 186L100 191Z" fill="#FFB017" stroke="#5a1a2e" stroke-width=".8"/>`; } };
+
+  FR["typ-gastgeber"] = { name:"Der Gastgeber", svg:(u)=>{
+    const bulbs=[...Array(11)].map((_,k)=>{ const a=198+k*14.4, [x,y]=P(101,a); const c=["#ffe7a8","#ffb3d6","#ffd0a8"][k%3];
+      return `<line x1="${f(x)}" y1="${f(y-3)}" x2="${f(x)}" y2="${f(y)}" stroke="#3a1a2e" stroke-width="1"/><ellipse cx="${f(x)}" cy="${f(y+2.6)}" rx="2.6" ry="3.4" fill="${c}" filter="url(#${u}gl)">${pulse("opacity",".35;1;.35",2.2,(k*.2).toFixed(1))}</ellipse>`; }).join("");
+    const wire=(()=>{ let d=""; for (let k=0;k<=40;k++){ const a=196+k*3.7, r=101+Math.sin(k/40*Math.PI*10)*1.6, [x,y]=P(r,a); d+=(k?"L":"M")+f(x)+" "+f(y-3); } return d; })();
+    return `<defs><radialGradient id="${u}h" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#fff0f6"/><stop offset=".6" stop-color="#ff8cc6"/><stop offset="1" stop-color="#c2408f"/></radialGradient>${qRing(u,["#ff9fcf","#c23a8a","#4e0f42"],"#ffd6a8")}
+      ${sweep(u,8)}
+      <path d="${wire}" fill="none" stroke="#3a1a2e" stroke-width="1"/>${bulbs}
+      <g transform="translate(100 5) scale(1.5)"><circle r="16" fill="#ff8cc6" opacity=".4" filter="url(#${u}bl)">${pulse("r","14;18;14",2.4)}</circle>
+        <path d="M0 9C-14 -1 -12 -12 -5 -11C-2 -11 0 -8 0 -7C0 -8 2 -11 5 -11C12 -12 14 -1 0 9Z" fill="url(#${u}h)" stroke="#fff" stroke-opacity=".6" stroke-width=".8">${`<animateTransform attributeName="transform" type="scale" values="1;1.12;1;1.08;1" keyTimes="0;.12;.24;.36;1" dur="2.4s" repeatCount="indefinite"/>`}</path></g>`; } };
+
+  FR["typ-entertainer"] = { name:"Der Entertainer", svg:(u)=>{
+    const beam=(x,s)=>`<g>${sway(14,x,205,4+s)}<path d="M${x} 205L${x-10} 120L${x+10} 120Z" fill="url(#${u}bm)" opacity=".55"/><rect x="${x-6}" y="200" width="12" height="9" rx="2.5" fill="#2a1030" stroke="#FFB017" stroke-width="1"/></g>`;
+    return `<defs><linearGradient id="${u}bm" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffe7a8" stop-opacity=".9"/><stop offset="1" stop-color="#ffe7a8" stop-opacity="0"/></linearGradient>
+        <linearGradient id="${u}mk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6dc"/><stop offset="1" stop-color="#ffc861"/></linearGradient>${qRing(u,["#ffc35a","#d0308c","#4a0e5a"],"#fff0c0")}
+      ${[...Array(36)].map((_,k)=>{ const [x,y]=P(88,k*10); return `<circle cx="${f(x)}" cy="${f(y)}" r="1.3" fill="#fff6dc">${pulse("opacity",".2;1;.2",1.8,((k%6)*.3).toFixed(1))}</circle>`; }).join("")}
+      ${beam(36,0)}${beam(164,.7)}
+      <g transform="translate(100 2) scale(1.35)"><circle r="18" fill="#ffd27a" opacity=".35" filter="url(#${u}bl)"/>
+        <path d="M-15 -11C-8 -15 8 -15 15 -11C16 2 10 13 0 15C-10 13 -16 2 -15 -11Z" fill="url(#${u}mk)" stroke="#8a3a1a" stroke-width="1"/>
+        <path d="M-9.5 -4Q-6 -8 -2.5 -4Q-6 -2 -9.5 -4Z" fill="#3a1030"/>
+        <path d="M2.5 -4Q6 -8 9.5 -4Q6 -2 2.5 -4Z" fill="#3a1030">${`<animateTransform attributeName="transform" type="scale" additive="sum" values="1 1;1 1;1 .1;1 1;1 1" keyTimes="0;.6;.66;.72;1" dur="3s" repeatCount="indefinite"/>`}</path>
+        <path d="M-7 4Q0 11 7 4Q0 7 -7 4Z" fill="#c2275a"/><path d="M-15 -11L-21 -16L-16 -6Z" fill="#d6409f"/><path d="M15 -11L21 -16L16 -6Z" fill="#d6409f"/></g>`; } };
+
+  FR["typ-kuenstler"] = { name:"Der Künstler", svg:(u)=>{
+    const C=2*Math.PI*88, drops=[["#ff6fae",0],["#ffd27a",120],["#7fd6ff",240]].map(([c,a])=>{ const [x,y]=P(88,a);
+      return `<g>${spin(10,a,a+360)}<circle cx="${f(P(88,-90)[0])}" cy="${f(P(88,-90)[1])}" r="3.6" fill="${c}" stroke="#fff" stroke-opacity=".6" stroke-width=".8"/></g>`; }).join("");
+    return `<defs>${qRing(u,["#ff9f8a","#c8487a","#52186a"],"#ffe0c8",13)}
+      <circle cx="100" cy="100" r="88" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round" stroke-dasharray="${f(C)}" transform="rotate(-90 100 100)">${`<animate attributeName="stroke-dashoffset" values="${f(C)};0;0;${f(-C)}" keyTimes="0;.5;.75;1" dur="6s" repeatCount="indefinite"/>`}</circle>
+      <g>${`<animateTransform attributeName="transform" type="rotate" values="0 100 100;360 100 100;360 100 100" keyTimes="0;.5;1" dur="6s" repeatCount="indefinite"/>`}
+        <g transform="translate(100 12) rotate(35) scale(1.3)"><rect x="-2.2" y="-30" width="4.4" height="20" rx="2" fill="#6a2a8e"/><rect x="-2.6" y="-11" width="5.2" height="5" fill="#c9c2d6"/><path d="M-2.6 -6C-3.5 0 -1 3 0 6C1 3 3.5 0 2.6 -6Z" fill="#ff6fae"/></g></g>
+      ${drops}
+      <g transform="translate(100 197) scale(1.4)"><ellipse rx="16" ry="7" fill="#f4e6d8" stroke="#7a2a7e" stroke-width="1"/><circle cx="-8" cy="-1" r="2.2" fill="#ff6fae"/><circle cx="-2" cy="-3" r="2.2" fill="#ffd27a"/><circle cx="4" cy="-2" r="2.2" fill="#7fd6ff"/><circle cx="9" cy="1" r="2.2" fill="#b98bff"/></g>`; } };
+
+  FR["typ-begleiter"] = { name:"Der Begleiter", svg:(u)=>{
+    const steam=[-5,0,5].map((x,k)=>`<path d="M${x} -16C${x-3} -20 ${x+3} -23 ${x} -27C${x-3} -31 ${x+3} -34 ${x} -38" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="0">${pulse("opacity","0;.8;0",2.6,(k*.8).toFixed(1))}${`<animateTransform attributeName="transform" type="translate" values="0 4;0 -4" dur="2.6s" begin="${(k*.8).toFixed(1)}s" repeatCount="indefinite"/>`}</path>`).join("");
+    return `<defs><linearGradient id="${u}cp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4ea"/><stop offset="1" stop-color="#e8c2a8"/></linearGradient>${qRing(u,["#e8a880","#9a4466","#3a1230"],"#ffe0b8")}
+      ${sweep(u,9)}
+      <g transform="translate(100 5) scale(1.45)"><circle r="18" fill="#ffc9a0" opacity=".35" filter="url(#${u}bl)"/>${steam}
+        <path d="M-12 -12H12L10 6C9.6 9 7.5 11 4.5 11H-4.5C-7.5 11 -9.6 9 -10 6Z" fill="url(#${u}cp)" stroke="#8a4a5e" stroke-width="1"/>
+        <path d="M12 -8C19 -8 19 3 10.5 3" fill="none" stroke="url(#${u}cp)" stroke-width="3"/><path d="M-6 -4C-3 -7 3 -7 6 -4C3 -1 -3 -1 -6 -4Z" fill="#d6589f" opacity=".8"/>
+        <ellipse cx="0" cy="12.5" rx="16" ry="2.6" fill="#e8c2a8" stroke="#8a4a5e" stroke-width=".8"/></g>
+      <g transform="translate(176 158) scale(1.6)"><rect x="-3.5" y="-2" width="7" height="14" rx="1.5" fill="#fff0e0" stroke="#8a4a5e" stroke-width=".8"/>
+        <path d="M0 -12C3 -8 3 -4 0 -2C-3 -4 -3 -8 0 -12Z" fill="#FFB017" filter="url(#${u}gl)">${`<animateTransform attributeName="transform" type="scale" values="1 1;.9 1.12;1.05 .95;1 1" dur=".9s" repeatCount="indefinite" additive="sum"/>`}</path></g>`; } };
+
+  FR["typ-experte"] = { name:"Der Experte", svg:(u)=>{
+    const lines=[...Array(60)].map((_,k)=>{ const a=k*6, [x1,y1]=P(k%5?84:82.5,a), [x2,y2]=P(k%5?86:87.5,a); return `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="#fff3c4" stroke-opacity="${k%5?.35:.8}" stroke-width="${k%5?.7:1.3}"/>`; }).join("");
+    const gear=(x,y,r,dir,dur)=>{ let d=""; const n=8; for (let k=0;k<n*2;k++){ const a=k/(n*2)*2*PI, rr=k%2?r:r+3; d+=(k?"L":"M")+f(x+rr*Math.cos(a))+" "+f(y+rr*Math.sin(a))+"L"+f(x+rr*Math.cos(a+PI/n))+" "+f(y+rr*Math.sin(a+PI/n)); }
+      return `<g>${spin(dur,0,dir*360,x,y)}<path d="${d}Z" fill="#c9a24a" stroke="#5a3a10" stroke-width=".8"/><circle cx="${x}" cy="${y}" r="${f(r*.4)}" fill="#2a1240"/></g>`; };
+    return `<defs><radialGradient id="${u}lb" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#fffbe6"/><stop offset="1" stop-color="#ffd25a"/></radialGradient>${qRing(u,["#ffd36a","#7e32a8","#22093e"],"#ffe08a")}
+      ${lines}
+      ${gear(27,168,12,1,6)}${gear(46,190,8,-1,4)}
+      <g transform="translate(100 3) scale(1.4)"><circle r="20" fill="#ffd25a" opacity="0" filter="url(#${u}bl)">${pulse("opacity","0;0;.7;.7;0",3.5)}</circle>
+        <path d="M0 -16C9 -16 14 -9 13 -2C12.5 3 8 6 7 10H-7C-8 6 -12.5 3 -13 -2C-14 -9 -9 -16 0 -16Z" fill="url(#${u}lb)" stroke="#8a5a10" stroke-width="1" opacity=".35">${pulse("opacity",".35;.35;1;1;.35",3.5)}</path>
+        <path d="M-4 9L-3 -1L0 3L3 -1L4 9" fill="none" stroke="#8a5a10" stroke-width="1"/>
+        <rect x="-6.5" y="10" width="13" height="3.2" rx="1" fill="#b9b3c9"/><rect x="-5.5" y="13.6" width="11" height="3" rx="1" fill="#9a94aa"/></g>`; } };
+
+  FR["typ-talkmaster"] = { name:"Der Talkmaster", svg:(u)=>{
+    const wave=(s,k)=>`<path d="M${100+s*(18+k*7)} ${-2-k*5}Q${100+s*(24+k*9)} 10 ${100+s*(18+k*7)} ${22+k*5}" fill="none" stroke="#f0b2ff" stroke-width="2" stroke-linecap="round" opacity="0">${pulse("opacity","0;1;0",1.6,(k*.35).toFixed(2))}</path>`;
+    return `<defs><linearGradient id="${u}mc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9d2e6"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#9a94aa"/></linearGradient>${qRing(u,["#e49cff","#8e24c4","#2a0848"],"#f6d2ff")}
+      <circle cx="100" cy="100" r="88" fill="none" stroke="#f0b2ff" stroke-width="2" opacity="0">${pulse("r","88;104",2)}${pulse("opacity",".7;0",2)}</circle>
+      ${sweep(u,6)}
+      ${[0,1,2].map(k=>wave(-1,k)+wave(1,k)).join("")}
+      <g transform="translate(100 4) scale(1.4)"><circle r="17" fill="#c25ae0" opacity=".4" filter="url(#${u}bl)"/>
+        <rect x="-7" y="-18" width="14" height="22" rx="7" fill="url(#${u}mc)" stroke="#5a2a7e" stroke-width="1"/>
+        ${[-12,-8,-4,0].map(y=>`<line x1="-6" y1="${y}" x2="6" y2="${y}" stroke="#5a2a7e" stroke-opacity=".45" stroke-width=".8"/>`).join("")}
+        <path d="M-11 -2C-11 9 11 9 11 -2" fill="none" stroke="#e6b8ff" stroke-width="2"/><line x1="0" y1="7" x2="0" y2="14" stroke="#e6b8ff" stroke-width="2"/><rect x="-7" y="13.5" width="14" height="3" rx="1.5" fill="#e6b8ff"/></g>`; } };
+
+  FR["typ-abenteurer"] = { name:"Der Abenteurer", svg:(u)=>{
+    const pts=[0,90,180,270].map(a=>{ const [x,y]=P(97,a), [l1x,l1y]=P(88,a-6), [l2x,l2y]=P(88,a+6); return a===270?"":`<path d="M${f(x)} ${f(y)}L${f(l1x)} ${f(l1y)}L${f(l2x)} ${f(l2y)}Z" fill="#fff3c4"/>`; }).join("");
+    return `<defs>${qRing(u,["#7fe6c8","#1e8088","#0a2a40"],"#d8ffe8")}
+      ${[...Array(72)].map((_,k)=>{ const a=k*5, [x1,y1]=P(84,a), [x2,y2]=P(k%2?85.5:87,a); return `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="#fff" stroke-opacity=".35" stroke-width=".6"/>`; }).join("")}
+      ${pts}
+      <g>${spin(12)}<g transform="translate(100 -6) rotate(0)"><path d="M-9 0L10 -5L-2 1Z" fill="#fff"/><path d="M-9 0L10 -5L-1 4Z" fill="#d6e8f0"/><path d="M-2 1L-1 4L1 2Z" fill="#9ab8c8"/></g></g>
+      <g transform="translate(100 4) scale(1.45)"><circle r="17" fill="#6ff0c8" opacity=".3" filter="url(#${u}bl)"/>
+        <circle r="13" fill="#0f2a3a" stroke="#d8b56a" stroke-width="2.4"/><circle r="10" fill="none" stroke="#d8b56a" stroke-opacity=".5" stroke-width=".6"/>
+        <g>${`<animateTransform attributeName="transform" type="rotate" values="0;40;-25;12;-5;0;0" keyTimes="0;.15;.3;.45;.6;.7;1" dur="4s" repeatCount="indefinite"/>`}
+          <path d="M0 -9L2.6 0L-2.6 0Z" fill="#ff5f7a"/><path d="M0 9L2.6 0L-2.6 0Z" fill="#e8f0f4"/></g><circle r="1.5" fill="#d8b56a"/>
+        <circle cy="-14.5" r="2.2" fill="none" stroke="#d8b56a" stroke-width="1.4"/></g>`; } };
+
   let uid=0;
   /* still=true: ohne Animation (für PNG) */
   /* round=true: TikTok-Version, alles im Kreis. Sonst App-Version: Loch = 60 % der Fläche, Elemente dürfen überstehen */
