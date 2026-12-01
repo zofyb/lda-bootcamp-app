@@ -10,15 +10,19 @@ update public.members set frame = case frame
     when 'rookie-umlaufbahn' then 'rookie-schatten' when 'rookie-lorbeer' then 'rookie-natur' end
   where frame in ('rookie-morgenrot','rookie-mondschaukel','rookie-umlaufbahn','rookie-lorbeer');
 
--- 2) Thema aus dem Streamer-Typ-Quiz: Feuer, Eis, Schatten oder Natur (ohne Quiz: null)
+-- 2) Rahmen-Thema: Feuer, Eis, Schatten oder Natur. Fest ab dem ersten gezogenen Themen-Rahmen (Rookie),
+--    damit man sich nicht per Quiz-Wiederholung ein anderes Thema holt. Vorher zählt das Streamer-Typ-Quiz, ohne Quiz null.
 create or replace function public.frame_theme(e text) returns text
 language sql stable security definer set search_path = public as $$
-  select case q.result
-    when 'matcher' then 'feuer' when 'entertainer' then 'feuer' when 'gastgeber' then 'feuer'
-    when 'experte' then 'eis' when 'talkmaster' then 'eis'
-    when 'gamer' then 'schatten' when 'ruhepol' then 'schatten'
-    when 'kuenstler' then 'natur' when 'abenteurer' then 'natur' when 'begleiter' then 'natur' end
-  from public.quiz_results q where q.creator_email = e and q.quiz = 'streamer' limit 1
+  select coalesce(
+    (select substring(x.path from '-(feuer|eis|schatten|natur)$') from public.level_draws d join public.extras x on x.id = d.extra_id
+      where d.creator_email = e and x.path ~ '^frame:.*-(feuer|eis|schatten|natur)$' order by d.level limit 1),
+    (select case q.result
+      when 'matcher' then 'feuer' when 'entertainer' then 'feuer' when 'gastgeber' then 'feuer'
+      when 'experte' then 'eis' when 'talkmaster' then 'eis'
+      when 'gamer' then 'schatten' when 'ruhepol' then 'schatten'
+      when 'kuenstler' then 'natur' when 'abenteurer' then 'natur' when 'begleiter' then 'natur' end
+     from public.quiz_results q where q.creator_email = e and q.quiz = 'streamer' limit 1))
 $$;
 revoke all on function public.frame_theme(text) from public, anon;
 grant execute on function public.frame_theme(text) to authenticated;
