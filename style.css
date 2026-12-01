@@ -536,7 +536,7 @@ button.panel{border:0}
 .avup{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--lilac);cursor:pointer;padding:4px 10px;border-radius:99px;border:1px solid var(--line)}
 .avup:hover{border-color:var(--line2)}
 .rwho{display:flex;align-items:center;gap:10px;min-width:0}
-.rwho>span:not(.lring){display:flex;flex-direction:column;min-width:0;text-align:left}
+.rwho>span:not(.lring):not(.rkava){display:flex;flex-direction:column;min-width:0;text-align:left}
 .lvt{font-size:11.5px;color:var(--la);font-weight:600}
 .lvsh{display:flex;gap:16px;align-items:center}
 .lvsh h2{margin:2px 0}
@@ -1220,6 +1220,8 @@ label.f input:disabled{opacity:.55}
 .paper.pimg::after{content:none}
 .drawdoc{border-color:color-mix(in srgb,var(--lb) 55%,transparent);background:linear-gradient(120deg,color-mix(in srgb,var(--lb) 22%,transparent),rgba(255,255,255,.02));animation:drawglow 2.4s ease-in-out infinite}
 .drawdoc small{color:var(--soft)}
+.drawqz{margin:6px 2px 0;font-size:13px}
+.linkbtn{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--soft,#fff);text-decoration:underline;cursor:pointer}
 .drawic{width:38px;height:44px;display:grid;place-items:center;font-size:24px;flex:none}
 @keyframes drawglow{50%{box-shadow:0 0 18px color-mix(in srgb,var(--lb) 45%,transparent)}}
 .drawsheet{text-align:center;display:flex;flex-direction:column;gap:10px;align-items:stretch}
@@ -1492,3 +1494,31 @@ button.wt{cursor:pointer}
 .advd.gone .advleaf{background:linear-gradient(155deg,#1a0a20,#0f0612 70%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
 .advd.gone .advleaf b{color:#5a4466}
 .advd.gone .advleaf small{color:var(--muted)}
+
+/* Profilbild mit Rahmen (Standbild) in Ranglisten, Empfehlung der Woche und auf der Erfolge-Wand */
+.rkava{position:relative;flex:none;width:var(--s);height:var(--s);display:grid;place-items:center}
+.rkava .lava{width:100%;height:100%}
+.rkava.fr{margin:0 calc((var(--f) - var(--s))/2 + 4px)}
+.rkava .lframe{width:var(--f);height:var(--f)}
+.rkava .lframe svg{display:block;width:100%;height:100%;overflow:visible}
+.lvrank li{grid-template-columns:28px auto 1fr auto}
+.lvrank li:has(.rkava.fr){padding-top:14px;padding-bottom:12px}
+.lvrank li:has(.rkava.tall){padding-top:40px}
+.wwho{display:flex;align-items:center;gap:10px;min-width:0}
+.wcard:has(.wtop .rkava.fr){padding-top:22px}
+.wcard:has(.wtop .rkava.tall){padding-top:44px}
+.eow:has(.eowp .rkava.tall) .eowp{padding-top:44px}
+.eow:has(.eowp .rkava.fr:not(.tall)) .eowp{padding:12px 0 8px}
+.lvrank .lvn{display:flex;flex-direction:column;gap:2px;min-width:0;grid-column:span 2}
+.row:has(.rwho .rkava.fr){padding-top:16px}
+.row:has(.rwho .rkava.tall){padding-top:42px}
+.row .head:has(.rwho .rkava.fr){margin-bottom:14px}
+/* Lounge: Profilbild mit Rahmen (Standbild) vor dem Namen, Tippen zeigt die Person groß */
+.cmh{align-items:center}
+.cmava{background:none;border:0;padding:0;cursor:pointer;display:grid;place-items:center}
+.cmh .rkava.fr{margin:0 12px 0 10px}
+.cm:has(.cmh .rkava.fr){margin-top:14px}
+.cm:has(.cmh .rkava.tall){margin-top:30px}
+.lgperson{align-items:center;text-align:center}
+.lgperson .frprev.big{margin:20px auto 4px}
+.lgperson .frprev.big.tall{margin-top:76px}

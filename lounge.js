@@ -3,7 +3,7 @@
    Wortfilter: feste Liste (auch in der Datenbank) + eigene Wörter der Leitung (settings 'chatfilter'). */
 (() => {
 const L = window.LDA_LIB;
-const { S, $, esc, ic, sheet, closeSheet, toast, fail, storeGet, storeSet, berlinDay, member, fullLabel, nickOf, cleanH, followBtn } = L;
+const { S, $, esc, ic, sheet, closeSheet, toast, fail, storeGet, storeSet, berlinDay, member, fullLabel, nickOf, cleanH, followBtn, avaInner } = L;
 const LG = window.LG = { msgs:[], heads:[], reps:[], muted:[], noUpd:false, full:false, wall:{}, wk:0, wallLoading:false, poll:null };
 const me = () => S.me?.email;
 const lead = () => S.real?.role==="lead" && !S.viewAs;
@@ -35,6 +35,30 @@ async function loadChat(){
   const r=await L.sb.from("chat_msgs").select("*").order("created_at",{ ascending:true }).limit(400);
   if (r.error){ LG.noUpd=true; return; }
   LG.msgs=r.data||[]; LG.full=true;
+  await loadPeople(LG.msgs);
+}
+/* Profilbild + Rahmen der Schreibenden: wer noch nicht bekannt ist, wird per peer_people nachgeladen */
+async function loadPeople(ms){
+  const miss=[...new Set(ms.map(m=>m.email))].filter(e=>e && e!==S.real?.email && !member(e));
+  if (!miss.length) return;
+  const pp=await L.sb.rpc("peer_people",{ emails:miss }); if (!pp.error) L.addPeers(pp.data);
+}
+const personOf = m => m.email===S.real?.email ? S.real : (member(m.email) || { email:m.email, handle:m.handle, name:m.name });
+/* Rahmen im Chat: Standbild für alle (sonst ruckelt es und Handys schaffen nur wenige Videos gleichzeitig).
+   Nur die neueste Nachricht zeigt ihren Rahmen einmal animiert. Tippen aufs Bild zeigt Person + Rahmen groß. */
+function chatAva(m, newest){
+  const p=personOf(m);
+  if (newest && L.frameOf(m.email)){ const fk=L.frameOf(m.email);
+    return `<button class="cmava" data-cmava="${esc(m.email)}" aria-label="Profil von ${who(m)} ansehen"><span class="rkava fr${window.FRAMES[fk]?.file?" tall":""}" style="--s:30px;--f:50px"><span class="lava" style="font-size:11px">${avaInner(p)}</span><span class="lframe">${window.frameSvg(fk,50,false,false,true)}</span></span></button>`; }
+  return `<button class="cmava" data-cmava="${esc(m.email)}" aria-label="Profil von ${who(m)} ansehen">${L.rankAva(p,0,30)}</button>`;
+}
+function personSheet(email){
+  const m=LG.msgs.slice().reverse().find(x=>x.email===email) || { email }, p=personOf(m), fk=L.frameOf(email), F=fk&&window.FRAMES[fk];
+  const h=cleanH(p.handle||m.handle);
+  sheet(`<div class="stack lgperson"><span class="frprev big${F?.file?" tall":""}"><span class="lava">${avaInner(p)}</span>${fk?window.frameSvg(fk,150):""}</span>
+    <h2>${email===S.real?.email?"Du":who(m)}</h2>${h?`<a href="https://www.tiktok.com/@${encodeURIComponent(h)}" target="_blank" rel="noopener">@${esc(h)}</a>`:""}
+    ${fk?`<p class="muted">Trägt den Rahmen <b>„${esc(F.name)}“</b></p>`:""}${email!==S.real?.email?followBtn(email):""}</div>`, true);
+  L.frameVids();
 }
 async function loadWall(key){
   if (LG.wallLoading) return; LG.wallLoading=true;
@@ -104,13 +128,14 @@ function leadBox(){
 function chatList(){
   if (!LG.msgs.length) return `<p class="muted chempty">Noch ist es still hier. Schreib die erste Nachricht oder mal ein Bild! 🎨</p>`;
   let out="", lastDay="", last=null;
+  const newestId=LG.msgs[LG.msgs.length-1]?.id;
   for (const m of LG.msgs){
     const d=dayLbl(m.created_at); if (d!==lastDay){ out+=`<div class="chday"><span>${esc(d)}</span></div>`; lastDay=d; last=null; }
     const mine=m.email===S.real?.email, cnt=LG.reps.filter(r=>r.msg_id===m.id).length, iRep=LG.reps.some(r=>r.msg_id===m.id && r.email===S.real?.email);
     const same=last && last.email===m.email && (+new Date(m.created_at)-+new Date(last.created_at))<5*6e4;
     const muted=LG.muted.some(x=>x.email===m.email);
     out+=`<div class="cm${mine?" me":""}${same?" cont":""}${lead()&&cnt?" rep":""}" id="cm-${esc(m.id)}">
-      ${same?"":`<div class="cmh"><b>${mine?"Du":who(m)}</b>${!mine&&m.handle&&m.name!=="@"+m.handle?`<a href="https://www.tiktok.com/@${encodeURIComponent(m.handle)}" target="_blank" rel="noopener">@${esc(m.handle)}</a>`:""}${m.role&&m.role!=="creator"?`<span class="cmteam">Team</span>`:""}</div>`}
+      ${same?"":`<div class="cmh">${chatAva(m, m.id===newestId || (LG.msgs[LG.msgs.length-1]?.email===m.email && !LG.msgs.slice(LG.msgs.indexOf(m)+1).some(x=>x.email!==m.email)))}<b>${mine?"Du":who(m)}</b>${!mine&&m.handle&&m.name!=="@"+m.handle?`<a href="https://www.tiktok.com/@${encodeURIComponent(m.handle)}" target="_blank" rel="noopener">@${esc(m.handle)}</a>`:""}${m.role&&m.role!=="creator"?`<span class="cmteam">Team</span>`:""}</div>`}
       <div class="cmb">${m.body?`<p>${esc(m.body)}</p>`:""}${m.img?`<button class="cmimg" data-cmimg="${esc(m.id)}" aria-label="Bild groß ansehen"><img src="${esc(m.img)}" alt="Gemaltes Bild"></button>`:""}</div>
       <div class="cma"><time>${tm(m.created_at)}</time>
         ${!mine&&!preview()?(iRep?`<span>Gemeldet ✓</span>`:`<button data-cmrep="${esc(m.id)}">Melden</button>`):""}
@@ -126,7 +151,7 @@ function chatList(){
 function paintChat(stick){
   const el=$("#chatlist"); if (!el) return;
   const near=stick || el.scrollHeight-el.scrollTop-el.clientHeight<80;
-  el.innerHTML=chatList(); if (near) el.scrollTop=el.scrollHeight;
+  el.innerHTML=chatList(); if (near) el.scrollTop=el.scrollHeight; L.frameVids();
   storeSet(seenKey(), Date.now());
 }
 async function poll(){
@@ -135,7 +160,7 @@ async function poll(){
   const r=await L.sb.from("chat_msgs").select("*").gt("created_at", lastAt).order("created_at",{ ascending:true }).limit(100);
   if (r.error || !r.data?.length) return;
   const have=new Set(LG.msgs.map(m=>m.id)); const add=r.data.filter(m=>!have.has(m.id));
-  if (add.length){ LG.msgs.push(...add); add.forEach(m=>LG.heads.unshift({ id:m.id, email:m.email, created_at:m.created_at })); paintChat(); }
+  if (add.length){ await loadPeople(add); LG.msgs.push(...add); add.forEach(m=>LG.heads.unshift({ id:m.id, email:m.email, created_at:m.created_at })); paintChat(); }
 }
 setInterval(()=>poll().catch(console.warn), 8000);
 
@@ -358,6 +383,7 @@ document.addEventListener("click", async e => {
       if (window.__DEMO) LG.muted=on?LG.muted.filter(x=>x.email!==em):[...LG.muted,{ email:em }]; else await window.loungeLoad();
       toast(on?"Wieder für den Chat freigeschaltet":"Für den Chat gesperrt. Die Person kann mitlesen, aber nichts schreiben."); return window.LDA_APP.render(true); }
     if (t.dataset.cmimg) return imgSheet(t.dataset.cmimg);
+    if (t.dataset.cmava) return personSheet(t.dataset.cmava);
     if (t.id==="ch-filter") return filterSheet();
     if (t.id==="cf-save"){ const v=[...new Set(($("#cf-words")?.value||"").split(/[,\n]/).map(s=>s.trim().toLowerCase()).filter(s=>s.length>=3))];
       if (!window.__DEMO){ const r=await L.sb.from("settings").upsert({ key:"chatfilter", value:v }, { onConflict:"key" }); if (r.error) return fail(r.error); }

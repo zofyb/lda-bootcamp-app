@@ -451,13 +451,14 @@
 
   let uid=0;
   /* still=true: ohne Animation (für PNG) */
+  /* once=true: Video auch in kleiner Größe, läuft aber nur einmal durch (z. B. neueste Nachricht in der Lounge) */
   /* round=true: TikTok-Version, alles im Kreis. Sonst App-Version: Loch = 60 % der Fläche, Elemente dürfen überstehen */
-  function frameSvg(key, size, still, round){
+  function frameSvg(key, size, still, round, once){
     const F=FR[key]; if (!F) return "";
     if (F.file){
       if (round) return F.tt ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="${size}" height="${size}" aria-hidden="true"><image href="frames/tiktok-${F.tt}.png" x="0" y="0" width="200" height="200"/></svg>` : "";
-      const vid=!still && size>=120 && F.video!==false, img=`frames/${key}${size>=120?"":"-s"}.webp`;
-      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 260 260" width="${size}" height="${size}" aria-hidden="true" style="overflow:visible"${vid?` data-frvid="frames/${key}.mp4#t=${F.st||0}"`:""}><image href="${img}" x="-100" y="-150" width="400" height="400"/></svg>`; }
+      const vid=!still && (size>=120 || once) && F.video!==false, img=`frames/${key}${size>=120?"":"-s"}.webp`;
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 260 260" width="${size}" height="${size}" aria-hidden="true" style="overflow:visible"${vid?` data-frvid="frames/${key}.mp4#t=${F.st||0}"${once?` data-fronce="1"`:""}`:""}><image href="${img}" x="-100" y="-150" width="400" height="400"/></svg>`; }
     let s=F.svg("fr"+(uid++)+"_", !!round);
     if (still) s=s.replace(/<animate[^>]*\/>/g,"");
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${round?"0 0 200 200":"-30 -30 260 260"}" width="${size}" height="${size}" aria-hidden="true">${s}</svg>`;
