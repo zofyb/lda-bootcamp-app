@@ -1309,3 +1309,9 @@ label.f input:disabled{opacity:.55}
 .lgfile .ico{width:28px;height:28px}
 .logo-dl a.chip{text-decoration:none}
 .logo-dl .chip+.chip{margin-top:2px}
+/* Fragen-Bot pflegen */
+details.faqstd summary{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;list-style:none}
+details.faqstd summary::-webkit-details-marker{display:none}
+details.faqstd summary b{font-size:14px}
+details.faqstd[open]{display:flex;flex-direction:column;gap:8px}
+details.faqstd.off summary b{opacity:.55}

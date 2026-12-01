@@ -469,7 +469,7 @@ async function verifyCode(){
 
 /* ---------- Rahmen ---------- */
 const ic = (n, cls="") => `<svg class="ico ${cls}" aria-hidden="true"><use href="#${n}"/></svg>`;
-const LEAD_MORE = ["nutzung","memory","geschenke","mwand","lvrank","team","fragen","personen","themenedit","akademie","recruit","anim","match","erfolge","mteam","rw","reg","bapps"];
+const LEAD_MORE = ["faq","nutzung","memory","geschenke","mwand","lvrank","team","fragen","personen","themenedit","akademie","recruit","anim","match","erfolge","mteam","rw","reg","bapps"];
 function navItems(){
   const me=S.me;
   if (me.role==="creator") return [["start","i-home","Start"],["lernen","i-learn","Lernen"],["kalender","i-cal","Kalender"],["anim","i-spark","Animation"],...(S.noUpd5?[]:[["@kk","i-mail","Sag's uns"]]),["profil","i-user","Profil"]];
@@ -527,7 +527,7 @@ function render(keepScroll){
   else if (S.tab==="kalender") html = calendarView();
   else if (S.tab==="termine") html = termView();
   else if (S.tab==="fuehrung" && S.real.role==="lead") html = leadView();
-  else html = ({ bewerten:pendingView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:()=>winsView(false), mwand:mwandView, geschenke:giftsView, memory:memoryView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView, nutzung:nutzungView, stufen:stufenView }[S.tab] || pendingView)();
+  else html = ({ bewerten:pendingView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:()=>winsView(false), mwand:mwandView, geschenke:giftsView, memory:memoryView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView, nutzung:nutzungView, faq:faqView, stufen:stufenView }[S.tab] || pendingView)();
   if (!S.openArea && !S.creator && !S.pend && !S.qz && !navItems().some(x=>x[0]===S.tab))
     html = `<button class="btn ghost small back" data-tab="${me.role==="creator"?"start":"uebersicht"}">← Zurück</button>`+html;
   view.innerHTML = html;
@@ -1074,7 +1074,7 @@ function feedbackView(){
       <small class="muted">${fmtAgo(q.created_at)}</small>
       ${cats?`<div class="qcats" role="group" aria-label="Kategorie">${QCATS.map(([k,l,i])=>`<button class="chip qcat k-${k}" data-qcat="${q.id}|${k}" aria-pressed="${q.cat===k}">${ic(i)} ${l}</button>`).join("")}</div>`:""}
       ${lead?`<textarea id="qa-${q.id}" placeholder="Antwort (optional)">${esc(q.answer||"")}</textarea>
-      <div class="actions">${q.published?"":`<button class="btn small ${qNew(q)?"":"ghost"}" data-qseen="${q.id}">${qNew(q)?ic("i-check")+" Gelesen":"Wieder als neu"}</button>`}<button class="btn small ${q.published?"":"ghost"}" data-qpub="${q.id}">${q.published?"Antwort speichern":"Veröffentlichen"}</button>${q.published?`<button class="btn small ghost" data-qsave="${q.id}">Verstecken</button>`:""}<button class="btn small danger" data-qdel="${q.id}">${S.confirmDelete===q.id?"Wirklich löschen?":"Löschen"}</button></div>`
+      <div class="actions">${q.published?"":`<button class="btn small ${qNew(q)?"":"ghost"}" data-qseen="${q.id}">${qNew(q)?ic("i-check")+" Gelesen":"Wieder als neu"}</button>`}<button class="btn small ${q.published?"":"ghost"}" data-qpub="${q.id}">${q.published?"Antwort speichern":"Veröffentlichen"}</button>${q.published?`<button class="btn small ghost" data-qsave="${q.id}">Verstecken</button>`:""}${S.real?.role==="lead"?`<button class="btn small ghost" data-qtofaq="${q.id}">${ic("i-chat")} In den Fragen-Bot</button>`:""}<button class="btn small danger" data-qdel="${q.id}">${S.confirmDelete===q.id?"Wirklich löschen?":"Löschen"}</button></div>`
       : q.answer?`<p class="feedback">${esc(q.answer)}</p>`:""}</div>`).join("")}</div>` : `<div class="panel"><p class="muted">${S.questions.length?"In dieser Kategorie gibt es gerade keine Nachrichten.":"Noch keine Nachrichten."}</p></div>`;
   if (lead){
     const sv=S.survey, n=sv.length, avg=n?(sv.reduce((a,x)=>a+x.rating,0)/n).toFixed(1):"–";
@@ -1372,7 +1372,7 @@ function profileView(email){
 }
 function moreTiles(){
   const qn=S.questions.filter(qNew).length;
-  const it=[...(S.real?.role==="lead"?[["nutzung","i-list","App-Nutzung"]]:[]),["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(S.noUpd24?[]:[["memory","i-game","Memory"]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.real?.role==="lead"&&!S.noUpd9?[["stufen","i-gift","Stufen-Belohnungen"]]:[]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
+  const it=[...(S.real?.role==="lead"?[["nutzung","i-list","App-Nutzung"],["faq","i-chat","Fragen-Bot"]]:[]),["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(S.noUpd24?[]:[["memory","i-game","Memory"]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.real?.role==="lead"&&!S.noUpd9?[["stufen","i-gift","Stufen-Belohnungen"]]:[]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
   return `<div class="tiles">${it.map(([k,i,l,n])=>`<button class="tile" data-tab="${k}"><span class="tic">${ic(i)}</span>${l}${n?`<i class="dot">${n}</i>`:""}</button>`).join("")}<a class="tile" href="${esc(MERCH_URL())}" target="_blank" rel="noopener"><span class="tic">${ic("i-heart")}</span>Merch-Shop</a>${waTile()}${partnerTiles()}</div>`;
 }
 function leadStart(){ if (S.me.role==="manager") return mgrStart(); const own=S.me.role==="lead" && !S.viewAs;
@@ -2487,7 +2487,7 @@ function eowCard(){
 }
 /* ---------- App-Nutzung: was jede Person an einem Tag in der App gemacht hat (nur Agenturleitung) ---------- */
 const USE_PAGE = { start:"Start", lernen:"Lernen", "lernen:bootcamp":"Bootcamp", "lernen:akademie":"Akademie", "lernen:quiz":"Quizze", kalender:"Kalender", anim:"Animationen", profil:"Profil", termine:"1:1-Termine", match:"Match-Börse", erfolge:"Erfolge-Wand", team:"Unser Team", geschenke:"Geschenke", memory:"Memory", folgen:"Follower",
-  uebersicht:"Start", creator:"Betreuung", bewerten:"Bewerten", fuehrung:"Führung", bootcamp:"Bootcamp-Übersicht", akademie:"Akademie", fragen:"Sag's uns & Umfrage", personen:"Teilnehmer", themenedit:"Themen & Start", bapps:"Bootcamp-Bewerbungen", recruit:"Recruiting", mwand:"Manager-Wand", mteam:"Manager-Rangliste", rw:"Live-Belohnungen", reg:"Registrierungen", lvrank:"App-Rangliste", nutzung:"App-Nutzung", stufen:"Stufen-Belohnungen", quiz:"Quiz", hook:"Hook des Tages", impuls:"Impuls der Woche" };
+  uebersicht:"Start", creator:"Betreuung", bewerten:"Bewerten", fuehrung:"Führung", bootcamp:"Bootcamp-Übersicht", akademie:"Akademie", fragen:"Sag's uns & Umfrage", personen:"Teilnehmer", themenedit:"Themen & Start", bapps:"Bootcamp-Bewerbungen", recruit:"Recruiting", mwand:"Manager-Wand", mteam:"Manager-Rangliste", rw:"Live-Belohnungen", reg:"Registrierungen", lvrank:"App-Rangliste", nutzung:"App-Nutzung", faq:"Fragen-Bot", stufen:"Stufen-Belohnungen", quiz:"Quiz", hook:"Hook des Tages", impuls:"Impuls der Woche" };
 const USE_KIND = {
   open:["i-power","App geöffnet"], view:["i-grid","Seite"], play:["i-play","Video gestartet"], day:["i-power","War in der App (ohne Uhrzeit)"],
   "xp:login":["i-star","Tagesbonus abgeholt"], "xp:streak":["i-fire","7-Tage-Bonus abgeholt"], "xp:hook":["i-bulb","Hook des Tages angesehen"], "xp:impuls":["i-bulb","Impuls der Woche gelesen"],
@@ -2819,10 +2819,13 @@ async function sendQuestion(){
 }
 
 /* ---------- Fragen-Bot: feste Antworten aus faq.js plus beantwortete Fragen aus „Sag's uns“, ohne KI ---------- */
+const faqData = () => { try { const v=JSON.parse(S.settings.faq||"null"); return { items:v?.items||[], off:v?.off||[] }; } catch { return { items:[], off:[] }; } };
+const faqWho = (f, role) => !f.who || f.who==="alle" || (f.who==="creator" ? role==="creator" : role!=="creator");
 function botList(){
-  const base=window.ldaFaqFor ? window.ldaFaqFor(S.me.role) : [];
-  const pub=(S.questions||[]).filter(q=>q.published && q.answer).map(q=>({ q:q.body, a:q.answer, k:[] , sag:true }));
-  return base.concat(pub);
+  const D=faqData(), role=S.me.role;
+  const own=D.items.filter(f=>faqWho(f,role)).map(f=>({ q:f.q, a:f.a, k:String(f.k||"").split(/[,;]+/).map(x=>x.trim().toLowerCase()).filter(Boolean), own:true }));
+  const base=(window.ldaFaqFor ? window.ldaFaqFor(role) : []).filter(f=>!D.off.includes(f.q));
+  return own.concat(base).concat((S.questions||[]).filter(q=>q.published && q.answer && !own.some(o=>o.q===q.body)).map(q=>({ q:q.body, a:q.answer, k:[], sag:true })));
 }
 function botGo(f){
   const g=S.me.role==="creator" ? (f.goC||f.go) : (f.goS||(f.go && !["start","profil","termine"].includes(f.go[1]) ? f.go : null));
@@ -2852,6 +2855,45 @@ function botAsk(text){
   if (!window.__DEMO && S.real && !S.viewAs) useLog("view", ("bot:"+(hits[0]?hits[0].q:"ohne passende Antwort")).slice(0,80));
   openBot(); setTimeout(()=>$("#botq")?.focus(),50);
 }
+/* ---------- Fragen-Bot pflegen (nur Leitung): eigene Fragen in settings.faq, Standardfragen an/aus ---------- */
+const FAQ_WHO = [["alle","Alle"],["creator","Nur Creator"],["staff","Nur Manager & Leitung"]];
+function faqView(){
+  if (S.real?.role!=="lead") return `<div class="panel"><p class="muted">Nur für die Agenturleitung.</p></div>`;
+  const D=faqData(), d=S.faqDraft||{}, ed=d.id?D.items.find(x=>x.id===d.id):null, ro=!!S.viewAs;
+  const whoL=w=>(FAQ_WHO.find(x=>x[0]===(w||"alle"))||FAQ_WHO[0])[1];
+  return `<div class="stack"><span class="eyebrow">Agenturleitung</span><h1>Fragen-<em>Bot</em></h1>
+    <p class="muted">Hier legst du die Fragen an, die euch oft gestellt werden. Der Bot (das „?“ oben in der App) findet die passende Antwort, wenn jemand ähnlich fragt. Deine Fragen stehen immer vor den Standardfragen. Kostenlos, ohne KI.</p></div>
+  <div class="panel stack" id="faq-form"><h2>${ed?"Frage bearbeiten":"Neue Frage"}</h2>
+    <label class="f" for="faq-q">Frage<input id="faq-q" type="text" maxlength="160" placeholder="z. B. Wann wird die Live-Belohnung ausgezahlt?" value="${esc(d.q||"")}"></label>
+    <label class="f" for="faq-a">Antwort<textarea id="faq-a" rows="4" maxlength="1200" placeholder="Kurz und klar, so wie ihr es im Chat erklären würdet.">${esc(d.a||"")}</textarea></label>
+    <label class="f" for="faq-k">Stichwörter (optional, mit Komma getrennt)<input id="faq-k" type="text" maxlength="300" placeholder="z. B. auszahlung, belohnung, wann, geschenk" value="${esc(d.k||"")}"></label>
+    <small class="muted" style="margin-top:-6px">Wörter, die Leute benutzen könnten, wenn sie danach fragen. Die Wörter aus der Frage zählen automatisch mit.</small>
+    <label class="f" for="faq-who">Wer bekommt die Antwort?<select id="faq-who">${FAQ_WHO.map(([v,l])=>`<option value="${v}" ${(d.who||"alle")===v?"selected":""}>${l}</option>`).join("")}</select></label>
+    <div class="actions"><button class="btn small" id="faq-save" ${ro?"disabled":""}>${ed?"Änderung speichern":"Frage hinzufügen"}</button>${ed||d.q?`<button class="btn small ghost" id="faq-cancel">Abbrechen</button>`:""}<button class="btn small ghost" id="faq-test">${ic("i-chat")} Bot testen</button></div></div>
+  <div class="sec"><span>Eure Fragen</span><small>${D.items.length}</small></div>
+  ${D.items.length?`<div class="list">${D.items.map(x=>`<div class="row"><div class="head"><b>${esc(x.q)}</b><span class="tag">${whoL(x.who)}</span></div><p class="feedback">${esc(x.a)}</p>${x.k?`<small class="muted">Stichwörter: ${esc(x.k)}</small>`:""}
+    <div class="actions"><button class="btn small ghost" data-faqedit="${esc(x.id)}">Bearbeiten</button><button class="btn small danger" data-faqdel="${esc(x.id)}" ${ro?"disabled":""}>${S.confirmDelete==="faq"+x.id?"Wirklich löschen?":"Löschen"}</button></div></div>`).join("")}</div>`
+    :`<div class="panel"><p class="muted" style="margin:0">Noch keine eigenen Fragen. Tipp: Bei „Sag's uns“ kannst du eine Nachricht mit „In den Fragen-Bot“ direkt hierher übernehmen.</p></div>`}
+  <div class="sec"><span>Standardfragen</span><small>${(window.LDA_FAQ||[]).length-D.off.length} an</small></div>
+  <p class="muted" style="margin:-4px 0 0">Diese Antworten sind schon eingebaut. Passt eine nicht, schalte sie aus und leg oben eine eigene an.</p>
+  <div class="list">${(window.LDA_FAQ||[]).map(f=>{ const off=D.off.includes(f.q); return `<details class="row faqstd ${off?"off":""}"><summary><b>${esc(f.q)}</b><span class="tag ${off?"":"ok"}">${off?"aus":"an"}</span></summary><p class="feedback">${esc(f.a)}</p>
+    <div class="actions"><button class="btn small ghost" data-faqoff="${esc(f.q)}" ${ro?"disabled":""}>${off?"Wieder einschalten":"Ausschalten"}</button><button class="btn small ghost" data-faqcopy="${esc(f.q)}">Als eigene Frage bearbeiten</button></div></details>`; }).join("")}</div>`;
+}
+async function faqStore(D, msg){
+  if (S.viewAs) return toast("In der Vorschau wird nichts gespeichert.");
+  const v=JSON.stringify(D);
+  if (!window.__DEMO){ const r=await sb.from("settings").upsert({ key:"faq", value:v }, { onConflict:"key" }); if (r.error) return fail(r.error); }
+  S.settings.faq=v; render(true); toast(msg);
+}
+function faqSave(){
+  const q=$("#faq-q").value.trim(), a=$("#faq-a").value.trim(), k=$("#faq-k").value.trim(), who=$("#faq-who").value;
+  if (q.length<5 || a.length<5) return toast("Bitte Frage und Antwort eintragen.");
+  const D=faqData(), id=S.faqDraft?.id;
+  if (id){ const x=D.items.find(y=>y.id===id); if (x) Object.assign(x,{ q, a, k, who }); }
+  else D.items.unshift({ id:"f"+Date.now().toString(36), q, a, k, who });
+  S.faqDraft=null; faqStore(D, id?"Gespeichert ✓":"Frage hinzugefügt ✓");
+}
+function faqDraftSet(d){ S.faqDraft=d; render(true); $("#faq-form")?.scrollIntoView({ behavior:"smooth", block:"start" }); }
 /* ---------- Fenster (Sheet) ---------- */
 function sheet(html, center){
   let w=$("#sheet");
@@ -4214,6 +4256,14 @@ document.addEventListener("click", async e => {
   if (t.id==="tt-add") return addTikTok();
   if (t.id==="share-app") return openShare();
   if (t.dataset.livewhy) return openLiveWhy();
+  if (t.id==="faq-save") return faqSave();
+  if (t.id==="faq-cancel"){ S.faqDraft=null; return render(true); }
+  if (t.id==="faq-test"){ S.bot=null; return openBot(); }
+  if (t.dataset.faqedit){ const x=faqData().items.find(y=>y.id===t.dataset.faqedit); if (x) faqDraftSet({ ...x }); return; }
+  if (t.dataset.faqcopy){ const f=(window.LDA_FAQ||[]).find(y=>y.q===t.dataset.faqcopy); if (f) faqDraftSet({ q:f.q, a:f.a, k:f.k.join(", "), who:f.who==="creator"?"creator":"alle" }); return; }
+  if (t.dataset.faqdel){ const k="faq"+t.dataset.faqdel; if (S.confirmDelete!==k){ S.confirmDelete=k; return render(true); } S.confirmDelete=null; const D=faqData(); D.items=D.items.filter(y=>y.id!==t.dataset.faqdel); return faqStore(D,"Gelöscht."); }
+  if (t.dataset.faqoff){ const D=faqData(), q=t.dataset.faqoff; D.off=D.off.includes(q)?D.off.filter(y=>y!==q):D.off.concat(q); return faqStore(D, D.off.includes(q)?"Ausgeschaltet.":"Wieder an."); }
+  if (t.dataset.qtofaq){ const q=S.questions.find(y=>String(y.id)===t.dataset.qtofaq); S.tab="faq"; S.faqDraft={ q:String(q?.body||"").replace(/^Schulungswunsch:\s*/,""), a:$(`#qa-${q?.id}`)?.value.trim()||q?.answer||"", who:"alle" }; return render(); }
   if (t.dataset.qcat) return catQ(t.dataset.qcat);
   if (t.dataset.qf){ S.qFilter=t.dataset.qf; return render(true); }
   if (t.id==="bot-open") return openBot();
