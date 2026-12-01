@@ -1,7 +1,7 @@
 -- Update 32: Adventskalender (1. bis 24. Dezember 2026)
 -- Creator öffnen jeden Tag ein Türchen. Die Erfahrungspunkte kommen als Eintrag in xp_events (kind 'advent', ref = Tag 'JJJJ-MM-TT').
--- Verpasste Türchen können bis 26.12. nachgeholt werden, dann gibt es nur die Hälfte der Punkte.
--- Profilrahmen und Mal-Stempel hinter den Türchen gibt es auch beim Nachholen voll (die App liest sie aus xp_events).
+-- Jedes Türchen geht nur an seinem Tag auf (Berliner Zeit). Verpasst ist verpasst.
+-- Profilrahmen und Mal-Stempel liest die App aus xp_events.
 -- Kann gefahrlos mehrfach ausgeführt werden. In Supabase: SQL Editor > New query > alles einfügen > Run
 
 create or replace function public.open_advent(d int, a int default null)
@@ -12,7 +12,7 @@ begin
   if public.my_role() is distinct from 'creator' then return 0; end if;
   if d is null or d < 1 or d > 24 then return 0; end if;
   door := make_date(2026, 12, d);
-  if today < door or today > date '2026-12-26' then return 0; end if;
+  if today <> door then return 0; end if;
   -- Punkte pro Türchen (gleiche Liste wie in advent.js)
   pts := case
     when d in (6,13,20) then 100                    -- Adventssonntage (6. auch Profilrahmen)
@@ -25,7 +25,6 @@ begin
   ok := case d when 5 then 0 when 10 then 1 when 16 then 0 when 22 then 2 when 23 then 1 else null end;
   if ok is not null then pts := case when a = ok then 30 else 10 end; end if;
   if pts = 0 then return 0; end if;
-  if today > door then pts := ceil(pts / 2.0)::int; end if;   -- nachgeholt: halbe Punkte
   insert into public.xp_events(creator_email, kind, ref, xp) values (me, 'advent', to_char(door, 'YYYY-MM-DD'), pts) on conflict do nothing;
   get diagnostics n = row_count;
   return case when n > 0 then pts else 0 end;

@@ -1,7 +1,7 @@
-/* LIVEdream Academy – Adventskalender (1. bis 24. Dezember 2026, Nachholen bis 26.12.)
+/* LIVEdream Academy – Adventskalender (1. bis 24. Dezember 2026, nur das Türchen des Tages, verpasst ist verpasst)
    Creator öffnen jeden Tag ein Türchen. Punkte vergibt die Datenbank (supabase/update-32-advent.sql, RPC open_advent),
-   geöffnete Türchen = xp_events mit kind 'advent' und ref 'JJJJ-MM-TT'. Verpasste Türchen: halbe Punkte, Rahmen/Stempel voll.
-   Leitung und Manager sehen den Kalender als Vorschau (nichts wird gespeichert). Nach dem 26.12. verschwindet alles,
+   geöffnete Türchen = xp_events mit kind 'advent' und ref 'JJJJ-MM-TT'. Verpasste Türchen bleiben zu (Zofy, 1.12.).
+   Leitung und Manager sehen den Kalender als Vorschau (nichts wird gespeichert). Bis 26.12. sichtbar (geöffnete Türchen ansehen), danach verschwindet alles,
    die beiden Rahmen bleiben im Rucksack und die Stempel im Malwerkzeug. */
 (() => {
 const L = window.LDA_LIB;
@@ -78,7 +78,6 @@ window.adventCard = () => {
   const n=todayN(), open=openedCount(), left=[]; for (let d=1; d<=Math.min(n,24); d++) if (!isOpen(d)) left.push(d);
   const todayDoor = n>=1 && n<=24 ? n : null, todayDone = todayDoor && isOpen(todayDoor);
   const line = todayDoor && !todayDone ? `Türchen <b>${todayDoor}</b> wartet auf dich${SUN[todayDoor]?" · "+SUN[todayDoor]:""}.`
-    : left.length ? `${left.length} Türchen kannst du noch nachholen.`
     : todayDoor ? "Heute schon geöffnet. Morgen wartet das nächste Türchen." : "Alle Türchen geöffnet. Frohe Weihnachten!";
   return `<button class="advcard" data-tab="advent">
     <span class="advc-l"><span class="eyebrow">Bis Weihnachten</span><h2>Advents<em>kalender</em></h2><small class="muted">${line}</small>
@@ -90,24 +89,24 @@ window.adventCard = () => {
 window.adventView = () => {
   const n=todayN();
   const doors = ORDER.map(d=>{
-    const st = isOpen(d) ? "open" : d>n ? "lock" : d===n ? "now" : "late";
-    const lbl = st==="lock" ? `Türchen ${d}, öffnet am ${d}. Dezember` : st==="open" ? `Türchen ${d}, geöffnet` : `Türchen ${d} öffnen`;
+    const st = isOpen(d) ? "open" : d>n ? "lock" : d===n ? "now" : "gone";
+    const lbl = st==="lock" ? `Türchen ${d}, öffnet am ${d}. Dezember` : st==="open" ? `Türchen ${d}, geöffnet` : st==="gone" ? `Türchen ${d}, verpasst` : `Türchen ${d} öffnen`;
     const big = d===24 || d===6 ? " big" : "";
-    return `<button class="advd ${st}${big}" data-adv="${d}" aria-label="${lbl}"${st==="lock"?" aria-disabled=\"true\"":""}>
+    return `<button class="advd ${st}${big}" data-adv="${d}" aria-label="${lbl}"${st==="lock"||st==="gone"?" aria-disabled=\"true\"":""}>
       <span class="advin">${st==="open"?doorArt(d):""}</span>
-      <span class="advleaf"><b>${d}</b>${st==="late"?`<small>nachholen</small>`:st==="lock"?ic("i-lock"):""}</span></button>`; }).join("");
+      <span class="advleaf"><b>${d}</b>${st==="gone"?`<small>verpasst</small>`:st==="lock"?ic("i-lock"):""}</span></button>`; }).join("");
   const pv = preview();
   return `<div class="hi"><span class="eyebrow">1. bis 24. Dezember</span><h1>Advents<em>kalender</em></h1></div>
   ${pv?`<div class="panel advpv"><b>Vorschau</b><small class="muted">${creator()?"In der Ansicht als Creator wird nichts gespeichert.":"So sehen die Creator den Kalender. Du kannst alle Türchen öffnen, es wird nichts gespeichert."}</small></div>`:""}
-  <p class="soft advintro">Jeden Tag ein Türchen. Dahinter: Erfahrungspunkte, Live-Tipps, Mini-Quizze, Mal-Stempel für die Lounge und zwei Weihnachts-Profilrahmen für deinen Rucksack. Verpasste Türchen kannst du bis 26.12. nachholen, dann gibt es die Hälfte der Punkte.</p>
+  <p class="soft advintro">Jeden Tag ein Türchen. Dahinter: Erfahrungspunkte, Live-Tipps, Mini-Quizze, Mal-Stempel für die Lounge und zwei Weihnachts-Profilrahmen für deinen Rucksack. Jedes Türchen geht nur an seinem Tag auf, also schau jeden Tag rein!</p>
   <div class="advgrid">${doors}</div>
   <p class="muted advfoot">${openedCount()} von 24 geöffnet</p>`;
 };
 
 /* ---------- Türchen öffnen ---------- */
 function contentSheet(d, pts, picked){
-  const x=D[d], late=pts!=null && d<todayN();
-  const ep = pts!=null ? `<span class="advpts">+${pts} EP${late?` <small>nachgeholt, halbe Punkte</small>`:""}</span>` : "";
+  const x=D[d];
+  const ep = pts!=null ? `<span class="advpts">+${pts} EP</span>` : "";
   let body="";
   if (x.t==="frame"){
     const me=S.me||{};
@@ -119,7 +118,7 @@ function contentSheet(d, pts, picked){
   } else if (x.t==="quiz"){
     const ok=QUIZ_OK[d];
     body=`<p class="advq">${esc(x.q)}</p><div class="advans">${x.a.map((a,i)=>`<button class="advan${picked!=null?(i===ok?" ok":i===picked?" no":""):""}" ${picked!=null?"disabled":`data-advans="${i}" data-advd="${d}"`}>${esc(a)}</button>`).join("")}</div>
-      ${picked!=null?`<p class="soft">${picked===ok?"<b>Richtig!</b> ":"<b>Fast.</b> "}${esc(x.why)}</p>`:`<small class="muted">Richtig: 30 EP, sonst 10 EP. Nachgeholt: die Hälfte.</small>`}`;
+      ${picked!=null?`<p class="soft">${picked===ok?"<b>Richtig!</b> ":"<b>Fast.</b> "}${esc(x.why)}</p>`:`<small class="muted">Richtig: 30 EP, sonst 10 EP.</small>`}`;
   } else body=`<p class="soft">${esc(x.p)}</p>`;
   sheet(`<div class="stack advsheet"><span class="eyebrow">${d}. Dezember${SUN[d]?" · "+SUN[d]:""}</span><h2>${esc(x.h)}</h2>${ep}${body}</div>`, true);
 }
@@ -127,6 +126,7 @@ function contentSheet(d, pts, picked){
 async function openDoor(d){
   const n=todayN(), x=D[d];
   if (d>n){ toast(`Geduld! Türchen ${d} öffnet am ${d}. Dezember.`); return; }
+  if (d<n && !isOpen(d)){ toast(`Türchen ${d} ist leider verpasst. Jedes Türchen geht nur an seinem Tag auf.`); return; }
   if (n>24 && !active()){ toast("Der Adventskalender ist vorbei."); return; }
   if (isOpen(d)){ const e=earned(d), pk=storeGet("ldb-adv-q-"+mine()+"-"+d); contentSheet(d, e, x.t==="quiz" ? (pk!=null?pk:(e!=null && e>=15?QUIZ_OK[d]:-1)) : null); return; }
   if (x.t==="quiz"){ contentSheet(d, null, null); return; }
@@ -137,8 +137,8 @@ async function claim(d, ans){
   await new Promise(r=>setTimeout(r, btn?650:0));
   let pts=null;
   if (preview()){
-    PV.add(d); const x=D[d], late=d<todayN();
-    pts = x.t==="quiz" ? (ans===QUIZ_OK[d]?30:10) : x.ep; if (late) pts=Math.ceil(pts/2);
+    PV.add(d); const x=D[d];
+    pts = x.t==="quiz" ? (ans===QUIZ_OK[d]?30:10) : x.ep;
   } else {
     const r=await L.sb.rpc("open_advent",{ d, a:ans });
     if (r.error){ btn?.classList.remove("opening"); return /open_advent|function|schema/i.test(r.error.message||"") ? toast("Der Adventskalender startet mit dem nächsten Update.") : fail(r.error); }
