@@ -1564,3 +1564,4 @@ button.wt{cursor:pointer}
 .advnews p{margin:0;font-size:14px;line-height:1.5}
 .advm-d.big{width:64px;height:72px;border-radius:14px}
 .advm-d.big b{font-size:30px}
+.advnt{width:100%;box-sizing:border-box;padding:12px;border-radius:14px;background:var(--panel2);border:1px solid var(--line2);color:var(--soft);font:14px/1.5 var(--body);resize:none}

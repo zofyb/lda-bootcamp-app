@@ -198,15 +198,15 @@ begin
   if today <> door then return 0; end if;
   -- Punkte pro Türchen (gleiche Liste wie in advent.js)
   pts := case
-    when d in (6,13,20) then 100                    -- Adventssonntage (6. auch Profilrahmen)
-    when d = 24         then 150                    -- Heiligabend + Profilrahmen
-    when d in (1,4,8,15,18) then 25                 -- Erfahrungspunkte
-    when d in (2,7,11,12,17,21) then 10             -- Live-Tipp
-    when d in (3,9,14,19) then 10                   -- Mal-Stempel
+    when d in (6,13,20) then 30                     -- Adventssonntage (6. Profilrahmen, 13./20. TikTok-Rahmen)
+    when d = 24         then 50                     -- Heiligabend + Profilrahmen
+    when d in (1,4,8,15,18) then 10                 -- Erfahrungspunkte
+    when d in (2,7,11,12,17,21) then 5              -- Live-Tipp
+    when d in (3,9,14,19) then 5                    -- Mal-Stempel
     else 0 end;
-  -- Quiz-Türchen: richtige Antwort 30, sonst 10
+  -- Quiz-Türchen: richtige Antwort 15, sonst 5
   ok := case d when 5 then 0 when 10 then 1 when 16 then 0 when 22 then 2 when 23 then 1 else null end;
-  if ok is not null then pts := case when a = ok then 30 else 10 end; end if;
+  if ok is not null then pts := case when a = ok then 15 else 5 end; end if;
   if pts = 0 then return 0; end if;
   insert into public.xp_events(creator_email, kind, ref, xp) values (me, 'advent', to_char(door, 'YYYY-MM-DD'), pts) on conflict do nothing;
   get diagnostics n = row_count;
