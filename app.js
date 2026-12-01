@@ -2856,6 +2856,7 @@ function parseBackstage(sheets){
   const cA=col(/Anmeldename/i), cH=cA>=0?cA:col(BS_HANDLE);
   const cD=[/^Diamanten in den letzten 30/i,/Diamanten.*30/i,/Diamonds.*30/i,/^Diamanten/i,/^Diamonds/i].map(col).find(i=>i>=0)??-1;
   const cT=[/G.ltige LIVE-Gehen-Tage/i,/G.ltige.*Tage/i,/Valid.*days/i,/LIVE.*Tage/i].map(col).find(i=>i>=0)??-1;
+  const cAg=col(/^(Agent|Agent\*in|Manager)$/i);
   const cL=[/LIVE-Dauer/i,/LIVE.?Dauer|Live.?Zeit/i,/LIVE duration/i].map(col).find(i=>i>=0)??-1;
   const miss=[cD<0&&"Diamanten",cT<0&&"gültige Live-Tage"].filter(Boolean);
   if (miss.length) throw new Error(`Im Export fehlt die Spalte für ${miss.join(" und ")}. Gefundene Spalten: ${H.filter(Boolean).slice(0,14).join(", ")}`);
@@ -2869,7 +2870,7 @@ function parseBackstage(sheets){
     if (/\d\s*(h|std|min|m\b|s\b)/i.test(t)){ const g=rx=>{ const x=t.match(rx); return x?num(x[1]):0; };
       return g(/([\d.,]+)\s*(h|std)/i)+g(/([\d.,]+)\s*(min|m)(?![a-z])/i)/60+g(/([\d.,]+)\s*(s|sek)(?![a-z])/i)/3600; }
     return num(v); };
-  const out=rows.slice(hi+1).filter(r=>r && r[cH] && String(r[cH]).trim()).map(r=>({ handle:hnorm(String(r[cH]).trim()), diamonds:Math.round(num(r[cD])), days:Math.round(num(r[cT])), hours:cL>=0?Math.round(dur(r[cL])*100)/100:0 }));
+  const out=rows.slice(hi+1).filter(r=>r && r[cH] && String(r[cH]).trim()).map(r=>({ handle:hnorm(String(r[cH]).trim()), diamonds:Math.round(num(r[cD])), days:Math.round(num(r[cT])), hours:cL>=0?Math.round(dur(r[cL])*100)/100:0, agent:cAg>=0?String(r[cAg]||"").trim().toLowerCase():"" }));
   if (!out.length) throw new Error("Die Datei enthält keine Creator-Zeilen.");
   const cP=col(/Datenzeitraum|Zeitraum/i), per=cP>=0 ? String(rows.slice(hi+1).find(r=>r&&r[cP])?.[cP]||"").match(/(\d{4})-(\d{2})-\d{2}\D+(\d{4})-(\d{2})-\d{2}/) : null;
   if (per) out.period={ from:per[0].slice(0,10), to:per[0].slice(-10), month: per[1]+"-"+per[2] };
@@ -2888,6 +2889,10 @@ function backstagePanel(){
     ${P?"":`<label class="drop" id="bs-drop" for="bs-file"><span class="ic">📊</span><strong>Excel-Datei hier ablegen oder antippen</strong><small>Danach erscheint die Vorschau mit dem Knopf zum Speichern.</small></label>`}
     ${S.bsErr?`<p class="err" style="margin:0">${esc(S.bsErr)}</p>`:""}
     ${P?`<div class="bsprev"><p>${P.period?`Zeitraum laut Datei: ${esc(P.period.from)} bis ${esc(P.period.to)}. `:""}<b>${P.rows.length} Creator</b> erkannt, davon ${P.rows.filter(r=>known.has(r.handle)).length} mit Konto in der App.</p>
+      ${P.rows.some(r=>r.agent)?(()=>{ const staff=new Set(S.members.filter(m=>m.role!=="creator").map(m=>m.email)), withM=P.rows.filter(r=>staff.has(r.agent)).length, without=P.rows.length-withM;
+        const inList=new Set(P.rows.map(r=>r.handle)), gone=(S.roster||[]).filter(r=>!inList.has(r.handle));
+        return `<label class="qopt" style="font-size:13px;color:var(--soft)"><input type="checkbox" id="bs-roster" checked> Auch die TikTok-Liste aktualisieren: alle Creator aus der Datei bekommen Zugang, Manager laut Spalte „Agent“ (${withM} mit Manager, ${without} ohne: dort bleibt der bisherige Manager)</label>
+        <label class="qopt" style="font-size:13px;color:var(--soft)"><input type="checkbox" id="bs-replace"> Wer nicht in der Datei steht, verliert den Zugang${gone.length?` (${gone.length}: ${gone.slice(0,10).map(r=>"@"+esc(r.handle)).join(", ")}${gone.length>10?" …":""})`:" (niemand)"}</label>`; })():""}
       <div class="top2">${[["Diamanten","rank_d"],["Fleißigste","rank_t"]].map(([t,k])=>`<div class="tl5"><span class="tl5h">${t}</span><ol>${P.rows.filter(r=>r[k]&&r[k]<=5).sort((a,b)=>a[k]-b[k]).map(r=>`<li><span class="pl">${r[k]}</span><b>@${esc(r.handle)}</b><small class="muted">${k==="rank_d"?fmtN(r.diamonds)+" 💎":r.days+" Tage"}</small></li>`).join("")}</ol></div>`).join("")}</div>
       <div class="actions"><button class="btn small" id="bs-save">Für ${esc(ymLabel(P.month))} speichern</button><button class="btn small ghost" id="bs-cancel">Abbrechen</button></div></div>`:""}</div>`;
 }
@@ -2908,7 +2913,14 @@ async function backstageSave(){
   let r=await sb.from("backstage").delete().eq("month",P.month); if (r.error) return fail(r.error);
   r=await sb.from("backstage").insert(P.rows.map(x=>({ month:P.month, handle:x.handle, days:x.days, hours:x.hours, diamonds:x.diamonds, rank_d:x.rank_d||null, rank_t:x.rank_t||null })));
   if (r.error) return fail(r.error);
-  S.bsPrev=null; await refresh(); render(true); toast("Backstage-Liste gespeichert.");
+  let extra="";
+  if ($("#bs-roster")?.checked && !S.noRoster){
+    const staff=new Set(S.members.filter(m=>m.role!=="creator").map(m=>m.email));
+    const rr=await sb.rpc("import_roster",{ rows:P.rows.map(x=>staff.has(x.agent)?{ handle:x.handle, manager_email:x.agent }:{ handle:x.handle }), replace_all:!!$("#bs-replace")?.checked });
+    if (rr.error) return fail(rr.error);
+    extra=` TikTok-Liste aktualisiert (${rr.data} Namen).`;
+  }
+  S.bsPrev=null; await refresh(); render(true); toast("Backstage-Liste gespeichert."+extra);
 }
 
 /* ---------- Sag's uns (anonym) ---------- */
