@@ -489,7 +489,7 @@ const ROLE_NAME = { lead:"Agenturleitung", manager:"Manager", creator:"Creator" 
 function applyView(){
   const v=S.viewAs;
   if (!v) S.me = S.real;
-  else if (v==="__preview") S.me = { email:"__preview", role:"creator", name:"Vorschau", handle:"creator-vorschau", preview:true };
+  else if (v==="__preview") S.me = { email:"__preview", role:"creator", name:"Vorschau", handle:"creator-vorschau", preview:true, frame:S.previewFrame };
   else S.me = member(v) || S.real;
 }
 function switcher(){
@@ -2727,6 +2727,8 @@ function myFramesCalc(email){
     if (x && isFrame(x.path) && FRAMES[x.path.slice(6)]) out.push({ k:x.path.slice(6), lv:d.level, from:`Stufe ${d.level} · ${LEVELS[d.level-1]?.[1]||""}` }); });
   allBadges(email).filter(b=>b.on && b.fr && FRAMES[b.fr]).forEach(b=>{ if (!out.some(o=>o.k===b.fr)) out.push({ k:b.fr, from:"Abzeichen "+b.t }); });
   (window.adventFrames?.(email)||[]).forEach(a=>{ if (FRAMES[a.k] && !out.some(o=>o.k===a.k)) out.push(a); });
+  /* Creator-Vorschau der Leitung: alle Rookie-Rahmen zum Ausprobieren im Rucksack, Wahl gilt nur lokal */
+  if (email==="__preview") ["rookie-natur","rookie-schatten","rookie-eis","rookie-feuer"].forEach(k=>{ if (FRAMES[k] && !out.some(o=>o.k===k)) out.push({ k, lv:2, from:"Vorschau · Rookie" }); });
   return out;
 }
 function frameOf(email){
@@ -2742,10 +2744,12 @@ function bagBlock(email){
   if (!fs.length) return `<div class="sec"><span>🎒 Rucksack</span><small>Profilrahmen</small></div><div class="panel bag"><p class="muted" style="margin:0">Noch leer. Ab Stufe 2 (Rookie) bekommst du deinen ersten Profilrahmen, er landet dann hier.</p></div>`;
   const it=(k,t,s)=>`<button class="bagit${(k||"none")===(cur||"none")?" on":""}" data-frpick="${k||"none"}" aria-pressed="${(k||"none")===(cur||"none")}"><span class="frprev"><span class="lava">${avaInner(S.me)}</span>${k?frameSvg(k,80):""}</span><b>${esc(t)}</b><small>${(k||"none")===(cur||"none")?"Trägst du gerade":esc(s)}</small></button>`;
   return `<div class="sec"><span>🎒 Rucksack</span><small>${fs.length} ${fs.length===1?"Rahmen":"Rahmen"} · tippen zum Tragen</small></div>
-  <div class="bag">${fs.map(f=>it(f.k, FRAMES[f.k].name, f.from)).join("")}${it(null,"Ohne Rahmen","nur Profilbild")}</div>`;
+  <div class="bag">${fs.map(f=>it(f.k, FRAMES[f.k].name, f.from)).join("")}${it(null,"Ohne Rahmen","nur Profilbild")}</div>
+  ${cur && FRAMES[cur]?.tt ? `<div class="frbtns bagtt"><button class="chip" data-frdl="${esc(cur)}" data-frmode="pic">${ic("i-cam")} TikTok-Profilbild mit Rahmen</button><button class="chip" data-frdl="${esc(cur)}" data-frmode="frame">Nur TikTok-Rahmen (PNG)</button></div>` : ""}`;
 }
 async function pickFrame(k){
-  if (S.viewAs || S.me.preview || readOnly()) return toast("In der Vorschau wird nichts gespeichert.");
+  if (S.me.preview){ S.previewFrame=S.me.frame=k; MF.clear(); render(true); return toast(k==="none"?"Vorschau ohne Rahmen.":`Vorschau mit „${FRAMES[k]?.name||""}“ (wird nicht gespeichert).`); }
+  if (S.viewAs || readOnly()) return toast("In der Vorschau wird nichts gespeichert.");
   const r=await sb.rpc("set_frame",{ k }); if (r.error) return fail(r.error); MF.clear();
   [S.me, S.real, member(S.me.email)].forEach(x=>{ if (x && x.email===S.me.email) x.frame=k; });
   render(true); toast(k==="none"?"Du trägst jetzt keinen Rahmen.":`Du trägst jetzt „${FRAMES[k]?.name||""}“.`);

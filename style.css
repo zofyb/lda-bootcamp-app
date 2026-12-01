@@ -1647,3 +1647,4 @@ button.wt{cursor:pointer}
 /* Türchen-Schild ("heute"/"noch heute") unten mittig, Zahl rückt etwas hoch und bleibt frei */
 .advtoday{left:50%!important;right:auto!important;bottom:5px!important;transform:translateX(-50%);font-size:8px!important;letter-spacing:.05em!important;padding:2px 6px!important;white-space:nowrap}
 .advleaf:has(.advtoday) b{transform:translateY(-9px)}
+.bagtt{margin:10px 0 4px}
