@@ -1644,3 +1644,6 @@ button.wt{cursor:pointer}
 .pfwin{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(230,168,247,.12)}
 .pfwin p{margin:4px 0 0;font-size:13.5px;line-height:1.45}
 .drop.over{border-style:solid;background:rgba(214,64,159,.16)}
+/* Türchen-Schild ("heute"/"noch heute") unten mittig, Zahl rückt etwas hoch und bleibt frei */
+.advtoday{left:50%!important;right:auto!important;bottom:5px!important;transform:translateX(-50%);font-size:8px!important;letter-spacing:.05em!important;padding:2px 6px!important;white-space:nowrap}
+.advleaf:has(.advtoday) b{transform:translateY(-9px)}
