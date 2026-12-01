@@ -2061,7 +2061,7 @@ function lvHex(i, size, locked){
 function lvRing(email, size, opt={}){
   const m=member(email) || (S.me?.email===email ? S.me : null);
   /* Große Ansichten mit Rahmen: Ring wird 30 % größer, damit das Bild gleich groß bleibt und der Rahmen Platz hat */
-  const fk=frameOf(email), wide=!!fk && size>=90; if (wide) size=Math.round(size*1.3);
+  const fk=frameOf(email), wide=!!fk && size>=90; if (wide) size=Math.round(size*1.45);
   const L=levelOf(xpOf(email)), [a,b]=LV_STYLE[L.i].c, id="lr"+(rgid++), h=size/2;
   const sw=Math.max(3, size*.06), r=h-sw-(size>=90?size*.05:1), C=2*Math.PI*r, p=L.pct/100;
   let ticks="";
@@ -2070,7 +2070,7 @@ function lvRing(email, size, opt={}){
   const circ=extra=>`<circle cx="${h}" cy="${h}" r="${r.toFixed(1)}" fill="none" stroke-width="${sw.toFixed(1)}" ${extra}/>`;
   const arc=`stroke="url(#${id})" stroke-linecap="round" stroke-dasharray="${(C*p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${h} ${h})"`;
   /* Mit Profilrahmen: Fortschrittsring bleibt außen, Bild wird kleiner, der Rahmen liegt innen am Ring an (Loch = 60 % der Rahmenfläche, Deko darf über den Ring ragen) */
-  const av=fk?Math.round((2*r-sw)*(wide?.74:.78)):Math.round(2*r-sw-size*.04), fd=fk?Math.round(av/.6):0;
+  const av=fk?Math.round((2*r-sw)*(wide?.66:.78)):Math.round(2*r-sw-size*.04), fd=fk?Math.round(av/.6):0;
   return `<span class="lring${opt.cls?" "+opt.cls:""}${fk?" framed":""}" style="width:${size}px;height:${size}px;${lvVars(L.i)}">
     ${`<svg width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
     ${ticks}${circ('stroke="rgba(255,255,255,.09)"')}${p>0?circ(`class="lglow" ${arc}`)+circ(arc):""}
