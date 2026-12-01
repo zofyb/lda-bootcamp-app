@@ -2482,7 +2482,7 @@ function eowCard(){
     <div class="eowh"><span class="eyebrow">${ic("i-crown")} Empfehlung der Woche</span><small class="muted">Platz 1 der App-Rangliste letzte Woche</small></div>
     <div class="eowp">${pic}<div class="eowt"><b>${w.n?esc(w.n)+" ":""}<span class="eowhd">@${esc(w.h)}</span></b><small>Stufe ${w.l+1} · ${esc(lv)}</small></div></div>
     <p class="eowtx">${mine?"Das bist du! Du warst letzte Woche die Nummer 1, deshalb stellen wir dich diese Woche allen in der App vor. Stark gemacht! 🏆"
-      :"Niemand hat letzte Woche in der App mehr Erfahrungspunkte gesammelt. Schau in den Lives vorbei und lass ein bisschen Liebe da. 💜"}</p>
+      :"Hat letzte Woche in der App die meisten Erfahrungspunkte gesammelt. Schau in den Lives vorbei und lass ein bisschen Liebe da. 💜"}</p>
     ${mine?"":`<a class="btn ghost small" href="https://www.tiktok.com/@${encodeURIComponent(w.h)}" target="_blank" rel="noopener">${ic("i-tiktok")} Auf TikTok ansehen</a>`}</div>`;
 }
 /* ---------- App-Nutzung: was jede Person an einem Tag in der App gemacht hat (nur Agenturleitung) ---------- */
