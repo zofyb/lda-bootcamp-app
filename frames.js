@@ -386,6 +386,53 @@
         <g>${`<animateTransform attributeName="transform" type="rotate" values="0;40;-25;12;-5;0;0" keyTimes="0;.15;.3;.45;.6;.7;1" dur="4s" repeatCount="indefinite"/>`}
           <path d="M0 -8.4L2.4 0L-2.4 0Z" fill="#ff5f7a"/><path d="M0 8.4L2.4 0L-2.4 0Z" fill="#e8f0f4"/></g><circle r="1.4" fill="#d8b56a"/></g>`; } };
 
+  /* Adventskalender (Dezember 2026): zwei Winter-Rahmen, edel in Nachtlila und Gold, ohne Kitsch. Bleiben nach Weihnachten im Rucksack. */
+  const flake=(x,y,s,col,op,dur,b)=>{ let d=""; for (let k=0;k<6;k++){ const a=rad(k*60-90), c=Math.cos(a), si=Math.sin(a), bx=x+c*s*.55, by=y+si*s*.55;
+      d+=`M${f(x)} ${f(y)}L${f(x+c*s)} ${f(y+si*s)}`;
+      [-1,1].forEach(q=>{ const a2=a+q*rad(42); d+=`M${f(bx)} ${f(by)}L${f(bx+Math.cos(a2)*s*.34)} ${f(by+Math.sin(a2)*s*.34)}`; }); }
+    return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${f(Math.max(.7,s*.13))}" stroke-linecap="round" opacity="${op}">${pulse("opacity",`${op};1;${op}`,dur,b)}</path>`; };
+  const star8=(x,y,R)=>{ let d=""; for (let k=0;k<16;k++){ const a=rad(-90+k*22.5), rr=k%2?R*.36:(k%4?R*.62:R); d+=(k?"L":"M")+f(x+rr*Math.cos(a))+" "+f(y+rr*Math.sin(a)); } return d+"Z"; };
+
+  /* Winterstern (Türchen 6): Nachtlila-Ring mit feinen Goldlinien, Schneeflocken funkeln nacheinander, goldener Stern oben atmet */
+  FR["advent-winterstern"] = { name:"Winterstern", advent:6, svg:(u,R)=>{
+    const fl=[[-50,5.2],[-20,3.6],[10,5],[38,3.4],[66,4.6],[114,4.6],[142,3.4],[170,5],[200,3.6],[230,5.2]].map(([a,s],k)=>{ const [x,y]=P(88,a); return flake(x,y,R?s*.9:s,k%3?"#f4ecff":"#ffe7a3",".45",(3+k%3*.6).toFixed(1),(k*.37).toFixed(2)); }).join("");
+    const [sx,sy]=P(R?88:94,-90), sr=R?11:16;
+    return `<defs><linearGradient id="${u}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a2a8e"/><stop offset=".45" stop-color="#2a0f4e"/><stop offset="1" stop-color="#10061f"/></linearGradient>
+        <radialGradient id="${u}s" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#fff6d6"/><stop offset=".5" stop-color="#ffd27a"/><stop offset="1" stop-color="#d99a3a"/></radialGradient>
+        <filter id="${u}bl" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4"/></filter></defs>
+      <circle cx="100" cy="100" r="88" fill="none" stroke="#07030f" stroke-opacity=".72" stroke-width="25"/>
+      <circle cx="100" cy="100" r="88" fill="none" stroke="url(#${u}r)" stroke-width="14"/>
+      <circle cx="100" cy="100" r="80.6" fill="none" stroke="#e9c27a" stroke-opacity=".9" stroke-width="1.2"/>
+      <circle cx="100" cy="100" r="95.4" fill="none" stroke="#e9c27a" stroke-opacity=".5" stroke-width=".8"/>
+      ${sweep(u,8)}
+      ${fl}
+      <circle cx="${f(sx)}" cy="${f(sy)}" r="${sr*1.5}" fill="#ffd27a" opacity=".35" filter="url(#${u}bl)">${pulse("opacity",".2;.55;.2",3.6)}</circle>
+      <path d="${star8(sx,sy,sr)}" fill="url(#${u}s)" stroke="#7a4a10" stroke-width=".6">${sway(6,f(sx),f(sy),6)}</path>
+      <circle cx="${f(sx)}" cy="${f(sy)}" r="${f(sr*.16)}" fill="#fff"/>`; } };
+
+  /* Heilige Nacht (Türchen 24): dunkles Pflaume, goldener Draht mit warmen Lichtern (leuchten nacheinander auf), zwei Tannenzweige unten, Komet oben mit Schweif */
+  FR["advent-heiligenacht"] = { name:"Heilige Nacht", advent:24, svg:(u,R)=>{
+    const lights=[...Array(24)].map((_,k)=>{ const a=-90+15*k; if (Math.abs(((a+90)%360+360)%360)<40 || Math.abs(((a+90)%360+360)%360)>320) return ""; if (a>40&&a<140) return "";
+      const [x,y]=P(88,a); return `<circle cx="${f(x)}" cy="${f(y)}" r="2.3" fill="#ffd27a" filter="url(#${u}gl)" opacity=".5">${pulse("opacity",".35;1;.35",2.4,(k*.2).toFixed(2))}</circle>`; }).join("");
+    const twig=(a,s)=>{ const [x,y]=P(90,a), rot=a+90*s; let n="";
+      for (let k=1;k<=7;k++){ const t=k*3.2; [-1,1].forEach(q=>{ n+=`M${f(t)} 0L${f(t+4.2)} ${f(q*5.8*(1-k*.06))}`; }); }
+      return `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(rot)}) scale(${R?1.1:1.4})"><g>${sway(3,0,0,5,s>0?0:1.4)}<path d="M0 0L26 0" stroke="#5a3a20" stroke-width="1.4"/><path d="${n}" fill="none" stroke="#2f6a52" stroke-width="1.5" stroke-linecap="round"/><path d="${n}" fill="none" stroke="#9ad0b0" stroke-opacity=".35" stroke-width=".5" stroke-linecap="round"/></g></g>`; };
+    const [cx,cy]=P(R?88:92,-90), cr=R?10:14, [tx,ty]=P(88,-158);
+    return `<defs><linearGradient id="${u}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6a2060"/><stop offset=".45" stop-color="#2e0b34"/><stop offset="1" stop-color="#12041a"/></linearGradient>
+        <linearGradient id="${u}t" gradientUnits="userSpaceOnUse" x1="${f(cx)}" y1="${f(cy)}" x2="${f(tx)}" y2="${f(ty)}"><stop offset="0" stop-color="#ffe7a3" stop-opacity=".95"/><stop offset="1" stop-color="#ffe7a3" stop-opacity="0"/></linearGradient>
+        <radialGradient id="${u}s" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#ffd27a"/><stop offset="1" stop-color="#d99a3a"/></radialGradient>
+        <filter id="${u}gl" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="${u}bl" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4"/></filter></defs>
+      <circle cx="100" cy="100" r="88" fill="none" stroke="#07030f" stroke-opacity=".72" stroke-width="25"/>
+      <circle cx="100" cy="100" r="88" fill="none" stroke="url(#${u}r)" stroke-width="14"/>
+      <circle cx="100" cy="100" r="80.6" fill="none" stroke="#e9c27a" stroke-opacity=".85" stroke-width="1.1"/>
+      <circle cx="100" cy="100" r="88" fill="none" stroke="#c9a35a" stroke-opacity=".7" stroke-width=".7"/>
+      ${lights}
+      ${twig(42,1)}${twig(138,-1)}
+      <path d="M${f(cx)} ${f(cy)}A88 88 0 0 0 ${f(tx)} ${f(ty)}" fill="none" stroke="url(#${u}t)" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="${f(cx)}" cy="${f(cy)}" r="${cr*1.5}" fill="#ffd27a" opacity=".35" filter="url(#${u}bl)">${pulse("opacity",".25;.6;.25",3)}</circle>
+      <path d="${star5(cx,cy,cr,cr*.45)}" fill="url(#${u}s)" stroke="#7a4a10" stroke-width=".6">${sway(5,f(cx),f(cy),7)}</path>`; } };
+
   /* Datei-Rahmen aus Kling (Greenscreen, von Claude ausgestanzt). Pro Rahmen im Ordner frames/:
      <key>.png      App-Standbild, transparent. Mehr Platz als die SVG-Rahmen: Bild deckt -80..280 ab (Loch r=78 um 100,100,
                     also Loch-Radius = 21,7 % der Bildbreite); ragt über das Rahmen-Feld hinaus (overflow sichtbar)

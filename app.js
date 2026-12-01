@@ -470,7 +470,7 @@ async function verifyCode(){
 
 /* ---------- Rahmen ---------- */
 const ic = (n, cls="") => `<svg class="ico ${cls}" aria-hidden="true"><use href="#${n}"/></svg>`;
-const LEAD_MORE = ["lounge","wand","faq","nutzung","memory","geschenke","mwand","lvrank","team","fragen","personen","themenedit","akademie","recruit","anim","match","erfolge","mteam","rw","reg","bapps"];
+const LEAD_MORE = ["advent","lounge","wand","faq","nutzung","memory","geschenke","mwand","lvrank","team","fragen","personen","themenedit","akademie","recruit","anim","match","erfolge","mteam","rw","reg","bapps"];
 function navItems(){
   const me=S.me;
   if (me.role==="creator") return [["start","i-home","Start"],["lernen","i-learn","Lernen"],["kalender","i-cal","Kalender"],["anim","i-spark","Animation"],...(S.noUpd5?[]:[["@kk","i-mail","Sag's uns"]]),["profil","i-user","Profil"]];
@@ -513,7 +513,7 @@ function render(keepScroll){
   if (me.role==="creator"){
     if (S.tab==="themen"){ S.tab="lernen"; S.learn="bootcamp"; }
     if (S.tab==="akademie"){ S.tab="lernen"; S.learn=S.learn==="quiz"?"quiz":"akademie"; }
-    if (!["start","lernen","kalender","profil","anim","termine","match","erfolge","team","geschenke","memory","folgen","lounge","wand"].includes(S.tab)) S.tab="start";
+    if (!["start","lernen","kalender","profil","anim","termine","match","erfolge","team","geschenke","memory","folgen","lounge","wand","advent"].includes(S.tab)) S.tab="start";
   } else if (["start","lernen","profil","themen"].includes(S.tab) || (S.tab==="fuehrung" && S.real.role!=="lead") || S.tab==="mehr") S.tab = "uebersicht";
   if (me.role==="lead" && S.tab==="mehr") S.tab="uebersicht";
   { const tmp=document.createElement("div"); tmp.innerHTML=navHtml(); const old=bnav.querySelector(".bn"); if (old) old.replaceWith(tmp.firstElementChild); else bnav.appendChild(tmp.firstElementChild); }
@@ -521,14 +521,14 @@ function render(keepScroll){
   document.querySelector(".wrap").classList.toggle("wide", me.role !== "creator");
   let html;
   if (S.qz && !S.creator) html = quizView();
-  else if (me.role==="creator") html = S.openArea ? topicView(S.areas.find(a=>a.n===S.openArea)) : ({ lernen:learnView, kalender:calendarView, profil:()=>profileView(me.email), anim:animView, termine:termView, match:matchView, erfolge:()=>winsView(false), team:teamView, geschenke:giftsView, memory:memoryView, folgen:followView, lounge:()=>loungeView(), wand:()=>wallView() }[S.tab] || startView)();
+  else if (me.role==="creator") html = S.openArea ? topicView(S.areas.find(a=>a.n===S.openArea)) : ({ lernen:learnView, kalender:calendarView, profil:()=>profileView(me.email), anim:animView, termine:termView, match:matchView, erfolge:()=>winsView(false), team:teamView, geschenke:giftsView, memory:memoryView, folgen:followView, lounge:()=>loungeView(), wand:()=>wallView(), advent:()=>window.adventView?.()||"" }[S.tab] || startView)();
   else if (S.creator) html = creatorDetail(S.creator);
   else if (S.pend) html = pendingDetail(S.pend);
   else if (S.tab==="akademie") html = academyView();
   else if (S.tab==="kalender") html = calendarView();
   else if (S.tab==="termine") html = termView();
   else if (S.tab==="fuehrung" && S.real.role==="lead") html = leadView();
-  else html = ({ bewerten:pendingView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:()=>winsView(false), mwand:mwandView, geschenke:giftsView, memory:memoryView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView, nutzung:nutzungView, faq:faqView, stufen:stufenView, lounge:()=>loungeView(), wand:()=>wallView() }[S.tab] || pendingView)();
+  else html = ({ bewerten:pendingView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:()=>winsView(false), mwand:mwandView, geschenke:giftsView, memory:memoryView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView, nutzung:nutzungView, faq:faqView, stufen:stufenView, lounge:()=>loungeView(), wand:()=>wallView(), advent:()=>window.adventView?.()||"" }[S.tab] || pendingView)();
   if (!S.openArea && !S.creator && !S.pend && !S.qz && !navItems().some(x=>x[0]===S.tab))
     html = `<button class="btn ghost small back" data-tab="${me.role==="creator"?"start":"uebersicht"}">← Zurück</button>`+html;
   view.innerHTML = html;
@@ -1353,6 +1353,7 @@ function startView(){
   const hk=hookToday(), im=impulsNow(), hkDone=S.xp.some(x=>x.creator_email===e&&x.kind==="hook"&&x.ref===todayKey()), imDone=S.xp.some(x=>x.creator_email===e&&x.kind==="impuls"&&x.ref===weekKey());
   return `<div class="hi"><h1>${hello}, <em>${esc(firstName(me))}</em></h1><div class="hirow">${mt?`<button class="title" data-qzshow="${main.quiz}" data-who="${esc(e)}"><i>${ic(TYPE_IC[mt.key]||"i-star")}</i>${esc(mt.name)}</button>`:""}</div></div>
   ${remindRows(myReminders())}
+  ${window.adventCard?.()||""}
   ${xpTodayBlock(e)}
   ${S.noUpd9?"":lvHero(e,true)}
   ${giftCard()}
@@ -1419,7 +1420,7 @@ function profileView(email){
 }
 function moreTiles(){
   const qn=S.questions.filter(qNew).length;
-  const it=[...(S.real?.role==="lead"?[["nutzung","i-list","App-Nutzung"],["faq","i-chat","Fragen-Bot"]]:[]),["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(window.chatReady?.()?[["lounge","i-chat","Lounge-Chat",window.chatDot()],["wand","i-palette","Traumwand"]]:[]),...(S.noUpd24?[]:[["memory","i-game","Memory"]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.real?.role==="lead"&&!S.noUpd9?[["stufen","i-gift","Stufen-Belohnungen"]]:[]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
+  const it=[...(window.adventActive?.()?[["advent","i-gift","Adventskalender"]]:[]),...(S.real?.role==="lead"?[["nutzung","i-list","App-Nutzung"],["faq","i-chat","Fragen-Bot"]]:[]),["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(window.chatReady?.()?[["lounge","i-chat","Lounge-Chat",window.chatDot()],["wand","i-palette","Traumwand"]]:[]),...(S.noUpd24?[]:[["memory","i-game","Memory"]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.real?.role==="lead"&&!S.noUpd9?[["stufen","i-gift","Stufen-Belohnungen"]]:[]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
   return `<div class="tiles">${it.map(([k,i,l,n])=>`<button class="tile" data-tab="${k}"><span class="tic">${ic(i)}</span>${l}${n?`<i class="dot">${n}</i>`:""}</button>`).join("")}<a class="tile" href="${esc(MERCH_URL())}" target="_blank" rel="noopener"><span class="tic">${ic("i-heart")}</span>Merch-Shop</a>${waTile()}${partnerTiles()}</div>`;
 }
 function leadStart(){ if (S.me.role==="manager") return mgrStart(); const own=S.me.role==="lead" && !S.viewAs;
@@ -1987,7 +1988,7 @@ async function copyTxt(t, msg){ try{ await navigator.clipboard.writeText(t); toa
 
 /* ---------- Level-System: XP, Stufen, Hook des Tages, Impuls der Woche, Backstage, Monatsziel ---------- */
 const LEVELS = [[0,"Newcomer"],[800,"Rookie"],[2500,"Rising Star"],[5000,"Performer"],[9000,"Pro"],[15000,"Elite"],[25000,"Legend"]];
-const XP_LABEL = { login:"Tagesbonus", streak:"7-Tage-Bonus", hook:"Hook des Tages", impuls:"Impuls der Woche", iq1:"Impuls-Frage", iq2:"Impuls-Frage", iq3:"Impuls-Frage", camp:"Kampagne gelesen", extra:"Akademie-Inhalt" };
+const XP_LABEL = { login:"Tagesbonus", streak:"7-Tage-Bonus", hook:"Hook des Tages", impuls:"Impuls der Woche", iq1:"Impuls-Frage", iq2:"Impuls-Frage", iq3:"Impuls-Frage", camp:"Kampagne gelesen", extra:"Akademie-Inhalt", advent:"Adventskalender" };
 const fmtN = n => Number(n||0).toLocaleString("de-DE");
 const hnorm = h => lc(String(h||"").replace(/^@/,""));
 const ymNow = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}`; };
@@ -2710,6 +2711,7 @@ function myFramesCalc(email){
   (S.draws||[]).filter(d=>d.creator_email===email).sort((a,b)=>a.level-b.level).forEach(d=>{ const x=S.extras.find(e=>e.id===d.extra_id);
     if (x && isFrame(x.path) && FRAMES[x.path.slice(6)]) out.push({ k:x.path.slice(6), lv:d.level, from:`Stufe ${d.level} · ${LEVELS[d.level-1]?.[1]||""}` }); });
   allBadges(email).filter(b=>b.on && b.fr && FRAMES[b.fr]).forEach(b=>{ if (!out.some(o=>o.k===b.fr)) out.push({ k:b.fr, from:"Abzeichen "+b.t }); });
+  (window.adventFrames?.(email)||[]).forEach(a=>{ if (FRAMES[a.k] && !out.some(o=>o.k===a.k)) out.push(a); });
   return out;
 }
 function frameOf(email){
@@ -4589,7 +4591,9 @@ document.addEventListener("keydown", e => {
 /* Brücke für tour.js */
 window.LDA_APP = { S, goHome:()=>{ if (!S.me) return; closeSheet(); S.openArea=null; S.creator=null; S.pend=null; S.qz=null; S.tab=S.me.role==="creator"?"start":"uebersicht"; render(); }, render:(...x)=>render(...x), closeSheet:()=>closeSheet(), storeGet, storeSet };
 /* Hilfen für lounge.js (Lounge-Chat + Traumwand) */
-window.LDA_LIB = { S, get sb(){ return sb; }, $, esc, ic, sheet, closeSheet, toast, fail, storeGet, storeSet, berlinDay, member, fullLabel, nickOf, cleanH, followBtn };
+window.LDA_LIB = { S, get sb(){ return sb; }, $, esc, ic, sheet, closeSheet, toast, fail, storeGet, storeSet, berlinDay, member, fullLabel, nickOf, cleanH, followBtn,
+  avaInner, xpToast, checkLevelUp, confetti, render:(...x)=>render(...x), pickFrame:k=>pickFrame(k) };
+window.MF_clear = () => MF.clear();
 showLegal();
 boot();
 })();

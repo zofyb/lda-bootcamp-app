@@ -182,12 +182,49 @@ function star(ctx, x, y, r, col){
   ctx.beginPath(); ctx.moveTo(0,-r); for (let i=0;i<4;i++){ const n=P4[(i+1)%4]; ctx.quadraticCurveTo(C4[i][0],C4[i][1],n[0],n[1]); }
   ctx.closePath(); ctx.fill(); ctx.restore();
 }
+/* Winter-Stempel aus dem Adventskalender (advent.js): Schneeflocke, Tannenzweig, Kerze, Stern mit Schweif. Gezeichnet, keine Emojis. */
+const XMAS=[["x-flocke","Schneeflocke"],["x-tanne","Tannenzweig"],["x-kerze","Kerze"],["x-komet","Stern mit Schweif"]];
+const myBrand = () => { const own=window.adventStamps?.()||[]; return [...BRAND, ...XMAS.filter(([k])=>own.includes(k))]; };
+function xmasStamp(ctx, k, x, y, sz){
+  ctx.save(); ctx.translate(x,y); ctx.lineCap="round"; ctx.lineJoin="round";
+  if (k==="x-flocke"){
+    const s=sz*.48; ctx.strokeStyle="#f4ecff"; ctx.shadowColor="#e6a8f7"; ctx.shadowBlur=s*.3; ctx.lineWidth=Math.max(1.5,s*.12);
+    for (let i=0;i<6;i++){ const a=i*Math.PI/3-Math.PI/2, c=Math.cos(a), si=Math.sin(a);
+      ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(c*s,si*s); ctx.stroke();
+      for (const t of [.45,.72]){ const bx=c*s*t, by=si*s*t, L=s*(t<.5?.3:.2);
+        for (const q of [-1,1]){ const a2=a+q*.75; ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(bx+Math.cos(a2)*L, by+Math.sin(a2)*L); ctx.stroke(); } } }
+    ctx.fillStyle="#FFB017"; ctx.beginPath(); ctx.arc(0,0,s*.1,0,7); ctx.fill();
+  } else if (k==="x-tanne"){
+    const s=sz*.55; ctx.rotate(-.5); ctx.strokeStyle="#6a4a2a"; ctx.lineWidth=Math.max(1.5,s*.07);
+    ctx.beginPath(); ctx.moveTo(-s,0); ctx.lineTo(s,0); ctx.stroke();
+    ctx.strokeStyle="#3f8a68"; ctx.lineWidth=Math.max(1.4,s*.07);
+    for (let i=0;i<9;i++){ const t=-s*.9+i*s*.22, L=s*(.42-i*.025);
+      for (const q of [-1,1]){ ctx.beginPath(); ctx.moveTo(t,0); ctx.lineTo(t+L*.55, q*L); ctx.stroke(); } }
+    ctx.fillStyle="#FFB017"; ctx.shadowColor="#FFB017"; ctx.shadowBlur=s*.15; ctx.beginPath(); ctx.arc(-s*.15, s*.22, s*.09, 0, 7); ctx.fill();
+  } else if (k==="x-kerze"){
+    const s=sz*.5, w=s*.42, h=s*.95;
+    const g=ctx.createLinearGradient(-w/2,0,w/2,0); g.addColorStop(0,"#c9a0d8"); g.addColorStop(.45,"#f6e6ff"); g.addColorStop(1,"#9a6ab0");
+    ctx.fillStyle=g; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(-w/2, -h*.25, w, h, w*.18); else ctx.rect(-w/2,-h*.25,w,h); ctx.fill();
+    ctx.strokeStyle="#3a2010"; ctx.lineWidth=Math.max(1,s*.05); ctx.beginPath(); ctx.moveTo(0,-h*.25); ctx.lineTo(0,-h*.38); ctx.stroke();
+    ctx.shadowColor="#FFB017"; ctx.shadowBlur=s*.6; ctx.fillStyle="#FFB017";
+    ctx.beginPath(); ctx.moveTo(0,-h*.95); ctx.quadraticCurveTo(w*.42,-h*.5,0,-h*.36); ctx.quadraticCurveTo(-w*.42,-h*.5,0,-h*.95); ctx.fill();
+    ctx.shadowBlur=0; ctx.fillStyle="#fff6d6"; ctx.beginPath(); ctx.ellipse(0,-h*.5,w*.1,h*.1,0,0,7); ctx.fill();
+  } else if (k==="x-komet"){
+    const s=sz*.5;
+    const g=ctx.createLinearGradient(s*.3,-s*.3,-s,s); g.addColorStop(0,"rgba(255,231,163,.95)"); g.addColorStop(1,"rgba(255,231,163,0)");
+    ctx.strokeStyle=g; ctx.lineWidth=Math.max(2,s*.16); ctx.beginPath(); ctx.moveTo(s*.3,-s*.3); ctx.quadraticCurveTo(-s*.1,s*.5,-s,s*.85); ctx.stroke();
+    ctx.restore(); star(ctx, x+s*.3, y-s*.3, s*.55, "#FFB017"); return;
+  }
+  ctx.restore();
+}
 function brandStamp(ctx, k, x, y, sz){
+  if (k.startsWith("x-")) return xmasStamp(ctx, k, x, y, sz);
   if (k==="wolke"){ if (!CLOUD.complete || !CLOUD.naturalWidth) return; const w=sz*1.6, h=w*CLOUD.naturalHeight/CLOUD.naturalWidth; ctx.drawImage(CLOUD, x-w/2, y-h/2, w, h); return; }
   if (k==="funkeln"){ star(ctx,x,y,sz*.45,"#FFB017"); star(ctx,x+sz*.42,y-sz*.32,sz*.22,"#ffffff"); star(ctx,x-sz*.38,y+sz*.3,sz*.16,"#e6a8f7"); return; }
   star(ctx, x, y, sz*.5, k==="stern-gold"?"#FFB017":k==="stern-weiss"?"#ffffff":"#e6a8f7");
 }
 const brandIcon = k => { const c=document.createElement("canvas"); c.width=c.height=72; brandStamp(c.getContext("2d"), k, 36, 36, 52); return c.toDataURL(); };
+window.loungeStampIcon = brandIcon;
 /* Eigenes Profilbild halb durchsichtig als Vorlage */
 async function avatarImg(){
   const p=S.real?.avatar; if (!p) return null;
@@ -207,7 +244,7 @@ function openPainter({ title, sub, btn, init, onSave }){
       <button class="chip${P.size===4?" on":""}" data-ptsz="4">Fein</button><button class="chip${P.size===10?" on":""}" data-ptsz="10">Mittel</button><button class="chip${P.size===22?" on":""}" data-ptsz="22">Dick</button>
       <button class="chip" data-pttool="eraser">Radierer</button><button class="chip" data-pttool="fill">Ganz füllen</button>
       <button class="chip" id="pnt-undo">↶ Zurück</button><button class="chip" id="pnt-clear">Neu</button></div>
-    <div class="ptstamps"><small class="muted">Stempel:</small>${BRAND.map(([k,l])=>`<button data-ptbrand="${k}" aria-label="Stempel ${l}"><img src="${brandIcon(k)}" alt=""></button>`).join("")}</div>
+    <div class="ptstamps"><small class="muted">Stempel:</small>${myBrand().map(([k,l])=>`<button data-ptbrand="${k}" aria-label="Stempel ${l}"><img src="${brandIcon(k)}" alt=""></button>`).join("")}</div>
     ${S.real?.avatar?`<button class="chip ptav" id="pnt-avatar">${ic("i-user")} Mein Profilbild als Vorlage</button>`:""}
     <button class="btn" id="pnt-save">${esc(btn)}</button></div>`);
   const cv=$("#pnt-cv"), ctx=cv.getContext("2d"); P.cv=cv; P.ctx=ctx;

@@ -1429,3 +1429,59 @@ button.wt{cursor:pointer}
 .chrules summary{cursor:pointer;font-weight:600;font-size:13.5px;color:var(--gold)}
 .chrules ul{margin:8px 0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--soft)}
 .chrules .chip{margin-top:2px}
+
+/* ---------- Adventskalender (Dezember 2026, advent.js) ---------- */
+.advcard{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:14px;padding:16px;border-radius:24px;border:1px solid rgba(255,176,23,.4);
+  background:radial-gradient(90% 120% at 100% 0,rgba(255,176,23,.10),transparent 60%),linear-gradient(160deg,#1c0a26,var(--panel) 70%);box-shadow:0 8px 26px rgba(155,47,201,.16)}
+.advcard:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.advc-l{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.advc-l h2{margin:0;font-size:22px}
+.advc-l small b{color:var(--gold)}
+.advc-n{font-size:11.5px;color:var(--muted)}
+.advbar{display:block;height:5px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:2px}
+.advbar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#d99a3a,var(--gold))}
+.advc-d{flex:none;width:72px;height:84px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(155deg,#2c1138,#140716);border:1px solid rgba(255,176,23,.45)}
+.advc-d b{font-family:var(--head);font-size:30px;color:var(--gold)}
+.advc-d.now{animation:advglow 2.4s ease-in-out infinite}
+@keyframes advglow{0%,100%{box-shadow:0 0 0 rgba(255,176,23,0)}50%{box-shadow:0 0 22px rgba(255,176,23,.45)}}
+.advintro{margin:0;font-size:14px;line-height:1.5}
+.advpv{display:flex;flex-direction:column;gap:2px;padding:12px 14px}
+.advgrid{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-flow:dense;gap:8px;padding:10px;border-radius:22px;
+  background:radial-gradient(70% 50% at 50% 0,rgba(255,176,23,.07),transparent 70%),linear-gradient(180deg,#14071b,#0b040f);border:1px solid rgba(255,176,23,.22)}
+.advd{all:unset;box-sizing:border-box;position:relative;aspect-ratio:1;cursor:pointer;perspective:700px;border-radius:12px}
+.advd.big{grid-column:span 2;grid-row:span 2}
+.advd:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.advin{position:absolute;inset:0;border-radius:inherit;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,rgba(255,176,23,.14),#0c0512 70%);box-shadow:inset 0 0 0 1px rgba(255,176,23,.25);color:var(--gold)}
+.advin .ico{width:26px;height:26px;stroke:var(--gold)}
+.advep{font-family:var(--head);font-size:14px;color:var(--gold)}
+.advd.big .advep{font-size:24px}
+.advst{width:70%;height:70%;object-fit:contain}
+.advfr{display:grid;place-items:center;width:84%;height:84%}
+.advfr svg{width:100%;height:100%}
+.advleaf{position:absolute;inset:0;border-radius:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  background:linear-gradient(155deg,#2a1036,#150818 70%);box-shadow:inset 0 0 0 1px rgba(255,176,23,.32),inset 0 1px 0 rgba(255,255,255,.06);
+  transform-origin:0 50%;transition:transform .65s cubic-bezier(.5,0,.3,1),opacity .65s;backface-visibility:hidden}
+.advleaf b{font-family:var(--head);font-size:20px;color:var(--gold);line-height:1}
+.advd.big .advleaf b{font-size:40px}
+.advleaf small{font-size:9.5px;color:var(--lilac);letter-spacing:.04em}
+.advleaf .ico{width:12px;height:12px;stroke:var(--muted);opacity:.7}
+.advd.lock{cursor:default}
+.advd.lock .advleaf{background:linear-gradient(155deg,#1a0a20,#0f0612 70%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.advd.lock .advleaf b{color:#6a5276}
+.advd.now .advleaf{box-shadow:inset 0 0 0 1.5px var(--gold);animation:advglow 2.4s ease-in-out infinite}
+.advd.open .advleaf{display:none}
+.advd.opening .advleaf{transform:rotateY(-105deg);opacity:.2}
+.advfoot{text-align:center;margin:0;font-size:12.5px}
+.advsheet{text-align:center;align-items:center}
+.advsheet h2{font-size:20px}
+.advpts{font-family:var(--head);font-size:26px;color:var(--gold);display:flex;flex-direction:column;align-items:center;gap:2px}
+.advpts small{font-family:var(--body);font-size:11.5px;color:var(--muted);font-weight:500}
+.advfrbig{display:grid;place-items:center;padding:6px 0}
+.advstbig img{width:110px;height:110px;object-fit:contain}
+.advq{margin:0;font-weight:600;font-size:15.5px}
+.advans{display:flex;flex-direction:column;gap:8px;width:100%}
+.advan{all:unset;box-sizing:border-box;cursor:pointer;padding:12px 14px;border-radius:14px;background:var(--panel2);border:1px solid var(--line2);color:var(--soft);font-size:14px;text-align:left}
+.advan.ok{border-color:var(--ok);color:#fff;background:rgba(95,227,168,.12)}
+.advan.no{border-color:var(--err);opacity:.8}
+.advan[disabled]{cursor:default}
+@media (prefers-reduced-motion:reduce){.advd.now .advleaf,.advc-d.now{animation:none}.advleaf{transition:none}}

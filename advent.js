@@ -1,0 +1,163 @@
+/* LIVEdream Academy – Adventskalender (1. bis 24. Dezember 2026, Nachholen bis 26.12.)
+   Creator öffnen jeden Tag ein Türchen. Punkte vergibt die Datenbank (supabase/update-32-advent.sql, RPC open_advent),
+   geöffnete Türchen = xp_events mit kind 'advent' und ref 'JJJJ-MM-TT'. Verpasste Türchen: halbe Punkte, Rahmen/Stempel voll.
+   Leitung und Manager sehen den Kalender als Vorschau (nichts wird gespeichert). Nach dem 26.12. verschwindet alles,
+   die beiden Rahmen bleiben im Rucksack und die Stempel im Malwerkzeug. */
+(() => {
+const L = window.LDA_LIB;
+const { S, $, esc, ic, sheet, closeSheet, toast, fail, storeGet, storeSet, berlinDay } = L;
+const YEAR = 2026, LAST_DAY = "2026-12-26";
+const SUN = { 6:"2. Advent und Nikolaus", 13:"3. Advent", 20:"4. Advent", 24:"Heiligabend" };
+
+/* Inhalt der 24 Türchen. Punkte müssen zur Liste in update-32-advent.sql passen. */
+const D = {
+  1:{ t:"ep", ep:25, h:"Willkommen im Adventskalender", p:"Ab heute wartet bis Weihnachten jeden Tag ein Türchen auf dich. Mal Punkte, mal ein Live-Tipp, mal ein Stempel für die Lounge, und an zwei Tagen ein Profilrahmen für deinen Rucksack. Schau morgen wieder rein!" },
+  2:{ t:"tip", ep:10, h:"Plane deine Feiertags-Lives jetzt", p:"Über die Feiertage haben viele Zuschauer mehr Zeit. Überleg dir schon heute, an welchen Tagen du live gehst, und sag es deiner Community im Live und in einem Video. Wer weiß, wann du da bist, kommt auch." },
+  3:{ t:"stamp", ep:10, k:"x-flocke", h:"Stempel: Schneeflocke", p:"Neu in deinem Malwerkzeug. Du findest ihn beim Malen im Lounge-Chat und auf der Traumwand." },
+  4:{ t:"ep", ep:25, h:"Punkte für dich", p:"Einfach so, weil du da bist. Der Dezember ist ein starker Live-Monat, nutz ihn!" },
+  5:{ t:"quiz", h:"Mini-Quiz", q:"Was gehört in die ersten Sekunden deines Videos?", a:["Ein starker Hook, der neugierig macht","Ein langes Intro mit deinem Namen","Erst mal ein paar Sekunden Stille"], why:"Die ersten Sekunden entscheiden, ob jemand weiterschaut. Ein guter Hook macht neugierig auf den Rest." },
+  6:{ t:"frame", ep:100, k:"advent-winterstern", h:"Dein Profilrahmen „Winterstern“", p:"Nikolaus und 2. Advent an einem Tag, deshalb gibt es heute doppelt: 100 Erfahrungspunkte und einen Profilrahmen, der dir für immer bleibt. Er liegt jetzt in deinem Rucksack." },
+  7:{ t:"tip", ep:10, h:"Winterlicher Hintergrund, aber dezent", p:"Eine warme Lichterkette oder eine Kerze im Hintergrund reicht völlig. Wichtiger ist gutes Licht auf deinem Gesicht. Weniger Deko, mehr du." },
+  8:{ t:"ep", ep:25, h:"Punkte für dich", p:"Ein Drittel geschafft. Bleib dran, am 24. wartet noch ein besonderer Rahmen." },
+  9:{ t:"stamp", ep:10, k:"x-tanne", h:"Stempel: Tannenzweig", p:"Neu in deinem Malwerkzeug. Zusammen mit der Schneeflocke wird deine Traumwand-Kachel winterlich." },
+  10:{ t:"quiz", h:"Mini-Quiz", q:"Wie oft pro Woche empfehlen wir dir, live zu gehen?", a:["Einmal im Monat reicht","Mindestens 3-mal pro Woche, zu festen Zeiten","Nur wenn du gerade Lust hast"], why:"Regelmäßige, feste Live-Zeiten helfen deiner Community, dich zu finden, und TikTok lernt, wann du da bist." },
+  11:{ t:"tip", ep:10, h:"Dein Jahresrückblick im Live", p:"Erzähl deinen Zuschauern von deinen schönsten Live-Momenten 2026 und frag nach ihren. Das verbindet und bringt den Chat in Bewegung." },
+  12:{ t:"tip", ep:10, h:"Sag Danke", p:"Bedanke dich im Live bei den Menschen, die dich dieses Jahr unterstützt haben, ruhig mit Namen. Ein ehrliches Dankeschön bleibt hängen." },
+  13:{ t:"ep", ep:100, h:"3. Advent", p:"Zum dritten Advent gibt es 100 Erfahrungspunkte. Schön, dass du dabei bist!" },
+  14:{ t:"stamp", ep:10, k:"x-kerze", h:"Stempel: Kerze", p:"Neu in deinem Malwerkzeug. Eine kleine Kerze für gemütliche Bilder im Lounge-Chat." },
+  15:{ t:"ep", ep:25, h:"Punkte für dich", p:"Noch neun Türchen bis Weihnachten." },
+  16:{ t:"quiz", h:"Mini-Quiz", q:"Was hilft am meisten, damit Zuschauer in deinem Live bleiben?", a:["Sie mit Namen begrüßen und ins Gespräch holen","Den Chat lieber nicht lesen","Lange still aufs Handy schauen"], why:"Wer sich gesehen fühlt, bleibt. Begrüße neue Zuschauer und stell Fragen, auf die man leicht antworten kann." },
+  17:{ t:"tip", ep:10, h:"Wünsche fürs neue Jahr", p:"Frag im Live, was sich deine Zuschauer für 2027 wünschen, und verrate deine eigenen Ziele. So plant ihr das neue Jahr gemeinsam." },
+  18:{ t:"ep", ep:25, h:"Punkte für dich", p:"Fast geschafft. Ab dem 20. geht es mit großen Schritten auf Weihnachten zu." },
+  19:{ t:"stamp", ep:10, k:"x-komet", h:"Stempel: Stern mit Schweif", p:"Neu in deinem Malwerkzeug. Der Weihnachtsstern für deine Bilder." },
+  20:{ t:"ep", ep:100, h:"4. Advent", p:"Zum vierten Advent gibt es 100 Erfahrungspunkte. Noch vier Tage!" },
+  21:{ t:"tip", ep:10, h:"Ein kurzes Video zum Fest", p:"Dreh ein kurzes Weihnachtsvideo mit einem starken Hook und kündige darin dein nächstes Live an. So holst du neue Leute zu dir." },
+  22:{ t:"quiz", h:"Mini-Quiz", q:"Du suchst einen Partner für ein Match. Wo findest du ihn am schnellsten?", a:["Irgendwen zufällig anschreiben","Gar nicht, Matches bringen nichts","In der Match-Börse hier in der App"], why:"In der Match-Börse findest du Creator aus der Agentur, die zur selben Zeit matchen wollen." },
+  23:{ t:"quiz", h:"Mini-Quiz", q:"Was bringt dir ein fester Live-Plan?", a:["Gar nichts, spontan ist immer besser","Deine Zuschauer wissen, wann du da bist","Weniger Zuschauer"], why:"Feste Zeiten machen dich verlässlich. Deine Community kann sich darauf einstellen und kommt wieder." },
+  24:{ t:"frame", ep:150, k:"advent-heiligenacht", h:"Frohe Weihnachten! Dein Rahmen „Heilige Nacht“", p:"Danke, dass du dieses Jahr Teil der LIVEdream-Familie bist. Zu Heiligabend gibt es 150 Erfahrungspunkte und deinen zweiten Weihnachtsrahmen. Er bleibt dir für immer im Rucksack." }
+};
+const QUIZ_OK = { 5:0, 10:1, 16:0, 22:2, 23:1 };
+/* Die Reihenfolge der Türchen im Kalender (wie bei einem echten Adventskalender durcheinander) */
+const ORDER = [7,19,2,13,22,5,11,24,16,3,9,18,1,14,21,8,12,4,23,10,17,6,20,15];
+
+/* ---------- Datum (Berlin) ---------- */
+const today = () => window.__ADV_TODAY || berlinDay(new Date());
+const dayKey = d => `${YEAR}-12-${String(d).padStart(2,"0")}`;
+const active = () => { const t=today(); return t>=`${YEAR}-12-01` && t<=LAST_DAY; };
+const todayN = () => { const t=today(); if (t<`${YEAR}-12-01`) return 0; if (t>`${YEAR}-12-24`) return 25; return +t.slice(8,10); };
+
+/* ---------- Wer darf was ---------- */
+const creator = () => S.me?.role==="creator";
+const preview = () => !creator() || !!S.viewAs || !!S.me?.preview || !!window.__DEMO;
+const PV = new Set();  /* in der Vorschau lokal geöffnet */
+const mine = () => S.me?.email;
+const openedEv = d => (S.xp||[]).find(x=>x.creator_email===mine() && x.kind==="advent" && x.ref===dayKey(d));
+const isOpen = d => preview() ? PV.has(d) : !!openedEv(d);
+const openedCount = () => { let n=0; for (let d=1;d<=24;d++) if (isOpen(d)) n++; return n; };
+
+/* Für app.js (Rucksack) und lounge.js (Stempel): was man hinter Türchen gefunden hat */
+window.adventFrames = email => { const out=[]; for (const d of [6,24]){ const has=email===mine() && (preview() ? PV.has(d) : (S.xp||[]).some(x=>x.creator_email===email && x.kind==="advent" && x.ref===dayKey(d))); if (has) out.push({ k:D[d].k, from:`Adventskalender · ${d}. Dezember` }); } return out; };
+window.adventStamps = () => { const out=[]; for (const d of [3,9,14,19]) if (isOpen(d)) out.push(D[d].k); return out; };
+window.adventActive = active;
+
+/* ---------- kleine Bilder ---------- */
+const GOLD="#FFB017";
+function doorArt(d){
+  const x=D[d];
+  if (x.t==="frame") return `<span class="advfr">${window.frameSvg?.(x.k, 56, true)||""}</span>`;
+  if (x.t==="stamp") { const src=window.loungeStampIcon?.(x.k); return src?`<img class="advst" src="${src}" alt="">`:ic("i-palette"); }
+  if (x.t==="quiz") return ic("i-quiz");
+  if (x.t==="tip") return ic("i-bulb");
+  return `<b class="advep">+${x.ep}</b>`;
+}
+function earned(d){ const e=openedEv(d); return e ? e.xp : null; }
+
+/* ---------- Startseiten-Karte ---------- */
+window.adventCard = () => {
+  if (!active() || !S.me) return "";
+  const n=todayN(), open=openedCount(), left=[]; for (let d=1; d<=Math.min(n,24); d++) if (!isOpen(d)) left.push(d);
+  const todayDoor = n>=1 && n<=24 ? n : null, todayDone = todayDoor && isOpen(todayDoor);
+  const line = todayDoor && !todayDone ? `Türchen <b>${todayDoor}</b> wartet auf dich${SUN[todayDoor]?" · "+SUN[todayDoor]:""}.`
+    : left.length ? `${left.length} Türchen kannst du noch nachholen.`
+    : todayDoor ? "Heute schon geöffnet. Morgen wartet das nächste Türchen." : "Alle Türchen geöffnet. Frohe Weihnachten!";
+  return `<button class="advcard" data-tab="advent">
+    <span class="advc-l"><span class="eyebrow">Bis Weihnachten</span><h2>Advents<em>kalender</em></h2><small class="muted">${line}</small>
+      <span class="advbar"><i style="width:${Math.round(open/24*100)}%"></i></span><small class="advc-n">${open} von 24 geöffnet</small></span>
+    <span class="advc-d${todayDoor && !todayDone?" now":""}"><b>${todayDoor||24}</b></span></button>`;
+};
+
+/* ---------- Kalender-Seite ---------- */
+window.adventView = () => {
+  const n=todayN();
+  const doors = ORDER.map(d=>{
+    const st = isOpen(d) ? "open" : d>n ? "lock" : d===n ? "now" : "late";
+    const lbl = st==="lock" ? `Türchen ${d}, öffnet am ${d}. Dezember` : st==="open" ? `Türchen ${d}, geöffnet` : `Türchen ${d} öffnen`;
+    const big = d===24 || d===6 ? " big" : "";
+    return `<button class="advd ${st}${big}" data-adv="${d}" aria-label="${lbl}"${st==="lock"?" aria-disabled=\"true\"":""}>
+      <span class="advin">${st==="open"?doorArt(d):""}</span>
+      <span class="advleaf"><b>${d}</b>${st==="late"?`<small>nachholen</small>`:st==="lock"?ic("i-lock"):""}</span></button>`; }).join("");
+  const pv = preview();
+  return `<div class="hi"><span class="eyebrow">1. bis 24. Dezember</span><h1>Advents<em>kalender</em></h1></div>
+  ${pv?`<div class="panel advpv"><b>Vorschau</b><small class="muted">${creator()?"In der Ansicht als Creator wird nichts gespeichert.":"So sehen die Creator den Kalender. Du kannst alle Türchen öffnen, es wird nichts gespeichert."}</small></div>`:""}
+  <p class="soft advintro">Jeden Tag ein Türchen. Dahinter: Erfahrungspunkte, Live-Tipps, Mini-Quizze, Mal-Stempel für die Lounge und zwei Weihnachts-Profilrahmen für deinen Rucksack. Verpasste Türchen kannst du bis 26.12. nachholen, dann gibt es die Hälfte der Punkte.</p>
+  <div class="advgrid">${doors}</div>
+  <p class="muted advfoot">${openedCount()} von 24 geöffnet</p>`;
+};
+
+/* ---------- Türchen öffnen ---------- */
+function contentSheet(d, pts, picked){
+  const x=D[d], late=pts!=null && d<todayN();
+  const ep = pts!=null ? `<span class="advpts">+${pts} EP${late?` <small>nachgeholt, halbe Punkte</small>`:""}</span>` : "";
+  let body="";
+  if (x.t==="frame"){
+    const me=S.me||{};
+    body=`<div class="advfrbig"><span class="frprev big"><span class="lava">${L.avaInner?.(me)||""}</span>${window.frameSvg?.(x.k,150)||""}</span></div>
+      <p class="soft">${esc(x.p)}</p>${creator() && !preview()?`<button class="btn" data-advwear="${esc(x.k)}">Jetzt tragen</button>`:""}`;
+  } else if (x.t==="stamp"){
+    const src=window.loungeStampIcon?.(x.k);
+    body=`<div class="advstbig">${src?`<img src="${src}" alt="">`:""}</div><p class="soft">${esc(x.p)}</p>${window.chatReady?.()?`<button class="btn ghost" data-tab-adv="wand">Zur Traumwand</button>`:""}`;
+  } else if (x.t==="quiz"){
+    const ok=QUIZ_OK[d];
+    body=`<p class="advq">${esc(x.q)}</p><div class="advans">${x.a.map((a,i)=>`<button class="advan${picked!=null?(i===ok?" ok":i===picked?" no":""):""}" ${picked!=null?"disabled":`data-advans="${i}" data-advd="${d}"`}>${esc(a)}</button>`).join("")}</div>
+      ${picked!=null?`<p class="soft">${picked===ok?"<b>Richtig!</b> ":"<b>Fast.</b> "}${esc(x.why)}</p>`:`<small class="muted">Richtig: 30 EP, sonst 10 EP. Nachgeholt: die Hälfte.</small>`}`;
+  } else body=`<p class="soft">${esc(x.p)}</p>`;
+  sheet(`<div class="stack advsheet"><span class="eyebrow">${d}. Dezember${SUN[d]?" · "+SUN[d]:""}</span><h2>${esc(x.h)}</h2>${ep}${body}</div>`, true);
+}
+
+async function openDoor(d){
+  const n=todayN(), x=D[d];
+  if (d>n){ toast(`Geduld! Türchen ${d} öffnet am ${d}. Dezember.`); return; }
+  if (n>24 && !active()){ toast("Der Adventskalender ist vorbei."); return; }
+  if (isOpen(d)){ const e=earned(d), pk=storeGet("ldb-adv-q-"+mine()+"-"+d); contentSheet(d, e, x.t==="quiz" ? (pk!=null?pk:(e!=null && e>=15?QUIZ_OK[d]:-1)) : null); return; }
+  if (x.t==="quiz"){ contentSheet(d, null, null); return; }
+  await claim(d, null);
+}
+async function claim(d, ans){
+  const btn=document.querySelector(`[data-adv="${d}"]`); btn?.classList.add("opening");
+  await new Promise(r=>setTimeout(r, btn?650:0));
+  let pts=null;
+  if (preview()){
+    PV.add(d); const x=D[d], late=d<todayN();
+    pts = x.t==="quiz" ? (ans===QUIZ_OK[d]?30:10) : x.ep; if (late) pts=Math.ceil(pts/2);
+  } else {
+    const r=await L.sb.rpc("open_advent",{ d, a:ans });
+    if (r.error){ btn?.classList.remove("opening"); return /open_advent|function|schema/i.test(r.error.message||"") ? toast("Der Adventskalender startet mit dem nächsten Update.") : fail(r.error); }
+    pts=r.data||0;
+    if (pts>0){ S.xp.push({ creator_email:mine(), kind:"advent", ref:dayKey(d), xp:pts, created_at:new Date().toISOString() }); L.xpToast?.(pts); L.checkLevelUp?.(mine()); }
+    else { toast("Dieses Türchen ist heute nicht mehr zu öffnen."); }
+  }
+  if (ans!=null) storeSet("ldb-adv-q-"+mine()+"-"+d, ans);
+  window.MF_clear?.();
+  if (d===24 || D[d].t==="frame") L.confetti?.();
+  L.render(true);
+  contentSheet(d, pts, D[d].t==="quiz" ? ans : null);
+}
+
+document.addEventListener("click", e => {
+  const t=e.target.closest("[data-adv],[data-advans],[data-advwear],[data-tab-adv]"); if (!t) return;
+  if (t.dataset.adv){ openDoor(+t.dataset.adv); return; }
+  if (t.dataset.advans!=null){ claim(+t.dataset.advd, +t.dataset.advans); return; }
+  if (t.dataset.advwear){ closeSheet(); L.pickFrame?.(t.dataset.advwear); return; }
+  if (t.dataset.tabAdv){ closeSheet(); S.tab=t.dataset.tabAdv; L.render(); }
+});
+})();
