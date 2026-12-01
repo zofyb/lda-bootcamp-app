@@ -2752,9 +2752,9 @@ async function pickFrame(k){
 function frameCard(x, note){
   const k=x.path.slice(6), me=S.me||{};
   /* Datei-Rahmen (Kling) gibt es nur in der App; der TikTok-Rahmen ist ein eigener, für alle gleich. Download nur, wenn eine runde Datei da ist */
-  const dlOk=!FRAMES[k]?.file || !!frameRoundSrc(k);
+  const dlOk=!FRAMES[k]?.file || !!frameRoundSrc(k), tt=!!FRAMES[k]?.file;
   return `<div class="doc frcard"><span class="frprev"><span class="lava">${avaInner(me)}</span>${frameSvg(k,80)}</span><span class="frtx"><b>${esc(x.title)}</b><small class="muted">${note?note+" · ":""}Profilrahmen · in der App automatisch um dein Profilbild</small>
-    ${dlOk?`<span class="frbtns"><button class="chip" data-frdl="${esc(k)}" data-frmode="pic">${ic("i-cam")} Profilbild mit Rahmen</button><button class="chip" data-frdl="${esc(k)}" data-frmode="frame">Nur Rahmen (PNG)</button></span>`:""}</span></div>`;
+    ${dlOk?`<span class="frbtns"><button class="chip" data-frdl="${esc(k)}" data-frmode="pic">${ic("i-cam")} ${tt?"TikTok-Profilbild mit Rahmen":"Profilbild mit Rahmen"}</button><button class="chip" data-frdl="${esc(k)}" data-frmode="frame">${tt?"Nur TikTok-Rahmen (PNG)":"Nur Rahmen (PNG)"}</button></span>`:""}</span></div>`;
 }
 /* PNG erzeugen: "frame" = Rahmen mit transparenter Mitte, "pic" = eigenes Foto im Rahmen (rund, passt für TikTok) */
 function frameDownload(k, mode){
@@ -2775,7 +2775,7 @@ async function frameRender(k, file){
   if (FRAMES[k]?.file) g.drawImage(await load(frameRoundSrc(k)),0,0,N,N);
   else { const su=URL.createObjectURL(new Blob([frameSvg(k,N,true,true)],{ type:"image/svg+xml" }));
     try{ g.drawImage(await load(su),0,0,N,N); } finally { URL.revokeObjectURL(su); } }
-  const blob=await new Promise(r=>c.toBlob(r,"image/png")), name=`LIVEdream-Rahmen-${FRAMES[k].name}${file?"-Profilbild":""}.png`;
+  const blob=await new Promise(r=>c.toBlob(r,"image/png")), name=FRAMES[k]?.file?`LIVEdream-Agency-TikTok-Rahmen${file?"-Profilbild":""}.png`:`LIVEdream-Rahmen-${FRAMES[k].name}${file?"-Profilbild":""}.png`;
   const f=new File([blob], name, { type:"image/png" });
   if (navigator.canShare?.({ files:[f] }) && /iP(hone|ad|od)|Android/i.test(navigator.userAgent)){ try{ await navigator.share({ files:[f] }); return; }catch(e){ if (e?.name==="AbortError") return; } }
   const u=URL.createObjectURL(blob); dl(u, name); setTimeout(()=>URL.revokeObjectURL(u), 4000);

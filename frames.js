@@ -439,13 +439,15 @@
      <key>-s.webp   dasselbe klein (360 px) für Listen, Ranglisten, Chat
      <key>.mp4      Endlosschleife als gestapeltes Alpha (oben Farbe, unten Maske): leerer Ring -> Tier -> leerer Ring.
                     Läuft nur in großen Ansichten, startet bei st Sekunden (= Standbild), damit nichts springt
-     tiktok-<tt>.png TikTok-Version (rund, mit Schrift), nur wenn tt gesetzt ist; sonst gibt es keinen Download
+     tiktok-<tt>.png TikTok-Version (rund, mit Schrift), nur wenn tt gesetzt ist; sonst gibt es keinen Download.
+                    tiktok-rookie.png = DER TikTok-Rahmen (Violettmetall, für alle Rookie-Themen gleich, Zofy 1.12.)
+                    tiktok-rauchglas.png = grauer Rauchglas-Rahmen für den Adventskalender (später, über advent.js)
      Eintrag: "rookie-feuer": { name:"Feuerfuchs", lv:2, st:5 } */
   const FILE_FR = {
-    "rookie-feuer":    { name:"Feuerfuchs",    lv:2, st:5 },
-    "rookie-eis":      { name:"Schneeleopard", lv:2, st:5 },
-    "rookie-schatten": { name:"Schattenrabe",  lv:2, st:7.25 },
-    "rookie-natur":    { name:"Katta",         lv:2, st:3 }
+    "rookie-feuer":    { name:"Feuerfuchs",    lv:2, st:5, tt:"rookie" },
+    "rookie-eis":      { name:"Schneeleopard", lv:2, st:5, tt:"rookie" },
+    "rookie-schatten": { name:"Schattenrabe",  lv:2, st:7.25, tt:"rookie" },
+    "rookie-natur":    { name:"Katta",         lv:2, st:3, tt:"rookie" }
   };
   for (const [k,v] of Object.entries(FILE_FR)) FR[k]={ ...v, file:true };
 
