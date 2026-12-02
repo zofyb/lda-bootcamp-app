@@ -27,6 +27,7 @@ const CREATOR = [
   { tab:"profil", sel:'.bn [data-tab="profil"]', t:"Profil", x:"Dein Profil mit Level, Abzeichen, Flamme und deinen Ergebnissen." },
   { tab:"profil", sel:".avup", t:"Ganz wichtig: dein Profilbild", x:"Lade ein Foto hoch, auf dem man dein Gesicht gut erkennt. So erkennen dich dein Manager und das Team sofort. Nur mit Profilbild tauchst du auch im Memory-Spiel auf, und andere können dich dort finden und dir folgen." },
   { tab:"profil", sel:".bag", t:"🎒 Rucksack: deine Profilrahmen", x:"Hier liegen alle Profilrahmen, die du dir verdient hast: vom Streamer-Typ-Quiz, ab Rookie (Stufe 2), aus dem Adventskalender und fürs bestandene Bootcamp (der Rahmen „Schatzkammer“). Tipp einen Rahmen an, dann trägst du ihn, alle sehen ihn um dein Profilbild. Bei Rahmen mit TikTok-Version lädst du hier auch dein TikTok-Profilbild mit Rahmen herunter. Urkunde und Bronze-TikTok-Rahmen vom Bootcamp findest du, wenn du auf dein Abzeichen „Bestanden“ tippst." },
+  { tab:"profil", sel:".instcard", inst:true, t:"📲 App installieren", x:"Ganz unten in deinem Profil: Tipp auf „Installieren“, dann hast du die LIVEdream Academy mit unserem Logo bei deinen anderen Apps. Sie öffnet sich im Vollbild, ohne Browserleiste, und du bist mit einem Tipp drin. Auf dem iPhone zeigt dir der Knopf, wie es über „Teilen“ geht." },
   { tab:"start", sel:"#inv-open", t:"Oben: Streamer einladen", x:"Kennst du jemanden, der zu uns passt? Teil deinen Link. Für jeden neuen Streamer, den die Agenturleitung aufnimmt, gibt es eine Money Gun und Erfahrungspunkte." },
   { tab:"start", sel:"#bot-open", t:"Oben: Fragen & Antworten", x:"Du hast eine Frage zur App? Tipp auf das Fragezeichen. Der Fragen-Bot kennt die Antworten auf die häufigsten Fragen." },
   { tab:"start", sel:"#who .wabtn", t:"Oben: WhatsApp-Community", x:"Hier kommst du in unsere WhatsApp-Community." },
@@ -113,7 +114,8 @@ function show(i, dir=1){
   run.place=place;
 }
 function start(role){
-  const steps=stepsFor(role||L().S.me.role); if (!steps) return;
+  const inApp=matchMedia("(display-mode: standalone)").matches || navigator.standalone===true;
+  const steps=stepsFor(role||L().S.me.role)?.filter(s=>!s.inst || !inApp); if (!steps) return;
   L().closeSheet?.();
   if (run){ run.ov.remove(); run=null; }
   const ov=document.createElement("div"); ov.className="tour";
