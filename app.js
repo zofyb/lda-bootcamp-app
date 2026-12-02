@@ -2126,6 +2126,7 @@ function lvHex(i, size, locked){
 }
 /* Schalter im Profil (pro Gerät): Fortschrittsbalken halb durchsichtig VOR dem Profilrahmen zeigen (Zofy 2.12.) */
 const ringFront = () => { try { return storeGet("ldb-ringfront")===true; } catch { return false; } };
+document.addEventListener("click", e=>{ const b=e.target?.closest?.("#ring-info"); if (!b) return; const h=b.parentElement.nextElementSibling; if (h?.classList.contains("ringhint")){ h.hidden=!h.hidden; b.setAttribute("aria-expanded", String(!h.hidden)); } });
 document.addEventListener("change", e=>{ if (e.target?.id==="ring-front"){ try { storeSet("ldb-ringfront", !!e.target.checked); } catch {} render(true); } });
 function lvRing(email, size, opt={}){
   const m=member(email) || (S.me?.email===email ? S.me : null);
@@ -2773,8 +2774,9 @@ function bagBlock(email){
   if (!fs.length) return `<div class="sec"><span>🎒 Rucksack</span><small>Profilrahmen</small></div><div class="panel bag"><p class="muted" style="margin:0">Noch leer. Ab Stufe 2 (Rookie) bekommst du deinen ersten Profilrahmen, er landet dann hier.</p></div>`;
   const it=(k,t,s)=>`<button class="bagit${(k||"none")===(cur||"none")?" on":""}" data-frpick="${k||"none"}" aria-pressed="${(k||"none")===(cur||"none")}"><span class="frprev"><span class="lava">${avaInner(S.me)}</span>${k?frameSvg(k,80):""}</span><b>${esc(t)}</b><small>${(k||"none")===(cur||"none")?"Trägst du gerade":esc(s)}</small></button>`;
   return `<div class="sec"><span>🎒 Rucksack</span><small>${fs.length} ${fs.length===1?"Rahmen":"Rahmen"} · tippen zum Tragen</small></div>
+  <div class="ringsw"><label><input type="checkbox" id="ring-front" ${ringFront()?"checked":""}><b>Fortschrittsbalken vor dem Rahmen</b></label><button type="button" class="ringinfo" id="ring-info" aria-label="Was macht das?" aria-expanded="false">i</button></div>
+  <p class="ringhint muted" hidden>Zeigt deinen Stufen-Fortschritt halb durchsichtig über dem Rahmen.</p>
   <div class="bag">${fs.map(f=>it(f.k, FRAMES[f.k].name, f.from)).join("")}${it(null,"Ohne Rahmen","nur Profilbild")}</div>
-  <label class="ringsw"><input type="checkbox" id="ring-front" ${ringFront()?"checked":""}><span><b>Fortschrittsbalken vor dem Rahmen</b><small class="muted">Zeigt deinen Stufen-Fortschritt halb durchsichtig über dem Rahmen</small></span></label>
   ${cur && FRAMES[cur]?.tt ? `<div class="frbtns bagtt"><button class="chip" data-frdl="${esc(cur)}" data-frmode="pic">${ic("i-cam")} TikTok-Profilbild mit Rahmen</button><button class="chip" data-frdl="${esc(cur)}" data-frmode="frame">Nur TikTok-Rahmen (PNG)</button></div>` : ""}`;
 }
 async function pickFrame(k){

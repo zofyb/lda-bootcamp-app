@@ -1662,10 +1662,12 @@ button.wt{cursor:pointer}
 .frnews .frprev.big{margin:56px 0 30px}
 .lring svg.lfront{z-index:2;opacity:.6;pointer-events:none}
 .lring .lnum{z-index:3}
-.ringsw{display:flex;align-items:center;gap:12px;margin:12px 0 4px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(230,168,247,.14);cursor:pointer}
-.ringsw input{appearance:none;-webkit-appearance:none;flex:none;width:44px;height:26px;border-radius:13px;background:rgba(255,255,255,.15);position:relative;cursor:pointer;transition:background .2s}
-.ringsw input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+
+.ringsw{display:flex;align-items:center;gap:10px;margin:2px 0 10px}
+.ringsw label{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px}
+.ringsw input{appearance:none;-webkit-appearance:none;flex:none;width:40px;height:24px;border-radius:12px;background:rgba(255,255,255,.15);position:relative;cursor:pointer;transition:background .2s;margin:0}
+.ringsw input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
 .ringsw input:checked{background:#c24fe0}
-.ringsw input:checked::after{transform:translateX(18px)}
-.ringsw span{display:flex;flex-direction:column;gap:2px}
-.ringsw small{font-size:12.5px}
+.ringsw input:checked::after{transform:translateX(16px)}
+.ringinfo{flex:none;width:22px;height:22px;border-radius:50%;border:1px solid rgba(230,168,247,.45);background:transparent;color:#e6a8f7;font:italic 700 13px/1 Georgia,serif;cursor:pointer;padding:0}
+.ringhint{margin:-4px 0 12px;font-size:13px}
