@@ -2,18 +2,38 @@
 (() => {
   const host = document.querySelector(".bg"); if (!host) return;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const cv = document.createElement("canvas"); cv.className = "sparkles"; host.appendChild(cv);
-  const cx = cv.getContext("2d");
+  /* Selbstheilung: Wenn die Grafik des Handys überlastet ist (viele Videos/Rahmen) oder die App lange im Hintergrund war,
+     kann Android die Zeichenfläche wegwerfen. Dann waren die Punkte weg und es blieb ein Grafikfehler, bis die App neu
+     geladen wurde. Jetzt merkt die App das und baut die Zeichenfläche (und die Leuchtflecken dahinter) selbst neu auf. */
+  let cv, cx;
+  function mkCanvas(){
+    cv?.remove();
+    cv = document.createElement("canvas"); cv.className = "sparkles"; host.appendChild(cv);
+    cx = cv.getContext("2d");
+    cv.addEventListener("contextlost", () => setTimeout(heal, 300));
+    cv.addEventListener("contextrestored", () => heal());
+  }
+  mkCanvas();
+  let healT = 0;
+  function heal(){
+    const now = performance.now(); if (now - healT < 1000) return; healT = now;
+    sprites = mkSprites(); mkCanvas(); size();
+    // Leuchtflecken im Hintergrund neu einhängen, damit der Browser sie frisch zeichnet
+    host.querySelectorAll(".glow").forEach(g => g.replaceWith(g.cloneNode(true)));
+    last = performance.now(); if (run && !looping){ looping = true; requestAnimationFrame(frame); }
+  }
+  window.LDA_BG_HEAL = heal;
   const COLORS = ["194,79,224", "155,47,201", "214,150,245", "170,90,230"];
   let W = 0, H = 0, dpr = 1, parts = [], trail = [], mouse = { x: -999, y: -999, on: false, t: 0, touch: false }, glow = { x: -999, y: -999, a: 0 }, lastScroll = -1e9, dim = 1;
 
   // vorgerenderte Leuchtpunkte je Farbe
-  const sprites = COLORS.map(c => {
+  const mkSprites = () => COLORS.map(c => {
     const s = document.createElement("canvas"); s.width = s.height = 64; const g = s.getContext("2d");
     const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     r.addColorStop(0, `rgba(240,215,255,.9)`); r.addColorStop(.18, `rgba(${c},.95)`); r.addColorStop(.45, `rgba(${c},.28)`); r.addColorStop(1, `rgba(${c},0)`);
     g.fillStyle = r; g.fillRect(0, 0, 64, 64); return s;
   });
+  let sprites = mkSprites();
 
   const rnd = (a, b) => a + Math.random() * (b - a);
   function make(){
@@ -47,11 +67,24 @@
   addEventListener("pointerdown", e => move(e.clientX, e.clientY), { passive: true });
   document.addEventListener("pointerleave", () => { mouse.on = false; });
 
-  let last = performance.now(), run = true;
-  document.addEventListener("visibilitychange", () => { run = !document.hidden; if (run){ last = performance.now(); requestAnimationFrame(frame); } });
+  let last = performance.now(), run = true, looping = false;
+  const lost = () => !cx || (cx.isContextLost && cx.isContextLost());
+  const wake = () => { run = !document.hidden; if (!run) return; last = performance.now();
+    if (lost()) heal(); else if (!looping){ looping = true; requestAnimationFrame(frame); } };
+  document.addEventListener("visibilitychange", wake);
+  addEventListener("pageshow", wake);
+  // Falls die Schleife trotzdem einmal stehen bleibt: alle 3 Sekunden nachsehen und neu starten
+  let beat = performance.now();
+  setInterval(() => { if (!document.hidden && (lost() || performance.now() - beat > 3000)){ looping = false; heal(); } }, 3000);
 
   function frame(now){
-    if (!run) return;
+    if (!run){ looping = false; return; }
+    beat = performance.now();
+    if (lost()){ looping = false; setTimeout(heal, 300); return; }
+    try { draw(now); } catch(e){ console.warn(e); }
+    requestAnimationFrame(frame);
+  }
+  function draw(now){
     const dt = Math.min(3, (now - last) / 16.7); last = now;
     cx.clearRect(0, 0, W, H); cx.globalCompositeOperation = "lighter";
     // Leuchtfleck an Maus oder Finger: folgt weich, verblasst nach dem Loslassen
@@ -80,9 +113,8 @@
       const s = t.s * (.5 + t.l * .9); cx.globalAlpha = Math.min(1, t.l * 1.1); cx.drawImage(sprites[t.ci], t.x - s / 2, t.y - s / 2, s, s);
     }
     cx.globalAlpha = 1; cx.globalCompositeOperation = "source-over";
-    requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+  looping = true; requestAnimationFrame(frame);
 
   // Funken sprühen beim Tippen auf einen Knopf der Navigationsleiste nach oben, oberhalb der Leiste
   const nav = document.getElementById("bnav");

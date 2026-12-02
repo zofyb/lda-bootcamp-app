@@ -16,7 +16,7 @@ const D = {
   3:{ t:"bubble", h:"Deine festliche Chatblase", p:"Wenn du jetzt in der Lounge schreibst, erscheinen deine Nachrichten in einer winterlichen Chatblase. Alle sehen sie, bis Silvester." },
   4:{ t:"wall", src:"advent/handy-hintergrund.jpg", h:"Dein Handy-Hintergrund", p:"Ein winterlicher Hintergrund für dein Handy, mit kleinem LIVEdream-Logo. Lade ihn herunter und stell ihn als Sperrbildschirm oder Hintergrundbild ein." },
   5:{ t:"quiz", h:"Mini-Quiz", q:"Was gehört in die ersten Sekunden deines Videos?", a:["Ein starker Hook, der neugierig macht","Ein langes Intro mit deinem Namen","Erst mal ein paar Sekunden Stille"], why:"Die ersten Sekunden entscheiden, ob jemand weiterschaut. Ein guter Hook macht neugierig auf den Rest." },
-  6:{ t:"frame", ep:0, k:"advent-winterstern", h:"Dein Profilrahmen „Winterstern“", p:"Nikolaus und 2. Advent an einem Tag, deshalb gibt es heute etwas Besonderes: einen Profilrahmen, der dir für immer bleibt. Er liegt jetzt in deinem Rucksack." },
+  6:{ t:"frame", ep:0, k:"advent-schneeball", h:"Dein Profilrahmen „Schneeballschlacht“", p:"Nikolaus und 2. Advent an einem Tag, deshalb gibt es heute etwas Besonderes: einen Profilrahmen, der dir für immer bleibt. Er liegt jetzt in deinem Rucksack." },
   7:{ t:"tip", ep:0, h:"Teile jedes Video in deiner Story", p:"Wenn du ein Video postest, teile es direkt auch in deiner Story. Das geht schnell und wird oft vergessen. So sehen es auch die Follower, denen es im Feed nicht angezeigt wird, und du erinnerst nebenbei an dein nächstes Live." },
   8:{ t:"snow", h:"Schneefall in deiner App", p:"Ab jetzt schneit es in deiner App, bis Ende Januar. Nur bei dir und allen, die dieses Türchen geöffnet haben. Du kannst den Schnee hier oder in deinem Profil an- und ausschalten." },
   9:{ t:"stamp", ep:0, k:"x-tanne", h:"Stempel: Tannenzweig", p:"Neu in deinem Malwerkzeug. Damit wird deine Traumwand-Kachel winterlich." },
@@ -34,7 +34,7 @@ const D = {
   21:{ t:"tip", ep:0, h:"Schneide ein Dankeschön-Video", p:"Schneide aus deinem Live ein kurzes Video: ein Dankeschön an deine Unterstützer oder die schönsten Highlights aus dem Stream. Das freut deine Community und bringt neue Leute in dein nächstes Live." },
   22:{ t:"quiz", h:"Mini-Quiz", q:"Du suchst einen Partner für ein Match. Wo findest du ihn am schnellsten?", a:["Irgendwen zufällig anschreiben","Gar nicht, Matches bringen nichts","In der Match-Börse hier in der App"], why:"In der Match-Börse findest du Creator aus der Agentur, die zur selben Zeit matchen wollen." },
   23:{ t:"profil", h:"Dein Profil als Bild", p:"Dein Profil als Bild: Rahmen, Stufe, Erfahrungspunkte und Abzeichen, genau auf deinem aktuellen Stand. Du darfst es gern auf TikTok posten. Bitte erwähne dabei die App nicht, also keine Werbung für die App." },
-  24:{ t:"frame", ep:0, k:"advent-heiligenacht", h:"Frohe Weihnachten! Dein Rahmen „Heilige Nacht“", p:"Danke, dass du dieses Jahr Teil der LIVEdream-Familie bist. Zu Heiligabend gibt es deinen zweiten Weihnachtsrahmen. Er bleibt dir für immer im Rucksack." }
+  24:{ t:"frame", ep:0, k:"advent-santa", h:"Frohe Weihnachten! Dein Rahmen „Frohe Weihnachten“", p:"Danke, dass du dieses Jahr Teil der LIVEdream-Familie bist. Zu Heiligabend gibt es deinen zweiten Weihnachtsrahmen. Er bleibt dir für immer im Rucksack." }
 };
 const QUIZ_OK = { 5:0, 22:2 };
 const SNOW_END = "2027-01-31";  /* Schnee bleibt bis Ende Januar (Zofy 1.12.) */

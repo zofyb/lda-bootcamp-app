@@ -394,7 +394,7 @@
   const star8=(x,y,R)=>{ let d=""; for (let k=0;k<16;k++){ const a=rad(-90+k*22.5), rr=k%2?R*.36:(k%4?R*.62:R); d+=(k?"L":"M")+f(x+rr*Math.cos(a))+" "+f(y+rr*Math.sin(a)); } return d+"Z"; };
 
   /* Winterstern (Türchen 6): Nachtlila-Ring mit feinen Goldlinien, Schneeflocken funkeln nacheinander, goldener Stern oben atmet */
-  FR["advent-winterstern"] = { name:"Winterstern", advent:6, svg:(u,R)=>{
+  FR["advent-winterstern"] = { name:"Winterstern", wear:false, svg:(u,R)=>{
     const fl=[[-50,5.2],[-20,3.6],[10,5],[38,3.4],[66,4.6],[114,4.6],[142,3.4],[170,5],[200,3.6],[230,5.2]].map(([a,s],k)=>{ const [x,y]=P(88,a); return flake(x,y,R?s*.9:s,k%3?"#f4ecff":"#ffe7a3",".45",(3+k%3*.6).toFixed(1),(k*.37).toFixed(2)); }).join("");
     const [sx,sy]=P(R?88:94,-90), sr=R?11:16;
     return `<defs><linearGradient id="${u}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a2a8e"/><stop offset=".45" stop-color="#2a0f4e"/><stop offset="1" stop-color="#10061f"/></linearGradient>
@@ -411,7 +411,7 @@
       <circle cx="${f(sx)}" cy="${f(sy)}" r="${f(sr*.16)}" fill="#fff"/>`; } };
 
   /* Heilige Nacht (Türchen 24): dunkles Pflaume, goldener Draht mit warmen Lichtern (leuchten nacheinander auf), zwei Tannenzweige unten, Komet oben mit Schweif */
-  FR["advent-heiligenacht"] = { name:"Heilige Nacht", advent:24, svg:(u,R)=>{
+  FR["advent-heiligenacht"] = { name:"Heilige Nacht", wear:false, svg:(u,R)=>{
     const lights=[...Array(24)].map((_,k)=>{ const a=-90+15*k; if (Math.abs(((a+90)%360+360)%360)<40 || Math.abs(((a+90)%360+360)%360)>320) return ""; if (a>40&&a<140) return "";
       const [x,y]=P(88,a); return `<circle cx="${f(x)}" cy="${f(y)}" r="2.3" fill="#ffd27a" filter="url(#${u}gl)" opacity=".5">${pulse("opacity",".35;1;.35",2.4,(k*.2).toFixed(2))}</circle>`; }).join("");
     const twig=(a,s)=>{ const [x,y]=P(90,a), rot=a+90*s; let n="";
@@ -458,10 +458,25 @@
     /* Abzeichen Großes Herz (50 Geschenke verschickt): Schenk-Drache, verknoteter Schlangendrache mit Geschenken, nur App (Zofy 2.12.).
        Loch am runden Moment (2,17 s) gemessen, im Ruhezustand liegt die obere Windung etwas tiefer (so gewollt) */
     "abz-herz":        { name:"Schenk-Drache", st:2.17, oy:40 },
+    /* Advent Türchen 6 (Nikolaus): Schneeballschlacht, zwei Schneemänner links/rechts vor dem Fell-Silberring (Zofy 2.12.), nur App.
+       Standbild = Ruhebild (beide wurfbereit), Ränder links/rechts weich ausgeblendet, weil die Schneemänner minimal überstehen */
+    "advent-schneeball": { name:"Schneeballschlacht", advent:6, st:0, snow:true },
+    /* Advent Türchen 24 (Heiligabend): Santa hebt das gestickte Banner "Frohe Weihnachten" hoch, Rentier links (Zofy 2.12.), Bluescreen, nur App.
+       Standbild bei 5 s = Banner lesbar hochgehalten */
+    "advent-santa":     { name:"Frohe Weihnachten", advent:24, st:5 },
     /* flat: runder Rahmen ohne Tier, in der App <key>.webp (640 px) und <key>-s.webp (360 px), verkleinert aus tiktok-<tt>.png */
     "bootcamp":        { name:"Bootcamp-Absolvent", tt:"bootcamp", flat:true, video:false, wear:false }   /* NUR Download bei Urkunde/Belohnungen, nicht in der App tragbar (Zofy 2.12.) */
   };
   for (const [k,v] of Object.entries(FILE_FR)) FR[k]={ ...v, file:true };
+
+  /* Leichter Schneefall um einen Datei-Rahmen (F.snow, z. B. Schneeballschlacht, Zofy 2.12.). Eigenes SVG über dem Video,
+     damit die Kling-Schleife sauber bleibt. Flocken blenden oben ein und unten aus, nichts verschwindet hart am Rand. */
+  function snowSvg(size){
+    const fl=[[-80,1.8,7.5,0],[-45,1.2,9,3.1],[-10,2.2,8,5.4],[25,1.4,10,1.2],[60,1.9,8.5,6.6],[95,1.1,9.5,2.4],[130,2.4,7,4.3],
+              [165,1.3,10.5,.6],[200,2,8,3.7],[235,1.5,9,6],[270,2.1,7.8,1.8],[-60,1,11,4.9],[115,1.6,9.2,7.4],[250,1.2,10,5.2]];
+    const c=fl.map(([x,r,d,b])=>`<circle cx="${x}" cy="-40" r="${r}" fill="#fff" opacity="0"><animate attributeName="cy" values="-40;225" dur="${d}s" begin="-${b}s" repeatCount="indefinite"/><animate attributeName="cx" values="${x};${x+8};${x-4};${x+5}" dur="${d}s" begin="-${b}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.85;.85;0" keyTimes="0;.15;.8;1" dur="${d}s" begin="-${b}s" repeatCount="indefinite"/></circle>`).join("");
+    return `<svg class="frsnow" xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 260 260" width="${size}" height="${size}" aria-hidden="true" style="overflow:visible">${c}</svg>`;
+  }
 
   let uid=0;
   /* still=true: ohne Animation (für PNG) */
@@ -474,7 +489,7 @@
       if (round) return F.tt ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="${size}" height="${size}" aria-hidden="true"><image href="frames/tiktok-${F.tt}.png" x="0" y="0" width="200" height="200"/></svg>` : "";
       if (F.flat) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 260 260" width="${size}" height="${size}" aria-hidden="true"><image href="frames/${key}${size>=120?"":"-s"}.webp" x="-20" y="-20" width="240" height="240"/></svg>`;
       const vid=!still && (size>=120 || once || anim) && F.video!==false, img=`frames/${key}${size>=100?"":"-s"}.webp`;
-      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 260 260" width="${size}" height="${size}" aria-hidden="true" style="overflow:visible"${vid?` data-frvid="frames/${key}.mp4#t=${F.st||0}"${F.oy?` data-froy="${F.oy}"`:""}${once?` data-fronce="1"`:""}`:""}><image href="${img}" x="-100" y="${-150+(F.oy||0)}" width="400" height="400"/></svg>`; }
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 260 260" width="${size}" height="${size}" aria-hidden="true" style="overflow:visible"${vid?` data-frvid="frames/${key}.mp4#t=${F.st||0}"${F.oy?` data-froy="${F.oy}"`:""}${once?` data-fronce="1"`:""}`:""}><image href="${img}" x="-100" y="${-150+(F.oy||0)}" width="400" height="400"/></svg>${F.snow && vid && !once && size>=120 ? snowSvg(size) : ""}`; }
     let s=F.svg("fr"+(uid++)+"_", !!round);
     if (still) s=s.replace(/<animate[^>]*\/>/g,"");
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${round?"0 0 200 200":"-30 -30 260 260"}" width="${size}" height="${size}" aria-hidden="true">${s}</svg>`;
