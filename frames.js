@@ -449,6 +449,8 @@
     "rookie-eis":      { name:"Schneeleopard", lv:2, st:5, tt:"rookie" },
     "rookie-schatten": { name:"Schattenrabe",  lv:2, st:7.25, tt:"rookie" },
     "rookie-natur":    { name:"Katta",         lv:2, st:3, tt:"rookie" },
+    /* Bootcamp bestanden (Abzeichen): Schatzkammer-Ruine mit Torbogen, Kristall, Pangolin (Zofy 2.12.), nur App */
+    "bootcamp-ruine":  { name:"Schatzkammer", st:1.7 },
     /* flat: runder Rahmen ohne Tier, in der App <key>.webp (640 px) und <key>-s.webp (360 px), verkleinert aus tiktok-<tt>.png */
     "bootcamp":        { name:"Bootcamp-Absolvent", tt:"bootcamp", flat:true, video:false, wear:false }   /* NUR Download bei Urkunde/Belohnungen, nicht in der App tragbar (Zofy 2.12.) */
   };
