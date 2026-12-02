@@ -2752,7 +2752,8 @@ function myFramesCalc(email){
   allBadges(email).filter(b=>b.on && b.fr && FRAMES[b.fr]).forEach(b=>{ if (!out.some(o=>o.k===b.fr)) out.push({ k:b.fr, from:"Abzeichen "+b.t }); });
   (window.adventFrames?.(email)||[]).forEach(a=>{ if (FRAMES[a.k] && !out.some(o=>o.k===a.k)) out.push(a); });
   /* Creator-Vorschau der Leitung: alle Rookie-Rahmen zum Ausprobieren im Rucksack, Wahl gilt nur lokal */
-  if (email==="__preview") ["rookie-natur","rookie-schatten","rookie-eis","rookie-feuer"].forEach(k=>{ if (FRAMES[k] && !out.some(o=>o.k===k)) out.push({ k, lv:2, from:"Vorschau · Rookie" }); });
+  /* Leitung: in der Creator-Vorschau ALLE Rahmen, die es gibt (Zofy 2.12.) */
+  if (email==="__preview") Object.entries(FRAMES).forEach(([k,F])=>{ if (F.wear!==false && !(F.lv && !F.file) && !out.some(o=>o.k===k)) out.push({ k, lv:F.lv, from:"Vorschau · "+(F.lv?"Stufe "+F.lv:/^typ-/.test(k)?"Streamer-Typ":/^advent/.test(k)?"Adventskalender":k==="bootcamp-ruine"?"Bootcamp bestanden":"Abzeichen") }); });
   return out;
 }
 function frameOf(email){
