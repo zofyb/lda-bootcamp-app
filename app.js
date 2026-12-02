@@ -581,11 +581,8 @@ function frameNews(){
   /* Jeder neu verdiente Rahmen (Quiz, Stufe, Abzeichen, Advent …) bekommt sein eigenes Fenster, einer nach dem anderen. */
   const f=neu[0], typ=/^typ-/.test(f.k);
   storeSet(key, [...seen, f.k]); frNewsDone=neu.length<2;
-  /* Bootcamp-Rahmen wird sofort getragen (Zofy 2.12.: neue Rahmen immer direkt benutzen) */
-  if (f.k==="bootcamp" && frameOf(S.me.email)!==f.k && !readOnly()){ [S.me, S.real, member(S.me.email)].forEach(m=>{ if (m && m.email===S.me.email) m.frame=f.k; }); MF.clear(); sb.rpc("set_frame",{ k:f.k }).then(r=>{ if (r.error) console.warn(r.error); }); }
   const cur=frameOf(S.me.email);
   const why=typ ? `Weil du das <b>Streamer-Typ-Quiz</b> gemacht hast, bekommst du den Rahmen <b>„${esc(FRAMES[f.k].name)}“</b>, passend zu deinem Ergebnis.`
-                : f.k==="bootcamp" ? `Glückwunsch, du hast das <b>Bootcamp bestanden</b>! Dafür bekommst du deinen eigenen <b>Bootcamp-Rahmen</b>, für die App und als TikTok-Rahmen. Den TikTok-Rahmen lädst du im Rucksack herunter.`
                 : `Du hast dir den Rahmen <b>„${esc(FRAMES[f.k].name)}“</b> verdient${f.from?` (${esc(f.from)})`:""}.`;
   const wear=cur===f.k ? `Du trägst ihn ab jetzt automatisch um dein Profilbild. Auch die anderen sehen ihn, zum Beispiel bei Geschenken, Followern und auf der Erfolge-Wand.`
                        : `Du kannst ihn jederzeit statt deines jetzigen Rahmens tragen.`;
@@ -817,7 +814,7 @@ function rewardsBlock(e){
   return `<div class="panel rewards stack"><div class="sh"><span class="eyebrow">Bestanden</span><h2>Deine <em>Belohnungen</em></h2></div>
     <div class="extras"><button class="doc" id="cert"><span class="paper cert"></span><span><b>Deine Urkunde</b><small class="muted">Als Bild oder PDF herunterladen</small></span></button>
     ${rw.map(x=>extraCard(x,null)).join("")}</div>
-    ${window.FRAMES?.bootcamp ? `<div class="bcfr"><span class="frprev"><span class="lava">${avaInner(S.me)}</span>${frameSvg("bootcamp",80)}</span><span><b>Dein Bootcamp-Rahmen</b><small class="muted">Für die App (im Rucksack) und für TikTok</small></span></div>
+    ${window.FRAMES?.bootcamp ? `<div class="bcfr"><span class="frprev"><span class="lava">${avaInner(S.me)}</span>${frameSvg("bootcamp",80)}</span><span><b>Dein Bootcamp-Rahmen für TikTok</b><small class="muted">Zum Herunterladen, mit oder ohne dein Profilbild</small></span></div>
     <div class="frbtns"><button class="chip" data-frdl="bootcamp" data-frmode="pic">${ic("i-cam")} TikTok-Profilbild mit Rahmen</button><button class="chip" data-frdl="bootcamp" data-frmode="frame">Nur TikTok-Rahmen (PNG)</button></div>` : ""}
     ${!rw.length?`<p class="muted">Overlay und mehr kommen hier bald dazu.</p>`:""}</div>`;
 }
@@ -1313,7 +1310,7 @@ function allBadges(email){
 }
 /* Abzeichen mit Profilrahmen (nur App, kein TikTok-Rahmen). Streamer-Typ-Quiz: Thema je nach Ergebnis */
 const TYPE_FRAME = Object.fromEntries(["matcher","gastgeber","entertainer","gamer","kuenstler","begleiter","ruhepol","experte","talkmaster","abenteurer"].map(k=>[k,"typ-"+k]));
-const BADGE_FRAME = { pass:"bootcamp", "g:Großes Herz":"abz-herz", "g:Volles Regal":"abz-regal", "g:Herz der Agentur":"abz-agentur" };
+const BADGE_FRAME = {"g:Großes Herz":"abz-herz", "g:Volles Regal":"abz-regal", "g:Herz der Agentur":"abz-agentur" };
 const FRAME_LABEL = { "abz-bestanden":"Bootcamp-Held", "abz-herz":"Großes Herz", "abz-regal":"Volles Regal", "abz-agentur":"Herz der Agentur" };
 function frameNote(fr){
   if (!fr) return "";
@@ -1324,7 +1321,7 @@ const bInfo = b => `data-bd="${esc(JSON.stringify({ ic:b.ic, t:b.t, how:b.how||"
 function badgeInfo(b){
   return `<div class="bdinfo"><span class="bd big ${b.on?"":"off"}${b.fr?" fr":""}"><span class="hx">${ic(b.ic)}</span>${b.fr?`<i class="bdfr" aria-hidden="true"></i>`:""}</span><span class="eyebrow">${b.on?"Abzeichen erreicht":"Noch offen · so bekommst du es"}</span><h2>${esc(b.t)}</h2>
     <p>${esc(b.how||"")}</p>${b.fr?`<p class="bdfrnote">🖼️ ${esc(frameNote(b.fr))}</p>`:""}${b.on?`<span class="bdst on">✓ ${b.other?"Erreicht":"Hast du schon"}</span>`:""}
-    ${b.k==="pass" && b.on && !b.other && S.me?.role==="creator" ? `<button class="btn gold" id="cert" style="margin-top:12px">🎓 Urkunde herunterladen</button><p class="muted" style="margin:6px 0 0;font-size:12.5px">Als Bild oder PDF, zum Ausdrucken. Sie bleibt hier, du kannst sie jederzeit neu laden.</p>` : ""}</div>`;
+    ${b.k==="pass" && b.on && !b.other && S.me?.role==="creator" ? `<button class="btn gold" id="cert" style="margin-top:12px">🎓 Urkunde herunterladen</button><p class="muted" style="margin:6px 0 0;font-size:12.5px">Als Bild oder PDF, zum Ausdrucken. Sie bleibt hier, du kannst sie jederzeit neu laden.</p>${window.FRAMES?.bootcamp ? `<p style="margin:14px 0 6px"><b>Dein Bootcamp-Rahmen für TikTok</b></p><div class="frbtns" style="justify-content:center"><button class="chip" data-frdl="bootcamp" data-frmode="pic">${ic("i-cam")} TikTok-Profilbild mit Rahmen</button><button class="chip" data-frdl="bootcamp" data-frmode="frame">Nur TikTok-Rahmen (PNG)</button></div>` : ""}` : ""}</div>`;
 }
 function hexBadge(b){
   const attr = b.qz ? (b.on ? `data-qzshow="${b.qz}" data-who="${esc(b.who||"")}"` : (S.me.role==="creator" ? `data-qz="${b.qz}"` : bInfo(b))) : bInfo(b);
@@ -2758,7 +2755,7 @@ function frameOf(email){
   if (!window.FRAMES || !email) return null;
   const p=member(email) || (S.me?.email===email ? S.me : null), ch=p?.frame;
   if (ch==="none") return null;
-  if (ch && FRAMES[ch]) return ch;
+  if (ch && FRAMES[ch] && FRAMES[ch].wear!==false) return ch;
   const own=myFrames(email), lv=own.filter(f=>f.lv); return lv.length ? lv[lv.length-1].k : own.length ? own[0].k : null;
 }
 function bagBlock(email){

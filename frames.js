@@ -450,7 +450,7 @@
     "rookie-schatten": { name:"Schattenrabe",  lv:2, st:7.25, tt:"rookie" },
     "rookie-natur":    { name:"Katta",         lv:2, st:3, tt:"rookie" },
     /* flat: runder Rahmen ohne Tier, in der App <key>.webp (640 px) und <key>-s.webp (360 px), verkleinert aus tiktok-<tt>.png */
-    "bootcamp":        { name:"Bootcamp-Absolvent", tt:"bootcamp", flat:true, video:false }
+    "bootcamp":        { name:"Bootcamp-Absolvent", tt:"bootcamp", flat:true, video:false, wear:false }   /* NUR Download bei Urkunde/Belohnungen, nicht in der App tragbar (Zofy 2.12.) */
   };
   for (const [k,v] of Object.entries(FILE_FR)) FR[k]={ ...v, file:true };
 
