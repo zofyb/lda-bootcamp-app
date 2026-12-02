@@ -53,7 +53,7 @@ window.LDA_FAQ = [
   { q:"Was sind Hook des Tages und Impuls der Woche?", k:["hook","hooks","impuls","tipp","tipps","idee","ideen","video"],
     a:"Der Hook des Tages ist ein Einstiegssatz für dein nächstes Video (10 EP). Der Impuls der Woche ist ein kurzer Tipp mit 3 Fragen (20 EP + 10 je richtige Antwort). Beides findest du auf der Startseite.", who:"creator" },
   { q:"Ich komme nicht rein oder habe mein Passwort vergessen.", k:["login","anmelden","einloggen","passwort","code","email","mail","rein","zugang","vergessen"],
-    a:"Gib deine E-Mail ein und lass dir einen Code schicken. Damit kommst du immer rein, auch ohne Passwort. Ein neues Passwort legst du danach im Profil mit „Passwort festlegen“ fest. Schau auch im Spam-Ordner nach der Mail. Klappt es gar nicht, sag deinem Manager Bescheid." },
+    a:"Tippe bei der Anmeldung oben auf „Erstes Mal / ohne Passwort“, gib deine E-Mail ein und lass dir einen Code schicken. Damit kommst du immer rein, auch ohne Passwort. Ein neues Passwort legst du danach im Profil mit „Passwort festlegen“ fest. Schau auch im Spam-Ordner nach der Mail. Klappt es gar nicht, sag deinem Manager Bescheid." },
   { q:"Wie installiere ich die App auf dem Handy?", k:["installieren","app","handy","homescreen","startbildschirm","iphone","android","herunterladen"],
     a:"Am einfachsten: ganz unten in deinem Profil auf „App installieren“ tippen. Android: Im Browser auf „Installieren“ tippen, wenn die Leiste erscheint, oder im Menü „App installieren“. iPhone: In Safari auf Teilen tippen und „Zum Home-Bildschirm“ wählen." },
   { q:"Wie kann ich anonym Feedback geben?", k:["anonym","feedback","kritik","wunsch","frage","sag's","sags","beschwerde","idee"],

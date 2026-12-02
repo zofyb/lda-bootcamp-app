@@ -1733,3 +1733,8 @@ button.wt{cursor:pointer}
 .ansel .chips small{align-self:center}
 .anew div.f{font-size:12px;font-weight:600;color:var(--lilac)}
 .areview .rwho .avabtn{overflow:hidden;flex:none}
+/* Anmeldung: Weg waehlen (Code oder Passwort) und 3 Schritte (2.12.) */
+.lway button{font-size:12.5px;line-height:1.25;padding:10px 6px}
+.lsteps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.lsteps li{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--soft)}
+.lsteps span{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--body);color:#fff;background:linear-gradient(135deg,var(--rose),var(--plum))}

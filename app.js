@@ -350,6 +350,8 @@ function loginView(email="", sent=false, err="", mode){
   bnav.hidden = true; who.innerHTML = ""; $("#switch").hidden=true; $("#toplogo").hidden=true;
   document.querySelector(".wrap").classList.remove("wide");
   const reg = mode==="register", r = S._reg || {};
+  if (!S._lway) S._lway = storeGet("ldb-haspw") ? "pw" : "code";
+  const lway = `<div class="seg seg3 lway" role="group" aria-label="Wie willst du dich anmelden?"><button data-lway="code" aria-pressed="${S._lway==="code"}">Erstes Mal / ohne Passwort</button><button data-lway="pw" aria-pressed="${S._lway==="pw"}">Mit Passwort</button></div>`;
   view.innerHTML = `<div class="login">
     <img class="logo" src="logo.png" alt="LIVEdream Agency">
     <div class="stack" style="text-align:center"><span class="eyebrow">LIVEdream Academy</span>
@@ -368,13 +370,20 @@ function loginView(email="", sent=false, err="", mode){
       <label class="f" for="email">E-Mail-Adresse<input id="email" type="email" autocomplete="email" value="${esc(email)}"></label>
       <button class="btn" id="register">Registrieren</button>
       <button class="btn ghost" id="to-login">Ich habe schon ein Konto</button>`
-    : `${kickNote}<p class="soft">Melde dich mit deinem Passwort an. Noch kein Passwort? Dann lass dir einen Code per E-Mail schicken und leg danach eins fest.</p>
+    : S._lway==="pw" ? `${kickNote}${lway}
+      <p class="soft">Du hast in der App schon ein <b>eigenes Passwort festgelegt</b>? Dann melde dich hier damit an.</p>
       <form class="stack" id="pw-form" onsubmit="return false">
       <label class="f" for="email">E-Mail-Adresse<input id="email" name="username" type="email" autocomplete="username" value="${esc(email)}"></label>
       <label class="f" for="pw">Passwort<input id="pw" name="password" type="password" autocomplete="current-password"></label>
-      <button class="btn" id="pw-login" type="submit">Anmelden</button></form>
-      <button class="btn ghost" id="send-link">Code per E-Mail schicken</button>
-      <button class="btn ghost" id="to-register">Neu hier? Registrieren</button>`}
+      <button class="btn" id="pw-login" type="submit">Mit Passwort anmelden</button></form>
+      <button class="btn ghost" data-lway="code">Kein Passwort oder vergessen? Code per E-Mail</button>
+      <button class="btn ghost" id="to-register">Noch kein Konto? Registrieren</button>`
+    : `${kickNote}${lway}
+      <ol class="lsteps"><li><span>1</span>E-Mail-Adresse eingeben</li><li><span>2</span>Code aus der E-Mail eintippen</li><li><span>3</span>In der App ein eigenes Passwort festlegen (für nächstes Mal)</li></ol>
+      <p class="muted" style="margin:0">Erste Anmeldung oder noch kein Passwort? Dann bist du hier richtig. <b style="color:var(--gold);font-weight:600">Ein Passwort brauchst du dafür nicht.</b></p>
+      <label class="f" for="email">E-Mail-Adresse<input id="email" type="email" autocomplete="email" value="${esc(email)}"></label>
+      <button class="btn" id="send-link">Code per E-Mail schicken</button>
+      <button class="btn ghost" id="to-register">Noch kein Konto? Registrieren</button>`}
     ${err ? `<p class="err">${err}</p>` : ""}</div>
   </div>`;
   S._loginEmail = email;
@@ -390,8 +399,9 @@ async function sendLink(){
   $("#send-link").disabled = true;
   const { data: ok, error: e1 } = await sb.rpc("is_member", { e: email });
   if (e1) return loginView(email,false,esc(e1.message));
-  if (!ok) return loginView(email,false,"Diese Adresse ist nicht freigeschaltet. Bist du neu? Dann tippe unten auf „Neu hier? Registrieren“.");
+  if (!ok) return loginView(email,false,"Diese Adresse ist nicht freigeschaltet. Bist du neu? Dann tippe unten auf „Noch kein Konto? Registrieren“.");
   const er = await otp(email); if (er) return loginView(email,false,er);
+  if (!storeGet("ldb-haspw")) storeSet("ldb-askpw",1);
   loginView(email,true);
 }
 async function register(){
@@ -409,30 +419,40 @@ async function register(){
   if (msg) return loginView(email,false,msg);
   storeSet("ldb-register", { name, nick, handle, email, ref });
   const er = await otp(email, ref ? { name, nick, handle, ref } : { name, nick, handle }); if (er) return loginView(email,false,er);
-  loginView(email,true);
+  storeSet("ldb-askpw",1); loginView(email,true);
 }
 async function pwLogin(){
   const email=lc($("#email").value), password=$("#pw").value;
   if (!/^\S+@\S+\.\S+$/.test(email)) return loginView(email,false,"Bitte eine gültige E-Mail-Adresse eingeben.");
-  if (!password) return sendLink();
+  if (!password){ S._lway="code"; return loginView(email,false,"Noch kein eigenes Passwort? Kein Problem: Tippe auf „Code per E-Mail schicken“. Ein Passwort legst du danach in der App fest."); }
   $("#pw-login").disabled=true;
   const { error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) return loginView(email,false,"E-Mail oder Passwort stimmt nicht. Noch kein Passwort festgelegt? Dann tippe auf „Code per E-Mail schicken“.");
-  storeSet("ldb-kicked",null);
+  if (error) return loginView(email,false,"E-Mail oder Passwort stimmt nicht. Noch kein eigenes Passwort festgelegt oder vergessen? Dann tippe auf „Kein Passwort oder vergessen? Code per E-Mail“.");
+  storeSet("ldb-kicked",null); storeSet("ldb-haspw",1); storeSet("ldb-askpw",null);
 }
-function openPw(){
-  const staff=S.real?.role!=="creator" && !S.viewAs;
-  sheet(`${staff?`<div class="sh"><span class="eyebrow">${esc(S.real.name||"")}</span><h2>Dein <em>Konto</em></h2></div>
+function openPw(ask){
+  const staff=!ask && S.real?.role!=="creator" && !S.viewAs;
+  sheet(`${ask?`<div class="sh"><span class="eyebrow">Letzter Schritt</span><h2>Leg dein <em>Passwort</em> fest</h2></div>
+    <p class="soft" style="margin:0">Du bist mit dem Code aus der E-Mail reingekommen. Leg jetzt ein eigenes Passwort fest, dann brauchst du beim nächsten Mal keinen Code mehr.</p>`:""}${staff?`<div class="sh"><span class="eyebrow">${esc(S.real.name||"")}</span><h2>Dein <em>Konto</em></h2></div>
     <div class="acct"><span class="avabtn hav big">${avaInner(S.real)}</span><label class="btn ghost small" for="av-file">${ic("i-cam")} Profilbild ${S.real.avatar?"ändern":"hochladen"}<input id="av-file" type="file" accept="image/*" hidden></label></div>
     ${S.me.role==="manager"?`<button class="btn ghost small" id="tour-open">${ic("i-compass")} App-Tour starten</button>`:""}
     ${S.real.role==="lead"?`<div class="actions"><button class="btn ghost small" data-tourprev="creator">${ic("i-compass")} Creator-Tour ansehen</button><button class="btn ghost small" data-tourprev="manager">${ic("i-compass")} Manager-Tour ansehen</button>${window.adventSnowBtn?.()||""}${window.adventActive?.()?`<button class="btn ghost small" data-advdl="15">🎬 Overlay quer</button><button class="btn ghost small" data-advdl="15" data-advv="hoch">🎬 Overlay hoch</button>`:""}</div>`:""}
-    <h3 style="margin:6px 0 0">Passwort festlegen</h3>`:`<div class="sh"><span class="eyebrow">Schneller anmelden</span><h2>Passwort <em>festlegen</em></h2></div>`}
+    <h3 style="margin:6px 0 0">Passwort festlegen</h3>`:ask?"":`<div class="sh"><span class="eyebrow">Schneller anmelden</span><h2>Passwort <em>festlegen</em></h2></div>`}
     <p class="muted" style="margin:0">Danach meldest du dich mit E-Mail und Passwort an, ohne Code. Dein Handy oder Browser kann sich das Passwort merken.</p>
     <form class="stack" id="pw-set-form" onsubmit="return false">
       <input type="email" name="username" autocomplete="username" value="${esc(S.real?.email||"")}" hidden>
       <label class="f" for="pw-new">Neues Passwort (mind. 8 Zeichen)<input id="pw-new" type="password" autocomplete="new-password" minlength="8"></label>
       <label class="f" for="pw-new2">Nochmal eingeben<input id="pw-new2" type="password" autocomplete="new-password" minlength="8"></label>
-      <button class="btn" id="pw-save" type="submit">Passwort speichern</button></form>`);
+      <button class="btn" id="pw-save" type="submit">Passwort speichern</button></form>
+    ${ask?`<button class="btn ghost" id="pw-later">Später</button>`:""}`);
+}
+/* Nach einer Anmeldung per Code einmal nach einem Passwort fragen, sobald keine Tour und kein anderes Fenster offen ist (Zofy 2.12.) */
+let pwAskTried=false;
+function pwAsk(){
+  if (pwAskTried || !S.me || S.viewAs || window.__DEMO || !storeGet("ldb-askpw") || storeGet("ldb-haspw")) return;
+  pwAskTried=true;
+  const tryIt=n=>{ if (!S.me || !storeGet("ldb-askpw")) return; if (document.querySelector(".tour,#sheet.show") || S.openArea || S.qz){ if (n<200) setTimeout(()=>tryIt(n+1),1500); return; } storeSet("ldb-askpw",null); openPw(true); };
+  setTimeout(()=>tryIt(0),2500);
 }
 /* Profil bearbeiten (Creator): echter Name + Rufname, TikTok-Name bleibt fest */
 function openNames(){
@@ -466,6 +486,7 @@ async function pwSave(){
   $("#pw-save").disabled=true;
   const { error } = await sb.auth.updateUser({ password:a });
   if (error){ $("#pw-save").disabled=false; return toast(/weak|short|pwned|leak/i.test(error.message)?"Dieses Passwort ist zu leicht zu erraten. Bitte ein anderes wählen.":error.message); }
+  storeSet("ldb-haspw",1); storeSet("ldb-askpw",null);
   closeSheet(); toast("Passwort gespeichert ✓ Ab jetzt kannst du dich damit anmelden.");
 }
 async function verifyCode(){
@@ -548,7 +569,7 @@ function render(keepScroll){
   restoreNext=false; lastVK=vk;
   afterRender(); watchAni(); fab(); useTrackView();
   hydrate().catch(console.error);
-  window.tourAuto?.();
+  window.tourAuto?.(); pwAsk();
   autoDraw(); frameNews(); frameVids(); window.adventIntro?.(); fitNames();
 }
 /* Stufen-Titel (Newcomer, Rising Star …) neben dem Profilbild: Schrift so groß wie möglich, aber immer ganz lesbar (Zofy 2.12.) */
@@ -4799,6 +4820,8 @@ document.addEventListener("click", async e => {
   if (t.id==="verify") return verifyCode();
   if (t.id==="pw-login") return pwLogin();
   if (t.id==="pw-open") return openPw();
+  if (t.id==="pw-later"){ closeSheet(); return toast("Okay! Du findest „Passwort festlegen“ jederzeit in deinem Profil."); }
+  if (t.dataset.lway){ S._lway=t.dataset.lway; return loginView($("#email")?.value||"", false, "", "login"); }
   if (t.id==="names-open") return openNames();
   if (t.id==="names-save") return saveNames();
   if (t.id==="pw-save") return pwSave();
@@ -4806,7 +4829,7 @@ document.addEventListener("click", async e => {
   if (t.id==="register") return register();
   if (t.id==="to-register"){ S._loginMode="register"; return loginView($("#email")?.value||""); }
   if (t.id==="to-login"){ S._loginMode="login"; return loginView($("#email")?.value||""); }
-  if (t.id==="logout"){ S._bye=true; storeSet("ldb-kicked",null); await sb.auth.signOut({ scope:"local" }); Object.assign(S,{me:null,real:null,viewAs:"",tab:null,creator:null,openArea:null,ringShown:false,localProg:{}}); return loginView(); }
+  if (t.id==="logout"){ S._bye=true; pwAskTried=false; storeSet("ldb-kicked",null); await sb.auth.signOut({ scope:"local" }); Object.assign(S,{me:null,real:null,viewAs:"",tab:null,creator:null,openArea:null,ringShown:false,localProg:{}}); return loginView(); }
   if (t.dataset.tab){ closeSheet(); S.qz=null; if (t.dataset.gto) S.gTo=t.dataset.gto; S.tab=t.dataset.tab; if (t.dataset.learn) S.learn=t.dataset.learn; S.creator=null; S.pend=null; S.editMember=null; return render(); }
   if (t.dataset.area){
     const st=t.dataset.state;
