@@ -321,7 +321,7 @@ async function refresh(){
       /* Ranglisten und Empfehlung der Woche zeigen Profilbild + Rahmen: fehlende Personen per @Handle nachladen (update-33) */
       try { const hs=[...new Set([...lvRankTop().map(r=>r.h), eowPick()?.h].filter(h=>h && !personByH(h)))];
         if (hs.length){ const ph=await sb.rpc("peer_people_h",{ handles:hs }); if (!ph.error) addPeers(ph.data); } } catch(e){ console.warn(e); } } }
-  if (S.real?.role==="lead" || S.real?.role==="manager"){ const rs=await sb.from("rw_sent").select("*"); S.noUpd37=!!rs.error; S.rwSent=rs.data||[]; } else S.rwSent=[];
+  if (S.real?.role==="lead"){ const rs=await sb.from("rw_sent").select("*"); S.noUpd37=!!rs.error; S.rwSent=rs.data||[]; } else S.rwSent=[];
   if (S.me?.role!=="creator"){ const wc=await sb.from("win_comments").select("*").order("created_at"); S.wc=wc.error?[]:(wc.data||[]); } else S.wc=[];
   const [tk,mt,md]=await Promise.all([ sb.from("talks").select("*").order("day",{ ascending:false }), sb.from("mtasks").select("*").order("week",{ ascending:false }), sb.from("mtask_done").select("*") ]);
   S.noUpd19=!!(tk.error||mt.error||md.error); S.talks=tk.data||[]; S.mt=mt.data||[]; S.md=md.data||[];
@@ -4392,19 +4392,17 @@ function rwView(){
   const byH=new Map(S.members.filter(x=>x.handle).map(x=>[hnorm(x.handle),x]));
   const rows=S.bs.filter(b=>b.month===m).map(b=>({ b, r:rwOf(b), mem:byH.get(hnorm(b.handle)) }));
   const who=x=>`<b>${esc(x.mem?.name||"@"+x.b.handle)}</b><small class="muted">@${esc(x.b.handle)}${x.mem&&member(x.mem.manager_email)?` · ${esc(member(x.mem.manager_email).name)}`:""}</small>`;
-  const sentOf=x=>(S.rwSent||[]).find(s=>s.month===m && hnorm(s.handle)===hnorm(x.b.handle));
+  const sentOf=x=>S.me?.role!=="lead" ? null : (S.rwSent||[]).find(s=>s.month===m && hnorm(s.handle)===hnorm(x.b.handle));
   const got=rows.filter(x=>x.r.got).map(x=>({ ...x, sent:sentOf(x) })).sort((a,b)=>(!!a.sent-!!b.sent)||(b.r.d-a.r.d));
-  const lead=S.real?.role==="lead", nSent=got.filter(x=>x.sent).length;
+  const lead=S.real?.role==="lead" && S.me?.role==="lead", nSent=got.filter(x=>x.sent).length;
   const openOf=mm=>S.bs.filter(b=>b.month===mm).filter(b=>rwOf(b).got && !(S.rwSent||[]).some(s=>s.month===mm && hnorm(s.handle)===hnorm(b.handle))).length;
-  const sentBtn=x=>S.noUpd37 ? "" : lead
-    ? `<button class="rwsend ${x.sent?"on":""}" data-rwsent="${esc(m)}|${esc(x.b.handle)}|${esc(x.r.got[1])}" aria-pressed="${x.sent?"true":"false"}"><i>${x.sent?"✓":""}</i><span>${x.sent?`Verschickt${x.sent.sent_at?` am ${esc(new Date(x.sent.sent_at).toLocaleDateString("de-DE",{ day:"numeric", month:"numeric" }))}`:""}`:"Als verschickt abhaken"}</span></button>`
-    : x.sent ? `<span class="rwsend on ro"><i>✓</i><span>Verschickt</span></span>` : `<span class="rwsend ro"><i></i><span>Noch offen</span></span>`;
+  const sentBtn=x=>S.noUpd37 || !lead ? "" : `<button class="rwsend ${x.sent?"on":""}" data-rwsent="${esc(m)}|${esc(x.b.handle)}|${esc(x.r.got[1])}" aria-pressed="${x.sent?"true":"false"}"><i>${x.sent?"✓":""}</i><span>${x.sent?`Verschickt${x.sent.sent_at?` am ${esc(new Date(x.sent.sent_at).toLocaleDateString("de-DE",{ day:"numeric", month:"numeric" }))}`:""}`:"Als verschickt abhaken"}</span></button>`;
   const missH=rows.filter(x=>!x.r.ok&&x.r.tier).sort((a,b)=>b.r.d-a.r.d);
   const near=rows.filter(x=>x.r.ok&&!x.r.tier&&x.r.d>=REWARDS[0][0]*0.6).sort((a,b)=>b.r.d-a.r.d);
   const sum=REWARDS.map(rw=>[rw,got.filter(x=>x.r.got===rw).length]).filter(x=>x[1]);
   return head+(lead&&S.noUpd37?`<div class="panel"><p class="err" style="margin:0">Zum Abhaken (verschickt) zuerst update-37-live-belohnungen-verschickt.sql in Supabase ausführen.</p></div>`:"")
-  +`<div class="chips">${months.map(x=>{ const o=S.noUpd37?0:openOf(x); return `<button class="chip ${x===m?"on":""}" data-rwm="${x}">${esc(ymLabel(x))}${o?` <i class="dot">${o}</i>`:""}</button>`; }).join("")}</div>
-  <div class="sec"><span>Bekommen eine Belohnung</span><small>${S.noUpd37||!got.length?got.length:`${got.length-nSent} offen · ${nSent} verschickt`}</small></div>
+  +`<div class="chips">${months.map(x=>{ const o=S.noUpd37||!lead?0:openOf(x); return `<button class="chip ${x===m?"on":""}" data-rwm="${x}">${esc(ymLabel(x))}${o?` <i class="dot">${o}</i>`:""}</button>`; }).join("")}</div>
+  <div class="sec"><span>Bekommen eine Belohnung</span><small>${S.noUpd37||!lead||!got.length?got.length:`${got.length-nSent} offen · ${nSent} verschickt`}</small></div>
   ${sum.length?`<div class="mini">${sum.map(([rw,n])=>`<span class="chip ok">${rw[2]} ${n}× ${esc(rw[1])}</span>`).join("")}</div>`:""}
   <div class="list">${got.map(x=>`<div class="row rwli${x.sent?" sent":""}"><div class="head"><span class="rwwho">${who(x)}</span><span class="tag gold">${x.r.got[2]} ${esc(x.r.got[1])}</span></div>
     <div class="mini"><span class="chip">💎 ${fmtN(x.r.d)}</span><span class="chip">${fmtH(x.r.h)} Std.</span></div>${sentBtn(x)}</div>`).join("")||`<div class="panel"><p class="muted" style="margin:0">Diesen Monat niemand.</p></div>`}</div>
