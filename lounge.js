@@ -268,7 +268,7 @@ function openPainter({ title, sub, btn, init, onSave }){
     <canvas id="pnt-cv" width="240" height="240" aria-label="Malfläche"></canvas>
     <div class="ptcols">${COLS.map(c=>`<button class="ptc${c===P.col?" on":""}" data-ptcol="${c}" style="--c:${c}" aria-label="Farbe ${c}"></button>`).join("")}</div>
     <div class="pttools">
-      <button class="chip${P.size===4?" on":""}" data-ptsz="4">Fein</button><button class="chip${P.size===10?" on":""}" data-ptsz="10">Mittel</button><button class="chip${P.size===22?" on":""}" data-ptsz="22">Dick</button>
+      <button class="chip${P.size===4?" on":""}" data-ptsz="4">Klein</button><button class="chip${P.size===10?" on":""}" data-ptsz="10">Mittel</button><button class="chip${P.size===22?" on":""}" data-ptsz="22">Groß</button>
       <button class="chip" data-pttool="eraser">Radierer</button><button class="chip" data-pttool="fill">Ganz füllen</button>
       <button class="chip" id="pnt-undo">↶ Zurück</button><button class="chip" id="pnt-clear">Neu</button></div>
     <div class="ptstamps"><small class="muted">Stempel:</small>${myBrand().map(([k,l])=>`<button data-ptbrand="${k}" aria-label="Stempel ${l}"><img src="${brandIcon(k)}" alt=""></button>`).join("")}</div>
