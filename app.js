@@ -2115,13 +2115,15 @@ function xpToast(n){ const t=document.createElement("div"); t.className="xpfly";
 /* Level-Ring: eigene Farbwelt je Stufe, Ring ums Profilbild, persönliches XP-Kreisdiagramm */
 const LV_STYLE = [
   { c:["#c9d0dc","#6b7385"], ic:"i-spark",  rw:"Start in der Academy" },
-  { c:["#ffc2ad","#d0607a"], ic:"i-rocket", rw:"Eigener Profilrahmen" },
-  { c:["#ffd0ea","#ff3fa8"], ic:"i-star",   rw:"Erstes Stream-Overlay" },
-  { c:["#e3b8ff","#8a2fd9"], ic:"i-mic",    rw:"Live-Ziel-Vorlagen und Begrüßungstexte" },
-  { c:["#b7c4ff","#5a3be0"], ic:"i-gem",    rw:"Animation für PC-Streamer" },
-  { c:["#ffe08a","#c24fe0"], ic:"i-crown",  rw:"Zweites Overlay und kleine Live-Einblendungen" },
-  { c:["#fff3c4","#FFB017"], ic:"i-trophy", rw:"Persönliches Overlay und Shoutout" }
+  { c:["#ffc2ad","#d0607a"], ic:"i-rocket", rw:"Animierter Profilrahmen im Thema + TikTok-Rahmen gold" },
+  { c:["#ffd0ea","#ff3fa8"], ic:"i-star",   rw:"Rahmen Stufe 2 + Stream-Einblendungen (Like, Folgen, Teamherz) als Animation, Handy: als Foto" },
+  { c:["#e3b8ff","#8a2fd9"], ic:"i-mic",    rw:"Rahmen Stufe 3 + 1 von 3 Vollbild-Animationen (2 Wörter oder Babylöwe, hoch + quer), Handy: Video „Ich bin jetzt Performer“" },
+  { c:["#b7c4ff","#5a3be0"], ic:"i-gem",    rw:"Rahmen Stufe 4 + kleines Agentur-Merch + 1 eigene Animation gratis (15 Sek., Greenscreen)" },
+  { c:["#ffe08a","#c24fe0"], ic:"i-crown",  rw:"Rahmen Stufe 5 + Agentur-Merch-Paket" },
+  { c:["#fff3c4","#FFB017"], ic:"i-trophy", rw:"Rahmen Stufe 6 + persönliches Overlay mit Namen (Handy: Amazon-Gutschein 100 €), Shoutout auf dem Agentur-TikTok, Legenden-Ecke" }
 ];
+/* Was eine Stufe bringt, sieht NUR die Leitung (geplante Belohnung). Creator und Manager sehen nur "Überraschungs-Belohnung" (Zofy 2.12.) */
+const lvRw = i => i===0 ? LV_STYLE[0].rw : (S.real?.role==="lead" && !S.me?.preview && !S.viewAs) ? LV_STYLE[i].rw : "Überraschungs-Belohnung";
 const MIX = [["live","Live","#FFB017"],["lernen","Lernen","#ff5fb8"],["app","App","#c24fe0"],["ziel","Ziel","#5fe3a8"],["werben","Werben","#4fd1ff"]];
 const MIX_SAY = { live:"deine Lives", lernen:"Lernen", app:"deine App-Aktivität", ziel:"deine Monatsziele", werben:"das Werben neuer Streamer" };
 const AVURL = {};
@@ -2180,7 +2182,7 @@ function lvHero(email, mine){
       <div class="lvtxt"><span class="eyebrow">Stufe ${L.n} von ${LEVELS.length}</span><b class="lvname">${esc(L.name)}</b>
       <small><b>${fmtN(xp)}</b> EP${L.next!=null?` · noch ${fmtN(L.next-xp)} bis ${esc(L.nextName)}`:" · höchste Stufe"}</small>
       ${mine?`<button class="flame" data-streak="${esc(email)}">🔥 <b>${streakInfo(email).cur}</b> ${streakInfo(email).cur===1?"Tag":"Tage"} am Stück <i>ⓘ</i></button>`:""}</div></div>
-    ${nx?`<div class="nextun">${lvHex(L.i+1,30)}<div>Als Nächstes: <b>${esc(nx.rw)}</b><small>bei ${esc(L.nextName)}</small></div></div>`:""}
+    ${nx?`<div class="nextun">${lvHex(L.i+1,30)}<div>Als Nächstes: <b>${esc(lvRw(L.i+1))}</b><small>bei ${esc(L.nextName)}</small></div></div>`:""}
     ${mixRow(xpParts(email), mine)}
     <button class="lnk lvmore" data-lvsheet="${esc(email)}">${mine?"Wie bekomme ich mehr Erfahrungspunkte?":"Alle Stufen ansehen"} ›</button>
   </div>`;
@@ -2204,7 +2206,7 @@ function openLvSheet(email){
     <div class="ways">${ways.map(([i,t,x])=>`<div class="way"><span class="wic">${ic(i)}</span><div><b>${t}</b><small>${x}</small></div></div>`).join("")}</div>
     <div class="sec"><span>${mine?"Dein":"Der"} Weg</span><small>${LEVELS.length} Stufen</small></div>
     <div class="lvpath">${LEVELS.map((_,i)=>i).reverse().map(i=>{ const s=i<L.i?"done":i===L.i?"now":"locked";
-      return `<div class="lst ${s}" style="${lvVars(i)}">${lvHex(i,44,s==="locked")}<div><b>${esc(LEVELS[i][1])}${s==="now"?` <em>${mine?"Du bist hier":"Aktuell"}</em>`:""}</b><small>ab ${fmtN(LEVELS[i][0])} EP · ${esc(LV_STYLE[i].rw)}</small></div></div>`; }).join("")}</div>`);
+      return `<div class="lst ${s}" style="${lvVars(i)}">${lvHex(i,44,s==="locked")}<div><b>${esc(LEVELS[i][1])}${s==="now"?` <em>${mine?"Du bist hier":"Aktuell"}</em>`:""}</b><small>ab ${fmtN(LEVELS[i][0])} EP · ${esc(lvRw(i))}</small></div></div>`; }).join("")}</div>`);
 }
 async function shrinkImage(file, max=320){
   const url=URL.createObjectURL(file);
@@ -2747,7 +2749,7 @@ function unlocksBlock(email){
   return `<div class="sec"><span>Freischaltungen</span><small>${items.filter(it=>L>=it.lv).length} von ${items.length}</small></div>
   <div class="extras">${items.map(it=> it.v ? variantSlot(email, it.lv, L>=it.lv, own)
     : L>=it.lv && own ? extraCard(it.x,null)
-    : `<div class="doc locked"><span class="lockic">${ic("i-lock")}</span><span><b>${esc(it.x.title)}</b><small class="muted">ab Stufe ${it.lv} · ${esc(LEVELS[it.lv-1]?.[1]||"")}</small></span></div>`).join("")}</div>`;
+    : `<div class="doc locked"><span class="lockic">${ic("i-lock")}</span><span><b>${esc(S.real?.role==="lead"&&!S.viewAs?it.x.title:"Überraschungs-Belohnung")}</b><small class="muted">ab Stufe ${it.lv} · ${esc(LEVELS[it.lv-1]?.[1]||"")}</small></span></div>`).join("")}</div>`;
 }
 const lvVariants = lv => S.extras.filter(x=>x.variant && x.level===lv);
 const myDraw = (email, lv) => (S.draws||[]).find(d=>d.creator_email===email && d.level===lv);
@@ -2913,7 +2915,7 @@ function stufenView(){
   if (S.noUpd28) return head+`<div class="panel"><p class="err" style="margin:0">Zuerst update-28-stufen-varianten.sql in Supabase ausführen.</p></div>`;
   const cr=allCreators(), lvOf=Object.fromEntries(cr.map(c=>[c.email, levelOf(xpOf(c.email)).n]));
   return head + LEVELS.slice(1).map(([min,nm],k)=>{ const lv=k+2, vs=lvVariants(lv), reached=cr.filter(c=>lvOf[c.email]>=lv).length, drawn=S.draws.filter(d=>d.level===lv);
-    return `<div class="panel stack svlv" style="${lvVars(lv-1)}"><div class="svh">${lvHex(lv-1,40)}<div><b>Stufe ${lv} · ${esc(nm)}</b><small class="muted">ab ${fmtN(min)} EP · ${esc(LV_STYLE[lv-1].rw)}</small></div><span class="tag ${vs.length>=3?"gold":""}">${vs.length} ${vs.length===1?"Variante":"Varianten"}</span></div>
+    return `<div class="panel stack svlv" style="${lvVars(lv-1)}"><div class="svh">${lvHex(lv-1,40)}<div><b>Stufe ${lv} · ${esc(nm)}</b><small class="muted">ab ${fmtN(min)} EP · geplant: ${esc(LV_STYLE[lv-1].rw)}</small></div><span class="tag ${vs.length>=3?"gold":""}">${vs.length} ${vs.length===1?"Variante":"Varianten"}</span></div>
       <small class="muted">${reached} ${reached===1?"Creator hat":"Creator haben"} die Stufe erreicht · ${drawn.length} gezogen</small>
       ${vs.length?`<div class="list">${vs.map(x=>{ const c=drawn.filter(d=>d.extra_id===x.id).length;
         return `<div class="row"><div class="head">${variantCard(x,"")}</div><div class="actions"><span class="tag">${c}× gezogen</span>${isVid(x.path)?vCoverBtn(x.path):""}<button class="chip" data-delextra="${esc(x.id)}">${S.confirmDelete===x.id?(c?"Löschen? "+c+" ziehen neu":"Wirklich löschen?"):"Löschen"}</button></div></div>`; }).join("")}</div>`:""}
@@ -4447,7 +4449,7 @@ function regRows(){
 /* ---------- Bootcamp-Bewerbung: Creator ohne Bootcamp bewerben sich, die Leitung entscheidet ---------- */
 const bootApp = (e=S.me?.email) => (S.bapps||[]).find(a=>a.creator_email===e);
 function bootApplyView(){
-  const a=bootApp(), perks=[["i-play","8 Themen in 4 Wochen","Video, kurzes Quiz und eine Aufgabe pro Thema"],["i-check","Feedback zu jeder Aufgabe","Dein Manager schaut sich jede Abgabe an"],["i-gift","Urkunde und Belohnungen","Ab 10 Punkten: Streamer-Rahmen, Overlay und mehr"],["i-people","Kleine Gruppe","Wir nehmen pro Runde nur ausgewählte Creator auf"]];
+  const a=bootApp(), perks=[["i-play","8 Themen in 4 Wochen","Video, kurzes Quiz und eine Aufgabe pro Thema"],["i-check","Feedback zu jeder Aufgabe","Dein Manager schaut sich jede Abgabe an"],["i-gift","Urkunde und Belohnungen","Ab 10 Punkten: Urkunde und Überraschungs-Belohnungen"],["i-people","Kleine Gruppe","Wir nehmen pro Runde nur ausgewählte Creator auf"]];
   const form=`<div class="panel stack"><label class="f" for="ba-note">Warum willst du ins Bootcamp? Was möchtest du lernen?<textarea id="ba-note" rows="4" maxlength="1500" placeholder="z. B. Ich gehe 3× die Woche live und will mehr Zuschauer halten …">${esc(S.baDraft||"")}</textarea></label>
     <button class="btn gold" id="ba-send" ${readOnly()||S.me.preview?"disabled":""}>Jetzt bewerben</button></div>`;
   const st = a?.status==="offen" ? `<div class="panel bastat"><span class="baic">💜</span><div><b>Deine Bewerbung ist da</b><p class="muted">Abgeschickt ${esc(agoTxt(a.created_at))}. Wir melden uns bei dir. Sobald du angenommen bist, ist das Bootcamp hier freigeschaltet.</p></div></div>`
