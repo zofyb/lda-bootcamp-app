@@ -578,20 +578,20 @@ function frameVids(){
     /* data-fronce: genau eine Runde (10 s), dann steht wieder das Standbild an derselben Stelle */
     if (s.dataset.fronce) setTimeout(()=>{ pl.stop(); back(); }, 10000); });
 }
-/* Einmaliger Hinweis beim Öffnen: neuer Abzeichen-Rahmen (z. B. nach dem Streamer-Typ-Quiz). Er wird automatisch getragen,
-   solange der Creator keinen Stufen-Rahmen hat und nichts anderes gewählt hat. Gemerkt pro Gerät. */
+/* Einmaliger Hinweis beim Öffnen: neuer Rahmen (Stufe, Abzeichen, Quiz, Bootcamp, Advent …). Neue Rahmen haben immer Vorrang
+   und werden sofort getragen (Zofy 2.12.), zurückwechseln geht jederzeit im Rucksack. Gemerkt pro Gerät; auf einem neuen Gerät
+   (noch nichts gemerkt) wird nur getragen, wenn gerade gar kein Rahmen an ist, damit eine bewusste Wahl nicht überschrieben wird. */
 let frNewsDone=false, frNewsWait=null;
 function frameNews(){
   if (frNewsDone || frNewsWait || !window.FRAMES || !S.me || S.me.role!=="creator" || S.viewAs || S.me.preview || S.real?.email!==S.me.email) return;
-  const key="ldb-frseen-"+S.me.email, seen=storeGet(key)||[], neu=myFrames(S.me.email).filter(f=>!seen.includes(f.k));
+  const key="ldb-frseen-"+S.me.email, known=Array.isArray(storeGet(key)), seen=storeGet(key)||[], neu=myFrames(S.me.email).filter(f=>!seen.includes(f.k));
   if (!neu.length){ frNewsDone=true; return; }
   if (document.querySelector("#sheet.show, .tour") || S.openArea || S.qz){ frNewsWait=setTimeout(()=>{ frNewsWait=null; frameNews(); }, 1500); return; }
   /* Jeder neu verdiente Rahmen (Quiz, Stufe, Abzeichen, Advent …) bekommt sein eigenes Fenster, einer nach dem anderen. */
   const f=neu[0], typ=/^typ-/.test(f.k);
   storeSet(key, [...seen, f.k]); frNewsDone=neu.length<2;
   const bc=f.k==="bootcamp-ruine";
-  /* Bootcamp-Rahmen wird sofort getragen, außer man hat schon einen Stufen-Rahmen (Rookie hat Vorrang, Zofy 2.12.) */
-  if (bc && frameOf(S.me.email)!==f.k && !myFrames(S.me.email).some(x=>x.lv) && !readOnly()){ [S.me, S.real, member(S.me.email)].forEach(m=>{ if (m && m.email===S.me.email) m.frame=f.k; }); MF.clear(); sb.rpc("set_frame",{ k:f.k }).then(r=>{ if (r.error) console.warn(r.error); }); }
+  if (frameOf(S.me.email)!==f.k && FRAMES[f.k]?.wear!==false && (known || !S.me.frame) && !readOnly()){ [S.me, S.real, member(S.me.email)].forEach(m=>{ if (m && m.email===S.me.email) m.frame=f.k; }); MF.clear(); sb.rpc("set_frame",{ k:f.k }).then(r=>{ if (r.error) console.warn(r.error); }); }
   const cur=frameOf(S.me.email);
   const why=typ ? `Weil du das <b>Streamer-Typ-Quiz</b> gemacht hast, bekommst du den Rahmen <b>„${esc(FRAMES[f.k].name)}“</b>, passend zu deinem Ergebnis.`
                 : bc ? `Glückwunsch, du hast das <b>Bootcamp bestanden</b>! Dafür bekommst du den Rahmen <b>„Schatzkammer“</b>, nur für Bootcamp-Absolventen. Deinen Bronze-Rahmen für TikTok und deine Urkunde findest du, wenn du auf dein Abzeichen <b>„Bestanden“</b> tippst.`
