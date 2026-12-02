@@ -348,9 +348,9 @@ async function wallArchive(){
   const key=wkOf(-1), title=`🎨 Traumwand ${wkTxt(key)}`;
   if (storeGet("ldb-wallpost-"+key) || (S.wins||[]).some(w=>String(w.body||"").startsWith(title))) return;
   const r=await L.sb.from("wall_tiles").select("*").eq("week", key); if (r.error || !r.data?.length) return;
-  const n=WN(), tiles=r.data.filter(t=>t.slot<n*n).sort((a,b)=>a.slot-b.slot), cv=document.createElement("canvas"), T=Math.round(960/n), G=4; cv.width=cv.height=n*T+(n+1)*G;
+  const n=WN(), tiles=r.data.filter(t=>t.slot<n*n).sort((a,b)=>a.slot-b.slot), cv=document.createElement("canvas"), T=Math.round(960/n), G=0; /* nahtlos, ohne Fugen (Zofy 2.12.) */ cv.width=cv.height=n*T+(n+1)*G;
   const ctx=cv.getContext("2d"); ctx.fillStyle="#0c0510"; ctx.fillRect(0,0,cv.width,cv.height);
-  for (let i=0;i<n*n;i++){ ctx.fillStyle="#1a0c20"; ctx.fillRect(G+(i%n)*(T+G), G+Math.floor(i/n)*(T+G), T, T); }
+  for (let i=0;i<n*n;i++){ ctx.fillStyle="#ffffff"; ctx.fillRect(G+(i%n)*(T+G), G+Math.floor(i/n)*(T+G), T, T); }
   await Promise.all(tiles.map(t=>new Promise(res=>{ const im=new Image(); im.onload=()=>{ ctx.drawImage(im, G+(t.slot%n)*(T+G), G+Math.floor(t.slot/n)*(T+G), T, T); res(); }; im.onerror=res; im.src=t.img; })));
   const blob=await new Promise(res=>cv.toBlob(res,"image/jpeg",.88)); if (!blob) return;
   const path=`${S.real.email}/traumwand-${key}.jpg`;
