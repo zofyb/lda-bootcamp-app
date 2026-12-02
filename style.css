@@ -1699,3 +1699,51 @@ button.wt{cursor:pointer}
 .instcard b{font-size:16px}
 .instcard small{font-size:12.5px;opacity:.8}
 .instcard i{font-style:normal;flex:none;pointer-events:none}
+
+/* Aufgaben mit Nachweis (update-38) */
+.atasks{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.atop{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.atop .eyebrow{display:inline-flex;align-items:center;gap:6px}
+.atop .eyebrow svg{width:16px;height:16px}
+.atask.done{opacity:.75}
+.atask.done .mtbody{border-left-color:var(--ok)}
+.abot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.abot .btns{margin-left:auto}
+.areason{margin:0;font-size:13.5px;color:var(--gold);display:flex;gap:6px;align-items:flex-start}
+.areason svg{width:16px;height:16px;flex:none;margin-top:2px}
+.tag.warn{color:#1b0d00;background:#ffb017}
+.apup{align-self:flex-start;display:inline-flex;align-items:center;gap:6px}
+.apup svg{width:16px;height:16px}
+.aq{margin:0;font-size:14px;line-height:1.4;color:var(--soft);font-weight:500}
+.aproofbox{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line2)}
+.alink{display:inline-flex;align-items:center;gap:6px;color:var(--lilac);word-break:break-all;font-size:13.5px}
+.alink svg{width:15px;height:15px;flex:none}
+.aimgs{display:flex;gap:8px;flex-wrap:wrap}
+.aimgs img{width:96px;height:96px;object-fit:cover;border-radius:10px;display:block;background:var(--panel2)}
+.areview .rwho{background:none;border:0;color:inherit;padding:0;cursor:pointer;font:inherit}
+.areview .rwho .avabtn{width:36px;height:36px;pointer-events:none}
+.areview input{width:100%}
+.atrow{padding:0}
+.atrow>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:8px;padding:14px 16px}
+.atrow>summary::-webkit-details-marker{display:none}
+.atrow>:not(summary){margin:0 16px 12px}
+.atrow.past{opacity:.7}
+.atrow+.atrow{margin-top:10px}
+.aprog{display:flex;flex-direction:column;gap:4px}
+.aprog small{color:var(--muted);font-size:12px}
+.atile{width:100%;text-align:left;cursor:pointer;color:inherit;font:inherit}
+.atile .btn{align-self:flex-start;pointer-events:none;display:inline-flex;align-items:center;gap:6px}
+.atile .btn svg{width:15px;height:15px}
+.agotos .chip{display:inline-flex;align-items:center;gap:5px}
+.agotos .chip svg{width:14px;height:14px}
+.anew .f>span{display:block;margin-bottom:6px}
+.ansel{padding:10px;border-radius:12px;border:1px dashed var(--line2)}
+.ansel input{width:100%}
+.ansel .chips small{align-self:center}
+.anew div.f{font-size:12px;font-weight:600;color:var(--lilac)}
+.areview .rwho .avabtn{overflow:hidden;flex:none}
+/* Anmeldung: Weg waehlen (Code oder Passwort) und 3 Schritte (2.12.) */
+.lway button{font-size:12.5px;line-height:1.25;padding:10px 6px}
+.lsteps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.lsteps li{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--soft)}
+.lsteps span{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--body);color:#fff;background:linear-gradient(135deg,var(--rose),var(--plum))}
