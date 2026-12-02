@@ -505,7 +505,12 @@ function switcher(){
   ${S.needsUpdate?`<p class="err">Die Datenbank braucht noch das Update (update-2.sql). Bis dahin fehlen Startdatum, Fortschritt und Streak.</p>`:""}
   ${!S.needsUpdate&&(S.noExtras||S.noUpd5)?`<p class="err">Noch ein Datenbank-Update fehlt (${[S.noExtras&&"update-4.sql",S.noUpd5&&"update-5.sql"].filter(Boolean).join(", ")}).</p>`:""}`;
 }
+/* Zofy 2.12.: Nach "Zurück" wieder dorthin scrollen, wo man vorher war (für alle Rollen) */
+const SCROLL_AT={}; let lastVK=null, restoreNext=false;
+const viewKey = () => [S.me?.role, S.tab, S.openArea||"", S.creator||"", S.pend||"", S.qz?"qz":""].join("|");
+document.addEventListener("click", e=>{ if (e.target.closest?.(".back")) restoreNext=true; }, true);
 function render(keepScroll){
+  if (lastVK) SCROLL_AT[lastVK]=window.scrollY;
   applyView();
   const me=S.me;
   const sw=$("#switch"); sw.innerHTML = switcher(); sw.hidden = !sw.innerHTML.trim();
@@ -535,7 +540,9 @@ function render(keepScroll){
   if (!S.openArea && !S.creator && !S.pend && !S.qz && !navItems().some(x=>x[0]===S.tab))
     html = `<button class="btn ghost small back" data-tab="${me.role==="creator"?"start":"uebersicht"}">← Zurück</button>`+html;
   view.innerHTML = html;
-  if (!keepScroll) window.scrollTo(0,0);
+  const vk=viewKey();
+  if (!keepScroll){ const y=restoreNext && vk!==lastVK ? SCROLL_AT[vk] : null; window.scrollTo(0, y||0); if (y) requestAnimationFrame(()=>window.scrollTo(0, y)); }
+  restoreNext=false; lastVK=vk;
   afterRender(); watchAni(); fab(); useTrackView();
   hydrate().catch(console.error);
   window.tourAuto?.();
