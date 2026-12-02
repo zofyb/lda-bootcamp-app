@@ -1651,3 +1651,6 @@ button.wt{cursor:pointer}
 /* Stufen-Titel neben dem Profilbild passt sich dem Platz an (mit Profilrahmen wird das Bild breiter), nichts wird abgeschnitten */
 .lvtxt{flex:1}
 .lvname{white-space:nowrap;overflow:hidden}  /* Größe setzt fitNames() in app.js, bis der Titel ganz passt */
+.bcfr{display:flex;align-items:center;gap:14px;margin-top:6px}
+.bcfr .frprev{flex:none}
+.bcfr b{display:block}

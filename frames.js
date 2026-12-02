@@ -441,13 +441,16 @@
                     Läuft nur in großen Ansichten, startet bei st Sekunden (= Standbild), damit nichts springt
      tiktok-<tt>.png TikTok-Version (rund, mit Schrift), nur wenn tt gesetzt ist; sonst gibt es keinen Download.
                     tiktok-rookie.png = DER TikTok-Rahmen (Violettmetall, für alle Rookie-Themen gleich, Zofy 1.12.)
+                    tiktok-bootcamp.png = Bootcamp-Rahmen (Abzeichen Bestanden, Zofy 2.12.)
                     tiktok-rauchglas.png = grauer Rauchglas-Rahmen für den Adventskalender (später, über advent.js)
      Eintrag: "rookie-feuer": { name:"Feuerfuchs", lv:2, st:5 } */
   const FILE_FR = {
     "rookie-feuer":    { name:"Feuerfuchs",    lv:2, st:5, tt:"rookie" },
     "rookie-eis":      { name:"Schneeleopard", lv:2, st:5, tt:"rookie" },
     "rookie-schatten": { name:"Schattenrabe",  lv:2, st:7.25, tt:"rookie" },
-    "rookie-natur":    { name:"Katta",         lv:2, st:3, tt:"rookie" }
+    "rookie-natur":    { name:"Katta",         lv:2, st:3, tt:"rookie" },
+    /* flat: runder Rahmen ohne Tier, in der App <key>.webp (640 px) und <key>-s.webp (360 px), verkleinert aus tiktok-<tt>.png */
+    "bootcamp":        { name:"Bootcamp-Absolvent", tt:"bootcamp", flat:true, video:false }
   };
   for (const [k,v] of Object.entries(FILE_FR)) FR[k]={ ...v, file:true };
 
@@ -459,6 +462,7 @@
     const F=FR[key]; if (!F) return "";
     if (F.file){
       if (round) return F.tt ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="${size}" height="${size}" aria-hidden="true"><image href="frames/tiktok-${F.tt}.png" x="0" y="0" width="200" height="200"/></svg>` : "";
+      if (F.flat) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 260 260" width="${size}" height="${size}" aria-hidden="true"><image href="frames/${key}${size>=120?"":"-s"}.webp" x="-20" y="-20" width="240" height="240"/></svg>`;
       const vid=!still && (size>=120 || once) && F.video!==false, img=`frames/${key}${size>=120?"":"-s"}.webp`;
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 260 260" width="${size}" height="${size}" aria-hidden="true" style="overflow:visible"${vid?` data-frvid="frames/${key}.mp4#t=${F.st||0}"${once?` data-fronce="1"`:""}`:""}><image href="${img}" x="-100" y="-150" width="400" height="400"/></svg>`; }
     let s=F.svg("fr"+(uid++)+"_", !!round);
