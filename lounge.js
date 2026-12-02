@@ -198,10 +198,10 @@ function filterSheet(){
 }
 
 /* ---------- Malen (Chat-Bild und Traumwand) ---------- */
-const COLS=["#ffffff","#111111","#e6a8f7","#c24fe0","#9b2fc9","#d6409f","#ff5a5a","#ff9f40","#FFB017","#ffe066","#5fe3a8","#3fb8ff","#2d5bff","#8b5a2b"];
-const P = { col:"#e6a8f7", size:10, tool:"pen", stamp:"💜", brand:"stern-gold", bg:"#1a0c20", undo:[], ctx:null, cv:null, onSave:null };
+const COLS=["#e6c19c","#111111","#e6a8f7","#c24fe0","#9b2fc9","#d6409f","#ff5a5a","#ff9f40","#FFB017","#ffe066","#5fe3a8","#3fb8ff","#2d5bff","#8b5a2b"];
+const P = { col:"#c24fe0", size:10, tool:"pen", stamp:"💜", brand:"stern-gold", bg:"#ffffff", undo:[], ctx:null, cv:null, onSave:null };
 /* LIVEdream-Stempel: unsere Wolke und die Funkel-Sterne aus dem Logo */
-const BRAND=[["wolke","Wolke"],["stern-gold","Stern gold"],["stern-weiss","Stern weiß"],["stern-lila","Stern lila"],["funkeln","Funkeln"]];
+const BRAND=[["wolke","Wolke"],["stern-gold","Stern gold"],["stern-weiss","Stern beige"],["stern-lila","Stern lila"],["funkeln","Funkeln"]];
 const CLOUD=new Image(); CLOUD.src="logos/LIVEdream-Wolke.png";
 function star(ctx, x, y, r, col){
   const c=r*.16, P4=[[0,-r],[r,0],[0,r],[-r,0]], C4=[[c,-c],[c,c],[-c,c],[-c,-c]];
@@ -215,7 +215,7 @@ const myBrand = () => { const own=window.adventStamps?.()||[]; return [...BRAND,
 function xmasStamp(ctx, k, x, y, sz){
   ctx.save(); ctx.translate(x,y); ctx.lineCap="round"; ctx.lineJoin="round";
   if (k==="x-flocke"){
-    const s=sz*.48; ctx.strokeStyle="#f4ecff"; ctx.shadowColor="#e6a8f7"; ctx.shadowBlur=s*.3; ctx.lineWidth=Math.max(1.5,s*.12);
+    const s=sz*.48; ctx.strokeStyle="#8cc8ff"; ctx.shadowColor="#5aa8f0"; ctx.shadowBlur=s*.3; ctx.lineWidth=Math.max(1.5,s*.12);
     for (let i=0;i<6;i++){ const a=i*Math.PI/3-Math.PI/2, c=Math.cos(a), si=Math.sin(a);
       ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(c*s,si*s); ctx.stroke();
       for (const t of [.45,.72]){ const bx=c*s*t, by=si*s*t, L=s*(t<.5?.3:.2);
@@ -247,8 +247,8 @@ function xmasStamp(ctx, k, x, y, sz){
 function brandStamp(ctx, k, x, y, sz){
   if (k.startsWith("x-")) return xmasStamp(ctx, k, x, y, sz);
   if (k==="wolke"){ if (!CLOUD.complete || !CLOUD.naturalWidth) return; const w=sz*1.6, h=w*CLOUD.naturalHeight/CLOUD.naturalWidth; ctx.drawImage(CLOUD, x-w/2, y-h/2, w, h); return; }
-  if (k==="funkeln"){ star(ctx,x,y,sz*.45,"#FFB017"); star(ctx,x+sz*.42,y-sz*.32,sz*.22,"#ffffff"); star(ctx,x-sz*.38,y+sz*.3,sz*.16,"#e6a8f7"); return; }
-  star(ctx, x, y, sz*.5, k==="stern-gold"?"#FFB017":k==="stern-weiss"?"#ffffff":"#e6a8f7");
+  if (k==="funkeln"){ star(ctx,x,y,sz*.45,"#FFB017"); star(ctx,x+sz*.42,y-sz*.32,sz*.22,"#e6c19c"); star(ctx,x-sz*.38,y+sz*.3,sz*.16,"#e6a8f7"); return; }
+  star(ctx, x, y, sz*.5, k==="stern-gold"?"#FFB017":k==="stern-weiss"?"#e6c19c":"#e6a8f7");
 }
 const brandIcon = k => { const c=document.createElement("canvas"); c.width=c.height=72; brandStamp(c.getContext("2d"), k, 36, 36, 52); return c.toDataURL(); };
 window.loungeStampIcon = brandIcon;
@@ -281,7 +281,7 @@ function openPainter({ title, sub, btn, init, onSave }){
   const pos=e=>{ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*240/r.width, (e.clientY-r.top)*240/r.height]; };
   const snap=()=>{ P.undo.push(ctx.getImageData(0,0,240,240)); if (P.undo.length>25) P.undo.shift(); };
   cv.addEventListener("pointerdown", e=>{ e.preventDefault(); const [x,y]=pos(e); snap();
-    if (P.tool==="brand"){ brandStamp(ctx, P.brand, x, y, P.size*3+34); return; }
+    if (P.tool==="brand"){ brandStamp(ctx, P.brand, x, y, P.size*1.2+12); return; }
     if (P.tool==="stamp"){ ctx.font=`${Math.round(P.size*3+18)}px system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif`; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(P.stamp,x,y); return; }
     down=true; lx=x; ly=y; cv.setPointerCapture(e.pointerId); dot(x,y); });
   cv.addEventListener("pointermove", e=>{ if (!down) return; const [x,y]=pos(e);
@@ -404,14 +404,14 @@ document.addEventListener("click", async e => {
       P.ctx.save(); P.ctx.globalAlpha=.4; P.ctx.drawImage(im, (im.naturalWidth-s0)/2, (im.naturalHeight-s0)/2, s0, s0, 0, 0, 240, 240); P.ctx.restore();
       return toast("Vorlage eingefügt. Jetzt nachmalen! ✏️"); }
     if (t.id==="pnt-undo"){ const u=P.undo.pop(); if (u) P.ctx.putImageData(u,0,0); return; }
-    if (t.id==="pnt-clear"){ if (!P.ctx) return; P.undo.push(P.ctx.getImageData(0,0,240,240)); P.bg="#1a0c20"; P.ctx.fillStyle=P.bg; P.ctx.fillRect(0,0,240,240); return; }
+    if (t.id==="pnt-clear"){ if (!P.ctx) return; P.undo.push(P.ctx.getImageData(0,0,240,240)); P.bg="#ffffff"; P.ctx.fillStyle=P.bg; P.ctx.fillRect(0,0,240,240); return; }
     if (t.id==="pnt-save"){ if (blankPainter()) return toast("Mal erst etwas 🎨"); t.disabled=true; const img=exportPainter(); await P.onSave?.(img); t.disabled=false; return; }
     /* Traumwand */
     if (t.dataset.wkoff){ LG.wk=Math.min(0, Math.max(-12, LG.wk + +t.dataset.wkoff)); return window.LDA_APP.render(true); }
-    if (t.dataset.wtnew){ const slot=+t.dataset.wtnew; P.bg="#1a0c20";
+    if (t.dataset.wtnew){ const slot=+t.dataset.wtnew; P.bg="#ffffff";
       return openPainter({ title:"Deine Kachel", sub:"Traumwand · Platz "+(slot+1), btn:"An die Wand hängen", onSave:img=>saveTile(slot, img, false) }); }
     if (t.dataset.wt) return tileSheet(+t.dataset.wt);
-    if (t.dataset.wtedit){ const slot=+t.dataset.wtedit, cur=(LG.wall[wkOf(0)]||[]).find(x=>x.slot===slot); P.bg="#1a0c20";
+    if (t.dataset.wtedit){ const slot=+t.dataset.wtedit, cur=(LG.wall[wkOf(0)]||[]).find(x=>x.slot===slot); P.bg="#ffffff";
       return openPainter({ title:"Deine Kachel neu malen", sub:"Traumwand", btn:"Speichern", init:cur?.img, onSave:img=>saveTile(slot, img, true) }); }
     if (t.dataset.wtdel){ const slot=+t.dataset.wtdel, key=wkOf(LG.wk);
       if (LG._wdel!==key+slot){ LG._wdel=key+slot; t.textContent="Wirklich löschen?"; return; }
