@@ -325,6 +325,8 @@ async function refresh(){
   if (S.me?.role!=="creator"){ const wc=await sb.from("win_comments").select("*").order("created_at"); S.wc=wc.error?[]:(wc.data||[]); } else S.wc=[];
   const [tk,mt,md]=await Promise.all([ sb.from("talks").select("*").order("day",{ ascending:false }), sb.from("mtasks").select("*").order("week",{ ascending:false }), sb.from("mtask_done").select("*") ]);
   S.noUpd19=!!(tk.error||mt.error||md.error); S.talks=tk.data||[]; S.mt=mt.data||[]; S.md=md.data||[];
+  { const [af,an]=await Promise.all([ sb.from("auftraege").select("*").order("start",{ ascending:false }), sb.from("auftrag_nachweise").select("*") ]);
+    S.noUpd38=!!(af.error||an.error); S.af=af.data||[]; S.an=an.data||[]; }
   const ba=await sb.from("boot_apps").select("*").order("created_at",{ ascending:false }); S.noUpd21=!!ba.error; S.bapps=ba.data||[];
   const tm=await sb.from("team").select("*").order("sort"); S.noUpd22=!!tm.error; S.team=tm.data||[]; S.noUpd23=S.noUpd22 || !!(await sb.from("team").select("email").limit(1)).error;
   if (!S.noUpd22 && S.real?.role==="lead"){ const bl=await sb.from("blocked").select("*").order("created_at"); S.blocked=bl.data||[]; } else S.blocked=[];
@@ -474,7 +476,7 @@ async function verifyCode(){
 
 /* ---------- Rahmen ---------- */
 const ic = (n, cls="") => `<svg class="ico ${cls}" aria-hidden="true"><use href="#${n}"/></svg>`;
-const LEAD_MORE = ["advent","lounge","wand","faq","nutzung","memory","geschenke","mwand","lvrank","team","fragen","personen","themenedit","akademie","recruit","anim","match","erfolge","mteam","rw","reg","bapps"];
+const LEAD_MORE = ["auftraege","advent","lounge","wand","faq","nutzung","memory","geschenke","mwand","lvrank","team","fragen","personen","themenedit","akademie","recruit","anim","match","erfolge","mteam","rw","reg","bapps"];
 function navItems(){
   const me=S.me;
   if (me.role==="creator") return [["start","i-home","Start"],["lernen","i-learn","Lernen"],["kalender","i-cal","Kalender"],["anim","i-spark","Animation"],...(S.noUpd5?[]:[["@kk","i-mail","Sag's uns"]]),["profil","i-user","Profil"]];
@@ -537,7 +539,7 @@ function render(keepScroll){
   else if (S.tab==="kalender") html = calendarView();
   else if (S.tab==="termine") html = termView();
   else if (S.tab==="fuehrung" && S.real.role==="lead") html = leadView();
-  else html = ({ bewerten:pendingView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:()=>winsView(false), mwand:mwandView, geschenke:giftsView, memory:memoryView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView, nutzung:nutzungView, faq:faqView, stufen:stufenView, lounge:()=>loungeView(), wand:()=>wallView(), advent:()=>window.adventView?.()||"" }[S.tab] || pendingView)();
+  else html = ({ bewerten:pendingView, auftraege:auftraegeView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:()=>winsView(false), mwand:mwandView, geschenke:giftsView, memory:memoryView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView, nutzung:nutzungView, faq:faqView, stufen:stufenView, lounge:()=>loungeView(), wand:()=>wallView(), advent:()=>window.adventView?.()||"" }[S.tab] || pendingView)();
   if (!S.openArea && !S.creator && !S.pend && !S.qz && !navItems().some(x=>x[0]===S.tab))
     html = `<button class="btn ghost small back" data-tab="${me.role==="creator"?"start":"uebersicht"}">← Zurück</button>`+html;
   view.innerHTML = html;
@@ -1057,7 +1059,9 @@ function subCard(s, showCreator=true){
 function pendingView(){
   const mine = new Set(myCreators().map(c=>c.email));
   const open = S.subs.filter(s=>s.points==null && mine.has(s.creator_email)).sort((a,b)=>new Date(a.submitted_at)-new Date(b.submitted_at));
+  const rv=aToReview().length;
   return `<div class="stack"><span class="eyebrow">${S.me.role==="lead"?"Agenturleitung":"Manager"}</span><h1>Zu <em>bewerten</em></h1></div>
+    ${rv?`<button class="drow panel" data-tab="auftraege"><b>${rv}</b><span>Aufgaben-Nachweise prüfen</span>${ic("i-chev")}</button>`:""}
     ${open.length ? `<div class="list">${open.map(s=>subCard(s)).join("")}</div>` : `<div class="panel"><p class="muted">Gerade ist nichts offen. 🎉</p></div>`}`;
 }
 function creatorRow(c){
@@ -1364,6 +1368,7 @@ function xpTodayBlock(e){
   if (im){ const got=["impuls","iq1","iq2","iq3"].filter(k=>has(k,wk)).length; if (got<4) rows.push(['id="imp-open"',got?"Impuls der Woche: Fragen beantworten":"Impuls der Woche ansehen",(has("impuls",wk)?0:20)+["iq1","iq2","iq3"].filter(k=>!has(k,wk)).length*10]); }
   const t=me.manager_email && !S.noUpd19 ? weekTask(me.manager_email) : null;
   if (t && !S.md.some(d=>d.task_id===t.id && d.creator_email===e)) rows.push(['data-goto=".mtask"',"Wochenaufgabe von deinem Manager",MXP.cdone]);
+  myAuftraege(e).filter(a=>!aProof(a.id,e) || aProof(a.id,e).status==="nein").forEach(a=>rows.push([`data-goto="#at-${esc(a.id)}"`,`${AP[a.period][0]}: Nachweis anhängen`,a.xp]));
   if (inBootcamp(me) && S.areas.length){ const i=S.areas.findIndex(a=>areaState(e,a)==="open"); if (i>=0) rows.push([`data-area="${S.areas[i].n}" data-state="open"`,`Bootcamp: Thema ${S.areas[i].n} abgeben`,50]); }
   const qz=QZ().filter(q=>!qzRes(e,q.id)).length; if (qz) rows.push(['data-tab="lernen" data-learn="quiz"',qz===1?"1 Quiz machen":`${qz} Quizze machen`,qz*50]);
   const camps=calItems("all").filter(c=>!has("camp",String(c.id))).length; if (camps) rows.push(['data-tab="kalender"',camps===1?"1 Kampagne lesen":`${camps} Kampagnen lesen`,camps*15]);
@@ -1399,6 +1404,7 @@ function startView(){
   ${inviteBar()}
   ${nextCard(e)}
   ${hk||im?`<div class="daily">${hk?`<button class="dcard ${hkDone?"done":""}" id="hook-open"><span class="dic">${ic("i-spark")}</span><b>Hook des Tages</b><small>${hkDone?"Erledigt ✓":"+10 EP"}</small></button>`:""}${im?`<button class="dcard ${imDone?"done":""}" id="imp-open"><span class="dic">${ic("i-bulb")}</span><b>Impuls der Woche</b><small>${imDone?"Angesehen ✓":"bis +50 EP"}</small></button>`:""}</div>`:""}
+  ${auftragCards(e)}
   ${creatorMgrCards(e)}
   ${goalCard(e,true)}
   <div class="tiles">
@@ -1458,7 +1464,7 @@ function profileView(email){
 }
 function moreTiles(){
   const qn=S.questions.filter(qNew).length;
-  const it=[...(S.real?.role==="lead" && window.adventActive?.()?[["advent","i-gift","Adventskalender"]]:[]),...(S.real?.role==="lead"?[["nutzung","i-list","App-Nutzung"],["faq","i-chat","Fragen-Bot"]]:[]),["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(window.chatReady?.()?[["lounge","i-chat","Lounge-Chat",window.chatDot()],["wand","i-palette","Traumwand"]]:[]),...(S.noUpd24?[]:[["memory","i-game","Memory"]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.real?.role==="lead"&&!S.noUpd9?[["stufen","i-gift","Stufen-Belohnungen"]]:[]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
+  const it=[...(S.noUpd38?[]:[["auftraege","i-list","Aufgaben für Creator",aToReview().length]]),...(S.real?.role==="lead" && window.adventActive?.()?[["advent","i-gift","Adventskalender"]]:[]),...(S.real?.role==="lead"?[["nutzung","i-list","App-Nutzung"],["faq","i-chat","Fragen-Bot"]]:[]),["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(window.chatReady?.()?[["lounge","i-chat","Lounge-Chat",window.chatDot()],["wand","i-palette","Traumwand"]]:[]),...(S.noUpd24?[]:[["memory","i-game","Memory"]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.real?.role==="lead"&&!S.noUpd9?[["stufen","i-gift","Stufen-Belohnungen"]]:[]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
   return `<div class="tiles">${it.map(([k,i,l,n])=>`<button class="tile" data-tab="${k}"><span class="tic">${ic(i)}</span>${l}${n?`<i class="dot">${n}</i>`:""}</button>`).join("")}<a class="tile" href="${esc(MERCH_URL())}" target="_blank" rel="noopener"><span class="tic">${ic("i-heart")}</span>Merch-Shop</a>${waTile()}${partnerTiles()}</div>`;
 }
 function leadStart(){ if (S.me.role==="manager") return mgrStart(); const own=S.me.role==="lead" && !S.viewAs;
@@ -1586,7 +1592,7 @@ function leadDash(){
     ${remindRows(rem)}
     ${lvUpCards()}${S.viewAs?"":jubileeCards(S.real.email)+recapCard(S.real.email)}
     <div class="dcats">
-    ${dCat("todo","i-check","Zu erledigen",[[T("bewerten"),"Abgaben bewerten",c.open],[T("fragen"),"Nachrichten bei Sag's uns",c.qn],[T("recruit"),"Recruiting bestätigen",c.rf],[T("bapps"),"Bootcamp-Bewerbungen",c.bapps],[T("kalender"),"Kampagnen freigeben",c.drafts],[T("fuehrung"),"Aufgaben fällig",c.tasks]],"Alles erledigt",true)}
+    ${dCat("todo","i-check","Zu erledigen",[[T("bewerten"),"Abgaben bewerten",c.open],[T("fragen"),"Nachrichten bei Sag's uns",c.qn],[T("recruit"),"Recruiting bestätigen",c.rf],[T("bapps"),"Bootcamp-Bewerbungen",c.bapps],[T("kalender"),"Kampagnen freigeben",c.drafts],[T("auftraege"),"Aufgaben-Nachweise prüfen",aToReview().length],[T("fuehrung"),"Aufgaben fällig",c.tasks]],"Alles erledigt",true)}
     ${dCat("cal","i-cal","Termine & Kampagnen",[[T("termine"),"1:1-Gespräche gebucht",c.bk],[T("kalender"),"Kampagnen laufen gerade",c.live]],"Gerade nichts geplant")}
     ${dCat("cr","i-people","Creator",[[T("personen"),"Creator registriert",c.regs,false],[T("personen"),"auf der Liste, noch nicht in der App",Math.max(0,c.list-c.regs),false],[T("match"),"neue Match-Anfragen",matchDot()],[T("erfolge"),"neue Erfolge",winDot()],[T("mwand"),"neu auf der Manager-Wand",mwDot()],...(S.real?.role==="lead"&&window.chatReady?.()?[[T("lounge"),"gemeldete Chat-Nachrichten",window.chatDot()]]:[])],"Noch keine Creator")}
     </div>`;
@@ -1810,7 +1816,7 @@ function mgrStart(){
     ${lvUpCards()}${jubileeCards(me.email)}${recapCard(me.email)}
     ${teamNudge()}
     <div class="dcats">
-    ${dCat("todo","i-check","Zu erledigen",[[T("bewerten"),"Abgaben bewerten",open],[T("creator"),"Creator noch nicht betreut",untouched],[T("creator"),"Creator noch nicht in der App",pend.length],[T("termine"),"Feste Zeiten für 1:1 eintragen",S.noUpd14||(S.av||[]).some(a=>a.owner_email===me.email)?0:1]],"Alles erledigt",true)}
+    ${dCat("todo","i-check","Zu erledigen",[[T("bewerten"),"Abgaben bewerten",open],[T("auftraege"),"Aufgaben-Nachweise prüfen",aToReview().length],[T("creator"),"Creator noch nicht betreut",untouched],[T("creator"),"Creator noch nicht in der App",pend.length],[T("termine"),"Feste Zeiten für 1:1 eintragen",S.noUpd14||(S.av||[]).some(a=>a.owner_email===me.email)?0:1]],"Alles erledigt",true)}
     ${dCat("news","i-bell","Neuigkeiten",news.map(n=>[n.go,n.t.replace(/<[^>]+>/g,""),1]),"Gerade nichts Neues von deinen Creatorn")}
     ${dCat("cal","i-cal","Termine",[[T("termine"),"1:1-Gespräche gebucht",bk]],"Keine Termine gebucht")}
     </div>
@@ -1819,7 +1825,7 @@ function mgrStart(){
     ${riserBlock(me.email)}
     ${mBadgeBlock(me.email)}
     <div class="sec"><span>Bereiche</span></div>
-    <div class="tiles">${tile("creator","i-people","Meine Creator")}${tile("bewerten","i-check","Bewerten")}${S.noUpd14?"":tile("termine","i-clock","1:1-Termine")}${tile("kalender","i-cal","Kalender")}${tile("akademie","i-learn","Akademie")}${S.noUpd22?"":tile("team","i-team","Unser Team")}${S.noUpd16?"":tile("mwand","i-trophy","Manager-Wand"+(mwDot()?` <i class="dot">${mwDot()}</i>`:""))}${S.noUpd24?"":tile("memory","i-game","Memory")}</div>`;
+    <div class="tiles">${tile("creator","i-people","Meine Creator")}${tile("bewerten","i-check","Bewerten")}${S.noUpd38?"":tile("auftraege","i-list","Aufgaben"+(aToReview().length?` <i class="dot">${aToReview().length}</i>`:""))}${S.noUpd14?"":tile("termine","i-clock","1:1-Termine")}${tile("kalender","i-cal","Kalender")}${tile("akademie","i-learn","Akademie")}${S.noUpd22?"":tile("team","i-team","Unser Team")}${S.noUpd16?"":tile("mwand","i-trophy","Manager-Wand"+(mwDot()?` <i class="dot">${mwDot()}</i>`:""))}${S.noUpd24?"":tile("memory","i-game","Memory")}</div>`;
 }
 
 /* ---------- Unser Team: Manager + Agenturleitung mit Bild, Name, @TikTok (Tippen öffnet das Profil). Leitung pflegt alles. ---------- */
@@ -2027,7 +2033,7 @@ async function copyTxt(t, msg){ try{ await navigator.clipboard.writeText(t); toa
 
 /* ---------- Level-System: XP, Stufen, Hook des Tages, Impuls der Woche, Backstage, Monatsziel ---------- */
 const LEVELS = [[0,"Newcomer"],[800,"Rookie"],[2500,"Rising Star"],[5000,"Performer"],[9000,"Pro"],[15000,"Elite"],[25000,"Legend"]];
-const XP_LABEL = { login:"Tagesbonus", streak:"7-Tage-Bonus", hook:"Hook des Tages", impuls:"Impuls der Woche", iq1:"Impuls-Frage", iq2:"Impuls-Frage", iq3:"Impuls-Frage", camp:"Kampagne gelesen", extra:"Akademie-Inhalt", advent:"Adventskalender" };
+const XP_LABEL = { login:"Tagesbonus", streak:"7-Tage-Bonus", hook:"Hook des Tages", impuls:"Impuls der Woche", iq1:"Impuls-Frage", iq2:"Impuls-Frage", iq3:"Impuls-Frage", camp:"Kampagne gelesen", extra:"Akademie-Inhalt", advent:"Adventskalender", auftrag:"Aufgabe erledigt" };
 const fmtN = n => Number(n||0).toLocaleString("de-DE");
 const hnorm = h => lc(String(h||"").replace(/^@/,""));
 const ymNow = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}`; };
@@ -2194,7 +2200,7 @@ function openLvSheet(email){
   const xp=xpOf(email), L=levelOf(xp);
   const ways=[["i-check","Tagesbonus abholen","5 EP pro Tag, am 7. Tag +25"],["i-spark","Hook des Tages öffnen","10 EP pro Tag"],["i-bulb","Impuls der Woche","20 EP + 10 je richtige Antwort"],
     ["i-cal","Kampagne durchlesen","15 EP je Kampagne"],["i-play","Akademie-Inhalt ansehen","15 EP je Inhalt"],["i-quiz","Quiz machen","50 EP je Quiz"],
-    ["i-fire","Live gehen","10 EP je gültigem Live-Tag, gutgeschrieben am 1. für den Vormonat"],["i-trophy","Top 10 der Agentur","bis 300 EP im Monat"],["i-star","Monatsziel erreichen","250 EP"],["i-rocket","Streamer einladen","300 EP + Money Gun je neuem Streamer"]];
+    ["i-fire","Live gehen","10 EP je gültigem Live-Tag, gutgeschrieben am 1. für den Vormonat"],["i-trophy","Top 10 der Agentur","bis 300 EP im Monat"],["i-star","Monatsziel erreichen","250 EP"],["i-list","Aufgaben mit Nachweis","Tag 10, Woche 20, Monat 50 EP, sobald genehmigt"],["i-rocket","Streamer einladen","300 EP + Money Gun je neuem Streamer"]];
   if (inBootcamp(m)) ways.push(["i-learn","Bootcamp","50 EP je Abgabe, 200 EP fürs Bestehen"]);
   sheet(`<div class="sh lvsh" style="${lvVars(L.i)}">${lvRing(email,92)}<div><span class="eyebrow">Stufe ${L.n} · ${esc(L.name)}</span><h2>${fmtN(xp)} EP</h2>
       <small class="muted">${L.next!=null?`noch ${fmtN(L.next-xp)} bis ${esc(L.nextName)}`:"höchste Stufe erreicht"}</small></div></div>
@@ -3875,7 +3881,7 @@ function recapData(mgr, m0){
   const ppl=peopleOf(mgr), mine=new Set(ppl.map(c=>c.email));
   return { mon:MONTHS[m0.getMonth()], ym,
     talks:S.talks.filter(t=>t.manager_email===mgr && counted(t) && ymOf(t.day)===ym).length,
-    tasks:S.mt.filter(t=>t.manager_email===mgr && String(t.week).slice(0,7)===ym).length,
+    tasks:S.mt.filter(t=>t.manager_email===mgr && String(t.week).slice(0,7)===ym).length + (S.af||[]).filter(a=>a.author_email===mgr && String(a.start).slice(0,7)===ym).length,
     joined:ppl.filter(c=>c.created_at && inM(c.created_at)).length,
     rec:S.refs.filter(r=>r.recruiter_email===mgr && r.status==="ok" && inM(r.created_at)).length,
     ep:S.noUpd9?0:S.xp.filter(x=>mine.has(x.creator_email) && inM(x.created_at)).reduce((s,x)=>s+x.xp,0) };
@@ -3884,7 +3890,7 @@ function recapCard(mgr){
   if (S.noUpd19 || S.viewAs || S.me.preview) return "";
   const m0=recapMonth(); if (!m0) return "";
   const r=recapData(mgr,m0), k="ldb-recap-"+mgr+"-"+r.ym; if (storeGet(k)) return "";
-  const it=[[r.talks,"Gespräche"],[r.tasks,"Wochenaufgaben"],[r.joined,"Creator neu in der App"],[r.rec,"neue Streamer"],[r.ep,"EP deiner Creator"]].filter(x=>x[0]>0);
+  const it=[[r.talks,"Gespräche"],[r.tasks,"Aufgaben"],[r.joined,"Creator neu in der App"],[r.rec,"neue Streamer"],[r.ep,"EP deiner Creator"]].filter(x=>x[0]>0);
   if (!it.length) return "";
   return `<div class="panel recap"><div class="rhead"><span class="eyebrow">Monatsrückblick</span><button class="rx" data-recapx="${esc(k)}" aria-label="Ausblenden">${ic("i-check")}</button></div>
     <h2>Dein <em>${esc(r.mon)}</em></h2>
@@ -3895,7 +3901,7 @@ async function recapShare(ym){
   if (S.viewAs) return toast("In der Vorschau wird nichts gespeichert.");
   if (S.noUpd24) return toast("Die Manager-Wand kommt mit dem nächsten Update.");
   const mgr=S.real.email, r=recapData(mgr, new Date(ym+"-01T00:00"));
-  const parts=[[r.talks,"Gespräche"],[r.tasks,"Wochenaufgaben"],[r.joined,"Creator neu in der App"],[r.rec,"neue Streamer"],[r.ep,"EP meiner Creator"]].filter(x=>x[0]>0).map(([n,l])=>fmtN(n)+" "+l);
+  const parts=[[r.talks,"Gespräche"],[r.tasks,"Aufgaben"],[r.joined,"Creator neu in der App"],[r.rec,"neue Streamer"],[r.ep,"EP meiner Creator"]].filter(x=>x[0]>0).map(([n,l])=>fmtN(n)+" "+l);
   const res=await sb.from("wins").insert({ author_email:S.me.email, handle:S.me.handle||null, name:S.me.name, path:null, audience:"staff", kind:"erfolg", body:`Mein ${r.mon}: ${parts.join(", ")} 💪` });
   if (res.error) return fail(res.error);
   storeSet("ldb-recap-"+mgr+"-"+ym, 1); await refresh(); render(true); toast("Auf der Manager-Wand geteilt.");
@@ -4204,14 +4210,14 @@ async function memFlip(i){
 const memBadges = email => S.noUpd24 || email!==S.me.email || !S.album ? [] : [["i-people","Netzwerker","10 Leute im Memory-Album",10],["i-team","Kennt jeden","25 Leute im Memory-Album",25],["i-heart","Herz der Agentur","50 Leute im Memory-Album",50]].map(([ic,t,how,n])=>({ ic, t, how, on:S.album.length>=n }));
 /* Manager-Abzeichen */
 function mBadges(mgr){
-  const talks=S.talks.filter(t=>t.manager_email===mgr && counted(t)).length, tasks=S.mt.filter(t=>t.manager_email===mgr).length, ppl=peopleOf(mgr), lv=S.noUpd9?[]:ppl.map(c=>levelOf(xpOf(c.email)).n);
+  const talks=S.talks.filter(t=>t.manager_email===mgr && counted(t)).length, tasks=S.mt.filter(t=>t.manager_email===mgr).length+(S.af||[]).filter(a=>a.author_email===mgr).length, ppl=peopleOf(mgr), lv=S.noUpd9?[]:ppl.map(c=>levelOf(xpOf(c.email)).n);
   const staffW=wallOf(true), posts=staffW.filter(w=>w.author_email===mgr).length, reacts=S.wr.filter(r=>r.email===mgr && staffW.some(w=>w.id===r.win_id)).length;
   return [
     ["i-chat","Erstes Gespräch","1 Gespräch eingetragen und bestätigt",talks>=1],
     ["i-mic","Gesprächsprofi","25 Gespräche",talks>=25],
     ["i-check","Alle gesprochen","In einem Monat mit allen deinen Creatorn gesprochen",(mxpParts(mgr).ziel||0)>0],
-    ["i-list","Aufgabensteller","Erste Wochenaufgabe gestellt",tasks>=1],
-    ["i-cup","Dranbleiber","10 Wochenaufgaben gestellt",tasks>=10],
+    ["i-list","Aufgabensteller","Erste Aufgabe gestellt",tasks>=1],
+    ["i-cup","Dranbleiber","10 Aufgaben gestellt",tasks>=10],
     ["i-clock","Immer erreichbar","Feste 1:1-Zeiten eingetragen",(S.av||[]).some(a=>a.owner_email===mgr)],
     ["i-star","Rookie-Macher","Ein Creator von dir erreicht Rookie",lv.some(n=>n>=2)],
     ["i-crown","Star-Macher","Ein Creator von dir erreicht Performer",lv.some(n=>n>=4)],
@@ -4254,6 +4260,8 @@ function mxpParts(mgr){
   p.gespraeche=Object.values(best).reduce((a,b)=>a+b,0);
   const tasks=S.mt.filter(t=>t.manager_email===mgr);
   p.aufgaben=tasks.length*MXP.task + tasks.reduce((a,t)=>a+doneOf(t.id).length*MXP.done,0);
+  if (!S.noUpd38){ const af=(S.af||[]).filter(a=>a.author_email===mgr && a.start<=todayKey()), ids=new Set(af.map(a=>a.id));
+    p.aufgaben += af.length*MXP.task + (S.an||[]).filter(x=>ids.has(x.task_id) && x.status==="ok").length*MXP.done; }
   p.werben=recOk(mgr)*MXP.rec;
   p.wand=new Set(wallOf(true).filter(w=>w.author_email===mgr).map(w=>isoDay(new Date(w.created_at)))).size*MXP.wand;
   const ppl=peopleOf(mgr); p.bootcamp=ppl.filter(c=>c.bootcamp===true).length*MXP.camp + ppl.filter(c=>c.bootcamp===true && passed(c.email)).length*MXP.pass;
@@ -4291,20 +4299,24 @@ function mgrBlock(mgr){
       <details class="mhow"><summary>So sammelst du Punkte</summary><ul>
         <li>Gespräch mit Creator, vom Creator bestätigt: <b>${MXP.talk}</b> (1× pro Creator und Monat, ohne App: ${MXP.talkList})</li>
         <li>Alle deine Creator im Monat gesprochen: <b>${MXP.goal}</b></li>
-        <li>Wochenaufgabe gestellt: <b>${MXP.task}</b>, plus <b>${MXP.done}</b> für jeden Creator, der sie erledigt</li>
+        <li>Aufgabe gestellt: <b>${MXP.task}</b>, plus <b>${MXP.done}</b> für jeden genehmigten Nachweis</li>
         <li>Neuer Streamer rekrutiert, von der Leitung bestätigt: <b>${MXP.rec}</b></li>
         <li>Dein Creator macht im Bootcamp mit: <b>${MXP.camp}</b>, besteht: <b>${MXP.pass}</b></li>
         <li>Beitrag auf der Manager-Wand: <b>${MXP.wand}</b> (1× pro Tag)</li>
         <li>Tagesbonus beim Öffnen der App: <b>${DAILY_XP}</b>, am 7. Tag in Folge <b>${WEEK_XP}</b> extra</li></ul>
         <small class="muted">Nur du und die Agenturleitung sehen deine Stufe.</small></details>
     </div>
-    <div class="panel stack mtask">
+    ${!S.noUpd38?(()=>{ const mine=(S.af||[]).filter(a=>a.author_email===mgr && todayKey()<aEndOf(a)), rv=aToReview().length;
+      return `<button class="panel stack mtask atile" data-tab="auftraege"><span class="eyebrow">Aufgaben für deine Creator</span>
+        <h2>${mine.length?`${mine.length} ${mine.length===1?"Aufgabe läuft":"Aufgaben laufen"}`:"Noch keine Aufgabe gestellt"}${rv?` · <em>${rv} prüfen</em>`:""}</h2>
+        <small class="muted">Tages-, Wochen- oder Monatsaufgabe an alle oder einzelne Creator. Du bekommst ${MXP.task} Punkte pro Aufgabe plus ${MXP.done} für jeden genehmigten Nachweis.</small>
+        <span class="btn small">${ic("i-list")} Aufgaben öffnen</span></button>`; })():`<div class="panel stack mtask">
       <div class="sh"><span class="eyebrow">Wochenaufgabe für deine Creator</span>${t?`<h2>${doneOf(t.id).length} von ${peopleOf(mgr).length} erledigt</h2>`:`<h2>Noch keine Aufgabe diese Woche</h2>`}</div>
       ${t?`<p class="mtbody">${esc(t.body)}</p><div class="btns"><button class="chip" data-mtdel="${esc(t.id)}">${S.confirmDelete==="mt"+t.id?"Wirklich löschen?":"Löschen"}</button></div>`
         :`<label class="f" for="mt-body">Etwas Entspanntes für diese Woche<textarea id="mt-body" maxlength="300" rows="2" placeholder="z. B. Poste diese Woche ein Video mit Text-Hook und schick mir den Link."></textarea></label>
           <button class="btn small" id="mt-add">An alle meine Creator schicken</button>
           <small class="muted">Deine Creator sehen sie auf ihrer Startseite und bekommen ${MXP.cdone} Punkte fürs Erledigen. Du bekommst ${MXP.task} Punkte plus ${MXP.done} für jeden, der sie erledigt.</small>`}
-    </div>
+    </div>`}
     ${st.length?`<div class="sec"><span>Länger nicht betreut</span><small>${st.length}</small></div>
       <p class="muted" style="margin:0 0 8px">Seit über 2 Wochen kein Gespräch und nichts im Leitfaden.</p>
       <div class="pendl">${st.slice(0,12).map(x=>keyBtn(x.k, x.at?`seit ${Math.floor((Date.now()-x.at)/DAY)} Tg.`:"noch nie")).join("")}${st.length>12?`<span class="chip">+${st.length-12} weitere</span>`:""}</div>`:""}
@@ -4344,6 +4356,210 @@ function creatorMgrCards(e){
     + (t?`<div class="panel stack mtask ${done?"done":""}"><span class="eyebrow">Wochenaufgabe von ${esc(firstName(mg))}</span>
       <p class="mtbody">${esc(t.body)}</p>
       <button class="btn ${done?"ghost":"gold"} small" data-mtdone="${esc(t.id)}">${done?"✓ Erledigt":`Erledigt · +${MXP.cdone} EP`}</button></div>`:"");
+}
+
+/* ---------- Aufgaben mit Nachweis (update-38, Zofy 2.12.): Tages-, Wochen-, Monatsaufgabe.
+   Leitung: an alle Creator oder ausgewählte (Suche, ganze Manager-Gruppe). Manager: an alle eigenen oder ausgewählte eigene.
+   Creator: Nachweis (Nachricht, Link, Screenshot) anhängen, dann „Erledigt“. EP erst, wenn Leitung/Manager genehmigt.
+   Vorlagen bringen Creator direkt zu App-Funktionen ohne eigene EP (Lounge, Traumwand, Memory …). ---------- */
+const AP = { tag:["Tagesaufgabe",10,"Heute","Morgen"], woche:["Wochenaufgabe",20,"Diese Woche","Nächste Woche"], monat:["Monatsaufgabe",50,"Diesen Monat","Nächsten Monat"] };
+const AGOTO = [
+  ["lounge","i-chat","Lounge-Chat","Schreib eine Nachricht in den Lounge-Chat und sag den anderen kurz Hallo."],
+  ["wand","i-palette","Traumwand","Bemal diese Woche eine Kachel auf der Traumwand."],
+  ["memory","i-game","Memory","Spiel eine Runde Memory und lerne die Gesichter der Agentur kennen."],
+  ["geschenke","i-gift","Geschenke","Schick einem anderen Creator ein Geschenk mit einer netten Nachricht."],
+  ["match","i-sword","Match-Börse","Trag dich in der Match-Börse ein oder schreib jemandem für ein Match."],
+  ["erfolge","i-trophy","Erfolge-Wand","Teile einen Erfolg aus deinem Live auf der Erfolge-Wand."],
+  ["termine","i-clock","1:1-Termin","Buch dir ein 1:1-Gespräch mit deinem Manager."],
+  ["quiz","i-quiz","Quizze","Mach ein Quiz, das du noch nicht gemacht hast."],
+  ["akademie","i-learn","Akademie","Schau dir einen Inhalt in der Akademie an."],
+  ["profil","i-user","Profil","Lade ein Profilbild hoch und trag deinen Rufnamen ein."]
+];
+const agoto = k => AGOTO.find(g=>g[0]===k);
+const alinkify = t => linkify(t).replace(/<br>/g,"\n");   /* .mtbody hat pre-wrap */
+const agotoAttr = k => k==="quiz" ? 'data-tab="lernen" data-learn="quiz"' : k==="akademie" ? 'data-tab="lernen" data-learn="akademie"' : `data-tab="${k}"`;
+const aStartOf = (p, d=new Date()) => p==="tag" ? isoDay(d) : p==="woche" ? mondayKey(d) : isoDay(new Date(d.getFullYear(), d.getMonth(), 1));
+const aNextOf = p => { const d=pd(aStartOf(p)); if (p==="tag") d.setDate(d.getDate()+1); else if (p==="woche") d.setDate(d.getDate()+7); else d.setMonth(d.getMonth()+1); return isoDay(d); };
+const aEndOf = a => { const d=pd(a.start); if (a.period==="tag") d.setDate(d.getDate()+1); else if (a.period==="woche") d.setDate(d.getDate()+7); else d.setMonth(d.getMonth()+1); return isoDay(d); };
+const aLastDay = a => { const d=pd(aEndOf(a)); d.setDate(d.getDate()-1); return d; };
+const aRunning = a => a.start<=todayKey() && todayKey()<aEndOf(a);
+const aDue = a => a.period==="tag" ? (a.start===todayKey()?"heute":fmtDayS(pd(a.start))) : `${fmtDayS(pd(a.start))} bis ${fmtDayS(aLastDay(a))}`;
+const aFor = (a, em) => a.target==="alle" || (a.target==="team" && a.author_email===member(em)?.manager_email) || (a.recipients||[]).includes(em);
+const aRecips = a => a.target==="alle" ? allCreators() : a.target==="team" ? peopleOf(a.author_email) : (a.recipients||[]).map(member).filter(Boolean);
+const aProof = (tid, em) => (S.an||[]).find(x=>x.task_id===tid && x.creator_email===em);
+const aTask = id => (S.af||[]).find(a=>a.id===id);
+const aCanReview = x => { const a=aTask(x.task_id); return S.me.role==="lead" || a?.author_email===S.me.email || member(x.creator_email)?.manager_email===S.me.email; };
+const aToReview = () => S.noUpd38 || S.me?.role==="creator" ? [] : (S.an||[]).filter(x=>x.status==="offen" && aCanReview(x)).sort((a,b)=>new Date(a.updated_at||a.created_at)-new Date(b.updated_at||b.created_at));
+const aWho = a => a.author_email===S.me.email ? "dir" : (member(a.author_email)?.role==="lead" ? "der Leitung" : firstName(member(a.author_email)));
+const aTargetTxt = a => a.target==="alle" ? "alle Creator" : a.target==="team" ? `alle Creator von ${a.author_email===S.me.email?"dir":firstName(member(a.author_email))}` : `${(a.recipients||[]).length} ausgewählte Creator`;
+
+/* Creator: laufende Aufgaben auf der Startseite */
+function myAuftraege(em){
+  if (S.noUpd38 || !S.af) return [];
+  const o={ tag:0, woche:1, monat:2 };
+  return S.af.filter(a=>aRunning(a) && aFor(a,em)).sort((a,b)=>o[a.period]-o[b.period] || String(b.created_at).localeCompare(String(a.created_at)));
+}
+function auftragCards(em){
+  if (S.me.preview && !S.viewAs) return "";
+  const L=myAuftraege(em); if (!L.length) return "";
+  const open=L.filter(a=>aProof(a.id,em)?.status!=="ok").length;
+  return `<div class="sec"><span>Deine Aufgaben</span><small>${open?`${open} offen`:"alles erledigt ✓"}</small></div><div class="atasks">${L.map(a=>auftragCard(a,em)).join("")}</div>`;
+}
+function auftragCard(a, em){
+  const p=aProof(a.id,em), st=p?.status, g=agoto(a.goto);
+  const tag = st==="ok" ? `<span class="tag ok">✓ +${a.xp} EP</span>` : st==="offen" ? `<span class="tag">wird geprüft</span>` : st==="nein" ? `<span class="tag warn">bitte nochmal</span>` : `<span class="tag gold">+${a.xp} EP</span>`;
+  return `<div class="panel stack atask ${st==="ok"?"done":""}" id="at-${esc(a.id)}">
+    <div class="atop"><span class="eyebrow">${ic(g?.[1]||"i-list")} ${AP[a.period][0]}</span>${tag}</div>
+    <p class="mtbody">${alinkify(a.body)}</p>
+    ${st==="nein"?`<p class="areason">${ic("i-chat")} ${p.reason?esc(p.reason):"Bitte schau nochmal drüber und reich neu ein."}</p>`:""}
+    <div class="abot"><small class="muted">${a.period==="tag"?"Nur heute":"Bis "+fmtDayS(aLastDay(a))}</small>
+      <div class="btns">${g?`<button class="btn ghost small" ${agotoAttr(g[0])}>${esc(g[2])} öffnen</button>`:""}${st==="ok"?"":`<button class="btn ${st==="offen"?"ghost":"gold"} small" data-aproof="${esc(a.id)}">${st==="offen"?"Nachweis ändern":st==="nein"?"Neu einreichen":"Nachweis anhängen"}</button>`}</div></div>
+  </div>`;
+}
+function apPend(p){
+  const old=list(p?.files), neu=S.apend||[];
+  if (!old.length && !neu.length) return "";
+  return `<div class="apfiles chips">${old.map(f=>`<span class="chip">${ic("i-check")} ${esc(f.name)}</span>`).join("")}${neu.map((f,i)=>`<button class="chip" data-apx="${i}" aria-label="${esc(f.name)} entfernen">${esc(f.name)} ✕</button>`).join("")}</div>`;
+}
+function apCheck(){
+  const b=$("#ap-send"); if (!b) return;
+  const p=aProof(b.dataset.id, S.me.email), has=!!(($("#ap-note")?.value||"").trim() || ($("#ap-link")?.value||"").trim() || (S.apend||[]).length || list(p?.files).length);
+  b.disabled=!has || !!S.apBusy;
+}
+function openProof(id){
+  const a=aTask(id); if (!a) return;
+  const p=aProof(id, S.me.email), g=agoto(a.goto); S.apend=[];
+  const who=member(a.author_email)?.role==="lead" ? "die Agenturleitung" : "dein Manager";
+  sheet(`<div class="sh"><span class="eyebrow">${AP[a.period][0]} · +${a.xp} EP</span><h2>Nachweis <em>anhängen</em></h2></div>
+    <p class="mtbody">${alinkify(a.body)}</p>
+    ${g?`<small class="muted">Tipp: Ein Screenshot oder ein Satz wie „Hab ich gemacht“ reicht.</small>`:""}
+    <label class="f" for="ap-note">Nachricht<textarea id="ap-note" maxlength="1000" rows="3" placeholder="Was hast du gemacht?">${esc(p?.note||"")}</textarea></label>
+    <label class="f" for="ap-link">Link (z. B. zu deinem Video)<input id="ap-link" type="url" maxlength="500" inputmode="url" value="${esc(p?.link||"")}" placeholder="https://"></label>
+    <label class="btn ghost small apup" for="ap-file">${ic("i-cam")} Screenshot oder Datei anhängen<input id="ap-file" type="file" accept="image/*,video/*,application/pdf" multiple hidden></label>
+    <div id="ap-pend">${apPend(p)}</div>
+    ${readOnly()?`<p class="viewnote">In dieser Ansicht ist Einreichen gesperrt.</p>`:`<button class="btn gold" id="ap-send" data-id="${esc(id)}" disabled>${ic("i-check")} Erledigt · einreichen</button>`}
+    <small class="muted">Du brauchst mindestens eins davon: Nachricht, Link oder Screenshot. Deine ${a.xp} EP bekommst du, sobald ${who} es bestätigt hat.</small>`);
+  apCheck();
+}
+async function sendProof(id){
+  if (readOnly() || S.apBusy) return;
+  const a=aTask(id), em=S.me.email, p=aProof(id,em), note=($("#ap-note")?.value||"").trim(); let link=($("#ap-link")?.value||"").trim();
+  const fs=S.apend||[];
+  if (!note && !link && !fs.length && !list(p?.files).length) return toast("Häng zuerst einen Nachweis an: Nachricht, Link oder Screenshot.");
+  if (link && !/^https?:\/\//i.test(link)) link="https://"+link;
+  S.apBusy=true; const b=$("#ap-send"); if (b){ b.disabled=true; b.textContent="Wird hochgeladen …"; }
+  try{
+    const up=[];
+    for (const f of fs){
+      const safe=f.name.normalize("NFKD").replace(/[^\w.\-]+/g,"_").slice(-80), path=`${em}/aufgabe/${id}/${Date.now()}-${safe}`;
+      const { error } = await sb.storage.from("nachweise").upload(path, f, { contentType:f.type||undefined }); if (error) throw error;
+      up.push({ path, name:f.name, type:f.type, size:f.size });
+    }
+    const row={ note:note||null, link:link||null, files:[...list(p?.files), ...up], status:"offen" };
+    const r = p ? await sb.from("auftrag_nachweise").update(row).eq("id",p.id) : await sb.from("auftrag_nachweise").insert({ task_id:id, creator_email:em, ...row });
+    if (r.error) throw r.error;
+    S.apend=[]; S.apBusy=false; closeSheet(); await refresh(); render(true);
+    win("Eingereicht!", `Sobald es bestätigt ist, bekommst du ${a?.xp||""} EP.`);
+  } catch(err){ S.apBusy=false; if (b){ b.textContent="Erledigt · einreichen"; } apCheck(); fail(err); }
+}
+
+/* Leitung + Manager: Aufgaben stellen, laufende Aufgaben, Nachweise prüfen */
+function anState(){ return S.anew ||= { period:"woche", when:"jetzt", target:"alle", sel:[], q:"", goto:"", body:"" }; }
+function anPool(){ return (S.me.role==="lead" ? allCreators() : peopleOf(S.me.email)).slice().sort((a,b)=>label(a).localeCompare(label(b))); }
+function anForm(){
+  const N=anState(), lead=S.me.role==="lead", pool=anPool();
+  const q=normH(N.q), hits=N.target==="auswahl" && q ? pool.filter(c=>!N.sel.includes(c.email) && [c.handle,nickOf(c),lead?c.name:""].some(x=>lc(String(x||"")).includes(q))).slice(0,30) : [];
+  const mgrs=lead ? S.members.filter(m=>m.role!=="creator" && peopleOf(m.email).length) : [];
+  return `<div class="panel stack anew">
+    <div class="sh"><span class="eyebrow">Neue Aufgabe</span><h2>Aufgabe <em>stellen</em></h2></div>
+    <div class="seg" role="group" aria-label="Rhythmus">${Object.keys(AP).map(p=>`<button data-anp="${p}" aria-pressed="${N.period===p}">${AP[p][0]} · ${AP[p][1]} EP</button>`).join("")}</div>
+    <div class="seg" role="group" aria-label="Ab wann">${["jetzt","next"].map(w=>`<button data-anw="${w}" aria-pressed="${N.when===w}">${AP[N.period][w==="jetzt"?2:3]}</button>`).join("")}</div>
+    <div class="f"><span>Vorlage für eine App-Aktion (optional)</span><div class="chips agotos">${AGOTO.map(g=>`<button class="chip ${N.goto===g[0]?"on":""}" data-ango="${g[0]}">${ic(g[1])} ${esc(g[2])}</button>`).join("")}</div></div>
+    <label class="f" for="an-body">Was sollen sie tun?<textarea id="an-body" maxlength="400" rows="3" placeholder="z. B. Poste ein Video mit Text-Hook und schick den Link als Nachweis.">${esc(N.body)}</textarea></label>
+    ${N.goto?`<small class="muted">${ic(agoto(N.goto)[1])} Die Creator bekommen einen Knopf, der sie direkt zu „${esc(agoto(N.goto)[2])}“ bringt.</small>`:""}
+    <div class="f"><span>An wen?</span><div class="seg" role="group" aria-label="Empfänger">
+      <button data-ant="alle" aria-pressed="${N.target==="alle"}">${lead?"Alle Creator":"Alle meine Creator"} (${pool.length})</button>
+      <button data-ant="auswahl" aria-pressed="${N.target==="auswahl"}">Auswählen${N.sel.length?` (${N.sel.length})`:""}</button></div></div>
+    ${N.target==="auswahl"?`<div class="ansel stack">
+      ${mgrs.length?`<div class="chips"><small class="muted">Ganze Gruppe dazu:</small>${mgrs.map(m=>`<button class="chip" data-angrp="${esc(m.email)}">＋ ${esc(firstName(m))} (${peopleOf(m.email).length})</button>`).join("")}</div>`:""}
+      <input id="an-q" type="search" value="${esc(N.q)}" placeholder="@Name suchen" aria-label="Creator suchen" autocomplete="off">
+      ${hits.length?`<div class="chips">${hits.map(c=>`<button class="chip" data-ansel="${esc(c.email)}">＋ ${esc(label(c))}${nickOf(c)?` <small>${esc(nickOf(c))}</small>`:""}</button>`).join("")}</div>`:q?`<small class="muted">Niemand gefunden.</small>`:""}
+      ${N.sel.length?`<div class="chips">${N.sel.map(x=>`<button class="chip on" data-anrm="${esc(x)}">${esc(label(member(x))||"?")} ✕</button>`).join("")}${N.sel.length>1?`<button class="chip" data-anrm="*">Alle entfernen</button>`:""}</div>`:`<small class="muted">Noch niemand ausgewählt.</small>`}
+    </div>`:""}
+    ${S.viewAs?`<p class="viewnote">In dieser Ansicht kannst du keine Aufgaben stellen.</p>`:`<button class="btn gold" id="an-add">${ic("i-check")} Aufgabe stellen</button>`}
+    <small class="muted">Die Creator sehen die Aufgabe auf ihrer Startseite und hängen einen Nachweis an. EP gibt es erst, wenn ihr genehmigt.</small>
+  </div>`;
+}
+function proofBlock(x){
+  const fs=list(x.files), img=f=>/^image\//.test(f.type||"") || /\.(png|jpe?g|webp|gif|heic)$/i.test(f.path||"");
+  return `${x.note?`<p class="mtbody">${alinkify(x.note)}</p>`:""}
+    ${x.link?`<a class="alink" href="${esc(x.link)}" target="_blank" rel="noopener">${ic("i-share")} ${esc(x.link.replace(/^https?:\/\//,"").slice(0,60))}</a>`:""}
+    ${fs.some(img)?`<div class="aimgs">${fs.filter(img).map(f=>`<a data-path="${esc(f.path)}" target="_blank" rel="noopener"><img data-img="${esc(f.path)}" alt="${esc(f.name)}"></a>`).join("")}</div>`:""}
+    ${fs.some(f=>!img(f))?fileLinks(fs.filter(f=>!img(f))):""}`;
+}
+function reviewCard(x){
+  const a=aTask(x.task_id), c=member(x.creator_email);
+  return `<div class="panel stack areview">
+    <div class="atop"><button class="rwho" data-creator="${esc(x.creator_email)}"><span class="avabtn">${avaInner(c||{})}</span><b>${esc(label(c)||"")}</b></button><small class="muted">${fmtAgo(x.updated_at||x.created_at)}</small></div>
+    <small class="eyebrow">${a?`${AP[a.period][0]} von ${esc(aWho(a))}`:"Aufgabe"}</small>
+    ${a?`<p class="aq">${esc(a.body)}</p>`:""}
+    <div class="aproofbox">${proofBlock(x)}</div>
+    ${S.viewAs?"":`<input id="ar-${esc(x.id)}" type="text" maxlength="300" placeholder="Grund, falls nicht genehmigt (optional)" aria-label="Grund">
+    <div class="btns"><button class="btn gold small" data-aok="${esc(x.id)}">${ic("i-check")} Genehmigen · +${a?.xp||0} EP</button><button class="btn ghost small" data-ano="${esc(x.id)}">Nicht genehmigen</button></div>`}
+  </div>`;
+}
+function aTaskRow(a, past){
+  const rs=aRecips(a), pr=(S.an||[]).filter(x=>x.task_id===a.id), ok=pr.filter(x=>x.status==="ok").length, wait=pr.filter(x=>x.status==="offen").length;
+  const st=em=>{ const x=pr.find(y=>y.creator_email===em); return !x ? "" : x.status==="ok" ? " ✓" : x.status==="offen" ? " · prüfen" : " · nein"; };
+  const mine=a.author_email===S.me.email || S.me.role==="lead", g=agoto(a.goto);
+  return `<details class="panel atrow ${past?"past":""}"><summary>
+      <span class="atop"><span class="eyebrow">${ic(g?.[1]||"i-list")} ${AP[a.period][0]} · ${esc(aDue(a))}</span>${a.start>todayKey()?`<span class="tag">startet ${fmtDayS(pd(a.start))}</span>`:""}</span>
+      <b class="aq">${esc(a.body)}</b>
+      <span class="aprog"><span class="lvbar"><i style="width:${rs.length?Math.round(ok/rs.length*100):0}%"></i></span><small>${ok} von ${rs.length} genehmigt${wait?` · ${wait} zu prüfen`:""}</small></span></summary>
+    <small class="muted">An ${esc(aTargetTxt(a))}, gestellt von ${esc(aWho(a))}${g?` · führt zu „${esc(g[2])}“`:""}</small>
+    <div class="chips">${rs.map(c=>`<button class="chip ${pr.find(y=>y.creator_email===c.email)?.status==="ok"?"on":""}" data-creator="${esc(c.email)}">${esc(label(c))}${st(c.email)}</button>`).join("")||`<small class="muted">Niemand</small>`}</div>
+    ${mine && !S.viewAs?`<div class="btns"><button class="chip" data-adel="${esc(a.id)}">${S.confirmDelete==="af"+a.id?(ok?"Wirklich löschen? Vergebene EP bleiben.":"Wirklich löschen?"):"Aufgabe löschen"}</button></div>`:""}
+  </details>`;
+}
+function auftraegeView(){
+  const head=`<div class="stack"><span class="eyebrow">${S.me.role==="lead"?"Agenturleitung":"Manager"}</span><h1>Aufgaben für <em>Creator</em></h1><p class="muted">Tages-, Wochen- oder Monatsaufgabe mit Nachweis. Ihr genehmigt, dann gibt es EP.</p></div>`;
+  if (S.noUpd38) return head+`<div class="panel"><p class="muted">Dafür fehlt noch das Datenbank-Update 38 (update-38-aufgaben.sql).</p></div>`;
+  const lead=S.me.role==="lead", rv=aToReview(), all=(S.af||[]).filter(a=>lead || a.author_email===S.me.email);
+  const run=all.filter(a=>todayKey()<aEndOf(a)).sort((a,b)=>a.start.localeCompare(b.start)), past=all.filter(a=>todayKey()>=aEndOf(a)).sort((a,b)=>b.start.localeCompare(a.start)).slice(0,20);
+  return head
+    + `<div class="sec"><span>Nachweise prüfen</span><small>${rv.length}</small></div>`
+    + (rv.length ? `<div class="list">${rv.map(reviewCard).join("")}</div>` : `<div class="panel"><p class="muted">Gerade ist nichts zu prüfen. 🎉</p></div>`)
+    + anForm()
+    + `<div class="sec"><span>Laufende Aufgaben</span><small>${run.length}</small></div>`
+    + (run.length ? run.map(a=>aTaskRow(a,false)).join("") : `<div class="panel"><p class="muted">Gerade läuft keine Aufgabe.</p></div>`)
+    + (past.length ? `<div class="sec"><span>Vorbei</span><small>${past.length}</small></div>${past.map(a=>aTaskRow(a,true)).join("")}` : "");
+}
+async function anAdd(){
+  if (S.viewAs) return;
+  const N=anState(); N.body=($("#an-body")?.value||"").trim();
+  if (N.body.length<3) return toast("Schreib kurz, was die Creator tun sollen.");
+  if (N.target==="auswahl" && !N.sel.length) return toast("Wähl mindestens einen Creator aus.");
+  const lead=S.me.role==="lead";
+  const row={ period:N.period, start:N.when==="next"?aNextOf(N.period):aStartOf(N.period), body:N.body, goto:N.goto||null,
+    target:N.target==="auswahl"?"auswahl":lead?"alle":"team", recipients:N.target==="auswahl"?N.sel:[], author_email:S.real.email, xp:AP[N.period][1] };
+  const b=$("#an-add"); if (b) b.disabled=true;
+  const r=await sb.from("auftraege").insert(row); if (r.error){ if (b) b.disabled=false; return fail(r.error); }
+  const n=N.target==="auswahl"?N.sel.length:anPool().length;
+  S.anew={ period:N.period, when:"jetzt", target:N.target, sel:[], q:"", goto:"", body:"" };
+  await refresh(); render(true); toast(`${AP[row.period][0]} ist bei ${n} ${n===1?"Creator":"Creatorn"}.`);
+}
+async function aReview(id, ok){
+  if (S.viewAs) return;
+  const x=(S.an||[]).find(y=>y.id===id), a=x&&aTask(x.task_id); if (!x) return;
+  const reason=ok?null:(($("#ar-"+id)?.value||"").trim()||null);
+  const r=await sb.from("auftrag_nachweise").update({ status:ok?"ok":"nein", reason }).eq("id",id); if (r.error) return fail(r.error);
+  if (window.__DEMO && ok) await sb.from("xp_events").insert({ creator_email:x.creator_email, kind:"auftrag", ref:x.task_id, xp:a?.xp||0 });
+  await refresh(); render(true); toast(ok?`Genehmigt: ${label(member(x.creator_email))} bekommt ${a?.xp||0} EP.`:"Nicht genehmigt. Der Creator kann neu einreichen.");
+}
+async function aDelete(id){
+  if (S.confirmDelete!=="af"+id){ S.confirmDelete="af"+id; return render(true); }
+  S.confirmDelete=null; const r=await sb.from("auftraege").delete().eq("id",id); if (r.error) return fail(r.error);
+  await refresh(); render(true); toast("Aufgabe gelöscht.");
 }
 
 /* Live-Belohnungen der Agentur: min. 60 Std. Live-Zeit im Monat, dann zählt das Diamantenziel (Werte aus der Backstage-Liste) */
@@ -4761,6 +4977,21 @@ document.addEventListener("click", async e => {
   if (t.id==="bl-add") return blockAdd();
   if (t.dataset.unblock) return blockRemove(t.dataset.unblock);
   if (t.id==="mt-save") return myTeamSave();
+  if (t.dataset.aproof) return openProof(t.dataset.aproof);
+  if (t.id==="ap-send") return sendProof(t.dataset.id);
+  if (t.dataset.apx!==undefined){ S.apend.splice(+t.dataset.apx,1); $("#ap-pend").innerHTML=apPend(aProof($("#ap-send")?.dataset.id,S.me.email)); return apCheck(); }
+  if (t.dataset.anp){ const N=anState(); N.body=$("#an-body")?.value??N.body; N.period=t.dataset.anp; return render(true); }
+  if (t.dataset.anw){ const N=anState(); N.body=$("#an-body")?.value??N.body; N.when=t.dataset.anw; return render(true); }
+  if (t.dataset.ant){ const N=anState(); N.body=$("#an-body")?.value??N.body; N.target=t.dataset.ant; return render(true); }
+  if (t.dataset.ango){ const N=anState(), g=agoto(t.dataset.ango), cur=($("#an-body")?.value||"").trim();
+    if (N.goto===g[0]){ N.goto=""; N.body=cur===g[3]?"":cur; } else { const old=agoto(N.goto); N.goto=g[0]; N.body=!cur||cur===old?.[3]?g[3]:cur; } return render(true); }
+  if (t.dataset.ansel){ const N=anState(); N.body=$("#an-body")?.value??N.body; if (!N.sel.includes(t.dataset.ansel)) N.sel.push(t.dataset.ansel); N.q=""; render(true); $("#an-q")?.focus(); return; }
+  if (t.dataset.angrp){ const N=anState(); N.body=$("#an-body")?.value??N.body; peopleOf(t.dataset.angrp).forEach(c=>{ if (!N.sel.includes(c.email)) N.sel.push(c.email); }); return render(true); }
+  if (t.dataset.anrm){ const N=anState(); N.body=$("#an-body")?.value??N.body; N.sel=t.dataset.anrm==="*"?[]:N.sel.filter(x=>x!==t.dataset.anrm); return render(true); }
+  if (t.id==="an-add") return anAdd();
+  if (t.dataset.aok) return aReview(t.dataset.aok, true);
+  if (t.dataset.ano) return aReview(t.dataset.ano, false);
+  if (t.dataset.adel) return aDelete(t.dataset.adel);
   if (t.id==="tm-edit"){ S.teamEdit=!S.teamEdit; S.confirmDelete=null; return render(true); }
   if (t.dataset.tmsave) return teamSave(t.dataset.tmsave);
   if (t.dataset.tmdel) return teamDelete(t.dataset.tmdel);
@@ -4798,6 +5029,9 @@ document.addEventListener("change", e => {
     e.target.value=""; $("#pend").innerHTML=pendList(n);
   }
   if (e.target.id==="bs-file") return backstageRead();
+  if (e.target.id==="ap-file"){ const fs=[...e.target.files], big=fs.filter(f=>f.size>MAX_FILE); e.target.value="";
+    if (big.length) toast(`${big.map(f=>f.name).join(", ")} ist größer als 50 MB.`);
+    S.apend=[...(S.apend||[]), ...fs.filter(f=>f.size<=MAX_FILE)]; $("#ap-pend").innerHTML=apPend(aProof($("#ap-send")?.dataset.id,S.me.email)); return apCheck(); }
   if (e.target.dataset.gnote) return guideNote(e.target.dataset.who, e.target.dataset.gnote, e.target.value);
   if (e.target.dataset.refgun) return refGun(e.target.dataset.refgun, e.target.checked);
   if (e.target.id==="av-file"){ const f=e.target.files[0]; e.target.value=""; return avatarUpload(f); }
@@ -4809,7 +5043,10 @@ document.addEventListener("change", e => {
   if (e.target.id==="cal-showcamp"){ S.calShowCamp=e.target.checked; return render(true); }
   if (e.target.id==="ae-n"){ S.editArea=+e.target.value; render(true); }
 });
-document.addEventListener("input", e => { if (e.target.id==="reg-q"){ S.regQ=e.target.value; clearTimeout(S._regT); S._regT=setTimeout(()=>{ render(true); const i=$("#reg-q"); if (i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); } },250); return; } if (e.target.id==="note"){ const c=$("#cnt"); if(c) c.textContent=`${e.target.value.length} / 1000`; } });
+document.addEventListener("input", e => { if (e.target.id==="ap-note" || e.target.id==="ap-link") return apCheck();
+  if (e.target.id==="an-body"){ anState().body=e.target.value; return; }
+  if (e.target.id==="an-q"){ const N=anState(); N.q=e.target.value; N.body=$("#an-body")?.value??N.body; clearTimeout(S._anT); S._anT=setTimeout(()=>{ render(true); const i=$("#an-q"); if (i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); } },250); return; }
+  if (e.target.id==="reg-q"){ S.regQ=e.target.value; clearTimeout(S._regT); S._regT=setTimeout(()=>{ render(true); const i=$("#reg-q"); if (i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); } },250); return; } if (e.target.id==="note"){ const c=$("#cnt"); if(c) c.textContent=`${e.target.value.length} / 1000`; } });
 document.addEventListener("keydown", e => {
   if (e.key==="Escape"){ $("#win").classList.remove("show"); closeSheet(); }
   if (e.key!=="Enter") return;
