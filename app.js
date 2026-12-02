@@ -582,8 +582,8 @@ function frameNews(){
   const f=neu[0], typ=/^typ-/.test(f.k);
   storeSet(key, [...seen, f.k]); frNewsDone=neu.length<2;
   const bc=f.k==="bootcamp-ruine";
-  /* Bootcamp-Rahmen wird sofort getragen (Zofy 2.12.: neue Rahmen immer direkt benutzen) */
-  if (bc && frameOf(S.me.email)!==f.k && !readOnly()){ [S.me, S.real, member(S.me.email)].forEach(m=>{ if (m && m.email===S.me.email) m.frame=f.k; }); MF.clear(); sb.rpc("set_frame",{ k:f.k }).then(r=>{ if (r.error) console.warn(r.error); }); }
+  /* Bootcamp-Rahmen wird sofort getragen, außer man hat schon einen Stufen-Rahmen (Rookie hat Vorrang, Zofy 2.12.) */
+  if (bc && frameOf(S.me.email)!==f.k && !myFrames(S.me.email).some(x=>x.lv) && !readOnly()){ [S.me, S.real, member(S.me.email)].forEach(m=>{ if (m && m.email===S.me.email) m.frame=f.k; }); MF.clear(); sb.rpc("set_frame",{ k:f.k }).then(r=>{ if (r.error) console.warn(r.error); }); }
   const cur=frameOf(S.me.email);
   const why=typ ? `Weil du das <b>Streamer-Typ-Quiz</b> gemacht hast, bekommst du den Rahmen <b>„${esc(FRAMES[f.k].name)}“</b>, passend zu deinem Ergebnis.`
                 : bc ? `Glückwunsch, du hast das <b>Bootcamp bestanden</b>! Dafür bekommst du den Rahmen <b>„Schatzkammer“</b>, nur für Bootcamp-Absolventen. Deinen Bronze-Rahmen für TikTok und deine Urkunde findest du, wenn du auf dein Abzeichen <b>„Bestanden“</b> tippst.`
