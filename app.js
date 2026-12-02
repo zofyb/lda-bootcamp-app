@@ -872,15 +872,19 @@ function reminderBlock(e){
   const end=weekOpens(w).getTime()+7*DAY;
   return `<div class="panel remind"><div><b>⏰ ${day===0?"Heute ist Abgabe!":"Bald ist Abgabe"}</b><small class="muted">${open.map(a=>"Thema "+a.n).join(" und ")} bis Sonntag 24 Uhr</small></div><div class="flip" data-flip="${end}">${flipHtml(end-Date.now())}</div></div>`;
 }
+/* Bootcamp-Paket: nur Zahlen nennen, nicht aufzählen, was es ist (Zofy 3.12.) */
+const BC_PAKET="Dein Bootcamp-Paket: 11 Overlay-Teile, 15 Sticker und Fotos zum Herunterladen.";
+const BC_PAKET_LOCKED="Deine Urkunde, dein Bootcamp-Rahmen und ein Paket mit 11 Overlay-Teilen, 15 Stickern und Fotos.";
 function rewardsBlock(e){
   const rw=S.extras.filter(x=>x.kind==="reward"), ok=passed(e)||S.me.preview;
-  if (!ok) return `<div class="panel rewards locked"><b>🎁 Ab 10 Punkten freischalten</b><small class="muted">Deine Urkunde${rw.length?", "+rw.map(x=>esc(x.title)).join(", "):", Streamer-Rahmen, Overlay und mehr"}.</small></div>`;
+  if (!ok) return `<div class="panel rewards locked"><b>🎁 Ab 10 Punkten freischalten</b><small class="muted">${BC_PAKET_LOCKED}</small></div>`;
   return `<div class="panel rewards stack"><div class="sh"><span class="eyebrow">Bestanden</span><h2>Deine <em>Belohnungen</em></h2></div>
+    <p class="muted">${BC_PAKET}</p>
     <div class="extras"><button class="doc" id="cert"><span class="paper cert"></span><span><b>Deine Urkunde</b><small class="muted">Als Bild oder PDF herunterladen</small></span></button>
     ${rw.map(x=>extraCard(x,null)).join("")}</div>
     ${window.FRAMES?.bootcamp ? `<div class="bcfr"><span class="frprev"><span class="lava">${avaInner(S.me)}</span>${frameSvg("bootcamp",80)}</span><span><b>Dein Bootcamp-Rahmen für TikTok</b><small class="muted">Zum Herunterladen, mit oder ohne dein Profilbild</small></span></div>
     <div class="frbtns"><button class="chip" data-frdl="bootcamp" data-frmode="pic">${ic("i-cam")} TikTok-Profilbild mit Rahmen</button><button class="chip" data-frdl="bootcamp" data-frmode="frame">Nur TikTok-Rahmen (PNG)</button></div>` : ""}
-    ${!rw.length?`<p class="muted">Overlay und mehr kommen hier bald dazu.</p>`:""}</div>`;
+    ${!rw.length?`<p class="muted">Dein Paket kommt hier bald dazu.</p>`:""}</div>`;
 }
 function snapBlock(e){
   const ro=readOnly()||S.me.preview, v=snapOf(e,"vorher"), n=snapOf(e,"nachher");
