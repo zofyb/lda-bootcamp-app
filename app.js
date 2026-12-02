@@ -2783,23 +2783,54 @@ function frameCard(x, note){
 }
 /* PNG erzeugen: "frame" = Rahmen mit transparenter Mitte, "pic" = eigenes Foto im Rahmen (rund, passt für TikTok) */
 function frameDownload(k, mode){
-  if (mode==="pic"){ const i=document.createElement("input"); i.type="file"; i.accept="image/*"; i.onchange=()=>{ const f=i.files[0]; if (f) frameRender(k, f).catch(fail); }; i.click(); return; }
+  if (mode==="pic"){ const i=document.createElement("input"); i.type="file"; i.accept="image/*"; i.onchange=()=>{ const f=i.files[0]; if (f) picEditor(k, f).catch(fail); }; i.click(); return; }
   frameRender(k, null).catch(fail);
 }
-async function frameRender(k, file){
+const loadImg=src=>new Promise((ok,no)=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>no(new Error("Bild konnte nicht gelesen werden.")); im.src=src; });
+async function frameImgOf(k){
+  if (FRAMES[k]?.file) return loadImg(frameRoundSrc(k));
+  const su=URL.createObjectURL(new Blob([frameSvg(k,1080,true,true)],{ type:"image/svg+xml" }));
+  try{ return await loadImg(su); } finally { URL.revokeObjectURL(su); }
+}
+/* Foto rund in die Mitte: z = Zoom (1 = füllt den Kreis), ox/oy = Verschiebung als Anteil der Bildbreite */
+function picClamp(P){ const s=Math.min(P.im.naturalWidth,P.im.naturalHeight), w=P.im.naturalWidth/s*.8*P.z, h=P.im.naturalHeight/s*.8*P.z;
+  P.ox=Math.max(-(w-.8)/2, Math.min((w-.8)/2, P.ox)); P.oy=Math.max(-(h-.8)/2, Math.min((h-.8)/2, P.oy)); }
+function picDraw(g, N, P){
+  const s=Math.min(P.im.naturalWidth,P.im.naturalHeight), sc=N*.8/s*P.z, w=P.im.naturalWidth*sc, h=P.im.naturalHeight*sc;
+  g.fillStyle="#12060f"; g.beginPath(); g.arc(N/2,N/2,N/2,0,2*Math.PI); g.fill();
+  g.save(); g.beginPath(); g.arc(N/2,N/2,N*.4,0,2*Math.PI); g.clip(); g.drawImage(P.im, N/2-w/2+P.ox*N, N/2-h/2+P.oy*N, w, h); g.restore();
+}
+/* Ausrichten vor dem Speichern: Finger/Maus ziehen = verschieben, zwei Finger oder Regler = zoomen */
+async function picEditor(k, file){
+  const u=URL.createObjectURL(file); let im; try{ im=await loadImg(u); } finally { URL.revokeObjectURL(u); }
+  const fr=await frameImgOf(k), P={ im, z:1, ox:0, oy:0 }, N=720;
+  sheet(`<div class="stack picedit"><h2>Bild ausrichten</h2><p class="muted" style="margin:0">Mit dem Finger verschieben, mit zwei Fingern oder dem Regler zoomen.</p>
+    <canvas id="pe-c" width="${N}" height="${N}"></canvas>
+    <label class="pez"><span>−</span><input type="range" id="pe-z" min="1" max="4" step="0.01" value="1" aria-label="Zoom"><span>+</span></label>
+    <div class="actions" style="justify-content:center"><button class="btn gold" id="pe-ok">Speichern</button><button class="btn ghost" id="pe-x">Abbrechen</button></div></div>`, true);
+  $("#pe-x").addEventListener("click", ()=>closeSheet());
+  const c=$("#pe-c"), g=c.getContext("2d"), zr=$("#pe-z");
+  const draw=()=>{ picClamp(P); g.clearRect(0,0,N,N); picDraw(g,N,P); g.drawImage(fr,0,0,N,N); };
+  draw();
+  const pts=new Map(); let last=null;
+  const pinch=()=>{ const [a,b]=[...pts.values()]; return { d:Math.hypot(a.x-b.x,a.y-b.y) }; };
+  c.addEventListener("pointerdown", e=>{ c.setPointerCapture(e.pointerId); pts.set(e.pointerId,{ x:e.clientX, y:e.clientY }); last=pts.size===2?{ ...pinch(), z:P.z }:null; });
+  c.addEventListener("pointermove", e=>{ const p=pts.get(e.pointerId); if (!p) return; const W=c.getBoundingClientRect().width||1;
+    if (pts.size===1){ P.ox+=(e.clientX-p.x)/W; P.oy+=(e.clientY-p.y)/W; }
+    pts.set(e.pointerId,{ x:e.clientX, y:e.clientY });
+    if (pts.size===2 && last){ P.z=Math.max(1,Math.min(4,last.z*pinch().d/last.d)); zr.value=P.z; }
+    draw(); });
+  const up=e=>{ pts.delete(e.pointerId); last=null; };
+  c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
+  c.addEventListener("wheel", e=>{ e.preventDefault(); P.z=Math.max(1,Math.min(4,P.z*(e.deltaY<0?1.06:1/1.06))); zr.value=P.z; draw(); }, { passive:false });
+  zr.addEventListener("input", ()=>{ P.z=+zr.value; draw(); });
+  $("#pe-ok").addEventListener("click", ()=>{ closeSheet(); frameRender(k, P).catch(fail); });
+}
+async function frameRender(k, pic){
   const N=1080, c=document.createElement("canvas"); c.width=c.height=N; const g=c.getContext("2d");
-  const load=src=>new Promise((ok,no)=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>no(new Error("Bild konnte nicht gelesen werden.")); im.src=src; });
-  if (file){
-    const u=URL.createObjectURL(file);
-    try{ const im=await load(u), s=Math.min(im.naturalWidth,im.naturalHeight);
-      g.fillStyle="#12060f"; g.beginPath(); g.arc(N/2,N/2,N/2,0,2*Math.PI); g.fill();
-      g.save(); g.beginPath(); g.arc(N/2,N/2,N*.4,0,2*Math.PI); g.clip();
-      g.drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,N*.1,N*.1,N*.8,N*.8); g.restore();
-    } finally { URL.revokeObjectURL(u); }
-  }
-  if (FRAMES[k]?.file) g.drawImage(await load(frameRoundSrc(k)),0,0,N,N);
-  else { const su=URL.createObjectURL(new Blob([frameSvg(k,N,true,true)],{ type:"image/svg+xml" }));
-    try{ g.drawImage(await load(su),0,0,N,N); } finally { URL.revokeObjectURL(su); } }
+  if (pic) picDraw(g, N, pic);
+  g.drawImage(await frameImgOf(k),0,0,N,N);
+  const file=!!pic;
   const blob=await new Promise(r=>c.toBlob(r,"image/png")), name=FRAMES[k]?.file?`LIVEdream-Agency-TikTok-Rahmen${file?"-Profilbild":""}.png`:`LIVEdream-Rahmen-${FRAMES[k].name}${file?"-Profilbild":""}.png`;
   const f=new File([blob], name, { type:"image/png" });
   if (navigator.canShare?.({ files:[f] }) && /iP(hone|ad|od)|Android/i.test(navigator.userAgent)){ try{ await navigator.share({ files:[f] }); return; }catch(e){ if (e?.name==="AbortError") return; } }

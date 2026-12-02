@@ -1654,3 +1654,8 @@ button.wt{cursor:pointer}
 .bcfr{display:flex;align-items:center;gap:14px;margin-top:6px}
 .bcfr .frprev{flex:none}
 .bcfr b{display:block}
+.picedit{align-items:center;text-align:center}
+#pe-c{width:min(100%,320px);aspect-ratio:1;touch-action:none;cursor:grab;border-radius:50%;display:block;margin:6px auto 0}
+.pez{display:flex;align-items:center;gap:10px;width:min(100%,320px);margin:0 auto}
+.pez input{flex:1;accent-color:#c24fe0}
+.pez span{font-weight:700;font-size:20px;opacity:.7}
