@@ -2124,6 +2124,9 @@ function avaInner(m){
 function lvHex(i, size, locked){
   return `<span class="lvhx${locked?" off":""}" style="${lvVars(i)};--s:${size}px">${ic(LV_STYLE[i].ic)}</span>`;
 }
+/* Schalter im Profil (pro Gerät): Fortschrittsbalken halb durchsichtig VOR dem Profilrahmen zeigen (Zofy 2.12.) */
+const ringFront = () => { try { return storeGet("ldb-ringfront")===true; } catch { return false; } };
+document.addEventListener("change", e=>{ if (e.target?.id==="ring-front"){ try { storeSet("ldb-ringfront", !!e.target.checked); } catch {} render(true); } });
 function lvRing(email, size, opt={}){
   const m=member(email) || (S.me?.email===email ? S.me : null);
   /* Große Ansichten mit Rahmen: Ring wird 30 % größer, damit das Bild gleich groß bleibt und der Rahmen Platz hat */
@@ -2141,6 +2144,7 @@ function lvRing(email, size, opt={}){
     ${`<svg width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
     ${ticks}${circ('stroke="rgba(255,255,255,.09)"')}${p>0?circ(`class="lglow" ${arc}`)+circ(arc):""}
     ${L.i===LEVELS.length-1?`<g class="lshine">${circ(`stroke="#fff" stroke-opacity=".85" stroke-linecap="round" stroke-dasharray="${(C*.035).toFixed(1)} ${C.toFixed(1)}" style="stroke-width:${(sw*.4).toFixed(1)}px"`)}</g>`:""}</svg>`}
+    ${wide && p>0 && ringFront() ? `<svg class="lfront" width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>${circ(arc.replace(`url(#${id})`,`url(#${id}f)`))}</svg>` : ""}
     <span class="lava" style="width:${av}px;height:${av}px;font-size:${Math.round(av*.38)}px">${avaInner(m)}</span>${fk?`<span class="lframe" style="width:${fd}px;height:${fd}px">${frameSvg(fk,fd,false,false,false,!!opt.anim)}</span>`:""}
     ${opt.badge===false?"":`<span class="lnum" style="--s:${Math.max(18,Math.round(size*.24))}px">${L.n}</span>`}</span>`;
 }
@@ -2770,6 +2774,7 @@ function bagBlock(email){
   const it=(k,t,s)=>`<button class="bagit${(k||"none")===(cur||"none")?" on":""}" data-frpick="${k||"none"}" aria-pressed="${(k||"none")===(cur||"none")}"><span class="frprev"><span class="lava">${avaInner(S.me)}</span>${k?frameSvg(k,80):""}</span><b>${esc(t)}</b><small>${(k||"none")===(cur||"none")?"Trägst du gerade":esc(s)}</small></button>`;
   return `<div class="sec"><span>🎒 Rucksack</span><small>${fs.length} ${fs.length===1?"Rahmen":"Rahmen"} · tippen zum Tragen</small></div>
   <div class="bag">${fs.map(f=>it(f.k, FRAMES[f.k].name, f.from)).join("")}${it(null,"Ohne Rahmen","nur Profilbild")}</div>
+  <label class="ringsw"><input type="checkbox" id="ring-front" ${ringFront()?"checked":""}><span><b>Fortschrittsbalken vor dem Rahmen</b><small class="muted">Zeigt deinen Stufen-Fortschritt halb durchsichtig über dem Rahmen</small></span></label>
   ${cur && FRAMES[cur]?.tt ? `<div class="frbtns bagtt"><button class="chip" data-frdl="${esc(cur)}" data-frmode="pic">${ic("i-cam")} TikTok-Profilbild mit Rahmen</button><button class="chip" data-frdl="${esc(cur)}" data-frmode="frame">Nur TikTok-Rahmen (PNG)</button></div>` : ""}`;
 }
 async function pickFrame(k){
