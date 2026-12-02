@@ -1451,7 +1451,8 @@ function profileView(email){
   <div class="hexes">${bs.map(hexBadge).join("")}</div>
   ${bs.some(b=>b.fr)?`<p class="muted bdleg"><i class="bdfr" aria-hidden="true"></i> Abzeichen mit goldenem Ring schenken dir einen Profilrahmen für die App.</p>`:""}
   ${unlocksBlock(email)}
-  ${own ? `<div class="actions"><button class="btn ghost small" id="tour-open">${ic("i-compass")} App-Tour</button>${window.adventSnowBtn?.()||""}${S.viewAs?"":`<button class="btn ghost small" id="pw-open">${ic("i-lock")} Passwort festlegen</button><button class="btn ghost small" id="logout">${ic("i-out")} Abmelden</button>`}</div>` : ""}`;
+  ${own ? `<div class="actions"><button class="btn ghost small" id="tour-open">${ic("i-compass")} App-Tour</button>${window.adventSnowBtn?.()||""}${S.viewAs?"":`<button class="btn ghost small" id="pw-open">${ic("i-lock")} Passwort festlegen</button><button class="btn ghost small" id="logout">${ic("i-out")} Abmelden</button>`}</div>` : ""}
+  ${own && !(matchMedia("(display-mode: standalone)").matches || navigator.standalone===true) ? `<button class="instcard" data-install><img src="icons/icon-192.png" alt=""><span><b>App installieren</b><small>LIVEdream Academy mit Logo auf dein Handy, ganz ohne Browserleiste</small></span><i class="btn gold small">Installieren</i></button>` : ""}`;
 }
 function moreTiles(){
   const qn=S.questions.filter(qNew).length;

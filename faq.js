@@ -51,7 +51,7 @@ window.LDA_FAQ = [
   { q:"Ich komme nicht rein oder habe mein Passwort vergessen.", k:["login","anmelden","einloggen","passwort","code","email","mail","rein","zugang","vergessen"],
     a:"Gib deine E-Mail ein und lass dir einen Code schicken. Damit kommst du immer rein, auch ohne Passwort. Ein neues Passwort legst du danach im Profil mit „Passwort festlegen“ fest. Schau auch im Spam-Ordner nach der Mail. Klappt es gar nicht, sag deinem Manager Bescheid." },
   { q:"Wie installiere ich die App auf dem Handy?", k:["installieren","app","handy","homescreen","startbildschirm","iphone","android","herunterladen"],
-    a:"Android: Im Browser auf „Installieren“ tippen, wenn die Leiste erscheint, oder im Menü „App installieren“. iPhone: In Safari auf Teilen tippen und „Zum Home-Bildschirm“ wählen." },
+    a:"Am einfachsten: ganz unten in deinem Profil auf „App installieren“ tippen. Android: Im Browser auf „Installieren“ tippen, wenn die Leiste erscheint, oder im Menü „App installieren“. iPhone: In Safari auf Teilen tippen und „Zum Home-Bildschirm“ wählen." },
   { q:"Wie kann ich anonym Feedback geben?", k:["anonym","feedback","kritik","wunsch","frage","sag's","sags","beschwerde","idee"],
     a:"Unter „Sag's uns“ kannst du anonym eine Frage, Kritik oder einen Wunsch schicken. Dein Name wird nicht gespeichert. Beantwortete Fragen erscheinen dort für alle.", who:"creator" },
   { q:"Kann ich das Profil von anderen ansehen?", k:["profil","andere","ansehen","stufe","abzeichen","wer ist","person","antippen","streamer ansehen"],
