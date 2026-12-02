@@ -943,7 +943,16 @@ div.f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;
 .bastat{display:flex;gap:12px;align-items:flex-start}
 .bastat .baic{font-size:26px;line-height:1}
 .bastat p{margin:4px 0 0}
-.bapp .banote{margin:8px 0 10px;color:var(--soft,#eadcf0);font-size:13.5px;line-height:1.45}
+.bapp .banote{margin:8px 0 10px;color:var(--soft,#eadcf0);font-size:13.5px;line-height:1.45;white-space:pre-line}
+.bart,.baby{display:flex;align-items:center;gap:8px;margin:0;font-size:14.5px}
+.bart svg,.baby svg{width:18px;height:18px;color:var(--gold);flex:none}
+.bart b{color:var(--gold)}
+.bcpop{text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+.bcpop .bcic{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(160deg,rgba(194,79,224,.35),rgba(214,64,159,.18));border:1px solid rgba(230,168,247,.35);box-shadow:0 0 24px rgba(194,79,224,.35)}
+.bcpop .bcic svg{width:32px;height:32px;color:#fff}
+.bcpop h2,.bcpop p{margin:0}
+.bcpop .bcwhen{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);width:100%;box-sizing:border-box}
+.bcpop .bcwhen b{color:var(--gold)}
 .bapp .actions{display:flex;gap:8px}
 .bapp .rwwho{display:flex;flex-direction:column;gap:2px;min-width:0}
 

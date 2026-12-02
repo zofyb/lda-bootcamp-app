@@ -32,10 +32,18 @@ const firstName = m => nickOf(m) || String(m?.name || m?.handle || "").trim().sp
 const subOf = (email, n) => S.subs.find(s => s.creator_email === email && s.area === n);
 const total = email => S.subs.filter(s => s.creator_email === email).reduce((a,s)=>a+(s.points||0),0);
 const allCreators = () => S.members.filter(m => m.role === "creator");
-const creators = () => allCreators().filter(m => m.bootcamp !== false);   // Bootcamp-Teilnehmer
-const inBootcamp = m => m && (m.role !== "creator" || m.preview || m.bootcamp !== false);
+/* Bootcamp-Runden (update-39): Runde = Monat des Startdatums ("2027-01"). members.bc_round leer = laufende Runde. */
+const curRound = () => { const v=S.settings?.start; return /^\d{4}-\d{2}-\d{2}$/.test(v||"") ? v.slice(0,7) : ""; };
+const roundOf = m => m?.bc_round || curRound();
+const inRound = (m, r=curRound()) => m && m.bootcamp !== false && (!r || roundOf(m) === r);
+const creators = (r) => allCreators().filter(m => inRound(m, r));   // Bootcamp-Teilnehmer der laufenden (oder gewählten) Runde
+/* Bootcamp sichtbar: laufende Runde oder eine frühere Runde bestanden */
+const inBootcamp = m => m && (m.role !== "creator" || m.preview || (m.bootcamp !== false && (inRound(m) || passed(m.email))));
+/* Abgeschlossene frühere Runde (bestanden): keine Wochen-Termine und Countdowns der neuen Runde zeigen */
+const pastRound = m => m && m.role === "creator" && !m.preview && !!curRound() && roundOf(m) !== curRound();
 const audOf = x => x.audience || "bootcamp";
-const myCreators = () => S.me.role === "lead" ? creators() : creators().filter(c => c.manager_email === S.me.email);
+/* Zum Bewerten: alle mit Bootcamp-Haken, egal welche Runde (offene Abgaben einer alten Runde bleiben bewertbar) */
+const myCreators = () => { const all=allCreators().filter(m => m.bootcamp !== false); return S.me.role === "lead" ? all : all.filter(c => c.manager_email === S.me.email); };
 const maxPts = () => S.areas.length * 2;
 const readOnly = () => !!(S.viewAs && S.me.role === "creator");
 const pad = n => String(n).padStart(2,"0");
@@ -547,7 +555,7 @@ function render(keepScroll){
   afterRender(); watchAni(); fab(); useTrackView();
   hydrate().catch(console.error);
   window.tourAuto?.();
-  autoDraw(); frameNews(); frameVids(); window.adventIntro?.(); fitNames();
+  autoDraw(); frameNews(); bootNews(); frameVids(); window.adventIntro?.(); fitNames();
 }
 /* Stufen-Titel (Newcomer, Rising Star …) neben dem Profilbild: Schrift so groß wie möglich, aber immer ganz lesbar (Zofy 2.12.) */
 function fitNames(){
@@ -603,6 +611,26 @@ function frameNews(){
     <h2>Neuer Profilrahmen für dich!</h2><p>${why}</p><p>${wear}</p>
     <p class="muted">Alle deine Rahmen findest du in deinem <b>Profil</b> unter <b>🎒 Rucksack</b>. Dort tippst du an, welchen du trägst, oder gehst ohne Rahmen.</p>
     <div class="frnbtns"><button class="btn" data-frnews="bag">Zum Rucksack</button><button class="btn ghost" data-frnews="ok">Super!</button></div></div>`, true);
+}
+/* Bootcamp-Bewerbung (Zofy 2.12.): Pop-up höchstens einmal pro Woche bis zum Bewerbungsschluss, nur für Creator, die sich bewerben können.
+   Wartet, bis andere Fenster (Rahmen, Tour, Ziehung) zu sind. Gemerkt pro Gerät und Woche. */
+let bcNewsDone=false, bcNewsWait=null;
+function bootNews(){
+  if (bcNewsDone || bcNewsWait || !S.me || S.viewAs || S.real?.email!==S.me.email || !mayApply() || !applyUntil() || !startDate()) return;
+  const key="ldb-bcpop-"+S.me.email+"-"+curRound();
+  if (storeGet(key)===weekKey()){ bcNewsDone=true; return; }
+  bcNewsWait=setTimeout(()=>{ bcNewsWait=null;
+    if ((!frNewsDone && window.FRAMES) || autoDrawT || document.querySelector("#sheet.show, .tour, #win.show") || S.openArea || S.qz) return bootNews();
+    if (!mayApply()) { bcNewsDone=true; return; }
+    bcNewsDone=true; storeSet(key, weekKey());
+    const u=applyUntil(), days=Math.max(0, Math.ceil((u.getTime()-Date.now())/DAY));
+    sheet(`<div class="bcpop"><span class="bcic">${ic("i-learn")}</span>
+      <span class="eyebrow">Neu: Bewerbung offen</span><h2>${MONTHS[startDate().getMonth()]}-Bootcamp: <em>bist du dabei?</em></h2>
+      <p>4 Wochen, 8 Themen, dein Manager gibt dir Feedback zu jeder Aufgabe. Wer besteht, bekommt Urkunde, Bootcamp-Rahmen und Überraschungs-Belohnungen.</p>
+      <div class="bcwhen"><span>📅 <b>${esc(roundText())}</b></span><span>⏳ Bewerben bis <b>${esc(fmtLong(u))}</b>${days<=7?` (noch ${days===0?"heute":days===1?"1 Tag":days+" Tage"})`:""}</span></div>
+      <p class="muted">Erzähl uns kurz, wo du stehst und warum du mitmachen willst. Wir lesen jede Bewerbung persönlich.</p>
+      <div class="frnbtns"><button class="btn gold" data-bcpop="go">Jetzt bewerben</button><button class="btn ghost" data-bcpop="later">Später</button></div></div>`, true);
+  }, 2500);
 }
 function initSortables(){
   if (!window.Sortable || S.viewAs || S.me?.role!=="lead") return;
@@ -692,7 +720,7 @@ function creatorHome(){
   const rv=S.revealPath; S.revealPath=false; let ri=0;
   h += `<div class="path ${rv?"prereveal":""}" style="--fill:${fill}%">`;
   for (const w of weeks()){
-    const o=weekOpens(w), en=weekEnds(w), later=o && Date.now()<o.getTime();
+    const old=pastRound(S.me), o=old?null:weekOpens(w), en=old?null:weekEnds(w), later=o && Date.now()<o.getTime();
     h += `<div class="wkh" style="--i:${ri++}"><span>WOCHE ${w}</span>${o?`<small class="muted">${fmtD(o)} bis ${fmtD(en)}</small>`:""}</div>`;
     if (later && !flipDone && !S.me.preview){ flipDone=true;
       h += `<div class="panel flipbox"><small class="muted">Woche ${w} öffnet in</small><div class="flip" data-flip="${o.getTime()}">${flipHtml(o.getTime()-Date.now())}</div></div>`; }
@@ -888,7 +916,7 @@ async function sendSurvey(){
 /* ---------- Urkunde ---------- */
 async function certificate(){
   const me=S.me, pts=total(me.email), s0=startDate()||new Date();
-  const month=s0.toLocaleDateString("de-DE",{month:"long",year:"numeric"});
+  const month=ymLabel(roundOf(me)) || s0.toLocaleDateString("de-DE",{month:"long",year:"numeric"});
   toast("Urkunde wird erstellt …");
   try{ await Promise.all([document.fonts.load('800 120px Unbounded'),document.fonts.load('600 40px Poppins'),document.fonts.load('400 40px Poppins')]); }catch{}
   const W=2480, H=1754, c=document.createElement("canvas"); c.width=W; c.height=H; const x=c.getContext("2d");
@@ -1104,9 +1132,13 @@ function creatorDetail(email){
   return h+`</div>`;
 }
 function leadOverview(){
-  const cs=creators(), pass=cs.filter(c=>total(c.email)>=10).length, open=S.subs.filter(s=>s.points==null).length, s0=startDate();
+  const cur=curRound(), rounds=[...new Set([cur,...allCreators().filter(m=>m.bootcamp!==false||m.bc_round).map(m=>m.bc_round).filter(Boolean)].filter(Boolean))].sort().reverse();
+  const r=rounds.includes(S.ovRound)?S.ovRound:cur, past=r&&r!==cur;
+  const cs=past?allCreators().filter(m=>m.bc_round===r):creators(), mine=new Set(cs.map(c=>c.email));
+  const pass=cs.filter(c=>total(c.email)>=10).length, open=S.subs.filter(s=>s.points==null&&mine.has(s.creator_email)).length, s0=startDate();
   let h=`<div class="stack"><span class="eyebrow">Bootcamp</span><h1>Bootcamp <em>Übersicht</em></h1>
-    <p class="muted">${s0?`Start: ${fmtD(s0)}${s0.getFullYear()}. Woche 1 bis ${weeks().length}.`:`Noch kein Startdatum. Lege es unter „Themen & Start“ fest, dann öffnen sich die Wochen automatisch.`}</p></div>
+    ${rounds.length>1?`<div class="seg" role="group" aria-label="Runde">${rounds.map(x=>`<button data-ovround="${esc(x)}" aria-pressed="${x===r}">${esc(ymLabel(x))}${x===cur?" · aktuell":""}</button>`).join("")}</div>`:""}
+    <p class="muted">${past?`Abgeschlossene Runde ${esc(ymLabel(r))}. Wer damals nicht bestanden hat und für eine neue Runde angenommen wurde, steht jetzt in der neuen Runde.`:s0?`Start: ${fmtD(s0)}${s0.getFullYear()}. Woche 1 bis ${weeks().length}.`:`Noch kein Startdatum. Lege es unter „Themen & Start“ fest, dann öffnen sich die Wochen automatisch.`}</p></div>
     <div class="score"><div class="panel stat"><b>${cs.length}</b><small>Creator</small></div><div class="panel stat"><b>${pass}</b><small>ab 10 Punkten</small></div><div class="panel stat"><b>${open}</b><small>warten auf Bewertung</small></div></div>${LEGEND}`;
   const groups = {};
   for (const c of cs){ const k=c.manager_email||""; (groups[k] ||= []).push(c); }
@@ -1118,12 +1150,13 @@ function leadOverview(){
 }
 function exportCsv(){
   const rows=[["Creator","Name","E-Mail","Manager",...S.areas.map(a=>"T"+a.n+" "+a.title),"Summe","Bestanden"]];
-  for (const c of creators()){
+  const r=S.ovRound&&S.ovRound!==curRound()?S.ovRound:"", list=r?allCreators().filter(m=>m.bc_round===r):creators();
+  for (const c of list){
     const pts=S.areas.map(a=>{const s=subOf(c.email,a.n); return !s?"":s.points==null?"offen":s.points;});
     const t=total(c.email); rows.push([label(c),c.name,c.email,member(c.manager_email)?.name||"",...pts,t,t>=10?"ja":"nein"]);
   }
   const csv="﻿"+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(";")).join("\r\n");
-  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download=`Bootcamp-Punkte-${isoDay(new Date())}.csv`; a.click();
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download=`Bootcamp-Punkte-${r||curRound()||isoDay(new Date())}.csv`; a.click();
 }
 
 const qNew = q => !q.answer && !q.published && !q.answered_at;
@@ -1350,7 +1383,7 @@ function nextCard(e){
     const w=weeks().find(w=>{ const o=weekOpens(w); return o && Date.now()<o.getTime(); });
     if (w && states.includes("time")) return card("i-lock",`Woche ${w} öffnet ${fmtD(weekOpens(w))}`,"Bis dahin: Akademie und Quizze",'data-tab="lernen" data-learn="akademie"');
   }
-  if (S.me.role==="creator" && !inBootcamp(S.me) && !S.noUpd21 && !bootApp()) return card("i-learn","Bewirb dich fürs Bootcamp","4 Wochen intensive Betreuung, nur kleine Gruppe",'data-tab="lernen" data-learn="bootcamp"');
+  if (mayApply()) return card("i-learn","Bewirb dich fürs Bootcamp",roundText()?`Nächste Runde: ${roundText()}`:"4 Wochen intensive Betreuung, nur kleine Gruppe",'data-tab="lernen" data-learn="bootcamp"');
   const q=QZ().find(q=>!qzRes(e,q.id));
   if (q) return card("i-quiz", q.title, "Finde heraus, was zu dir passt", `data-qz="${q.id}"`);
   return card("i-learn","Akademie","Schulungen und Infos ansehen",'data-tab="lernen" data-learn="akademie"');
@@ -2027,7 +2060,7 @@ async function copyTxt(t, msg){ try{ await navigator.clipboard.writeText(t); toa
 
 /* ---------- Level-System: XP, Stufen, Hook des Tages, Impuls der Woche, Backstage, Monatsziel ---------- */
 const LEVELS = [[0,"Newcomer"],[800,"Rookie"],[2500,"Rising Star"],[5000,"Performer"],[9000,"Pro"],[15000,"Elite"],[25000,"Legend"]];
-const XP_LABEL = { login:"Tagesbonus", streak:"7-Tage-Bonus", hook:"Hook des Tages", impuls:"Impuls der Woche", iq1:"Impuls-Frage", iq2:"Impuls-Frage", iq3:"Impuls-Frage", camp:"Kampagne gelesen", extra:"Akademie-Inhalt", advent:"Adventskalender" };
+const XP_LABEL = { login:"Tagesbonus", streak:"7-Tage-Bonus", hook:"Hook des Tages", impuls:"Impuls der Woche", iq1:"Impuls-Frage", iq2:"Impuls-Frage", iq3:"Impuls-Frage", camp:"Kampagne gelesen", extra:"Akademie-Inhalt", advent:"Adventskalender", bootcamp:"Bootcamp, frühere Runde" };
 const fmtN = n => Number(n||0).toLocaleString("de-DE");
 const hnorm = h => lc(String(h||"").replace(/^@/,""));
 const ymNow = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}`; };
@@ -3482,7 +3515,11 @@ function areaEditor(){
   <div class="panel stack"><h2>Bootcamp-Start</h2>
     <p class="muted">Immer ein Montag. Woche 1 öffnet an diesem Tag um 0 Uhr, jede weitere Woche 7 Tage später.${s0?` Aktuell: Woche 1 ab ${fmtD(s0)}${s0.getFullYear()}, Woche ${weeks().length} bis ${fmtD(weekEnds(weeks().length))}`:" Noch nicht festgelegt: Bis dahin sind alle Wochen offen."}</p>
     ${S.needsUpdate?`<p class="err">Zuerst muss update-2.sql in Supabase laufen.</p>`:""}
-    <div class="actions"><input id="st-date" type="date" value="${esc(S.settings.start||"")}" style="max-width:220px"><button class="btn small" id="st-save" ${S.needsUpdate?"disabled":""}>Start speichern</button></div></div>`;
+    <p class="muted">Der Monat des Startdatums ist die <b>Bootcamp-Runde</b>${curRound()?` (gerade: <b>${esc(ymLabel(curRound()))}</b>)`:""}. Ein Startdatum in einem neuen Monat beginnt eine neue Runde: Wer bestanden hat, bleibt bestanden, alle anderen können sich neu bewerben.</p>
+    <div class="actions"><input id="st-date" type="date" value="${esc(S.settings.start||"")}" style="max-width:220px"><button class="btn small" id="st-save" ${S.needsUpdate?"disabled":""}>Start speichern</button></div>
+    <label class="f" for="st-apply">Bewerbungsschluss (bis 24 Uhr)<input id="st-apply" type="date" value="${esc(S.settings.bc_apply_until||"")}" style="max-width:220px"></label>
+    <p class="muted" style="margin:0">Bis dahin sehen Creator ohne Bootcamp einmal pro Woche ein Pop-up mit der Einladung zur Bewerbung. Leer lassen = Bewerbung ohne Frist, ohne Pop-up.</p>
+    <div class="actions"><button class="btn small ghost" id="st-apply-save">Bewerbungsschluss speichern</button></div></div>`;
   h += `<div class="panel stack"><h2>Extras & Belohnungen</h2><p class="muted">Extras sind immer offen, geben keine Punkte und erscheinen bei den Creatorn mit „Neu“-Zeichen. Belohnungen (z. B. Streamer-Rahmen, Overlay, Animation) sehen nur Creator ab 10 Punkten, zusammen mit ihrer Urkunde.</p>
     ${S.noExtras ? `<p class="err">Zuerst update-4.sql in Supabase ausführen.</p>` : `
     ${S.extras.filter(x=>audOf(x)==="bootcamp").length?`<div class="list">${S.extras.filter(x=>audOf(x)==="bootcamp").map(x=>`<div class="row"><div class="head"><b>${x.kind==="reward"?"🎁":isVid(x.path)?"🎬":"📄"} ${esc(x.title)}${x.area?` <span class="muted">· Thema ${x.area}</span>`:""}</b><span class="actions"><a class="chip" data-handout="${esc(x.path)}" target="_blank" rel="noopener" style="text-decoration:none">Öffnen</a>${isVid(x.path)?vCoverBtn(x.path):""}<button class="chip" data-delextra="${esc(x.id)}">${S.confirmDelete===x.id?"Wirklich löschen?":"Löschen"}</button></span></div>${x.note?`<span class="muted">${esc(x.note)}</span>`:""}</div>`).join("")}</div>`:""}
@@ -3552,6 +3589,12 @@ async function saveStart(){
   const res = v ? await sb.from("settings").upsert({ key:"start", value:v }, { onConflict:"key" }) : await sb.from("settings").delete().eq("key","start");
   if (res.error) return fail(res.error);
   await refresh(); render(true); toast(v?"Startdatum gespeichert.":"Startdatum entfernt.");
+}
+async function saveApplyUntil(){
+  const v=$("#st-apply").value;
+  const res = v ? await sb.from("settings").upsert({ key:"bc_apply_until", value:v }, { onConflict:"key" }) : await sb.from("settings").delete().eq("key","bc_apply_until");
+  if (res.error) return fail(res.error);
+  await refresh(); render(true); toast(v?"Bewerbungsschluss gespeichert.":"Bewerbungsschluss entfernt.");
 }
 async function saveArea(){
   const n=+$("#ae-n").value, split=id=>$(id).value.split("\n").map(s=>s.trim()).filter(Boolean);
@@ -4447,28 +4490,50 @@ function regRows(){
     .sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
 }
 /* ---------- Bootcamp-Bewerbung: Creator ohne Bootcamp bewerben sich, die Leitung entscheidet ---------- */
-const bootApp = (e=S.me?.email) => (S.bapps||[]).find(a=>a.creator_email===e);
+/* nur Bewerbungen für die laufende Runde zählen (ältere Runden: neu bewerben) */
+const bootApp = (e=S.me?.email) => (S.bapps||[]).find(a=>a.creator_email===e && (!a.round || !curRound() || a.round===curRound()));
+/* Bewerbungsschluss (settings.bc_apply_until, Datum, gilt bis 24 Uhr) */
+const applyUntil = () => { const v=S.settings?.bc_apply_until; if (!/^\d{4}-\d{2}-\d{2}$/.test(v||"")) return null; const [y,m,d]=v.split("-").map(Number); return new Date(y,m-1,d,23,59,59); };
+const applyOpen = () => { const u=applyUntil(); return !u || Date.now()<=u.getTime(); };
+const fmtLong = d => d.toLocaleDateString("de-DE",{ weekday:"long", day:"numeric", month:"long" });
+/* „Nächste Runde: 4. bis 31. Januar 2027“ */
+function roundText(){
+  const s=startDate(); if (!s) return ""; const e=weekEnds(weeks().at(-1)||4)||s;
+  return `${s.getDate()}.${s.getMonth()===e.getMonth()?"":" "+MONTHS[s.getMonth()]} bis ${e.getDate()}. ${MONTHS[e.getMonth()]} ${e.getFullYear()}`;
+}
+/* Creator kann sich gerade bewerben (nicht im Bootcamp, nicht bestanden, Frist läuft, noch nicht beworben) */
+const mayApply = () => S.me?.role==="creator" && !S.me.preview && !S.noUpd21 && !inBootcamp(S.me) && !passed(S.me.email) && applyOpen() && !["offen","ja"].includes(bootApp()?.status);
+const BA_Q = [["ba-stand","Wo stehst du gerade?","z. B. seit wann du live gehst, wie oft, wie viele Zuschauer und Follower du hast, was gut läuft und was nicht"],
+              ["ba-grund","Warum willst du ins Bootcamp?","z. B. was du lernen willst und was du in 4 Wochen erreichen möchtest"]];
 function bootApplyView(){
-  const a=bootApp(), perks=[["i-play","8 Themen in 4 Wochen","Video, kurzes Quiz und eine Aufgabe pro Thema"],["i-check","Feedback zu jeder Aufgabe","Dein Manager schaut sich jede Abgabe an"],["i-gift","Urkunde und Belohnungen","Ab 10 Punkten: Urkunde und Überraschungs-Belohnungen"],["i-people","Kleine Gruppe","Wir nehmen pro Runde nur ausgewählte Creator auf"]];
-  const form=`<div class="panel stack"><label class="f" for="ba-note">Warum willst du ins Bootcamp? Was möchtest du lernen?<textarea id="ba-note" rows="4" maxlength="1500" placeholder="z. B. Ich gehe 3× die Woche live und will mehr Zuschauer halten …">${esc(S.baDraft||"")}</textarea></label>
+  const a=bootApp(), rt=roundText(), u=applyUntil(), perks=[["i-play","8 Themen in 4 Wochen","Video, kurzes Quiz und eine Aufgabe pro Thema"],["i-check","Feedback zu jeder Aufgabe","Dein Manager schaut sich jede Abgabe an"],["i-gift","Urkunde und Belohnungen","Ab 10 Punkten: Urkunde und Überraschungs-Belohnungen"],["i-people","Kleine Gruppe","Wir nehmen pro Runde nur ausgewählte Creator auf"]];
+  const d=S.baDraft||{};
+  const form = !applyOpen() ? `<div class="panel bastat"><span class="baic">⏳</span><div><b>Die Bewerbung ist gerade geschlossen</b><p class="muted">Für diese Runde ist die Bewerbungsfrist vorbei. Sobald die nächste Runde geplant ist, kannst du dich hier wieder bewerben.</p></div></div>`
+    : `<div class="panel stack">${u?`<p class="baby">${ic("i-clock")} <span>Bewerben bis <b>${esc(fmtLong(u))}</b>, 24 Uhr</span></p>`:""}
+    ${BA_Q.map(([id,q,ph])=>`<label class="f" for="${id}">${q}<textarea id="${id}" rows="4" maxlength="1400" placeholder="${esc(ph)}">${esc(d[id]||"")}</textarea></label>`).join("")}
     <button class="btn gold" id="ba-send" ${readOnly()||S.me.preview?"disabled":""}>Jetzt bewerben</button></div>`;
-  const st = a?.status==="offen" ? `<div class="panel bastat"><span class="baic">💜</span><div><b>Deine Bewerbung ist da</b><p class="muted">Abgeschickt ${esc(agoTxt(a.created_at))}. Wir melden uns bei dir. Sobald du angenommen bist, ist das Bootcamp hier freigeschaltet.</p></div></div>`
-    : a?.status==="nein" ? `<div class="panel bastat"><span class="baic">🌱</span><div><b>Diesmal hat es nicht geklappt</b><p class="muted">Bleib dran! Du kannst dich für die nächste Runde wieder bewerben.</p></div></div>`+form : form;
+  const st = a?.status==="offen" ? `<div class="panel bastat"><span class="baic">💜</span><div><b>Deine Bewerbung ist da</b><p class="muted">Abgeschickt ${esc(agoTxt(a.created_at))}. Wir schauen uns jede Bewerbung persönlich an und melden uns bei dir. Sobald du angenommen bist, ist das Bootcamp hier freigeschaltet.</p></div></div>`
+    : a?.status==="nein" ? `<div class="panel bastat"><span class="baic">🌱</span><div><b>Diesmal hat es nicht geklappt</b><p class="muted">Bleib dran! Du kannst dich für die nächste Runde wieder bewerben.</p></div></div>` : form;
   return `<div class="stack"><span class="eyebrow">LIVEdream Bootcamp</span><h1>Bootcamp: <em>intensiv betreut</em></h1>
-    <p class="muted">Das Bootcamp ist unser Programm für Creator, die richtig durchstarten wollen. Bewirb dich, wir schauen uns jede Bewerbung an.</p></div>
+    ${rt?`<p class="bart">${ic("i-cal")} <span>Nächste Runde: <b>${esc(rt)}</b></span></p>`:""}
+    <p class="muted">Das Bootcamp ist unser Programm für Creator, die richtig durchstarten wollen. Wir schauen uns jede Bewerbung persönlich an und entscheiden, wer dabei ist. Erzähl uns deshalb ehrlich, wo du stehst und warum du mitmachen willst.</p></div>
     <div class="baperks">${perks.map(([i,t,d])=>`<div><span class="tic">${ic(i)}</span><b>${t}</b><small>${d}</small></div>`).join("")}</div>${st}`;
 }
 async function bootApply(){
-  const t=($("#ba-note")?.value||"").trim(); S.baDraft=t; if (t.length<5) return toast("Schreib bitte kurz, warum du dabei sein willst.");
-  const r=await sb.rpc("apply_bootcamp",{ msg:t }); if (r.error) return fail(r.error);
-  if (r.data==="schon") return toast("Du bist schon im Bootcamp.");
-  S.baDraft=""; await refresh(); render(true); confetti(); toast("Bewerbung abgeschickt! 💜");
+  const d={}; BA_Q.forEach(([id])=>{ d[id]=($("#"+id)?.value||"").trim(); }); S.baDraft=d;
+  if (d["ba-stand"].length<10) return toast("Schreib bitte ein paar Sätze dazu, wo du gerade stehst.");
+  if (d["ba-grund"].length<10) return toast("Schreib bitte ein paar Sätze dazu, warum du mitmachen willst.");
+  const msg=BA_Q.map(([id,q])=>`${q}\n${d[id]}`).join("\n\n");
+  const r=await sb.rpc("apply_bootcamp",{ msg }); if (r.error) return fail(r.error);
+  const why={ schon:"Du bist schon im Bootcamp.", fertig:"Du hast das Bootcamp schon bestanden. 🎓", zu:"Die Bewerbungsfrist ist leider vorbei.", text:"Bitte schreib etwas mehr (zusammen mindestens 20 Zeichen).", nein:"Bewerben geht nur als Creator." }[r.data];
+  if (why) return toast(why);
+  S.baDraft=null; await refresh(); render(true); confetti(); toast("Bewerbung abgeschickt! 💜");
 }
 function bappsView(){
-  const who=a=>{ const m=member(a.creator_email), mg=m&&member(m.manager_email); return `<b>${esc(m?.name||a.creator_email)}</b><small class="muted">${m?.handle?"@"+esc(String(m.handle).replace(/^@/,"")):""}${mg?` · ${esc(mg.name)}`:""} · ${esc(agoTxt(a.created_at))}</small>`; };
+  const who=a=>{ const m=member(a.creator_email), mg=m&&member(m.manager_email); return `<b>${esc(m?.name||a.creator_email)}</b><small class="muted">${m?.handle?"@"+esc(String(m.handle).replace(/^@/,"")):""}${mg?` · ${esc(mg.name)}`:""} · ${esc(agoTxt(a.created_at))}${a.round?` · Runde ${esc(ymLabel(a.round))}`:""}${m&&m.bc_round&&m.bc_round!==a.round&&!passed(m.email)?` · war schon in ${esc(ymLabel(m.bc_round))} dabei`:""}</small>`; };
   const open=S.bapps.filter(a=>a.status==="offen"), done=S.bapps.filter(a=>a.status!=="offen");
   return `<div class="stack"><span class="eyebrow">Agenturleitung</span><h1>Bootcamp-<em>Bewerbungen</em></h1>
-    <p class="muted">Creator ohne Bootcamp-Zugang bewerben sich hier. Annehmen schaltet das Bootcamp für sie sofort frei.</p></div>
+    <p class="muted">Creator ohne Bootcamp-Zugang bewerben sich hier${roundText()?` für die Runde <b>${esc(roundText())}</b>`:""}${applyUntil()?`, Bewerbungsschluss ${esc(fmtLong(applyUntil()))}`:""}. Annehmen schaltet das Bootcamp für sie sofort frei. Wer eine frühere Runde nicht bestanden hat, startet dabei bei null (Erfahrungspunkte bleiben).</p></div>
   <div class="sec"><span>Offen</span><small>${open.length}</small></div>
   <div class="list">${open.map(a=>`<div class="row bapp"><div class="rwwho">${who(a)}</div><p class="banote">„${esc(a.note)}“</p>
     <div class="actions"><button class="btn small" data-bdec="${esc(a.creator_email)}|1">✓ Annehmen</button><button class="btn ghost small" data-bdec="${esc(a.creator_email)}|0">Ablehnen</button></div></div>`).join("")||`<div class="panel"><p class="muted" style="margin:0">Gerade keine offenen Bewerbungen.</p></div>`}</div>
@@ -4782,12 +4847,15 @@ document.addEventListener("click", async e => {
     S.editMember=null; S.confirmDelete=null; await refresh(); render(); return toast("Gelöscht.");
   }
   if (t.id==="st-save") return saveStart();
+  if (t.id==="st-apply-save") return saveApplyUntil();
   if (t.id==="ex-add") return addExtra("ex");
   if (t.id==="ak-add") return addExtra("ak");
   if (t.dataset.varadd) return addVariant(+t.dataset.varadd);
   if (t.dataset.lvdraw) return drawReward(+t.dataset.lvdraw);
   if (t.dataset.frdl) return frameDownload(t.dataset.frdl, t.dataset.frmode);
   if (t.dataset.frpick) return pickFrame(t.dataset.frpick);
+  if (t.dataset.ovround){ S.ovRound=t.dataset.ovround; render(true); return; }
+  if (t.dataset.bcpop){ closeSheet(); if (t.dataset.bcpop==="go"){ S.tab="lernen"; S.learn="bootcamp"; render(); } return; }
   if (t.dataset.frnews){ closeSheet(); if (t.dataset.frnews==="bag"){ S.tab="profil"; render(); setTimeout(()=>$(".bag")?.scrollIntoView({ behavior:"smooth", block:"center" }), 150); } return; }
   if (t.id==="ro-preview") return rosterPreview();
   if (t.id==="ro-apply") return rosterApply();
@@ -4830,7 +4898,7 @@ document.addEventListener("keydown", e => {
 });
 
 /* Brücke für tour.js */
-window.LDA_APP = { S, goHome:()=>{ if (!S.me) return; closeSheet(); S.openArea=null; S.creator=null; S.pend=null; S.qz=null; S.tab=S.me.role==="creator"?"start":"uebersicht"; render(); }, render:(...x)=>render(...x), closeSheet:()=>closeSheet(), storeGet, storeSet };
+window.LDA_APP = { S, goHome:()=>{ if (!S.me) return; closeSheet(); S.openArea=null; S.creator=null; S.pend=null; S.qz=null; S.tab=S.me.role==="creator"?"start":"uebersicht"; render(); }, render:(...x)=>render(...x), closeSheet:()=>closeSheet(), storeGet, storeSet, inBootcamp };
 /* Hilfen für lounge.js (Lounge-Chat + Traumwand) */
 window.LDA_LIB = { S, get sb(){ return sb; }, $, esc, ic, sheet, closeSheet, toast, fail, storeGet, storeSet, berlinDay, member, fullLabel, nickOf, cleanH, followBtn,
   avaInner, xpToast, checkLevelUp, confetti, render:(...x)=>render(...x), pickFrame:k=>pickFrame(k),

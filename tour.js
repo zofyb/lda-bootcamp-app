@@ -20,7 +20,7 @@ const CREATOR = [
   { tab:"start", sel:'.tiles [data-tab="memory"]', t:"LIVEdream Memory", x:"Ein Minispiel für zwischendurch: Finde die Paare mit Leuten aus der Agentur. Wen du findest, kommt in dein Sammelalbum, und du kannst direkt folgen. Wichtig: Du selbst tauchst im Memory nur auf, wenn du ein Profilbild hochgeladen hast." },
   { tab:"start", sel:'.tiles [data-tab="lounge"]', t:"Lounge-Chat und Traumwand", x:"Hier trefft ihr euch: Im Lounge-Chat schreibst du mit allen aus der Agentur und kannst auch Bilder malen und schicken. Auf der Traumwand malt jeder Kacheln, die zusammen ein Kunstwerk ergeben. Montags kommt die fertige Wand auf die Erfolge-Wand. Bleib nett: Beleidigungen werden nicht verschickt, und jede Nachricht kann gemeldet werden." },
   { tab:"start", sel:".ranks", t:"Ranglisten", x:"Ganz unten auf der Startseite: die Top 5 der Agentur aus dem Backstage (Diamanten und Fleißigste) und die App-Rangliste. Die App-Rangliste startet jeden Montag neu. Wer am Ende der Woche auf Platz 1 steht, wird die nächste Woche als Empfehlung der Woche vorgestellt." },
-  { tab:"lernen", sel:'.bn [data-tab="lernen"]', t:"Lernen", x:"Hier findest du das Bootcamp (wenn du dabei bist), die Akademie mit Schulungen und die Quizze. In der Akademie gibt es außerdem unsere Logos und Overlays zum Herunterladen." },
+  { tab:"lernen", sel:'.bn [data-tab="lernen"]', t:"Lernen", x:"Hier findest du das Bootcamp (wenn du dabei bist, sonst bewirbst du dich hier für die nächste Runde), die Akademie mit Schulungen und die Quizze. In der Akademie gibt es außerdem unsere Logos und Overlays zum Herunterladen." },
   { tab:"kalender", sel:'.bn [data-tab="kalender"]', t:"Kalender", x:"Alle Kampagnen und Termine der Agentur. Hier buchst du auch dein 1:1-Gespräch mit deinem Manager." },
   { tab:"anim", sel:'.bn [data-tab="anim"]', t:"Animation", x:"Du möchtest eine eigene Animation für deine Lives? Hier siehst du Beispiele und Preise und kannst direkt anfragen." },
   { sel:"#kk-open", t:"Sag's uns", x:"Fragen, Wünsche oder Kritik? Schick sie uns hier, auf Wunsch anonym." },
@@ -146,7 +146,7 @@ function preview(role){
   L().closeSheet?.(); S.viewAs=who.email; S.tourPrev=true; S.tab=role==="creator"?"start":"uebersicht"; L().render();
   start(role); if (run) run.prev=prev;
 }
-const inBoot = m => m.bootcamp!==false;
+const inBoot = m => L().inBootcamp ? L().inBootcamp(m) : m.bootcamp!==false;
 document.addEventListener("click", e=>{
   if (e.target.closest("#tour-open")){ e.preventDefault(); start(); return; }
   const p=e.target.closest("[data-tourprev]"); if (p){ e.preventDefault(); preview(p.dataset.tourprev); }
