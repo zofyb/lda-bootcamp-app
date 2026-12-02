@@ -2,6 +2,8 @@
    k = Stichwörter (klein, ohne Umlaute geht auch), who = "creator" | "staff" | weglassen für alle,
    go = Knopf zur passenden Seite: [Beschriftung, Tab, Lernen-Bereich (optional)] */
 window.LDA_FAQ = [
+  { q:"Wo finde ich meine Bootcamp-Urkunde?", k:["urkunde","zertifikat","bestanden","drucken","ausdrucken","pdf","bootcamp","nachweis"], who:"creator",
+    a:"Wenn du das Bootcamp bestanden hast, tippst du in deinem Profil auf das Abzeichen „Bestanden“ und dann auf „Urkunde herunterladen“. Du kannst sie als Bild oder als PDF zum Ausdrucken speichern. Sie bleibt dort dauerhaft, du kannst sie jederzeit neu laden. Auf der Urkunde steht nur dein TikTok-Name." },
   { q:"Warum ändern sich meine Live-Zahlen nicht?", k:["live","lives","zahlen","diamanten","aktualisiert","aktualisieren","stunden","live-zeit","livezeit","backstage","monat","stand","alt","falsch","fehlen","update"],
     a:"TikTok gibt uns die Live-Daten nur einmal im Monat als Liste. Am 1. tragen wir den ganzen Vormonat ein. Dann siehst du deine Live-Zeit, deine Diamanten und deine Live-Belohnung, und du bekommst die EP für deine Live-Tage. Jedes Live zählt trotzdem schon jetzt." },
   { q:"Wie bekomme ich Erfahrungspunkte (EP)?", k:["ep","erfahrungspunkte","punkte","xp","sammeln","bekommen","verdienen","mehr"],

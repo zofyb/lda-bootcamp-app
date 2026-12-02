@@ -887,15 +887,14 @@ async function certificate(){
   x.textAlign="center"; x.fillStyle="#c24fe0"; x.font="600 40px Poppins"; x.fillText("L I V E D R E A M   C R E A T O R   B O O T C A M P", W/2, 590);
   x.fillStyle="#ffffff"; x.font="800 150px Unbounded"; x.fillText("URKUNDE", W/2, 770);
   x.fillStyle="#eadcf0"; x.font="400 46px Poppins"; x.fillText("Hiermit bestätigen wir, dass", W/2, 880);
-  const name=me.name||label(me); let fs=130; x.font=`800 ${fs}px Unbounded`; while(x.measureText(name).width>W-500 && fs>60){ fs-=6; x.font=`800 ${fs}px Unbounded`; }
-  const gg=x.createLinearGradient(W/2-700,0,W/2+700,0); gg.addColorStop(0,"#e6a8f7"); gg.addColorStop(1,"#d6409f"); x.fillStyle=gg; x.fillText(name, W/2, 1040);
-  if (me.handle){ x.fillStyle="#9d8aa8"; x.font="500 44px Poppins"; x.fillText("@"+me.handle.replace(/^@/,""), W/2, 1115); }
+  const name=me.handle ? "@"+me.handle.replace(/^@/,"") : "Creator"; let fs=130; x.font=`800 ${fs}px Unbounded`; while(x.measureText(name).width>W-500 && fs>60){ fs-=6; x.font=`800 ${fs}px Unbounded`; }
+  const gg=x.createLinearGradient(W/2-700,0,W/2+700,0); gg.addColorStop(0,"#e6a8f7"); gg.addColorStop(1,"#d6409f"); x.fillStyle=gg; x.fillText(name, W/2, 1075);
   x.fillStyle="#eadcf0"; x.font="400 46px Poppins"; x.fillText(`das LIVEdream Creator Bootcamp (${month}) erfolgreich bestanden hat`, W/2, 1220);
   x.fillStyle="#FFB017"; x.font="700 46px Unbounded"; x.fillText(`${pts} von ${maxPts()} Punkten`, W/2, 1310);
   const today=new Date().toLocaleDateString("de-DE");
   x.strokeStyle="rgba(255,255,255,.35)"; x.lineWidth=2;
   [[W*.3,today,"Datum"],[W*.7,"LIVEdream Agency","Agenturleitung"]].forEach(([cx,t,l])=>{ x.beginPath(); x.moveTo(cx-260,1500); x.lineTo(cx+260,1500); x.stroke(); x.fillStyle="#fff"; x.font="600 42px Poppins"; x.fillText(t,cx,1475); x.fillStyle="#9d8aa8"; x.font="400 32px Poppins"; x.fillText(l,cx,1550); });
-  const url=c.toDataURL("image/png"), base=`Urkunde-${(me.handle||me.name||"Creator").replace(/[^\w-]+/g,"_")}`;
+  const url=c.toDataURL("image/png"), base=`Urkunde-${(me.handle||"Creator").replace(/[^\w-]+/g,"_")}`;
   S._cert={ url, base, W, H };
   const w=$("#win"); $("#win-t").textContent="Deine Urkunde 🎉"; $("#win-p").innerHTML=`<img src="${url}" alt="Urkunde" style="width:100%;max-width:520px;border-radius:10px;margin:12px 0"><span class="actions" style="justify-content:center"><button class="btn small gold" id="cert-png">Als Bild speichern</button><button class="btn small" id="cert-pdf">Als PDF speichern</button></span>`;
   w.classList.add("show","keep"); confetti();
@@ -1315,10 +1314,11 @@ function frameNote(fr){
   const nm=fr==="typ" ? "" : (window.FRAMES?.[fr]?.name || FRAME_LABEL[fr] || "");
   return `Mit diesem Abzeichen bekommst du ${fr==="typ"?"einen Basic-Profilrahmen in den Farben deines Streamer-Typs":nm?`den Profilrahmen „${nm}“`:"einen Profilrahmen"}. Er landet in deinem Rucksack im Profil und gilt nur in der App, nicht als TikTok-Rahmen.${fr!=="typ"&&!window.FRAMES?.[fr]?" Der Rahmen kommt in Kürze.":""}`;
 }
-const bInfo = b => `data-bd="${esc(JSON.stringify({ ic:b.ic, t:b.t, how:b.how||"", on:!!b.on, fr:b.fr||null, other:!!b.other }))}"`;
+const bInfo = b => `data-bd="${esc(JSON.stringify({ ic:b.ic, t:b.t, how:b.how||"", on:!!b.on, fr:b.fr||null, other:!!b.other, k:b.k||null }))}"`;
 function badgeInfo(b){
   return `<div class="bdinfo"><span class="bd big ${b.on?"":"off"}${b.fr?" fr":""}"><span class="hx">${ic(b.ic)}</span>${b.fr?`<i class="bdfr" aria-hidden="true"></i>`:""}</span><span class="eyebrow">${b.on?"Abzeichen erreicht":"Noch offen · so bekommst du es"}</span><h2>${esc(b.t)}</h2>
-    <p>${esc(b.how||"")}</p>${b.fr?`<p class="bdfrnote">🖼️ ${esc(frameNote(b.fr))}</p>`:""}${b.on?`<span class="bdst on">✓ ${b.other?"Erreicht":"Hast du schon"}</span>`:""}</div>`;
+    <p>${esc(b.how||"")}</p>${b.fr?`<p class="bdfrnote">🖼️ ${esc(frameNote(b.fr))}</p>`:""}${b.on?`<span class="bdst on">✓ ${b.other?"Erreicht":"Hast du schon"}</span>`:""}
+    ${b.k==="pass" && b.on && !b.other && S.me?.role==="creator" ? `<button class="btn gold" id="cert" style="margin-top:12px">🎓 Urkunde herunterladen</button><p class="muted" style="margin:6px 0 0;font-size:12.5px">Als Bild oder PDF, zum Ausdrucken. Sie bleibt hier, du kannst sie jederzeit neu laden.</p>` : ""}</div>`;
 }
 function hexBadge(b){
   const attr = b.qz ? (b.on ? `data-qzshow="${b.qz}" data-who="${esc(b.who||"")}"` : (S.me.role==="creator" ? `data-qz="${b.qz}"` : bInfo(b))) : bInfo(b);
