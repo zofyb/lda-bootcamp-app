@@ -4123,14 +4123,22 @@ function playAlphaVideo(cv, src, onEnd, onFirst, loop){
   [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]].forEach(([k,v])=>gl.texParameteri(gl.TEXTURE_2D,k,v));
   const v=document.createElement("video"); v.muted=true; v.playsInline=true; v.setAttribute("playsinline",""); v.preload="auto"; v.loop=!!loop; v.src=src;
   let alive=true, raf=0;
-  const draw=()=>{ if (!alive) return; if (!cv.isConnected){ alive=false; v.pause(); v.removeAttribute("src"); v.load(); return; }
+  /* Grafikspeicher sofort freigeben, statt auf die Müllabfuhr zu warten: Android erlaubt nur wenige WebGL-Zeichenflächen
+     gleichzeitig. Zu viele (z. B. Rucksack mehrmals öffnen) überlasten die Grafik, dann fällt der Hintergrund aus. */
+  const vis=()=>{ if (!alive) return; if (document.hidden) v.pause(); else if (!v.ended) v.play().catch(()=>{}); };
+  const free=()=>{ alive=false; cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", vis); v.pause(); v.removeAttribute("src"); v.load();
+    try { gl.deleteTexture(tx); gl.deleteBuffer(b); gl.deleteProgram(pr); gl.getExtension("WEBGL_lose_context")?.loseContext(); } catch(e){} };
+  cv.addEventListener("webglcontextlost", e=>{ e.preventDefault(); if (alive){ free(); onEnd&&onEnd(true); } });
+  const draw=()=>{ if (!alive) return; if (!cv.isConnected){ free(); return; }
     if (v.readyState>=2 && v.videoWidth){ if (cv.width!==v.videoWidth){ cv.width=v.videoWidth; cv.height=v.videoHeight/2; gl.viewport(0,0,cv.width,cv.height); }
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,v); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); if (onFirst){ onFirst(); onFirst=null; } }
     raf=requestAnimationFrame(draw); };
   v.addEventListener("ended",()=>{ onEnd&&onEnd(); });
-  v.addEventListener("error",()=>{ alive=false; onEnd&&onEnd(true); });
-  v.play().then(()=>{ draw(); }).catch(()=>{ alive=false; onEnd&&onEnd(true); });
-  return { stop(){ alive=false; cancelAnimationFrame(raf); v.pause(); v.removeAttribute("src"); v.load(); } };
+  v.addEventListener("error",()=>{ if (!alive) return; free(); onEnd&&onEnd(true); });
+  v.play().then(()=>{ draw(); }).catch(()=>{ if (!alive) return; free(); onEnd&&onEnd(true); });
+  /* App im Hintergrund: Video anhalten, beim Zurückkommen weiter */
+  document.addEventListener("visibilitychange", vis);
+  return { stop(){ if (alive) free(); } };
 }
 function giftShow(kind, title, text, box){
   document.querySelector(".gshow")?.remove();
