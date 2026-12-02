@@ -1368,7 +1368,7 @@ function xpTodayBlock(e){
   if (im){ const got=["impuls","iq1","iq2","iq3"].filter(k=>has(k,wk)).length; if (got<4) rows.push(['id="imp-open"',got?"Impuls der Woche: Fragen beantworten":"Impuls der Woche ansehen",(has("impuls",wk)?0:20)+["iq1","iq2","iq3"].filter(k=>!has(k,wk)).length*10]); }
   const t=me.manager_email && !S.noUpd19 ? weekTask(me.manager_email) : null;
   if (t && !S.md.some(d=>d.task_id===t.id && d.creator_email===e)) rows.push(['data-goto=".mtask"',"Wochenaufgabe von deinem Manager",MXP.cdone]);
-  myAuftraege(e).filter(a=>!aProof(a.id,e) || aProof(a.id,e).status==="nein").forEach(a=>rows.push([`data-goto="#at-${esc(a.id)}"`,`${AP[a.period][0]}: Nachweis anhängen`,a.xp]));
+  myAuftraege(e).filter((a,i,all)=>(!aProof(a.id,e) || aProof(a.id,e).status==="nein") && !aXpHas(e,a) && all.findIndex(b=>aPk(b)===aPk(a) && (!aProof(b.id,e) || aProof(b.id,e).status==="nein"))===i).forEach(a=>rows.push([`data-goto="#at-${esc(a.id)}"`,`${AP[a.period][0]}: Nachweis anhängen`,a.xp]));
   if (inBootcamp(me) && S.areas.length){ const i=S.areas.findIndex(a=>areaState(e,a)==="open"); if (i>=0) rows.push([`data-area="${S.areas[i].n}" data-state="open"`,`Bootcamp: Thema ${S.areas[i].n} abgeben`,50]); }
   const qz=QZ().filter(q=>!qzRes(e,q.id)).length; if (qz) rows.push(['data-tab="lernen" data-learn="quiz"',qz===1?"1 Quiz machen":`${qz} Quizze machen`,qz*50]);
   const camps=calItems("all").filter(c=>!has("camp",String(c.id))).length; if (camps) rows.push(['data-tab="kalender"',camps===1?"1 Kampagne lesen":`${camps} Kampagnen lesen`,camps*15]);
@@ -2200,7 +2200,7 @@ function openLvSheet(email){
   const xp=xpOf(email), L=levelOf(xp);
   const ways=[["i-check","Tagesbonus abholen","5 EP pro Tag, am 7. Tag +25"],["i-spark","Hook des Tages öffnen","10 EP pro Tag"],["i-bulb","Impuls der Woche","20 EP + 10 je richtige Antwort"],
     ["i-cal","Kampagne durchlesen","15 EP je Kampagne"],["i-play","Akademie-Inhalt ansehen","15 EP je Inhalt"],["i-quiz","Quiz machen","50 EP je Quiz"],
-    ["i-fire","Live gehen","10 EP je gültigem Live-Tag, gutgeschrieben am 1. für den Vormonat"],["i-trophy","Top 10 der Agentur","bis 300 EP im Monat"],["i-star","Monatsziel erreichen","250 EP"],["i-list","Aufgaben mit Nachweis","Tag 10, Woche 20, Monat 50 EP, sobald genehmigt"],["i-rocket","Streamer einladen","300 EP + Money Gun je neuem Streamer"]];
+    ["i-fire","Live gehen","10 EP je gültigem Live-Tag, gutgeschrieben am 1. für den Vormonat"],["i-trophy","Top 10 der Agentur","bis 300 EP im Monat"],["i-star","Monatsziel erreichen","250 EP"],["i-list","Aufgaben mit Nachweis","Tag 5, Woche 15, Monat 40 EP, sobald genehmigt (je eine pro Tag, Woche, Monat)"],["i-rocket","Streamer einladen","300 EP + Money Gun je neuem Streamer"]];
   if (inBootcamp(m)) ways.push(["i-learn","Bootcamp","50 EP je Abgabe, 200 EP fürs Bestehen"]);
   sheet(`<div class="sh lvsh" style="${lvVars(L.i)}">${lvRing(email,92)}<div><span class="eyebrow">Stufe ${L.n} · ${esc(L.name)}</span><h2>${fmtN(xp)} EP</h2>
       <small class="muted">${L.next!=null?`noch ${fmtN(L.next-xp)} bis ${esc(L.nextName)}`:"höchste Stufe erreicht"}</small></div></div>
@@ -4261,7 +4261,8 @@ function mxpParts(mgr){
   const tasks=S.mt.filter(t=>t.manager_email===mgr);
   p.aufgaben=tasks.length*MXP.task + tasks.reduce((a,t)=>a+doneOf(t.id).length*MXP.done,0);
   if (!S.noUpd38){ const af=(S.af||[]).filter(a=>a.author_email===mgr && a.start<=todayKey()), ids=new Set(af.map(a=>a.id));
-    p.aufgaben += af.length*MXP.task + (S.an||[]).filter(x=>ids.has(x.task_id) && x.status==="ok").length*MXP.done; }
+    /* Deckel wie bei den Creatorn: je Tag/Woche/Monat zählt nur eine Aufgabe und pro Creator ein genehmigter Nachweis */
+    p.aufgaben += new Set(af.map(aPk)).size*MXP.task + new Set((S.an||[]).filter(x=>ids.has(x.task_id) && x.status==="ok").map(x=>x.creator_email+"|"+aPk(aTask(x.task_id)))).size*MXP.done; }
   p.werben=recOk(mgr)*MXP.rec;
   p.wand=new Set(wallOf(true).filter(w=>w.author_email===mgr).map(w=>isoDay(new Date(w.created_at)))).size*MXP.wand;
   const ppl=peopleOf(mgr); p.bootcamp=ppl.filter(c=>c.bootcamp===true).length*MXP.camp + ppl.filter(c=>c.bootcamp===true && passed(c.email)).length*MXP.pass;
@@ -4362,10 +4363,13 @@ function creatorMgrCards(e){
    Leitung: an alle Creator oder ausgewählte (Suche, ganze Manager-Gruppe). Manager: an alle eigenen oder ausgewählte eigene.
    Creator: Nachweis (Nachricht, Link, Screenshot) anhängen, dann „Erledigt“. EP erst, wenn Leitung/Manager genehmigt.
    Vorlagen bringen Creator direkt zu App-Funktionen ohne eigene EP (Lounge, Traumwand, Memory …). ---------- */
-const AP = { tag:["Tagesaufgabe",10,"Heute","Morgen"], woche:["Wochenaufgabe",20,"Diese Woche","Nächste Woche"], monat:["Monatsaufgabe",50,"Diesen Monat","Nächsten Monat"] };
+/* EP (Zofy 2.12.): Tag 5, Woche 15, Monat 40. Deckel: pro Creator zählt nur eine genehmigte Aufgabe je Tag/Woche/Monat (xp_events ref = "tag:JJJJ-MM-TT"). */
+const AP = { tag:["Tagesaufgabe",5,"Heute","Morgen"], woche:["Wochenaufgabe",15,"Diese Woche","Nächste Woche"], monat:["Monatsaufgabe",40,"Diesen Monat","Nächsten Monat"] };
+const aPk = a => a.period+":"+a.start;
+const aXpHas = (em, a) => (S.xp||[]).some(x=>x.creator_email===em && x.kind==="auftrag" && x.ref===aPk(a));
 const AGOTO = [
   ["lounge","i-chat","Lounge-Chat","Schreib eine Nachricht in den Lounge-Chat und sag den anderen kurz Hallo."],
-  ["wand","i-palette","Traumwand","Bemal diese Woche eine Kachel auf der Traumwand."],
+  ["wand","i-palette","Traumwand","Bemal eine Kachel auf der Traumwand."],
   ["memory","i-game","Memory","Spiel eine Runde Memory und lerne die Gesichter der Agentur kennen."],
   ["geschenke","i-gift","Geschenke","Schick einem anderen Creator ein Geschenk mit einer netten Nachricht."],
   ["match","i-sword","Match-Börse","Trag dich in der Match-Börse ein oder schreib jemandem für ein Match."],
@@ -4406,12 +4410,13 @@ function auftragCards(em){
   return `<div class="sec"><span>Deine Aufgaben</span><small>${open?`${open} offen`:"alles erledigt ✓"}</small></div><div class="atasks">${L.map(a=>auftragCard(a,em)).join("")}</div>`;
 }
 function auftragCard(a, em){
-  const p=aProof(a.id,em), st=p?.status, g=agoto(a.goto);
-  const tag = st==="ok" ? `<span class="tag ok">✓ +${a.xp} EP</span>` : st==="offen" ? `<span class="tag">wird geprüft</span>` : st==="nein" ? `<span class="tag warn">bitte nochmal</span>` : `<span class="tag gold">+${a.xp} EP</span>`;
+  const p=aProof(a.id,em), st=p?.status, g=agoto(a.goto), noXp=st!=="ok" && aXpHas(em,a);
+  const tag = st==="ok" ? `<span class="tag ok">✓ erledigt</span>` : noXp ? `<span class="tag">ohne EP</span>` : st==="offen" ? `<span class="tag">wird geprüft</span>` : st==="nein" ? `<span class="tag warn">bitte nochmal</span>` : `<span class="tag gold">+${a.xp} EP</span>`;
   return `<div class="panel stack atask ${st==="ok"?"done":""}" id="at-${esc(a.id)}">
     <div class="atop"><span class="eyebrow">${ic(g?.[1]||"i-list")} ${AP[a.period][0]}</span>${tag}</div>
     <p class="mtbody">${alinkify(a.body)}</p>
     ${st==="nein"?`<p class="areason">${ic("i-chat")} ${p.reason?esc(p.reason):"Bitte schau nochmal drüber und reich neu ein."}</p>`:""}
+    ${noXp?`<small class="muted">Deine EP für ${a.period==="tag"?"heute":a.period==="woche"?"diese Woche":"diesen Monat"} hast du schon. Mitmachen lohnt sich trotzdem!</small>`:""}
     <div class="abot"><small class="muted">${a.period==="tag"?"Nur heute":"Bis "+fmtDayS(aLastDay(a))}</small>
       <div class="btns">${g?`<button class="btn ghost small" ${agotoAttr(g[0])}>${esc(g[2])} öffnen</button>`:""}${st==="ok"?"":`<button class="btn ${st==="offen"?"ghost":"gold"} small" data-aproof="${esc(a.id)}">${st==="offen"?"Nachweis ändern":st==="nein"?"Neu einreichen":"Nachweis anhängen"}</button>`}</div></div>
   </div>`;
@@ -4438,7 +4443,7 @@ function openProof(id){
     <label class="btn ghost small apup" for="ap-file">${ic("i-cam")} Screenshot oder Datei anhängen<input id="ap-file" type="file" accept="image/*,video/*,application/pdf" multiple hidden></label>
     <div id="ap-pend">${apPend(p)}</div>
     ${readOnly()?`<p class="viewnote">In dieser Ansicht ist Einreichen gesperrt.</p>`:`<button class="btn gold" id="ap-send" data-id="${esc(id)}" disabled>${ic("i-check")} Erledigt · einreichen</button>`}
-    <small class="muted">Du brauchst mindestens eins davon: Nachricht, Link oder Screenshot. Deine ${a.xp} EP bekommst du, sobald ${who} es bestätigt hat.</small>`);
+    <small class="muted">Du brauchst mindestens eins davon: Nachricht, Link oder Screenshot. ${aXpHas(S.me.email,a)?`Deine EP für diesen Zeitraum hast du schon, ${who} sieht deinen Nachweis trotzdem.`:`Deine ${a.xp} EP bekommst du, sobald ${who} es bestätigt hat.`}</small>`);
   apCheck();
 }
 async function sendProof(id){
@@ -4487,7 +4492,7 @@ function anForm(){
       ${N.sel.length?`<div class="chips">${N.sel.map(x=>`<button class="chip on" data-anrm="${esc(x)}">${esc(label(member(x))||"?")} ✕</button>`).join("")}${N.sel.length>1?`<button class="chip" data-anrm="*">Alle entfernen</button>`:""}</div>`:`<small class="muted">Noch niemand ausgewählt.</small>`}
     </div>`:""}
     ${S.viewAs?`<p class="viewnote">In dieser Ansicht kannst du keine Aufgaben stellen.</p>`:`<button class="btn gold" id="an-add">${ic("i-check")} Aufgabe stellen</button>`}
-    <small class="muted">Die Creator sehen die Aufgabe auf ihrer Startseite und hängen einen Nachweis an. EP gibt es erst, wenn ihr genehmigt.</small>
+    <small class="muted">Die Creator sehen die Aufgabe auf ihrer Startseite und hängen einen Nachweis an. EP gibt es erst, wenn ihr genehmigt. Pro Creator zählt nur eine Tagesaufgabe am Tag, eine Wochenaufgabe pro Woche und eine Monatsaufgabe pro Monat, damit niemand zu schnell levelt. Weitere Aufgaben könnt ihr trotzdem stellen, sie bringen dann keine EP.</small>
   </div>`;
 }
 function proofBlock(x){
@@ -4504,8 +4509,9 @@ function reviewCard(x){
     <small class="eyebrow">${a?`${AP[a.period][0]} von ${esc(aWho(a))}`:"Aufgabe"}</small>
     ${a?`<p class="aq">${esc(a.body)}</p>`:""}
     <div class="aproofbox">${proofBlock(x)}</div>
+    ${a&&aXpHas(x.creator_email,a)?`<small class="muted">Hat für ${a.period==="tag"?"diesen Tag":a.period==="woche"?"diese Woche":"diesen Monat"} schon EP bekommen, deshalb gibt es für diese Aufgabe keine extra EP.</small>`:""}
     ${S.viewAs?"":`<input id="ar-${esc(x.id)}" type="text" maxlength="300" placeholder="Grund, falls nicht genehmigt (optional)" aria-label="Grund">
-    <div class="btns"><button class="btn gold small" data-aok="${esc(x.id)}">${ic("i-check")} Genehmigen · +${a?.xp||0} EP</button><button class="btn ghost small" data-ano="${esc(x.id)}">Nicht genehmigen</button></div>`}
+    <div class="btns"><button class="btn gold small" data-aok="${esc(x.id)}">${ic("i-check")} Genehmigen${a&&!aXpHas(x.creator_email,a)?` · +${a.xp} EP`:""}</button><button class="btn ghost small" data-ano="${esc(x.id)}">Nicht genehmigen</button></div>`}
   </div>`;
 }
 function aTaskRow(a, past){
@@ -4553,8 +4559,9 @@ async function aReview(id, ok){
   const x=(S.an||[]).find(y=>y.id===id), a=x&&aTask(x.task_id); if (!x) return;
   const reason=ok?null:(($("#ar-"+id)?.value||"").trim()||null);
   const r=await sb.from("auftrag_nachweise").update({ status:ok?"ok":"nein", reason }).eq("id",id); if (r.error) return fail(r.error);
-  if (window.__DEMO && ok) await sb.from("xp_events").insert({ creator_email:x.creator_email, kind:"auftrag", ref:x.task_id, xp:a?.xp||0 });
-  await refresh(); render(true); toast(ok?`Genehmigt: ${label(member(x.creator_email))} bekommt ${a?.xp||0} EP.`:"Nicht genehmigt. Der Creator kann neu einreichen.");
+  const had=a && aXpHas(x.creator_email,a);
+  if (window.__DEMO && ok && a && !had) await sb.from("xp_events").insert({ creator_email:x.creator_email, kind:"auftrag", ref:aPk(a), xp:a.xp });
+  await refresh(); render(true); toast(ok?(had?`Genehmigt. ${label(member(x.creator_email))} hat für diesen Zeitraum schon EP.`:`Genehmigt: ${label(member(x.creator_email))} bekommt ${a?.xp||0} EP.`):"Nicht genehmigt. Der Creator kann neu einreichen.");
 }
 async function aDelete(id){
   if (S.confirmDelete!=="af"+id){ S.confirmDelete="af"+id; return render(true); }

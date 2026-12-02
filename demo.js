@@ -132,10 +132,10 @@ db.members.forEach(m=>{ if(m.role==="creator" && m.bootcamp===undefined) m.bootc
   db.mtask_done=[{task_id:"mt1", creator_email:"c2@demo", at:hAgo(5)}];
   { const t=new Date(), m1=isoD(new Date(t.getFullYear(), t.getMonth(), 1));
     db.auftraege=[
-      {id:"af1", author_email:"demo@demo", period:"tag", start:isoD(t), body:"Schreib eine Nachricht in den Lounge-Chat und sag den anderen kurz Hallo.", goto:"lounge", target:"alle", recipients:[], xp:10, created_at:hAgo(3)},
-      {id:"af2", author_email:"demo@demo", period:"woche", start:mon, body:"Poste diese Woche ein Video mit Text-Hook und schick den Link als Nachweis.", goto:null, target:"alle", recipients:[], xp:20, created_at:hAgo(28)},
-      {id:"af3", author_email:"lena@demo", period:"monat", start:m1, body:"Geh diesen Monat mindestens 12-mal live und schick am Ende einen Screenshot aus dem Backstage.", goto:null, target:"team", recipients:[], xp:50, created_at:hAgo(40)},
-      {id:"af4", author_email:"demo@demo", period:"woche", start:mon, body:"Bemal diese Woche eine Kachel auf der Traumwand.", goto:"wand", target:"auswahl", recipients:["c1@demo","c3@demo","c5@demo"], xp:20, created_at:hAgo(20)}
+      {id:"af1", author_email:"demo@demo", period:"tag", start:isoD(t), body:"Schreib eine Nachricht in den Lounge-Chat und sag den anderen kurz Hallo.", goto:"lounge", target:"alle", recipients:[], xp:5, created_at:hAgo(3)},
+      {id:"af2", author_email:"demo@demo", period:"woche", start:mon, body:"Poste diese Woche ein Video mit Text-Hook und schick den Link als Nachweis.", goto:null, target:"alle", recipients:[], xp:15, created_at:hAgo(28)},
+      {id:"af3", author_email:"lena@demo", period:"monat", start:m1, body:"Geh diesen Monat mindestens 12-mal live und schick am Ende einen Screenshot aus dem Backstage.", goto:null, target:"team", recipients:[], xp:40, created_at:hAgo(40)},
+      {id:"af4", author_email:"demo@demo", period:"woche", start:mon, body:"Bemal diese Woche eine Kachel auf der Traumwand.", goto:"wand", target:"auswahl", recipients:["c1@demo","c3@demo","c5@demo"], xp:15, created_at:hAgo(20)}
     ];
     db.auftrag_nachweise=[
       {id:"an1", task_id:"af2", creator_email:"c2@demo", note:"Hab ein Video mit Text-Hook gepostet, lief richtig gut!", link:"https://www.tiktok.com/@gamer_kevin/video/123", files:[], status:"offen", created_at:hAgo(4), updated_at:hAgo(4)},
@@ -143,7 +143,7 @@ db.members.forEach(m=>{ if(m.role==="creator" && m.bootcamp===undefined) m.bootc
       {id:"an3", task_id:"af4", creator_email:"c5@demo", note:"Hab einen Mond gemalt 🌙", link:null, files:[], status:"offen", created_at:hAgo(2), updated_at:hAgo(2)},
       {id:"an4", task_id:"af3", creator_email:"c1@demo", note:"Bin bei 7 Lives, schicke den Rest später.", link:null, files:[], status:"nein", reason:"Schick den Screenshot bitte am Monatsende, dann genehmige ich.", created_at:hAgo(30), updated_at:hAgo(30)}
     ];
-    db.xp_events.push({ creator_email:"c3@demo", kind:"auftrag", ref:"af2", xp:20, created_at:hAgo(19) });
+    db.xp_events.push({ creator_email:"c3@demo", kind:"auftrag", ref:"woche:"+mon, xp:15, created_at:hAgo(19) });
   }
   db.match_posts=[
     {id:"mp1", author_email:"c3@demo", handle:"jenny.mama", live_at:hAgo(0.5), rules:"Best of 3, wer verliert, singt ein Lied", note:"Bin gerade live, komm rein!", created_at:hAgo(1)},

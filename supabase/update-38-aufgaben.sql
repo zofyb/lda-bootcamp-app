@@ -2,7 +2,9 @@
 -- Leitung: an alle Creator oder an ausgewählte Creator. Manager: an alle eigenen Creator oder an ausgewählte eigene Creator.
 -- Creator hängen einen Nachweis an (Nachricht, Link und/oder Screenshot/Datei) und reichen ein.
 -- Wer die Aufgabe gestellt hat (oder die Leitung, oder der Manager des Creators) genehmigt. Erst dann gibt es EP.
--- EP stehen in xp_events (kind 'auftrag', ref = Aufgaben-ID): Tag 10, Woche 20, Monat 50.
+-- EP stehen in xp_events (kind 'auftrag'): Tag 5, Woche 15, Monat 40 (Zofy 2.12.).
+-- Deckel: pro Creator zählt nur EINE genehmigte Aufgabe je Tag, Woche und Monat (ref = 'tag:JJJJ-MM-TT' usw.).
+-- Weitere Aufgaben im selben Zeitraum dürfen gestellt und genehmigt werden, bringen aber keine EP mehr.
 -- Optional führt eine Aufgabe direkt zu einer Stelle in der App (goto, z. B. Lounge, Traumwand, Memory).
 -- Kann gefahrlos mehrfach ausgeführt werden. In Supabase: SQL Editor > New query > alles einfügen > Run
 
@@ -62,7 +64,7 @@ begin
                          else date_trunc('month', today)::date end;
   nxt := public.auftrag_end(new.period, cur);
   if new.start is distinct from nxt then new.start := cur; end if;
-  new.xp := case new.period when 'tag' then 10 when 'woche' then 20 else 50 end;
+  new.xp := case new.period when 'tag' then 5 when 'woche' then 15 else 40 end;
   new.recipients := coalesce((select array_agg(distinct lower(x)) from unnest(new.recipients) x), '{}');
   if rl = 'lead' and new.target = 'team' then new.target := 'alle'; end if;
   if rl = 'manager' and new.target = 'alle' then new.target := 'team'; end if;
@@ -83,7 +85,7 @@ create trigger stamp before insert on public.auftraege for each row execute func
 -- Nachweis einreichen / ändern (Creator) und genehmigen / ablehnen (Prüfer)
 create or replace function public.nachweis_stamp() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare a public.auftraege; today date := (now() at time zone 'Europe/Berlin')::date; me text := public.my_email();
+declare a public.auftraege; today date := (now() at time zone 'Europe/Berlin')::date; me text := public.my_email(); pk text;
 begin
   select * into a from public.auftraege where id = new.task_id;
   if a.id is null then raise exception 'Aufgabe nicht gefunden'; end if;
@@ -110,10 +112,16 @@ begin
   new.note := old.note; new.link := old.link; new.files := old.files; new.created_at := old.created_at; new.updated_at := old.updated_at;
   new.reason := case when new.status = 'nein' then nullif(trim(coalesce(new.reason,'')), '') else null end;
   new.reviewed_by := me; new.reviewed_at := now();
+  pk := a.period || ':' || to_char(a.start, 'YYYY-MM-DD');
   if new.status = 'ok' then
-    insert into public.xp_events(creator_email, kind, ref, xp) values (old.creator_email, 'auftrag', a.id::text, a.xp) on conflict do nothing;
+    insert into public.xp_events(creator_email, kind, ref, xp) values (old.creator_email, 'auftrag', pk, a.xp) on conflict do nothing;
   elsif old.status = 'ok' then
-    delete from public.xp_events where creator_email = old.creator_email and kind = 'auftrag' and ref = a.id::text;
+    -- EP nur wegnehmen, wenn im selben Zeitraum keine andere genehmigte Aufgabe mehr da ist
+    if not exists (select 1 from public.auftrag_nachweise n join public.auftraege t on t.id = n.task_id
+                   where n.creator_email = old.creator_email and n.status = 'ok' and n.id <> old.id
+                     and t.period = a.period and t.start = a.start) then
+      delete from public.xp_events where creator_email = old.creator_email and kind = 'auftrag' and ref = pk;
+    end if;
   end if;
   return new;
 end $$;

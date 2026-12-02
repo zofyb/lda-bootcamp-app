@@ -1729,3 +1729,4 @@ button.wt{cursor:pointer}
 .ansel input{width:100%}
 .ansel .chips small{align-self:center}
 .anew div.f{font-size:12px;font-weight:600;color:var(--lilac)}
+.areview .rwho .avabtn{overflow:hidden;flex:none}
