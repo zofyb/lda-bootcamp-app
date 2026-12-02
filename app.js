@@ -2141,7 +2141,7 @@ function lvRing(email, size, opt={}){
     ${`<svg width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
     ${ticks}${circ('stroke="rgba(255,255,255,.09)"')}${p>0?circ(`class="lglow" ${arc}`)+circ(arc):""}
     ${L.i===LEVELS.length-1?`<g class="lshine">${circ(`stroke="#fff" stroke-opacity=".85" stroke-linecap="round" stroke-dasharray="${(C*.035).toFixed(1)} ${C.toFixed(1)}" style="stroke-width:${(sw*.4).toFixed(1)}px"`)}</g>`:""}</svg>`}
-    <span class="lava" style="width:${av}px;height:${av}px;font-size:${Math.round(av*.38)}px">${avaInner(m)}</span>${fk?`<span class="lframe" style="width:${fd}px;height:${fd}px">${frameSvg(fk,fd)}</span>`:""}
+    <span class="lava" style="width:${av}px;height:${av}px;font-size:${Math.round(av*.38)}px">${avaInner(m)}</span>${fk?`<span class="lframe" style="width:${fd}px;height:${fd}px">${frameSvg(fk,fd,false,false,false,!!opt.anim)}</span>`:""}
     ${opt.badge===false?"":`<span class="lnum" style="--s:${Math.max(18,Math.round(size*.24))}px">${L.n}</span>`}</span>`;
 }
 function donut(P, size){
@@ -2161,7 +2161,7 @@ function mixRow(P, mine){
 function lvHero(email, mine){
   const xp=xpOf(email), L=levelOf(xp), nx=LV_STYLE[L.i+1];
   return `<div class="lvhero" style="${lvVars(L.i)}">
-    <div class="lvtop"><button class="ringbtn" data-lvsheet="${esc(email)}" aria-label="Level-Details">${lvRing(email,frameOf(email)?100:116)}</button>
+    <div class="lvtop"><button class="ringbtn" data-lvsheet="${esc(email)}" aria-label="Level-Details">${lvRing(email,frameOf(email)?100:116,{ anim:true })}</button>
       <div class="lvtxt"><span class="eyebrow">Stufe ${L.n} von ${LEVELS.length}</span><b class="lvname">${esc(L.name)}</b>
       <small><b>${fmtN(xp)}</b> EP${L.next!=null?` · noch ${fmtN(L.next-xp)} bis ${esc(L.nextName)}`:" · höchste Stufe"}</small>
       ${mine?`<button class="flame" data-streak="${esc(email)}">🔥 <b>${streakInfo(email).cur}</b> ${streakInfo(email).cur===1?"Tag":"Tage"} am Stück <i>ⓘ</i></button>`:""}</div></div>
