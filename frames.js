@@ -411,7 +411,7 @@
       <circle cx="${f(sx)}" cy="${f(sy)}" r="${f(sr*.16)}" fill="#fff"/>`; } };
 
   /* Heilige Nacht (Türchen 24): dunkles Pflaume, goldener Draht mit warmen Lichtern (leuchten nacheinander auf), zwei Tannenzweige unten, Komet oben mit Schweif */
-  FR["advent-heiligenacht"] = { name:"Heilige Nacht", advent:24, svg:(u,R)=>{
+  FR["advent-heiligenacht"] = { name:"Heilige Nacht", wear:false, svg:(u,R)=>{
     const lights=[...Array(24)].map((_,k)=>{ const a=-90+15*k; if (Math.abs(((a+90)%360+360)%360)<40 || Math.abs(((a+90)%360+360)%360)>320) return ""; if (a>40&&a<140) return "";
       const [x,y]=P(88,a); return `<circle cx="${f(x)}" cy="${f(y)}" r="2.3" fill="#ffd27a" filter="url(#${u}gl)" opacity=".5">${pulse("opacity",".35;1;.35",2.4,(k*.2).toFixed(2))}</circle>`; }).join("");
     const twig=(a,s)=>{ const [x,y]=P(90,a), rot=a+90*s; let n="";
@@ -461,6 +461,9 @@
     /* Advent Türchen 6 (Nikolaus): Schneeballschlacht, zwei Schneemänner links/rechts vor dem Fell-Silberring (Zofy 2.12.), nur App.
        Standbild = Ruhebild (beide wurfbereit), Ränder links/rechts weich ausgeblendet, weil die Schneemänner minimal überstehen */
     "advent-schneeball": { name:"Schneeballschlacht", advent:6, st:0, snow:true },
+    /* Advent Türchen 24 (Heiligabend): Santa hebt das gestickte Banner "Frohe Weihnachten" hoch, Rentier links (Zofy 2.12.), Bluescreen, nur App.
+       Standbild bei 5 s = Banner lesbar hochgehalten */
+    "advent-santa":     { name:"Frohe Weihnachten", advent:24, st:5 },
     /* flat: runder Rahmen ohne Tier, in der App <key>.webp (640 px) und <key>-s.webp (360 px), verkleinert aus tiktok-<tt>.png */
     "bootcamp":        { name:"Bootcamp-Absolvent", tt:"bootcamp", flat:true, video:false, wear:false }   /* NUR Download bei Urkunde/Belohnungen, nicht in der App tragbar (Zofy 2.12.) */
   };
