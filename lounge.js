@@ -262,10 +262,22 @@ async function avatarImg(){
   if (!url) return null;
   return await new Promise(res=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=()=>res(null); im.src=url; });
 }
-function openPainter({ title, sub, btn, init, onSave }){
+/* Nachbar-Kacheln: Ränder der Kacheln oben, unten, links, rechts (Zofy 2.12.), damit man über die Kante weitermalen kann */
+function nbOf(slot){
+  const n=WN(), w=LG.wall[wkOf(0)]||[], at=s=>w.find(x=>x.slot===s)?.img||null, r=Math.floor(slot/n), c=slot%n;
+  const o={ t:r>0?at(slot-n):null, b:r<n-1?at(slot+n):null, l:c>0?at(slot-1):null, r:c<n-1?at(slot+1):null };
+  return Object.values(o).some(Boolean) ? o : null;
+}
+function drawNb(cv, nb){
+  const x=cv.getContext("2d"), E=30; x.clearRect(0,0,300,300);
+  const put=(src,sx,sy,sw,sh,dx,dy)=>{ if (!src) return; const im=new Image(); im.onload=()=>x.drawImage(im,sx,sy,sw,sh,dx,dy,sw,sh); im.src=src; };
+  put(nb.t, 0,240-E,240,E, E,0); put(nb.b, 0,0,240,E, E,240+E); put(nb.l, 240-E,0,E,240, 0,E); put(nb.r, 0,0,E,240, 240+E,E);
+}
+function openPainter({ title, sub, btn, init, onSave, nb }){
   P.onSave=onSave; P.undo=[]; P.tool="pen";
   sheet(`<div class="stack painter"><span class="eyebrow">${esc(sub||"Malen")}</span><h2>${esc(title)}</h2>
-    <canvas id="pnt-cv" width="240" height="240" aria-label="Malfläche"></canvas>
+    <div class="pntwrap" id="pnt-wrap"><canvas id="pnt-nb" width="300" height="300" aria-hidden="true"></canvas><canvas id="pnt-cv" width="240" height="240" aria-label="Malfläche"></canvas></div>
+    ${nb?`<button class="chip" id="pnt-nbtg" aria-pressed="false">Nachbar-Kacheln zeigen</button>`:""}
     <div class="ptcols">${COLS.map(c=>`<button class="ptc${c===P.col?" on":""}" data-ptcol="${c}" style="--c:${c}" aria-label="Farbe ${c}"></button>`).join("")}</div>
     <div class="pttools">
       <button class="chip${P.size===4?" on":""}" data-ptsz="4">Klein</button><button class="chip${P.size===10?" on":""}" data-ptsz="10">Mittel</button><button class="chip${P.size===22?" on":""}" data-ptsz="22">Groß</button>
@@ -274,7 +286,7 @@ function openPainter({ title, sub, btn, init, onSave }){
     <div class="ptstamps"><small class="muted">Stempel:</small>${myBrand().map(([k,l])=>`<button data-ptbrand="${k}" aria-label="Stempel ${l}"><img src="${brandIcon(k)}" alt=""></button>`).join("")}</div>
     ${S.real?.avatar?`<button class="chip ptav" id="pnt-avatar">${ic("i-user")} Mein Profilbild als Vorlage</button>`:""}
     <button class="btn" id="pnt-save">${esc(btn)}</button></div>`);
-  const cv=$("#pnt-cv"), ctx=cv.getContext("2d"); P.cv=cv; P.ctx=ctx;
+  const cv=$("#pnt-cv"), ctx=cv.getContext("2d"); P.cv=cv; P.ctx=ctx; P.nb=nb||null; if (nb) drawNb($("#pnt-nb"), nb);
   ctx.fillStyle=P.bg; ctx.fillRect(0,0,240,240);
   if (init){ const im=new Image(); im.onload=()=>ctx.drawImage(im,0,0,240,240); im.src=init; }
   let down=false, lx=0, ly=0;
@@ -405,14 +417,15 @@ document.addEventListener("click", async e => {
       return toast("Vorlage eingefügt. Jetzt nachmalen! ✏️"); }
     if (t.id==="pnt-undo"){ const u=P.undo.pop(); if (u) P.ctx.putImageData(u,0,0); return; }
     if (t.id==="pnt-clear"){ if (!P.ctx) return; P.undo.push(P.ctx.getImageData(0,0,240,240)); P.bg="#ffffff"; P.ctx.fillStyle=P.bg; P.ctx.fillRect(0,0,240,240); return; }
+    if (t.id==="pnt-nbtg"){ const on=$("#pnt-wrap").classList.toggle("nbon"); t.setAttribute("aria-pressed", String(on)); t.classList.toggle("on", on); t.textContent=on?"Nachbar-Kacheln ausblenden":"Nachbar-Kacheln zeigen"; return; }
     if (t.id==="pnt-save"){ if (blankPainter()) return toast("Mal erst etwas 🎨"); t.disabled=true; const img=exportPainter(); await P.onSave?.(img); t.disabled=false; return; }
     /* Traumwand */
     if (t.dataset.wkoff){ LG.wk=Math.min(0, Math.max(-12, LG.wk + +t.dataset.wkoff)); return window.LDA_APP.render(true); }
     if (t.dataset.wtnew){ const slot=+t.dataset.wtnew; P.bg="#ffffff";
-      return openPainter({ title:"Deine Kachel", sub:"Traumwand · Platz "+(slot+1), btn:"An die Wand hängen", onSave:img=>saveTile(slot, img, false) }); }
+      return openPainter({ title:"Deine Kachel", sub:"Traumwand · Platz "+(slot+1), btn:"An die Wand hängen", nb:nbOf(slot), onSave:img=>saveTile(slot, img, false) }); }
     if (t.dataset.wt) return tileSheet(+t.dataset.wt);
     if (t.dataset.wtedit){ const slot=+t.dataset.wtedit, cur=(LG.wall[wkOf(0)]||[]).find(x=>x.slot===slot); P.bg="#ffffff";
-      return openPainter({ title:"Deine Kachel neu malen", sub:"Traumwand", btn:"Speichern", init:cur?.img, onSave:img=>saveTile(slot, img, true) }); }
+      return openPainter({ title:"Deine Kachel neu malen", sub:"Traumwand", btn:"Speichern", init:cur?.img, nb:nbOf(slot), onSave:img=>saveTile(slot, img, true) }); }
     if (t.dataset.wtdel){ const slot=+t.dataset.wtdel, key=wkOf(LG.wk);
       if (LG._wdel!==key+slot){ LG._wdel=key+slot; t.textContent="Wirklich löschen?"; return; }
       const r=await L.sb.from("wall_tiles").delete().eq("week", key).eq("slot", slot); if (r.error) return fail(r.error);

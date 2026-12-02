@@ -1405,7 +1405,11 @@ details.faqstd.off summary b{opacity:.55}
 .chdraw .ico{width:20px;height:20px}
 .chatbar .btn.small{flex:none}
 .painter{align-items:center;text-align:center}
-#pnt-cv{width:min(100%,300px);aspect-ratio:1;border-radius:14px;touch-action:none;border:1px solid var(--line2);background:#1a0c20;cursor:crosshair}
+.pntwrap{position:relative;width:min(100%,300px);aspect-ratio:1;margin:0 auto}
+#pnt-nb{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none}
+#pnt-cv{position:absolute;inset:0;width:100%;height:100%;border-radius:14px;touch-action:none;border:1px solid var(--line2);background:#fff;cursor:crosshair;box-sizing:border-box}
+.pntwrap.nbon #pnt-nb{display:block}
+.pntwrap.nbon #pnt-cv{inset:10%;width:80%;height:80%;border-radius:2px;border:1px dashed rgba(194,79,224,.9)}
 .ptcols{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;max-width:320px}
 .ptc{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.2);background:var(--c);cursor:pointer;padding:0}
 .ptc.on{border-color:#fff;box-shadow:0 0 0 3px var(--plum)}
