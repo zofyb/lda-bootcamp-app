@@ -862,6 +862,13 @@ div.f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chips .chip.on{background:linear-gradient(135deg,var(--rose),var(--plum));color:#fff;border-color:transparent}
 .rwli .rwwho{display:flex;flex-direction:column}
+.chips .chip .dot{position:static;display:inline-block;margin-left:6px;vertical-align:1px}
+.rwli.sent{opacity:.55}
+.rwsend{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;padding:10px 12px;border-radius:12px;border:1.5px dashed var(--line2);background:transparent;color:var(--soft);font:600 14px var(--body);text-align:left;cursor:pointer}
+.rwsend i{display:grid;place-items:center;width:24px;height:24px;flex:none;border-radius:7px;border:1.5px solid var(--line2);background:var(--panel2);color:#1b0d00;font-style:normal;font-weight:800}
+.rwsend.on{border-style:solid;border-color:var(--ok);color:var(--ok)}
+.rwsend.on i{background:var(--ok);border-color:var(--ok)}
+.rwsend.ro{cursor:default;padding:6px 0;border:0;font-size:13px}
 .wabtn{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#25D366;color:#fff;flex:none;box-shadow:0 4px 14px rgba(37,211,102,.3)}
 .wabtn svg{width:22px;height:22px}
 /* Kopfzeile Leitung/Manager: vier gleich große runde Knöpfe */

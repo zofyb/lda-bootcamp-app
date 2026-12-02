@@ -321,6 +321,7 @@ async function refresh(){
       /* Ranglisten und Empfehlung der Woche zeigen Profilbild + Rahmen: fehlende Personen per @Handle nachladen (update-33) */
       try { const hs=[...new Set([...lvRankTop().map(r=>r.h), eowPick()?.h].filter(h=>h && !personByH(h)))];
         if (hs.length){ const ph=await sb.rpc("peer_people_h",{ handles:hs }); if (!ph.error) addPeers(ph.data); } } catch(e){ console.warn(e); } } }
+  if (S.real?.role==="lead" || S.real?.role==="manager"){ const rs=await sb.from("rw_sent").select("*"); S.noUpd37=!!rs.error; S.rwSent=rs.data||[]; } else S.rwSent=[];
   if (S.me?.role!=="creator"){ const wc=await sb.from("win_comments").select("*").order("created_at"); S.wc=wc.error?[]:(wc.data||[]); } else S.wc=[];
   const [tk,mt,md]=await Promise.all([ sb.from("talks").select("*").order("day",{ ascending:false }), sb.from("mtasks").select("*").order("week",{ ascending:false }), sb.from("mtask_done").select("*") ]);
   S.noUpd19=!!(tk.error||mt.error||md.error); S.talks=tk.data||[]; S.mt=mt.data||[]; S.md=md.data||[];
@@ -4386,20 +4387,27 @@ function rwView(){
   if (S.noUpd9) return `<div class="panel"><p class="err">Dafür zuerst update-9.sql in Supabase ausführen.</p></div>`;
   const months=[...new Set(S.bs.map(b=>b.month))].sort().reverse(), m=months.includes(S.rwm)?S.rwm:months[0];
   const head=`<div class="stack"><span class="eyebrow">Agenturleitung</span><h1>Live-<em>Belohnungen</em></h1>
-    <p class="muted">Aus der Backstage-Liste: wer ${RW_HOURS} Std. Live-Zeit geschafft hat und welches Diamantenziel erreicht ist. Neue Liste am 1. unter Teilnehmer hochladen.</p></div>`;
+    <p class="muted">Aus der Backstage-Liste: wer ${RW_HOURS} Std. Live-Zeit geschafft hat und welches Diamantenziel erreicht ist. Neue Liste am 1. unter Teilnehmer hochladen, dann kommt der neue Monat oben dazu. Ältere Monate und eure Haken „verschickt“ bleiben erhalten.</p></div>`;
   if (!m) return head+`<div class="panel"><p class="muted" style="margin:0">Noch keine Backstage-Liste hochgeladen.</p></div>`;
   const byH=new Map(S.members.filter(x=>x.handle).map(x=>[hnorm(x.handle),x]));
   const rows=S.bs.filter(b=>b.month===m).map(b=>({ b, r:rwOf(b), mem:byH.get(hnorm(b.handle)) }));
   const who=x=>`<b>${esc(x.mem?.name||"@"+x.b.handle)}</b><small class="muted">@${esc(x.b.handle)}${x.mem&&member(x.mem.manager_email)?` · ${esc(member(x.mem.manager_email).name)}`:""}</small>`;
-  const got=rows.filter(x=>x.r.got).sort((a,b)=>b.r.d-a.r.d);
+  const sentOf=x=>(S.rwSent||[]).find(s=>s.month===m && hnorm(s.handle)===hnorm(x.b.handle));
+  const got=rows.filter(x=>x.r.got).map(x=>({ ...x, sent:sentOf(x) })).sort((a,b)=>(!!a.sent-!!b.sent)||(b.r.d-a.r.d));
+  const lead=S.real?.role==="lead", nSent=got.filter(x=>x.sent).length;
+  const openOf=mm=>S.bs.filter(b=>b.month===mm).filter(b=>rwOf(b).got && !(S.rwSent||[]).some(s=>s.month===mm && hnorm(s.handle)===hnorm(b.handle))).length;
+  const sentBtn=x=>S.noUpd37 ? "" : lead
+    ? `<button class="rwsend ${x.sent?"on":""}" data-rwsent="${esc(m)}|${esc(x.b.handle)}|${esc(x.r.got[1])}" aria-pressed="${x.sent?"true":"false"}"><i>${x.sent?"✓":""}</i><span>${x.sent?`Verschickt${x.sent.sent_at?` am ${esc(new Date(x.sent.sent_at).toLocaleDateString("de-DE",{ day:"numeric", month:"numeric" }))}`:""}`:"Als verschickt abhaken"}</span></button>`
+    : x.sent ? `<span class="rwsend on ro"><i>✓</i><span>Verschickt</span></span>` : `<span class="rwsend ro"><i></i><span>Noch offen</span></span>`;
   const missH=rows.filter(x=>!x.r.ok&&x.r.tier).sort((a,b)=>b.r.d-a.r.d);
   const near=rows.filter(x=>x.r.ok&&!x.r.tier&&x.r.d>=REWARDS[0][0]*0.6).sort((a,b)=>b.r.d-a.r.d);
   const sum=REWARDS.map(rw=>[rw,got.filter(x=>x.r.got===rw).length]).filter(x=>x[1]);
-  return head+`<div class="chips">${months.map(x=>`<button class="chip ${x===m?"on":""}" data-rwm="${x}">${esc(ymLabel(x))}</button>`).join("")}</div>
-  <div class="sec"><span>Bekommen eine Belohnung</span><small>${got.length}</small></div>
+  return head+(lead&&S.noUpd37?`<div class="panel"><p class="err" style="margin:0">Zum Abhaken (verschickt) zuerst update-37-live-belohnungen-verschickt.sql in Supabase ausführen.</p></div>`:"")
+  +`<div class="chips">${months.map(x=>{ const o=S.noUpd37?0:openOf(x); return `<button class="chip ${x===m?"on":""}" data-rwm="${x}">${esc(ymLabel(x))}${o?` <i class="dot">${o}</i>`:""}</button>`; }).join("")}</div>
+  <div class="sec"><span>Bekommen eine Belohnung</span><small>${S.noUpd37||!got.length?got.length:`${got.length-nSent} offen · ${nSent} verschickt`}</small></div>
   ${sum.length?`<div class="mini">${sum.map(([rw,n])=>`<span class="chip ok">${rw[2]} ${n}× ${esc(rw[1])}</span>`).join("")}</div>`:""}
-  <div class="list">${got.map(x=>`<div class="row rwli"><div class="head"><span class="rwwho">${who(x)}</span><span class="tag gold">${x.r.got[2]} ${esc(x.r.got[1])}</span></div>
-    <div class="mini"><span class="chip">💎 ${fmtN(x.r.d)}</span><span class="chip">${fmtH(x.r.h)} Std.</span></div></div>`).join("")||`<div class="panel"><p class="muted" style="margin:0">Diesen Monat niemand.</p></div>`}</div>
+  <div class="list">${got.map(x=>`<div class="row rwli${x.sent?" sent":""}"><div class="head"><span class="rwwho">${who(x)}</span><span class="tag gold">${x.r.got[2]} ${esc(x.r.got[1])}</span></div>
+    <div class="mini"><span class="chip">💎 ${fmtN(x.r.d)}</span><span class="chip">${fmtH(x.r.h)} Std.</span></div>${sentBtn(x)}</div>`).join("")||`<div class="panel"><p class="muted" style="margin:0">Diesen Monat niemand.</p></div>`}</div>
   ${missH.length?`<div class="sec"><span>Diamanten geschafft, Live-Zeit fehlt</span><small>${missH.length}</small></div>
   <div class="list">${missH.map(x=>`<div class="row rwli"><div class="head"><span class="rwwho">${who(x)}</span><span class="tag">${x.r.tier[2]} ${esc(x.r.tier[1])}</span></div>
     <div class="mini"><span class="chip warn">${fmtH(x.r.h)} Std. · fehlen ${fmtH(x.r.missH)} Std.</span><span class="chip">💎 ${fmtN(x.r.d)}</span></div></div>`).join("")}</div>`:""}
@@ -4407,6 +4415,20 @@ function rwView(){
   <div class="list">${near.map(x=>`<div class="row rwli"><div class="head"><span class="rwwho">${who(x)}</span><span class="tag">fehlen ${fmtN(REWARDS[0][0]-x.r.d)} 💎</span></div>
     <div class="mini"><span class="chip">💎 ${fmtN(x.r.d)}</span><span class="chip">${fmtH(x.r.h)} Std.</span></div></div>`).join("")}</div>`:""}
   <button class="btn ghost small" data-rwall="${esc(m)}|0|0">Belohnungstabelle</button>`;
+}
+async function rwToggleSent(btn){
+  if (S.real?.role!=="lead" || S.noUpd37) return;
+  const [month,handle,reward]=btn.dataset.rwsent.split("|"), cur=(S.rwSent||[]).find(s=>s.month===month && hnorm(s.handle)===hnorm(handle));
+  btn.disabled=true;
+  if (cur){
+    const r=await sb.from("rw_sent").delete().eq("month",month).eq("handle",cur.handle); if (r.error) return fail(r.error);
+    S.rwSent=S.rwSent.filter(s=>s!==cur);
+  } else {
+    const row={ month, handle, reward, sent_by:S.real.email, sent_at:new Date().toISOString() };
+    const r=await sb.from("rw_sent").upsert(row); if (r.error) return fail(r.error);
+    S.rwSent=[...(S.rwSent||[]), row]; toast("Als verschickt abgehakt ✓");
+  }
+  render(true);
 }
 /* Registrierungsliste (nur Leitung): wer sich wann mit welcher E-Mail angemeldet hat */
 function regRows(){
@@ -4622,6 +4644,7 @@ document.addEventListener("click", async e => {
   if (t.id==="wa-open") return openWa();
   if (t.id==="wa-save") return waSave();
   if (t.dataset.rwm){ S.rwm=t.dataset.rwm; return render(true); }
+  if (t.dataset.rwsent) return rwToggleSent(t);
   if (t.dataset.rwall){ const [,d,ok]=t.dataset.rwall.split("|"); return sheet(rwTable(Number(d),ok==="1")); }
   if (t.dataset.viewmgr){ const sel=$("#viewas"); if (sel){ sel.value=t.dataset.viewmgr; sel.dispatchEvent(new Event("change",{ bubbles:true })); } return; }
   if (t.id==="mp-new"){ S.mpForm=true; return render(true); }
