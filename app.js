@@ -1322,8 +1322,8 @@ function allBadges(email){
 }
 /* Abzeichen mit Profilrahmen (nur App, kein TikTok-Rahmen). Streamer-Typ-Quiz: Thema je nach Ergebnis */
 const TYPE_FRAME = Object.fromEntries(["matcher","gastgeber","entertainer","gamer","kuenstler","begleiter","ruhepol","experte","talkmaster","abenteurer"].map(k=>[k,"typ-"+k]));
-const BADGE_FRAME = { pass:"bootcamp-ruine", "g:Großes Herz":"abz-herz", "g:Volles Regal":"abz-regal", "g:Herz der Agentur":"abz-agentur" };
-const FRAME_LABEL = { "abz-bestanden":"Bootcamp-Held", "abz-herz":"Großes Herz", "abz-regal":"Volles Regal", "abz-agentur":"Herz der Agentur" };
+const BADGE_FRAME = { pass:"bootcamp-ruine", "g:Großes Herz":"abz-herz", "g:Wunderkammer":"abz-regal", "g:Herz der Agentur":"abz-agentur" };
+const FRAME_LABEL = { "abz-bestanden":"Bootcamp-Held", "abz-herz":"Großes Herz", "abz-regal":"Wunderkammer", "abz-agentur":"Herz der Agentur" };
 function frameNote(fr){
   if (!fr) return "";
   const nm=fr==="typ" ? "" : (window.FRAMES?.[fr]?.name || FRAME_LABEL[fr] || "");
@@ -4151,7 +4151,7 @@ function giftBadges(email){
   if (S.noUpd24 || email!==S.me.email) return [];
   const out=giftsOut().length, kinds=new Set(giftsIn().map(g=>g.kind)).size;
   return [["i-gift","Erstes Geschenk","1 Geschenk verschickt",out>=1],["i-gift","Schenker","10 Geschenke verschickt",out>=10],["i-heart","Großes Herz","50 Geschenke verschickt",out>=50],
-    ["i-gem","Sammler","2 verschiedene Geschenke bekommen",kinds>=2],["i-crown","Volles Regal",`Alle ${GIFTS.length} Geschenke bekommen`,kinds>=GIFTS.length]].map(([ic,t,how,on])=>({ ic, t, how, on:!!on }));
+    ["i-gem","Sammler","2 verschiedene Geschenke bekommen",kinds>=2],["i-crown","Wunderkammer","4 verschiedene Geschenke bekommen",kinds>=4]].map(([ic,t,how,on])=>({ ic, t, how, on:!!on }));
 }
 /* ---------- LIVEdream Memory: zufällige Leute mit eigenem Profilbild, gefundene landen im Sammelalbum ---------- */
 async function memRound(){
