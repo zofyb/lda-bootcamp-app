@@ -455,6 +455,9 @@
     /* Abzeichen Wunderkammer (4 verschiedene Geschenke bekommen): schwebende Regale, Baku auf der Wolke, nur App (Zofy 2.12.).
        oy:40 = Bild sitzt 40 Einheiten tiefer (deckt y -110..290), weil Schlüssel-Podest und Flügel unten weiter reichen */
     "abz-regal":       { name:"Wunderkammer", st:2, oy:40 },
+    /* Abzeichen Großes Herz (50 Geschenke verschickt): Schenk-Drache, verknoteter Schlangendrache mit Geschenken, nur App (Zofy 2.12.).
+       Loch am runden Moment (2,17 s) gemessen, im Ruhezustand liegt die obere Windung etwas tiefer (so gewollt) */
+    "abz-herz":        { name:"Schenk-Drache", st:2.17, oy:40 },
     /* flat: runder Rahmen ohne Tier, in der App <key>.webp (640 px) und <key>-s.webp (360 px), verkleinert aus tiktok-<tt>.png */
     "bootcamp":        { name:"Bootcamp-Absolvent", tt:"bootcamp", flat:true, video:false, wear:false }   /* NUR Download bei Urkunde/Belohnungen, nicht in der App tragbar (Zofy 2.12.) */
   };
