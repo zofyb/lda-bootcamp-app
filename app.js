@@ -4377,10 +4377,11 @@ function rewardCard(email, mine){
     <div class="rwrow"><span>${ic("i-clock")} Live-Zeit</span><small>${fmtH(r.h)} / ${RW_HOURS} Std.${r.ok?" ✓":""}</small></div>${rwBar(r.h,RW_HOURS)}
     <div class="rwrow"><span>${ic("i-gem")} Diamanten</span><small>${fmtN(r.d)} / ${fmtN(goal[0])}${r.next?` bis ${r.next[2]} ${esc(r.next[1])}`:" · höchste Stufe"}</small></div>${rwBar(r.d,goal[0])}
     ${r.next&&r.got?`<p class="muted rwnext">Bis ${esc(r.next[1])} fehlten ${fmtN(r.missD)} 💎.</p>`:""}
+    ${r.got?`<p class="muted rwnext">Die Belohnung kommt im Laufe des nächsten Monats. Ein festes Datum gibt es nicht, aber sie kommt sicher.</p>`:""}
     <button class="btn ghost small" data-rwall="${esc(b.month)}|${r.d}|${r.ok?1:0}">Alle Live-Belohnungen</button></div>`;
 }
 function rwTable(d, ok){
-  return `<h2>Live-<em>Belohnungen</em></h2><p class="muted">Voraussetzung: mindestens ${RW_HOURS} Std. Live-Zeit im Monat. Dann zählt das Diamantenziel.</p>
+  return `<h2>Live-<em>Belohnungen</em></h2><p class="muted">Voraussetzung: mindestens ${RW_HOURS} Std. Live-Zeit im Monat. Dann zählt das Diamantenziel. Die Belohnung kommt im Laufe des nächsten Monats, ohne festes Datum, aber sicher.</p>
   <div class="rwtab">${REWARDS.map(r=>`<div class="${d>=r[0]?(ok?"on":"near"):""}"><span>💎 ${fmtN(r[0])}</span><b>${r[2]} ${esc(r[1])}</b></div>`).join("")}</div>`;
 }
 function rwView(){
