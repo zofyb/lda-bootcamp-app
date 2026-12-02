@@ -220,6 +220,10 @@ fieldset.qedit legend{font-size:12px;font-weight:600;color:var(--lilac);padding:
 .extras .paper{width:34px;height:44px}
 .extras .tag{font-size:10px;padding:2px 8px;margin-left:6px;vertical-align:middle}
 .row .actions{gap:6px;flex-wrap:nowrap}
+/* Knöpfe in der Kopfzeile: Titel behält Platz, Knöpfe rutschen aufs Handy in eine eigene Zeile darunter */
+.row .head:has(>.actions){flex-wrap:wrap}
+.row .head:has(>.actions)>b{flex:1 1 12em;min-width:0}
+.row .head>.actions{flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
 .paper.vid{background:linear-gradient(160deg,#3a1250,#12051a)}
 .paper.vid::after{content:"▶";background:none;inset:0;left:0;right:0;top:0;height:auto;display:grid;place-items:center;color:var(--gold);font-size:16px}
 /* Erinnerung, Belohnungen, Vorher-Nachher, Top 5, Umfrage */
