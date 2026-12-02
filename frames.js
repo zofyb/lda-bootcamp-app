@@ -443,7 +443,8 @@
                     tiktok-rookie.png = DER TikTok-Rahmen (Violettmetall, für alle Rookie-Themen gleich, Zofy 1.12.)
                     tiktok-bootcamp.png = Bootcamp-Rahmen (Abzeichen Bestanden, Zofy 2.12.)
                     tiktok-rauchglas.png = grauer Rauchglas-Rahmen für den Adventskalender (später, über advent.js)
-     Eintrag: "rookie-feuer": { name:"Feuerfuchs", lv:2, st:5 } */
+     Eintrag: "rookie-feuer": { name:"Feuerfuchs", lv:2, st:5 }
+     oy: optional, Bild um oy Einheiten nach unten versetzt (deckt dann y -150+oy..250+oy), wenn unten mehr Platz nötig ist */
   const FILE_FR = {
     "rookie-feuer":    { name:"Feuerfuchs",    lv:2, st:5, tt:"rookie" },
     "rookie-eis":      { name:"Schneeleopard", lv:2, st:5, tt:"rookie" },
@@ -451,6 +452,9 @@
     "rookie-natur":    { name:"Katta",         lv:2, st:3, tt:"rookie" },
     /* Bootcamp bestanden (Abzeichen): Schatzkammer-Ruine mit Torbogen, Kristall, Pangolin (Zofy 2.12.), nur App */
     "bootcamp-ruine":  { name:"Schatzkammer", st:1.7 },
+    /* Abzeichen Wunderkammer (4 verschiedene Geschenke bekommen): schwebende Regale, Baku auf der Wolke, nur App (Zofy 2.12.).
+       oy:40 = Bild sitzt 40 Einheiten tiefer (deckt y -110..290), weil Schlüssel-Podest und Flügel unten weiter reichen */
+    "abz-regal":       { name:"Wunderkammer", st:2, oy:40 },
     /* flat: runder Rahmen ohne Tier, in der App <key>.webp (640 px) und <key>-s.webp (360 px), verkleinert aus tiktok-<tt>.png */
     "bootcamp":        { name:"Bootcamp-Absolvent", tt:"bootcamp", flat:true, video:false, wear:false }   /* NUR Download bei Urkunde/Belohnungen, nicht in der App tragbar (Zofy 2.12.) */
   };
@@ -467,7 +471,7 @@
       if (round) return F.tt ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="${size}" height="${size}" aria-hidden="true"><image href="frames/tiktok-${F.tt}.png" x="0" y="0" width="200" height="200"/></svg>` : "";
       if (F.flat) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 260 260" width="${size}" height="${size}" aria-hidden="true"><image href="frames/${key}${size>=120?"":"-s"}.webp" x="-20" y="-20" width="240" height="240"/></svg>`;
       const vid=!still && (size>=120 || once || anim) && F.video!==false, img=`frames/${key}${size>=100?"":"-s"}.webp`;
-      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 260 260" width="${size}" height="${size}" aria-hidden="true" style="overflow:visible"${vid?` data-frvid="frames/${key}.mp4#t=${F.st||0}"${once?` data-fronce="1"`:""}`:""}><image href="${img}" x="-100" y="-150" width="400" height="400"/></svg>`; }
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 260 260" width="${size}" height="${size}" aria-hidden="true" style="overflow:visible"${vid?` data-frvid="frames/${key}.mp4#t=${F.st||0}"${F.oy?` data-froy="${F.oy}"`:""}${once?` data-fronce="1"`:""}`:""}><image href="${img}" x="-100" y="${-150+(F.oy||0)}" width="400" height="400"/></svg>`; }
     let s=F.svg("fr"+(uid++)+"_", !!round);
     if (still) s=s.replace(/<animate[^>]*\/>/g,"");
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${round?"0 0 200 200":"-30 -30 260 260"}" width="${size}" height="${size}" aria-hidden="true">${s}</svg>`;

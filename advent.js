@@ -474,7 +474,7 @@ async function profCanvas(noAva){
   if (!drawn){ g.fillStyle="#fff"; g.textAlign="center"; g.font=`800 ${Math.round(ar*.8)}px "Unbounded", Arial, sans-serif`; g.fillText(String(pubLabel().name).replace(/^@/,"").charAt(0).toUpperCase(), cx, cy+ar*.28); }
   g.restore();
   if (F){ try {
-    if (F.file){ const im=await loadImg(`frames/${fk}.webp`), s=fd/260; g.drawImage(im, cx-fd/2+(-100+30)*s, cy-fd/2+(-150+30)*s, 400*s, 400*s); }
+    if (F.file){ const im=await loadImg(`frames/${fk}.webp`), s=fd/260; g.drawImage(im, cx-fd/2+(-100+30)*s, cy-fd/2+(-150+(F.oy||0)+30)*s, 400*s, 400*s); }
     else { const su=URL.createObjectURL(new Blob([window.frameSvg(fk, fd, true)],{ type:"image/svg+xml" })); try { g.drawImage(await loadImg(su), cx-fd/2, cy-fd/2, fd, fd); } finally { URL.revokeObjectURL(su); } }
   } catch(e){ console.warn(e); } }
   /* Stufenzahl */

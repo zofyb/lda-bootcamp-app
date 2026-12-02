@@ -573,6 +573,7 @@ function frameVids(){
   document.querySelectorAll("svg[data-frvid]:not([data-frvon])").forEach(s=>{ s.dataset.frvon="1";
     if (document.querySelectorAll("canvas.frvcv").length>=2) return;
     const c=document.createElement("canvas"); c.className="frvcv"; c.setAttribute("aria-hidden","true"); s.after(c);
+    if (s.dataset.froy) c.style.top=((-150+ +s.dataset.froy+30)/260*100).toFixed(3)+"%";   /* Rahmen mit oy sitzt tiefer (frames.js) */
     const back=()=>{ s.style.visibility=""; c.remove(); };
     const pl=playAlphaVideo(c, s.dataset.frvid, back, ()=>{ s.style.visibility="hidden"; }, true); if (!pl) return back();
     /* data-fronce: genau eine Runde (10 s), dann steht wieder das Standbild an derselben Stelle */
