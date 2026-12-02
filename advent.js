@@ -64,6 +64,8 @@ const todayN = () => { const t=today(); if (t<`${YEAR}-12-01`) return 0; if (t>`
 /* ---------- Wer darf was ---------- */
 const creator = () => S.me?.role==="creator";
 const preview = () => !creator() || !!S.viewAs || !!S.me?.preview || !!window.__DEMO;
+/* Zofy 2.12.: Die Agenturleitung sieht den ganzen Kalender schon offen (nur Vorschau, nichts wird gespeichert) */
+const leadAll = () => S.real?.role==="lead";
 const PV = new Set();  /* in der Vorschau lokal geöffnet */
 const mine = () => S.me?.email;
 const openedEv = d => (S.xp||[]).find(x=>x.creator_email===mine() && x.kind==="advent" && x.ref===dayKey(d));
@@ -155,7 +157,7 @@ function nudgeWa(n){ window.open("https://wa.me/?text="+encodeURIComponent(nudge
 window.adventView = () => {
   const n=todayN();
   const doors = ORDER.map(d=>{
-    const st = isOpen(d) ? "open" : d>n ? "lock" : d===n ? "now" : lateOk(d) ? "late" : "gone";
+    const st = isOpen(d) ? "open" : leadAll() ? (d===n ? "now" : "free") : d>n ? "lock" : d===n ? "now" : lateOk(d) ? "late" : "gone";
     const lbl = st==="lock" ? `Türchen ${d}, öffnet am ${d}. Dezember` : st==="open" ? `Türchen ${d}, geöffnet` : st==="gone" ? `Türchen ${d}, verpasst` : `Türchen ${d} öffnen`;
     const big = d===24 || d===6 ? " big" : d===13 || d===20 ? " wide" : "", [sty,pos,rib]=LOOK[d];
     return `<button class="advd ${st}${big} s-${sty} p-${pos}" data-adv="${d}" aria-label="${lbl}"${st==="lock"||st==="gone"?" aria-disabled=\"true\"":""}>
@@ -284,9 +286,9 @@ async function shareWin(d){
 
 async function openDoor(d){
   const n=todayN(), x=D[d];
-  if (d>n){ toast(`Geduld! Türchen ${d} öffnet am ${d}. Dezember.`); return; }
-  if (d<n && !isOpen(d) && !lateOk(d)){ toast(`Türchen ${d} ist leider verpasst. Jedes Türchen geht nur an seinem Tag auf.`); return; }
-  if (n>24 && !active()){ toast("Der Adventskalender ist vorbei."); return; }
+  if (!leadAll() && d>n){ toast(`Geduld! Türchen ${d} öffnet am ${d}. Dezember.`); return; }
+  if (!leadAll() && d<n && !isOpen(d) && !lateOk(d)){ toast(`Türchen ${d} ist leider verpasst. Jedes Türchen geht nur an seinem Tag auf.`); return; }
+  if (!leadAll() && n>24 && !active()){ toast("Der Adventskalender ist vorbei."); return; }
   if (isOpen(d)){ const e=earned(d), pk=storeGet("ldb-adv-q-"+mine()+"-"+d); contentSheet(d, e, x.t==="quiz" ? (pk!=null?pk:(e!=null && e>=15?QUIZ_OK[d]:-1)) : null); return; }
   if (x.t==="quiz"){ contentSheet(d, null, null); return; }
   await claim(d, null);
