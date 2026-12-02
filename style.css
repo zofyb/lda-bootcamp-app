@@ -1659,4 +1659,4 @@ button.wt{cursor:pointer}
 .pez{display:flex;align-items:center;gap:10px;width:min(100%,320px);margin:0 auto}
 .pez input{flex:1;accent-color:#c24fe0}
 .pez span{font-weight:700;font-size:20px;opacity:.7}
-.frnews .frprev.big{margin-top:56px}
+.frnews .frprev.big{margin:56px 0 30px}
