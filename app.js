@@ -335,6 +335,7 @@ async function refresh(){
   S.noUpd19=!!(tk.error||mt.error||md.error); S.talks=tk.data||[]; S.mt=mt.data||[]; S.md=md.data||[];
   { const [af,an]=await Promise.all([ sb.from("auftraege").select("*").order("start",{ ascending:false }), sb.from("auftrag_nachweise").select("*") ]);
     S.noUpd38=!!(af.error||an.error); S.af=af.data||[]; S.an=an.data||[]; }
+  await rpLoad();
   const ba=await sb.from("boot_apps").select("*").order("created_at",{ ascending:false }); S.noUpd21=!!ba.error; S.bapps=ba.data||[];
   const tm=await sb.from("team").select("*").order("sort"); S.noUpd22=!!tm.error; S.team=tm.data||[]; S.noUpd23=S.noUpd22 || !!(await sb.from("team").select("email").limit(1)).error;
   if (!S.noUpd22 && S.real?.role==="lead"){ const bl=await sb.from("blocked").select("*").order("created_at"); S.blocked=bl.data||[]; } else S.blocked=[];
@@ -505,7 +506,7 @@ async function verifyCode(){
 
 /* ---------- Rahmen ---------- */
 const ic = (n, cls="") => `<svg class="ico ${cls}" aria-hidden="true"><use href="#${n}"/></svg>`;
-const LEAD_MORE = ["auftraege","advent","lounge","wand","faq","nutzung","memory","geschenke","mwand","lvrank","team","fragen","personen","themenedit","akademie","recruit","anim","match","erfolge","mteam","rw","reg","bapps"];
+const LEAD_MORE = ["meldungen","auftraege","advent","lounge","wand","faq","nutzung","memory","geschenke","mwand","lvrank","team","fragen","personen","themenedit","akademie","recruit","anim","match","erfolge","mteam","rw","reg","bapps"];
 function navItems(){
   const me=S.me;
   if (me.role==="creator") return [["start","i-home","Start"],["lernen","i-learn","Lernen"],["kalender","i-cal","Kalender"],["anim","i-spark","Animation"],...(S.noUpd5?[]:[["@kk","i-mail","Sag's uns"]]),["profil","i-user","Profil"]];
@@ -548,8 +549,8 @@ function render(keepScroll){
   const sw=$("#switch"); sw.innerHTML = switcher(); sw.hidden = !sw.innerHTML.trim();
   const st = me.role==="creator" && !me.preview ? streakInfo(me.email).cur : 0;
   who.innerHTML = me.role==="creator"
-    ? `<button class="chip invchip" id="inv-open" aria-label="Streamer einladen">${ic("i-rocket")}<span>Einladen</span></button>${waBtn()}<button class="hbtn helpbtn" id="bot-open" aria-label="Fragen & Antworten" title="Fragen & Antworten">?</button>${S.noUpd9?`<button class="avabtn" data-tab="profil" aria-label="Mein Profil">${esc(initialOf(me))}</button>`:`<button class="avabtn rg" data-tab="profil" aria-label="Mein Profil">${lvRing(me.email,46,{badge:false})}</button>`}`
-    : `${waBtn()}<button class="hbtn helpbtn" id="bot-open" aria-label="Fragen & Antworten" title="Fragen & Antworten">?</button><button class="hbtn share" id="share-app" aria-label="App teilen" title="App teilen">${ic("i-share")}</button><button class="avabtn hav" id="pw-open" aria-label="Mein Konto" title="${esc(S.real.name)} · Passwort">${avaInner(S.real)}</button><button class="hbtn" id="logout" aria-label="Abmelden" title="Abmelden">${ic("i-power")}</button>`;
+    ? `<button class="chip invchip" id="inv-open" aria-label="Streamer einladen">${ic("i-rocket")}<span>Einladen</span></button>${waBtn()}${rpBtn()}<button class="hbtn helpbtn" id="bot-open" aria-label="Fragen & Antworten" title="Fragen & Antworten">?</button>${S.noUpd9?`<button class="avabtn" data-tab="profil" aria-label="Mein Profil">${esc(initialOf(me))}</button>`:`<button class="avabtn rg" data-tab="profil" aria-label="Mein Profil">${lvRing(me.email,46,{badge:false})}</button>`}`
+    : `${waBtn()}${rpBtn()}<button class="hbtn helpbtn" id="bot-open" aria-label="Fragen & Antworten" title="Fragen & Antworten">?</button><button class="hbtn share" id="share-app" aria-label="App teilen" title="App teilen">${ic("i-share")}</button><button class="avabtn hav" id="pw-open" aria-label="Mein Konto" title="${esc(S.real.name)} · Passwort">${avaInner(S.real)}</button><button class="hbtn" id="logout" aria-label="Abmelden" title="Abmelden">${ic("i-power")}</button>`;
   if (me.role==="creator"){
     if (S.tab==="themen"){ S.tab="lernen"; S.learn="bootcamp"; }
     if (S.tab==="akademie"){ S.tab="lernen"; S.learn=S.learn==="quiz"?"quiz":"akademie"; }
@@ -568,7 +569,7 @@ function render(keepScroll){
   else if (S.tab==="kalender") html = calendarView();
   else if (S.tab==="termine") html = termView();
   else if (S.tab==="fuehrung" && S.real.role==="lead") html = leadView();
-  else html = ({ bewerten:pendingView, auftraege:auftraegeView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:()=>winsView(false), mwand:mwandView, geschenke:giftsView, memory:memoryView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView, nutzung:nutzungView, faq:faqView, stufen:stufenView, lounge:()=>loungeView(), wand:()=>wallView(), advent:()=>window.adventView?.()||"" }[S.tab] || pendingView)();
+  else html = ({ bewerten:pendingView, auftraege:auftraegeView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:()=>winsView(false), mwand:mwandView, geschenke:giftsView, memory:memoryView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView, nutzung:nutzungView, meldungen:reportsView, faq:faqView, stufen:stufenView, lounge:()=>loungeView(), wand:()=>wallView(), advent:()=>window.adventView?.()||"" }[S.tab] || pendingView)();
   if (!S.openArea && !S.creator && !S.pend && !S.qz && !navItems().some(x=>x[0]===S.tab))
     html = `<button class="btn ghost small back" data-tab="${me.role==="creator"?"start":"uebersicht"}">← Zurück</button>`+html;
   view.innerHTML = html;
@@ -1532,7 +1533,7 @@ function profileView(email){
 }
 function moreTiles(){
   const qn=S.questions.filter(qNew).length;
-  const it=[...(S.noUpd38?[]:[["auftraege","i-list","Aufgaben für Creator",aToReview().length]]),...(S.real?.role==="lead" && window.adventActive?.()?[["advent","i-gift","Adventskalender"]]:[]),...(S.real?.role==="lead"?[["nutzung","i-list","App-Nutzung"],["faq","i-chat","Fragen-Bot"]]:[]),["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(window.chatReady?.()?[["lounge","i-chat","Lounge-Chat",window.chatDot()],["wand","i-palette","Traumwand"]]:[]),...(S.noUpd24?[]:[["memory","i-game","Memory"]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.real?.role==="lead"&&!S.noUpd9?[["stufen","i-gift","Stufen-Belohnungen"]]:[]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
+  const it=[...(S.real?.role==="lead"&&!S.noUpd40?[["meldungen","i-tool","App-Meldungen",(S.rep||[]).filter(r=>r.status==="neu").length]]:[]),...(S.noUpd38?[]:[["auftraege","i-list","Aufgaben für Creator",aToReview().length]]),...(S.real?.role==="lead" && window.adventActive?.()?[["advent","i-gift","Adventskalender"]]:[]),...(S.real?.role==="lead"?[["nutzung","i-list","App-Nutzung"],["faq","i-chat","Fragen-Bot"]]:[]),["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(window.chatReady?.()?[["lounge","i-chat","Lounge-Chat",window.chatDot()],["wand","i-palette","Traumwand"]]:[]),...(S.noUpd24?[]:[["memory","i-game","Memory"]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.real?.role==="lead"&&!S.noUpd9?[["stufen","i-gift","Stufen-Belohnungen"]]:[]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
   return `<div class="tiles">${it.map(([k,i,l,n])=>`<button class="tile" data-tab="${k}"><span class="tic">${ic(i)}</span>${l}${n?`<i class="dot">${n}</i>`:""}</button>`).join("")}<a class="tile" href="${esc(MERCH_URL())}" target="_blank" rel="noopener"><span class="tic">${ic("i-heart")}</span>Merch-Shop</a>${waTile()}${partnerTiles()}</div>`;
 }
 function leadStart(){ if (S.me.role==="manager") return mgrStart(); const own=S.me.role==="lead" && !S.viewAs;
@@ -1660,7 +1661,7 @@ function leadDash(){
     ${remindRows(rem)}
     ${lvUpCards()}${S.viewAs?"":jubileeCards(S.real.email)+recapCard(S.real.email)}
     <div class="dcats">
-    ${dCat("todo","i-check","Zu erledigen",[[T("bewerten"),"Abgaben bewerten",c.open],[T("fragen"),"Nachrichten bei Sag's uns",c.qn],[T("recruit"),"Recruiting bestätigen",c.rf],[T("bapps"),"Bootcamp-Bewerbungen",c.bapps],[T("kalender"),"Kampagnen freigeben",c.drafts],[T("auftraege"),"Aufgaben-Nachweise prüfen",aToReview().length],[T("fuehrung"),"Aufgaben fällig",c.tasks]],"Alles erledigt",true)}
+    ${dCat("todo","i-check","Zu erledigen",[[T("bewerten"),"Abgaben bewerten",c.open],[T("fragen"),"Nachrichten bei Sag's uns",c.qn],[T("recruit"),"Recruiting bestätigen",c.rf],[T("bapps"),"Bootcamp-Bewerbungen",c.bapps],[T("kalender"),"Kampagnen freigeben",c.drafts],[T("auftraege"),"Aufgaben-Nachweise prüfen",aToReview().length],[T("meldungen"),"Neue App-Meldungen",lead&&!S.noUpd40?(S.rep||[]).filter(r=>r.status==="neu").length:0],[T("fuehrung"),"Aufgaben fällig",c.tasks]],"Alles erledigt",true)}
     ${dCat("cal","i-cal","Termine & Kampagnen",[[T("termine"),"1:1-Gespräche gebucht",c.bk],[T("kalender"),"Kampagnen laufen gerade",c.live]],"Gerade nichts geplant")}
     ${dCat("cr","i-people","Creator",[[T("personen"),"Creator registriert",c.regs,false],[T("personen"),"auf der Liste, noch nicht in der App",Math.max(0,c.list-c.regs),false],[T("match"),"neue Match-Anfragen",matchDot()],[T("erfolge"),"neue Erfolge",winDot()],[T("mwand"),"neu auf der Manager-Wand",mwDot()],...(S.real?.role==="lead"&&window.chatReady?.()?[[T("lounge"),"gemeldete Chat-Nachrichten",window.chatDot()]]:[])],"Noch keine Creator")}
     </div>`;
@@ -2668,7 +2669,7 @@ function eowCard(){
 }
 /* ---------- App-Nutzung: was jede Person an einem Tag in der App gemacht hat (nur Agenturleitung) ---------- */
 const USE_PAGE = { start:"Start", lernen:"Lernen", "lernen:bootcamp":"Bootcamp", "lernen:akademie":"Akademie", "lernen:quiz":"Quizze", kalender:"Kalender", anim:"Animationen", profil:"Profil", termine:"1:1-Termine", match:"Match-Börse", erfolge:"Erfolge-Wand", team:"Unser Team", geschenke:"Geschenke", memory:"Memory", folgen:"Follower",
-  uebersicht:"Start", creator:"Betreuung", bewerten:"Bewerten", fuehrung:"Führung", bootcamp:"Bootcamp-Übersicht", akademie:"Akademie", fragen:"Sag's uns & Umfrage", personen:"Teilnehmer", themenedit:"Themen & Start", bapps:"Bootcamp-Bewerbungen", recruit:"Recruiting", mwand:"Manager-Wand", mteam:"Manager-Rangliste", rw:"Live-Belohnungen", reg:"Registrierungen", lvrank:"App-Rangliste", nutzung:"App-Nutzung", faq:"Fragen-Bot", stufen:"Stufen-Belohnungen", quiz:"Quiz", hook:"Hook des Tages", impuls:"Impuls der Woche" };
+  uebersicht:"Start", creator:"Betreuung", bewerten:"Bewerten", fuehrung:"Führung", bootcamp:"Bootcamp-Übersicht", akademie:"Akademie", fragen:"Sag's uns & Umfrage", personen:"Teilnehmer", themenedit:"Themen & Start", bapps:"Bootcamp-Bewerbungen", recruit:"Recruiting", mwand:"Manager-Wand", mteam:"Manager-Rangliste", rw:"Live-Belohnungen", reg:"Registrierungen", lvrank:"App-Rangliste", nutzung:"App-Nutzung", meldungen:"App-Meldungen", faq:"Fragen-Bot", stufen:"Stufen-Belohnungen", quiz:"Quiz", hook:"Hook des Tages", impuls:"Impuls der Woche" };
 const USE_KIND = {
   open:["i-power","App geöffnet"], view:["i-grid","Seite"], play:["i-play","Video gestartet"], day:["i-power","War in der App (ohne Uhrzeit)"],
   "xp:login":["i-star","Tagesbonus abgeholt"], "xp:streak":["i-fire","7-Tage-Bonus abgeholt"], "xp:hook":["i-bulb","Hook des Tages angesehen"], "xp:impuls":["i-bulb","Impuls der Woche gelesen"],
@@ -3152,6 +3153,162 @@ async function sendQuestion(){
   const row={ body }; if (!S.noUpd7) row.kind=S.kkKind||"frage";
   const r=await sb.from("questions").insert(row); if (r.error) return fail(r.error);
   S.kkDraft=""; closeSheet(); toast("Danke! Deine Nachricht ist anonym angekommen. 💜");
+}
+
+/* ---------- App-Meldungen (Zofy 3.12., update-40): Problem oder Wunsch zur App, NICHT anonym.
+   Werkzeug-Symbol oben neben dem „?“. Text + bis zu 3 Screenshots; Seite und Gerät werden automatisch angehängt.
+   Nur die Agenturleitung sieht alle Meldungen (Mehr > App-Meldungen), setzt den Stand und kann antworten.
+   Die Antwort sieht nur, wer gemeldet hat. ---------- */
+const RP_KINDS = [["problem","Problem"],["wunsch","Wunsch"]];
+const RP_ST = [["neu","Neu"],["arbeit","In Arbeit"],["erledigt","Erledigt"]];
+const RP_MAX = 3;
+const rpLead = () => S.real?.role==="lead" && !S.viewAs;
+const rpMine = () => (S.rep||[]).filter(r=>r.author_email===S.me?.email);
+const rpNew = () => S.noUpd40 ? 0 : rpLead() ? (S.rep||[]).filter(r=>r.status==="neu").length : rpMine().filter(r=>r.answer && !r.answer_seen).length;
+function rpBtn(){
+  if (S.noUpd40) return "";
+  const n=rpNew(), t=rpLead()?"App-Meldungen":"Problem oder Wunsch zur App melden";
+  return `<button class="hbtn rpbtn" id="rp-open" aria-label="${t}" title="${t}">${ic("i-tool")}${n?`<i class="dot">${n}</i>`:""}</button>`;
+}
+async function rpLoad(){
+  const rp=await sb.from("app_reports").select("*").order("created_at",{ ascending:false });
+  S.noUpd40=!!rp.error; S.rep=rp.data||[];
+}
+function rpPage(){
+  if (S.openArea) return `Bootcamp, Thema ${S.openArea}`;
+  if (S.qz) return "Quiz";
+  if (S.creator) return "Creator-Ansicht";
+  if (S.pend) return "Bewerten";
+  const k=S.tab==="lernen" ? "lernen:"+(S.learn||"bootcamp") : S.tab;
+  return USE_PAGE[k] || USE_PAGE[S.tab] || S.tab || "";
+}
+function rpDevice(){
+  const u=navigator.userAgent||"";
+  const os=/iPad/.test(u)?"iPad":/iPhone|iPod/.test(u)?"iPhone":/Android/.test(u)?"Android":/Windows/.test(u)?"Windows":/Mac OS X|Macintosh/.test(u)?(navigator.maxTouchPoints>1?"iPad":"Mac"):/Linux/.test(u)?"Linux":"Gerät unbekannt";
+  const br=/Edg\//.test(u)?"Edge":/SamsungBrowser/.test(u)?"Samsung Internet":/OPR\//.test(u)?"Opera":/CriOS|Chrome\//.test(u)?"Chrome":/FxiOS|Firefox\//.test(u)?"Firefox":/Safari\//.test(u)?"Safari":"Browser";
+  const inst=matchMedia("(display-mode: standalone)").matches || navigator.standalone===true;
+  return `${os} · ${br} · ${inst?"installierte App":"im Browser"} · ${innerWidth}×${innerHeight}`.slice(0,300);
+}
+const rpKindL = k => (RP_KINDS.find(x=>x[0]===k)||RP_KINDS[0])[1];
+const rpStL = s => (RP_ST.find(x=>x[0]===s)||RP_ST[0])[1];
+function rpThumbs(){
+  const fs=S.rpDraft?.files||[];
+  return fs.map((f,i)=>`<span class="rpth"><img src="${f.url}" alt="Screenshot ${i+1}"><button class="rpx" data-rpunpend="${i}" aria-label="Screenshot entfernen">×</button></span>`).join("");
+}
+function rpAdd(files){
+  const d=S.rpDraft; if (!d) return;
+  const imgs=[...files].filter(f=>/^image\//.test(f.type||""));
+  if (!imgs.length) return toast("Bitte nur Bilder (Screenshots) anhängen.");
+  const room=RP_MAX-d.files.length;
+  if (room<=0) return toast(`Höchstens ${RP_MAX} Screenshots.`);
+  if (imgs.length>room) toast(`Höchstens ${RP_MAX} Screenshots. Die ersten ${room} sind dabei.`);
+  imgs.slice(0,room).forEach(f=>d.files.push({ f, url:URL.createObjectURL(f) }));
+  const p=$("#rp-pend"); if (p) p.innerHTML=rpThumbs();
+  const s=$("#rp-cnt"); if (s) s.textContent=`${d.files.length} / ${RP_MAX}`;
+}
+/* Screenshots verkleinern (lange Seite max. 1600 px, JPEG), damit das Hochladen auch im mobilen Netz schnell geht */
+async function rpShrink(file){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>rej(new Error("Bild konnte nicht gelesen werden.")); i.src=url; });
+    const M=1600, sc=Math.min(1, M/Math.max(img.naturalWidth, img.naturalHeight)), w=Math.round(img.naturalWidth*sc), h=Math.round(img.naturalHeight*sc);
+    const c=document.createElement("canvas"); c.width=w; c.height=h; c.getContext("2d").drawImage(img,0,0,w,h);
+    return await new Promise(r=>c.toBlob(r,"image/jpeg",.85));
+  } finally { URL.revokeObjectURL(url); }
+}
+function rpRow(r, lead){
+  const m=member(r.author_email), who=m ? (fullLabel(m)||label(m)) : "Unbekannt", role=m?.role==="manager"?" · Manager":m?.role==="lead"?" · Leitung":"";
+  const files=list(r.files);
+  return `<div class="panel stack rprow ${r.status}">
+    <div class="rphd"><span class="rpkind ${r.kind}">${r.kind==="wunsch"?ic("i-bulb"):ic("i-tool")} ${rpKindL(r.kind)}</span><span class="rpst ${r.status}">${rpStL(r.status)}</span><small class="muted">${fmtAgo(r.created_at)}</small></div>
+    ${lead?`<b class="rpwho">${esc(who)}<small class="muted">${role}</small></b>`:""}
+    <p class="rpbody">${esc(r.body)}</p>
+    ${files.length?`<div class="rpimgs">${files.map(f=>`<a data-path="${esc(f.path)}" target="_blank" rel="noopener"><img data-img="${esc(f.path)}" alt="Screenshot"></a>`).join("")}</div>`:""}
+    ${lead&&(r.page||r.device)?`<p class="rpctx">${r.page?`Seite: ${esc(r.page)}`:""}${r.page&&r.device?" · ":""}${esc(r.device||"")}</p>`:""}
+    ${lead?`<div class="seg rpseg" role="group" aria-label="Stand">${RP_ST.map(([v,l])=>`<button data-rpst="${esc(r.id)}" data-v="${v}" aria-pressed="${r.status===v}" ${S.viewAs?"disabled":""}>${l}</button>`).join("")}</div>
+      <label class="f" for="rpa-${esc(r.id)}">Antwort an ${esc(m?(pubName(m)||label(m)):"die Person")} (nur diese Person sieht die Antwort)<textarea id="rpa-${esc(r.id)}" maxlength="1000" rows="2" placeholder="z. B. Danke, ist behoben! Lade die App einmal neu.">${esc(r.answer||"")}</textarea></label>
+      <div class="actions"><button class="btn small" data-rpans="${esc(r.id)}" ${S.viewAs?"disabled":""}>Antwort speichern</button><button class="btn small danger" data-rpdel="${esc(r.id)}" ${S.viewAs?"disabled":""}>${S.confirmDelete==="rp"+r.id?"Wirklich löschen?":"Löschen"}</button></div>`
+      : r.answer?`<p class="feedback"><b>Antwort der Agenturleitung:</b> ${esc(r.answer)}</p>`:""}
+  </div>`;
+}
+function openRP(){
+  if (rpLead()){ closeSheet(); S.tab="meldungen"; S.creator=null; S.pend=null; S.openArea=null; return render(); }
+  if (!S.rpDraft) S.rpDraft={ kind:"problem", body:"", files:[] };
+  if (!S.rpAt) S.rpAt=rpPage();
+  const d=S.rpDraft, ro=readOnly()||S.me.preview, mine=rpMine(), pc=matchMedia("(hover: hover) and (pointer: fine)").matches;
+  sheet(`<div class="sh"><span class="eyebrow">App-Hilfe</span><h2>Problem oder <em>Wunsch</em></h2></div>
+    <p class="muted rplead">Etwas klappt in der App nicht, oder du wünschst dir etwas Neues? Schreib es uns. Dein Name wird mitgeschickt, damit wir nachfragen können.</p>
+    <div class="seg" role="group" aria-label="Art der Meldung">${RP_KINDS.map(([v,l])=>`<button data-rpk="${v}" aria-pressed="${d.kind===v}">${v==="wunsch"?ic("i-bulb"):ic("i-tool")} ${l}</button>`).join("")}</div>
+    <textarea id="rp-body" maxlength="2000" rows="4" placeholder="${d.kind==="wunsch"?"Was wünschst du dir für die App?":"Was ist passiert? Wo hast du getippt, was hast du erwartet?"}">${esc(d.body)}</textarea>
+    <label class="drop rpdrop" for="rp-file"><span class="ic">${ic("i-cam")}</span><strong>Screenshots anhängen</strong><small>Bis zu ${RP_MAX} Bilder${pc?" · am PC auch mit Strg+V einfügen":""} · <span id="rp-cnt">${d.files.length} / ${RP_MAX}</span></small>
+      <input id="rp-file" type="file" accept="image/*" multiple></label>
+    <div class="rpthumbs" id="rp-pend">${rpThumbs()}</div>
+    ${d.kind==="problem"?`<p class="rpctx">Wird automatisch mitgeschickt: Seite „${esc(S.rpAt)}“ · ${esc(rpDevice())}</p>`:""}
+    <button class="btn" id="rp-send" ${ro||S.rpBusy?"disabled":""}>${S.rpBusy?"Wird gesendet …":"Abschicken"}</button>
+    ${ro?`<p class="viewnote">In dieser Ansicht ist Abschicken gesperrt.</p>`:""}
+    ${mine.length?`<div class="wkh"><span>DEINE MELDUNGEN</span><small class="muted">Antworten siehst nur du</small></div><div class="stack">${mine.slice(0,10).map(r=>rpRow(r,false)).join("")}</div>`:""}`);
+  hydrate().catch(console.error);
+  /* Antworten gelten als gelesen, sobald das Fenster offen ist */
+  const unseen=mine.filter(r=>r.answer && !r.answer_seen);
+  if (unseen.length && !ro && !S.viewAs){
+    unseen.forEach(r=>{ r.answer_seen=true; if (!window.__DEMO) sb.from("app_reports").update({ answer_seen:true }).eq("id",r.id).then(x=>x.error&&console.warn(x.error)); });
+    const b=$("#rp-open"); if (b) b.outerHTML=rpBtn();
+  }
+}
+function rpCloseDraft(){ (S.rpDraft?.files||[]).forEach(f=>URL.revokeObjectURL(f.url)); S.rpDraft=null; S.rpAt=null; }
+async function sendRP(){
+  const d=S.rpDraft; if (!d || S.rpBusy || readOnly() || S.me.preview) return;
+  d.body=($("#rp-body")?.value||"").trim();
+  if (d.body.length<3) return toast(d.kind==="wunsch"?"Schreib bitte kurz, was du dir wünschst.":"Beschreib bitte kurz, was nicht klappt.");
+  S.rpBusy=true; openRP();
+  try{
+    const up=[], e=S.me.email;
+    for (const [i,x] of d.files.entries()){
+      const blob=await rpShrink(x.f).catch(()=>x.f), path=`${e}/meldung/${Date.now()}-${i+1}.jpg`;
+      if (!window.__DEMO){ const r=await sb.storage.from("nachweise").upload(path, blob, { contentType:blob.type||"image/jpeg" }); if (r.error) throw r.error; }
+      up.push({ path, name:x.f.name||`Screenshot ${i+1}`, type:blob.type||"image/jpeg", size:blob.size });
+    }
+    const row={ author_email:e, kind:d.kind, body:d.body, files:up, page:(S.rpAt||"").slice(0,120)||null, device:rpDevice() };
+    const r=await sb.from("app_reports").insert(row); if (r.error) throw r.error;
+    if (window.__DEMO){ const x=(window.__DEMO_DB.app_reports||[]).at(-1); if (x){ Object.assign(x,{ status:"neu", answer:null, answer_seen:true }); window.__DEMO_DB.app_reports.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)); } }
+    await rpLoad();
+    const k=d.kind; rpCloseDraft(); S.rpBusy=false; closeSheet(); render(true);
+    toast(k==="wunsch"?"Danke für deinen Wunsch! Die Agenturleitung schaut ihn sich an. 💜":"Danke! Die Agenturleitung schaut sich das Problem an. 💜");
+  } catch(err){ S.rpBusy=false; openRP(); fail(err); }
+}
+/* Leitung: alle Meldungen */
+function reportsView(){
+  if (S.real?.role!=="lead") return `<div class="panel"><p class="muted">Nur für die Agenturleitung.</p></div>`;
+  const head=`<div class="stack"><span class="eyebrow">Agenturleitung</span><h1>App-<em>Meldungen</em></h1><p class="muted">Probleme und Wünsche zur App, die Creator und Manager über das Werkzeug-Symbol oben geschickt haben. Nicht anonym. Deine Antwort sieht nur, wer gemeldet hat.</p></div>`;
+  if (S.noUpd40) return head+`<div class="panel"><p class="muted">Dafür fehlt noch das Datenbank-Update 40 (update-40-app-meldungen.sql).</p></div>`;
+  const all=S.rep||[], f=S.rpF||"offen", k=S.rpK||"alle";
+  const byK=all.filter(r=>k==="alle"||r.kind===k);
+  const sel=byK.filter(r=>f==="alle"||(f==="offen"?r.status!=="erledigt":r.status==="erledigt"));
+  const cnt=x=>byK.filter(r=>x==="alle"||(x==="offen"?r.status!=="erledigt":r.status==="erledigt")).length;
+  return head+`<div class="chips rpf">${[["offen","Offen"],["erledigt","Erledigt"],["alle","Alle"]].map(([v,l])=>`<button class="chip ${f===v?"on":""}" data-rpf="${v}">${l}<i class="dot">${cnt(v)}</i></button>`).join("")}
+      <span class="rpsep"></span>${[["alle","Alles"],["problem","Probleme"],["wunsch","Wünsche"]].map(([v,l])=>`<button class="chip ${k===v?"on":""}" data-rpkf="${v}">${l}</button>`).join("")}</div>
+    ${sel.length?`<div class="stack">${sel.map(r=>rpRow(r,true)).join("")}</div>`:`<div class="panel"><p class="muted">${f==="offen"?"Keine offenen Meldungen. 🎉":"Hier ist noch nichts."}</p></div>`}`;
+}
+async function rpSetStatus(id, v){
+  const r=(S.rep||[]).find(x=>String(x.id)===id); if (!r || S.viewAs || r.status===v) return;
+  const q=await sb.from("app_reports").update({ status:v }).eq("id",r.id); if (q.error) return fail(q.error);
+  r.status=v; render(true);
+}
+async function rpAnswer(id){
+  const r=(S.rep||[]).find(x=>String(x.id)===id); if (!r || S.viewAs) return;
+  const a=($(`#rpa-${CSS.escape(id)}`)?.value||"").trim();
+  const row={ answer:a||null }; if (a && r.status==="neu") row.status="arbeit";
+  const q=await sb.from("app_reports").update(row).eq("id",r.id); if (q.error) return fail(q.error);
+  if (window.__DEMO) Object.assign(r, row, { answered_at:a?new Date().toISOString():null, answer_seen:!a });
+  else await rpLoad();
+  render(true); toast(a?"Antwort gespeichert. Sie erscheint beim Werkzeug-Symbol der Person.":"Antwort entfernt.");
+}
+async function rpDelete(id){
+  const k="rp"+id; if (S.confirmDelete!==k){ S.confirmDelete=k; return render(true); } S.confirmDelete=null;
+  const r=(S.rep||[]).find(x=>String(x.id)===id); if (!r) return;
+  const q=await sb.from("app_reports").delete().eq("id",r.id); if (q.error) return fail(q.error);
+  const ps=list(r.files).map(f=>f.path).filter(Boolean); if (ps.length) sb.storage.from("nachweise").remove(ps).catch(()=>{});
+  S.rep=S.rep.filter(x=>x!==r); render(true); toast("Gelöscht.");
 }
 
 /* ---------- Fragen-Bot: feste Antworten aus faq.js plus beantwortete Fragen aus „Sag's uns“, ohne KI ---------- */
@@ -4957,6 +5114,15 @@ document.addEventListener("click", async e => {
   if (t.dataset.qcat) return catQ(t.dataset.qcat);
   if (t.dataset.qf){ S.qFilter=t.dataset.qf; return render(true); }
   if (t.id==="bot-open") return openBot();
+  if (t.id==="rp-open") return openRP();
+  if (t.dataset.rpk){ if (S.rpDraft){ S.rpDraft.body=$("#rp-body")?.value||""; S.rpDraft.kind=t.dataset.rpk; } return openRP(); }
+  if (t.dataset.rpunpend!=null && S.rpDraft){ const i=+t.dataset.rpunpend, x=S.rpDraft.files[i]; if (x) URL.revokeObjectURL(x.url); S.rpDraft.files.splice(i,1); S.rpDraft.body=$("#rp-body")?.value||""; return openRP(); }
+  if (t.id==="rp-send") return sendRP();
+  if (t.dataset.rpst) return rpSetStatus(t.dataset.rpst, t.dataset.v);
+  if (t.dataset.rpans) return rpAnswer(t.dataset.rpans);
+  if (t.dataset.rpdel) return rpDelete(t.dataset.rpdel);
+  if (t.dataset.rpf){ S.rpF=t.dataset.rpf; return render(true); }
+  if (t.dataset.rpkf){ S.rpK=t.dataset.rpkf; return render(true); }
   if (t.id==="bot-send") return botAsk($("#botq")?.value);
   if (t.dataset.botq) return botAsk(t.dataset.botq);
   if (t.id==="bot-all"){ S.bot.push({ html:`<p>Das sind alle Fragen, die ich kenne:</p><div class="bchips">${botList().map(f=>`<button class="chip" data-botq="${esc(f.q)}">${esc(f.q)}</button>`).join("")}</div>` }); return openBot(); }
@@ -5152,6 +5318,7 @@ document.addEventListener("change", e => {
     S.pending[n]=[...(S.pending[n]||[]), ...fs.filter(f=>f.size<=MAX_FILE)];
     e.target.value=""; $("#pend").innerHTML=pendList(n);
   }
+  if (e.target.id==="rp-file"){ const fs=[...e.target.files]; e.target.value=""; return rpAdd(fs); }
   if (e.target.id==="bs-file") return backstageRead();
   if (e.target.id==="ap-file"){ const fs=[...e.target.files], big=fs.filter(f=>f.size>MAX_FILE); e.target.value="";
     if (big.length) toast(`${big.map(f=>f.name).join(", ")} ist größer als 50 MB.`);
@@ -5169,8 +5336,15 @@ document.addEventListener("change", e => {
 });
 document.addEventListener("input", e => { if (e.target.id==="ap-note" || e.target.id==="ap-link") return apCheck();
   if (e.target.id==="an-body"){ anState().body=e.target.value; return; }
+  if (e.target.id==="rp-body" && S.rpDraft){ S.rpDraft.body=e.target.value; return; }
   if (e.target.id==="an-q"){ const N=anState(); N.q=e.target.value; N.body=$("#an-body")?.value??N.body; clearTimeout(S._anT); S._anT=setTimeout(()=>{ render(true); const i=$("#an-q"); if (i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); } },250); return; }
   if (e.target.id==="reg-q"){ S.regQ=e.target.value; clearTimeout(S._regT); S._regT=setTimeout(()=>{ render(true); const i=$("#reg-q"); if (i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); } },250); return; } if (e.target.id==="note"){ const c=$("#cnt"); if(c) c.textContent=`${e.target.value.length} / 1000`; } });
+/* App-Meldung: Screenshot am PC mit Strg+V einfügen */
+document.addEventListener("paste", e => {
+  if (!S.rpDraft || !$("#rp-body") || !$("#sheet.show")) return;
+  const fs=[...(e.clipboardData?.files||[])].filter(f=>/^image\//.test(f.type));
+  if (fs.length){ e.preventDefault(); rpAdd(fs); }
+});
 document.addEventListener("keydown", e => {
   if (e.key==="Escape"){ $("#win").classList.remove("show"); closeSheet(); }
   if (e.key!=="Enter") return;

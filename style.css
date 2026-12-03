@@ -1753,3 +1753,48 @@ button.wt{cursor:pointer}
 .lsteps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .lsteps li{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--soft)}
 .lsteps span{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--body);color:#fff;background:linear-gradient(135deg,var(--rose),var(--plum))}
+/* App-Meldungen (Zofy 3.12.): Werkzeug-Symbol oben, Formular und Liste der Leitung */
+.hbtn{position:relative}
+.hbtn.rpbtn{color:var(--lilac)}
+.hbtn.rpbtn .ico{width:19px;height:19px}
+.hbtn .dot{top:-5px;right:-6px}
+.rplead{margin:0}
+.rpdrop .ic .ico{width:26px;height:26px}
+.rpthumbs{display:flex;gap:10px;flex-wrap:wrap}
+.rpthumbs:empty{display:none}
+.rpth{position:relative;width:72px;height:96px;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.14);background:#0d0510}
+.rpth img{width:100%;height:100%;object-fit:cover;display:block}
+.rpx{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(13,5,16,.85);color:#fff;font:700 15px/24px var(--body);cursor:pointer;padding:0}
+.rpctx{margin:0;font-size:12px;opacity:.7;overflow-wrap:anywhere}
+.rprow{gap:10px}
+.rprow.erledigt{opacity:.72}
+.rphd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rphd small{margin-left:auto}
+.rpkind{display:inline-flex;align-items:center;gap:5px;font:700 12px var(--body);padding:3px 10px;border-radius:99px;background:rgba(230,168,247,.12);color:var(--lilac)}
+.rpkind.wunsch{background:rgba(255,176,23,.12);color:var(--gold)}
+.rpkind .ico{width:14px;height:14px}
+.rpst{font:600 11px var(--body);padding:3px 9px;border-radius:99px;border:1px solid rgba(255,255,255,.16)}
+.rpst.neu{border-color:var(--gold);color:var(--gold)}
+.rpst.erledigt{color:var(--ok,#5fe3a8);border-color:currentColor}
+.rpwho{display:block}
+.rpbody{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.rpimgs{display:flex;gap:8px;flex-wrap:wrap}
+.rpimgs a{display:block;width:86px;height:120px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.14);background:#0d0510}
+.rpimgs img{width:100%;height:100%;object-fit:cover;display:block}
+.rpf{align-items:center}
+.rpsep{width:1px;height:22px;background:rgba(255,255,255,.15);margin:0 4px}
+/* Kopfzeile auf schmalen Handys (Zofy 3.12.): mit dem Werkzeug-Symbol sind es bis zu 6 Knöpfe.
+   Knöpfe etwas kleiner und enger, damit alles in EINER Reihe bleibt und nichts umbricht. */
+@media (max-width:440px){
+  .top{gap:8px}
+  .top .who,.top .who:has(.hav){gap:6px;flex-wrap:nowrap}
+  .top .hbtn,.top .wabtn,.top .avabtn.hav{width:34px;height:34px}
+  .top .hbtn .ico{width:17px;height:17px}
+  .top .wabtn svg{width:20px;height:20px}
+  .invchip span{display:none}
+}
+@media (max-width:350px){
+  .top .who,.top .who:has(.hav){gap:4px}
+  .top .hbtn,.top .wabtn,.top .avabtn.hav{width:31px;height:31px}
+  .top .hbtn .ico{width:16px;height:16px}
+}

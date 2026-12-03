@@ -145,6 +145,12 @@ db.members.forEach(m=>{ if(m.role==="creator" && m.bootcamp===undefined) m.bootc
     ];
     db.xp_events.push({ creator_email:"c3@demo", kind:"auftrag", ref:"woche:"+mon, xp:15, created_at:hAgo(19) });
   }
+  /* App-Meldungen (update-40) */
+  db.app_reports=[
+    {id:"rp1", author_email:"c2@demo", kind:"problem", body:"Wenn ich im Kalender auf eine Kampagne tippe, springt die Seite nach oben und ich muss wieder runterscrollen.", files:[{path:"demo-w1",name:"Screenshot 1"}], page:"Kalender", device:"iPhone · Safari · installierte App · 390×844", status:"neu", answer:null, answer_seen:true, created_at:hAgo(2)},
+    {id:"rp2", author_email:"c5@demo", kind:"wunsch", body:"Kann man bei der Match-Börse auch sehen, wer gerade online ist? Das wäre mega praktisch.", files:[], page:"Match-Börse", device:"Android · Chrome · im Browser · 412×915", status:"arbeit", answer:"Super Idee, wir schauen uns das an!", answered_at:hAgo(5), answer_seen:false, created_at:hAgo(20)},
+    {id:"rp3", author_email:"lena@demo", kind:"problem", body:"Das Profilbild von einem meiner Creator lädt nicht.", files:[], page:"Betreuung", device:"Windows · Chrome · im Browser · 1536×730", status:"erledigt", answer:"Ist behoben, danke dir!", answered_at:hAgo(40), answer_seen:true, created_at:hAgo(48)},
+    {id:"rp4", author_email:"c1@demo", kind:"problem", body:"Mein Video beim Thema 3 startet nicht.", files:[], page:"Bootcamp, Thema 3", device:"iPhone · Safari · im Browser · 375×667", status:"erledigt", answer:"Danke! Lade die App einmal neu, dann geht es wieder.", answered_at:hAgo(70), answer_seen:false, created_at:hAgo(72)}];
   db.match_posts=[
     {id:"mp1", author_email:"c3@demo", handle:"jenny.mama", live_at:hAgo(0.5), rules:"Best of 3, wer verliert, singt ein Lied", note:"Bin gerade live, komm rein!", created_at:hAgo(1)},
     {id:"mp2", author_email:"c5@demo", handle:"sofia.sings", live_at:hIn(3), rules:"5 Runden, Verlierer macht eine Strafe", note:null, created_at:hAgo(2)},
