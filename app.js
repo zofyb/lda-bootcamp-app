@@ -2236,6 +2236,10 @@ function lvHex(i, size, locked){
 /* Schalter im Profil (pro Gerät): Fortschrittsbalken halb durchsichtig VOR dem Profilrahmen zeigen (Zofy 2.12.) */
 const ringFront = () => { try { return storeGet("ldb-ringfront")===true; } catch { return false; } };
 document.addEventListener("click", e=>{ const b=e.target?.closest?.("#ring-info"); if (!b) return; const h=b.parentElement.nextElementSibling; if (h?.classList.contains("ringhint")){ h.hidden=!h.hidden; b.setAttribute("aria-expanded", String(!h.hidden)); } });
+/* Optik-Schalter (Zofy 3.12.): "mn" = Mitternacht (Standard), "classic" = Klassisch; gespeichert pro Gerät */
+document.addEventListener("click", e=>{ const b=e.target?.closest?.(".lookpick [data-look]"); if (!b) return;
+  const k=b.dataset.look; document.documentElement.dataset.look=k; try { localStorage.setItem("lda-look", k); } catch {}
+  b.parentElement.querySelectorAll("[data-look]").forEach(x=>x.setAttribute("aria-pressed", String(x===b))); });
 document.addEventListener("change", e=>{ if (e.target?.id==="ring-front"){ try { storeSet("ldb-ringfront", !!e.target.checked); } catch {} render(true); } });
 function lvRing(email, size, opt={}){
   const m=member(email) || (S.me?.email===email ? S.me : null);
@@ -3262,6 +3266,9 @@ function rpSettings(){
   /* Zofy 3.12.: „App installieren“ gut sichtbar und farblich abgesetzt ganz oben, solange die App nicht installiert ist */
   if (!inst) out.push(`<button class="instcard setinst" data-install><img src="icons/icon-192.png" alt=""><span><b>App installieren</b><small>LIVEdream Academy mit Logo auf dein Handy, ganz ohne Browserleiste</small></span><i class="btn gold small">Installieren</i></button>`);
   out.push(`<div class="sec"><span>Darstellung</span></div>`);
+  /* Zofy 3.12.: Optik wählbar, gilt nur auf diesem Gerät */
+  const look=document.documentElement.dataset.look||"mn", lb=(k,n,x,c)=>`<button data-look="${k}" aria-pressed="${look===k}"><i>${c.map(v=>`<span style="background:${v}"></span>`).join("")}</i>${n}<small>${x}</small></button>`;
+  out.push(`<div class="setrow" style="flex-direction:column;align-items:stretch"><span class="dt"><b>Optik</b><small class="muted">Wie die App für dich aussieht. Gilt auf diesem Gerät.</small></span><div class="lookpick">${lb("mn","Mitternacht","Edel und ruhig",["#0d0a0e","#8b4fa6","#c9a45c"])}${lb("classic","Klassisch","Mit Funkeln",["#060208","#9b2fc9","#FFB017"])}</div></div>`);
   const snow=window.adventSnowBtn?.()||"";
   if (snow) out.push(row("❄️","Schneefall","Der Schnee aus dem Adventskalender, bis Ende Januar.",snow));
   if (me.role==="creator" && window.FRAMES && myFrames(me.email).length)

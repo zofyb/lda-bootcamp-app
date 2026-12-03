@@ -86,15 +86,18 @@
   }
   function draw(now){
     const dt = Math.min(3, (now - last) / 16.7); last = now;
-    cx.clearRect(0, 0, W, H); cx.globalCompositeOperation = "lighter";
+    cx.clearRect(0, 0, W, H);
+    if (document.documentElement.dataset.look === "mn") return; // Optik „Mitternacht“: ruhiger Hintergrund ohne Funkeln
+    cx.globalCompositeOperation = "lighter";
     // Leuchtfleck an Maus oder Finger: folgt weich, verblasst nach dem Loslassen
     const want = mouse.on && (mouse.touch ? now - mouse.t < 700 : true) ? 1 : 0;
     glow.a += (want - glow.a) * Math.min(1, .08 * dt);
     if (glow.x < -900){ glow.x = mouse.x; glow.y = mouse.y; }
     glow.x += (mouse.x - glow.x) * Math.min(1, .25 * dt); glow.y += (mouse.y - glow.y) * Math.min(1, .25 * dt);
-    if (glow.a > .01){ const gr = cx.createRadialGradient(glow.x, glow.y, 0, glow.x, glow.y, 170);
-      gr.addColorStop(0, `rgba(194,79,224,${.38 * glow.a})`); gr.addColorStop(.4, `rgba(155,47,201,${.16 * glow.a})`); gr.addColorStop(1, "rgba(155,47,201,0)");
-      cx.globalAlpha = 1; cx.fillStyle = gr; cx.fillRect(glow.x - 170, glow.y - 170, 340, 340); }
+    /* Zofy 3.12.: Leuchtpunkt unter Maus/Finger kleiner und weniger intensiv */
+    if (glow.a > .01){ const GR = 90, gr = cx.createRadialGradient(glow.x, glow.y, 0, glow.x, glow.y, GR);
+      gr.addColorStop(0, `rgba(170,80,220,${.16 * glow.a})`); gr.addColorStop(.45, `rgba(140,50,190,${.06 * glow.a})`); gr.addColorStop(1, "rgba(140,50,190,0)");
+      cx.globalAlpha = 1; cx.fillStyle = gr; cx.fillRect(glow.x - GR, glow.y - GR, GR * 2, GR * 2); }
     dim += ((now - lastScroll < 500 ? .35 : 1) - dim) * Math.min(1, (dim > .5 ? .25 : .06) * dt);
     const active = mouse.on && now - mouse.t < 1500, R = 130;
     for (const p of parts){
@@ -167,5 +170,6 @@
     cl.addEventListener("pointerup", end); cl.addEventListener("pointercancel", () => { if (drag) drag.moved = true; end(); });
     // Kurz auf den Schriftzug tippen = zurück zur Startseite
     lg.querySelector(".ltxt")?.addEventListener("click", () => window.LDA_APP?.goHome?.());
+    lg.querySelector(".lline")?.addEventListener("click", () => window.LDA_APP?.goHome?.());
   }
 })();
