@@ -65,7 +65,7 @@ window.LDA_FAQ = [
   { q:"Wo melde ich ein Problem mit der App?", k:["problem","fehler","bug","geht nicht","funktioniert nicht","kaputt","hängt","haengt","laedt","lädt","melden","screenshot","wunsch","idee","app","werkzeug","vorschlag"],
     a:"Tipp oben auf das Werkzeug-Symbol neben dem Fragezeichen. Wähle „Problem“ oder „Wunsch“, schreib kurz, was los ist, und häng bis zu 3 Screenshots an. Das ist nicht anonym, damit die Agenturleitung nachfragen kann. Seite und Gerät werden automatisch mitgeschickt. Die Antwort siehst nur du, wieder beim Werkzeug (ein Punkt zeigt dir, wenn eine neue da ist)." },
   { q:"Wo sind die Einstellungen?", k:["einstellungen","einstellung","schnee","schneefall","abmelden","ausloggen","logout","passwort","tour","app-tour","fortschrittsbalken","rahmen","ausschalten","einschalten"],
-    a:"Oben beim Werkzeug-Symbol neben dem Fragezeichen unter „Einstellungen & Hilfe“: Schneefall an oder aus, Fortschrittsbalken vor dem Rahmen, App-Tour, Fragen-Bot, App installieren, Passwort festlegen und Abmelden." },
+    a:"Oben beim Werkzeug-Symbol neben dem Fragezeichen unter „Einstellungen & Hilfe“: Fortschrittsbalken vor dem Rahmen, App-Tour, Fragen-Bot, App installieren, Passwort festlegen und Abmelden." },
   { q:"Wie kann ich anonym Feedback geben?", k:["anonym","feedback","kritik","wunsch","frage","sag's","sags","beschwerde","idee"],
     a:"Unter „Sag's uns“ kannst du anonym eine Frage, Kritik oder einen Wunsch schicken. Dein Name wird nicht gespeichert. Beantwortete Fragen erscheinen dort für alle.", who:"creator" },
   { q:"Kann ich das Profil von anderen ansehen?", k:["profil","andere","ansehen","stufe","abzeichen","wer ist","person","antippen","streamer ansehen"],

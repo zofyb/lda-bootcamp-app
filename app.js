@@ -652,7 +652,7 @@ function rpNews(){
     sheet(`<div class="bcpop"><span class="bcic">${ic("i-tool")}</span>
       <span class="eyebrow">Neu in der App</span><h2>Problem mit der App? <em>Sag es uns!</em></h2>
       <p>Oben neben dem Fragezeichen gibt es jetzt das <b>Werkzeug</b>. Darüber meldest du Probleme mit der App oder schickst uns Wünsche, mit Text und bis zu 3 Screenshots. Die Agenturleitung antwortet dir direkt dort.</p>
-      <p class="muted">Dort findest du jetzt auch alle Einstellungen, zum Beispiel App installieren, Schnee, App-Tour, Passwort und Abmelden.</p>
+      <p class="muted">Dort findest du jetzt auch alle Einstellungen, zum Beispiel App installieren, App-Tour, Passwort und Abmelden.</p>
       <div class="frnbtns"><button class="btn gold" data-rpnews="go">Ansehen</button><button class="btn ghost" data-rpnews="ok">Alles klar</button></div></div>`, true);
   }, 2500);
 }
@@ -1546,7 +1546,7 @@ function profileView(email){
   <div class="hexes">${bs.map(hexBadge).join("")}</div>
   ${bs.some(b=>b.fr)?`<p class="muted bdleg"><i class="bdfr" aria-hidden="true"></i> Abzeichen mit goldenem Ring schenken dir einen Profilrahmen für die App.</p>`:""}
   ${unlocksBlock(email)}
-  ${own ? `<button class="setcard" data-rpopen="1"><span class="kic">${ic("i-tool")}</span><span><b>Einstellungen & Hilfe</b><small class="muted">Schnee, App-Tour, Passwort, Abmelden und mehr findest du jetzt oben beim Werkzeug.</small></span>${ic("i-chev")}</button>` : ""}
+  ${own ? `<button class="setcard" data-rpopen="1"><span class="kic">${ic("i-tool")}</span><span><b>Einstellungen & Hilfe</b><small class="muted">App-Tour, Passwort, Abmelden und mehr findest du jetzt oben beim Werkzeug.</small></span>${ic("i-chev")}</button>` : ""}
   ${own && !(matchMedia("(display-mode: standalone)").matches || navigator.standalone===true) ? `<button class="instcard" data-install><img src="icons/icon-192.png" alt=""><span><b>App installieren</b><small>LIVEdream Academy mit Logo auf dein Handy, ganz ohne Browserleiste</small></span><i class="btn gold small">Installieren</i></button>` : ""}`;
 }
 function moreTiles(){
