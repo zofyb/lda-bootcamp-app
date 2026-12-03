@@ -853,6 +853,7 @@ const ytId = u => (String(u||"").match(/(?:youtu\.be\/|v=|\/shorts\/|\/embed\/|\
 /* Akademie-Inhalte, die ein Creator wirklich sehen und antippen kann (zählen für EP und den Punkt auf der Kachel):
    ohne Belohnungen, Varianten, Stufen-Freischaltungen und Bootcamp-/Team-Inhalte; TikTok-Videos nur mit Link */
 const akItems = () => S.extras.filter(x=>x.kind!=="reward" && !x.variant && x.level==null && audOf(x)==="all"
+  && !(isLgCat(x.category) && x.path && x.path!=="youtube")
   && (x.kind==="tiktok" ? !!x.link : !!(ytId(x.link) || (x.path && x.path!=="youtube"))));
 function akSeen(id){
   award("extra", String(id)).then(n=>{ if (n) render(true); });
@@ -1263,7 +1264,7 @@ function logosBlock(ups, lead){
   const fixed=LOGOS.map(([f,t,k])=>`<a class="logo-dl" href="logos/${f}" download="${f}"><span class="lgimg"><img src="logos/${f}" alt="${esc(t)}" loading="lazy"></span><b>${esc(t)}</b><small class="muted">${esc(k)}</small><span class="chip">Herunterladen</span></a>`);
   const more=ups.map(x=>{ const img=/\.(png|webp|gif|jpe?g|svg)$/i.test(x.path||""), name=(String(x.title||"LIVEdream").replace(/[^\wäöüÄÖÜß -]+/g,"").trim().replace(/\s+/g,"-")||"LIVEdream")+"."+(String(x.path).match(/\.([a-z0-9]{2,5})$/i)?.[1]||"png").toLowerCase();
     return `<div class="logo-dl"><span class="lgimg">${img?`<img data-dlimg="${esc(x.path)}" alt="${esc(x.title)}">`:`<span class="lgfile">${ic(isVid(x.path)?"i-play":"i-list")}<small>${esc(fileKind(x.path))}</small></span>`}</span><b>${esc(x.title)}</b><small class="muted">${esc(x.note||fileKind(x.path))}</small>
-      <a class="chip" data-dlfile="${esc(x.path)}" data-dlx="${esc(x.id)}" data-dlname="${esc(name)}" download="${esc(name)}">Herunterladen</a>${lead?`<button class="chip" data-delextra="${esc(x.id)}">${S.confirmDelete===x.id?"Wirklich löschen?":"Löschen"}</button>`:""}</div>`; });
+      <a class="chip" data-dlfile="${esc(x.path)}" data-dlname="${esc(name)}" download="${esc(name)}">Herunterladen</a>${lead?`<button class="chip" data-delextra="${esc(x.id)}">${S.confirmDelete===x.id?"Wirklich löschen?":"Löschen"}</button>`:""}</div>`; });
   return `<div class="wkh"><span>LOGOS UND OVERLAYS ZUM HERUNTERLADEN</span><small class="muted">Für Profil, Live und Videos</small></div>
     <div class="logos">${fixed.concat(more).join("")}</div>
     <p class="muted lgnote">Die Dateien laden mit transparentem Hintergrund herunter (PNG). Auf dem iPhone findest du sie danach in der App „Dateien“ unter Downloads. Bitte nur für LIVEdream verwenden und nicht verändern.${lead?` Neue Logos oder Overlays lädst du oben unter „Inhalt hinzufügen“ mit der Rubrik „${LG_CAT}“ hoch, am besten als PNG mit transparentem Hintergrund.`:""}</p>`;
@@ -1275,7 +1276,7 @@ function academyView(){
   const lgUps=xs.filter(x=>isLgCat(x.category) && x.path && x.path!=="youtube"), groups={};
   xs.filter(x=>!lgUps.includes(x)).forEach(x=>{ (groups[x.category||"Allgemein"] ||= []).push(x); });
   let h=`<div class="stack"><span class="eyebrow">LIVEdream Academy</span><h1>Die <em>Akademie</em></h1>
-    <p class="muted">Schulungen, Videos und Infos. Immer offen.${staff?"":" Für jeden Inhalt, den du zum ersten Mal öffnest oder herunterlädst, gibt es einmal 15 EP."}</p></div>` + ttStrip(0) + (lead && !S.noUpd11 ? ttAdmin() : "") + (staff ? quizCards() : "");
+    <p class="muted">Schulungen, Videos und Infos. Immer offen.${staff?"":" Für jeden Inhalt, den du zum ersten Mal öffnest, gibt es einmal 15 EP. Logos und Overlays zählen nicht dazu."}</p></div>` + ttStrip(0) + (lead && !S.noUpd11 ? ttAdmin() : "") + (staff ? quizCards() : "");
   if (lead) h += S.noRoster ? `<div class="panel"><p class="err">Zuerst update-6.sql in Supabase ausführen, dann kannst du hier Inhalte hochladen.</p></div>` : `<div class="panel stack"><h2>Inhalt hinzufügen</h2>
     <div class="grid2"><label class="f" for="ak-title">Titel<input id="ak-title" type="text" placeholder="z. B. Schulung Videoproduktion"></label>
     <label class="f" for="ak-cat">Rubrik<input id="ak-cat" type="text" list="ak-cats" placeholder="z. B. Schulungen"><datalist id="ak-cats">${[...new Set(S.extras.map(x=>x.category).filter(Boolean).concat(["Schulungen","Infos","Videos",LG_CAT]))].map(c=>`<option value="${esc(c)}">`).join("")}</datalist></label>
@@ -5023,9 +5024,7 @@ document.addEventListener("click", async e => {
   if (t.id==="av-cancel"){ S.avEdit=null; return render(true); }
   if (t.dataset.avoff) return toggleOff(t.dataset.avoff);
   if (t.dataset.bkfree) return freeBooking(t.dataset.bkfree);
-  if (t.dataset.tt){ akSeen(t.dataset.tt); return; }
-  if (t.dataset.dlx){ if (!t.href){ e.preventDefault(); toast("Lädt noch, bitte gleich nochmal tippen."); return; } akSeen(t.dataset.dlx); return; }
-  if (t.dataset.bd){ try { sheet(badgeInfo(JSON.parse(t.dataset.bd)), true); } catch(_){} return; }
+  if (t.dataset.tt){ akSeen(t.dataset.tt); return; }  if (t.dataset.bd){ try { sheet(badgeInfo(JSON.parse(t.dataset.bd)), true); } catch(_){} return; }
   if (t.dataset.qzshow){ const q=QZ().find(x=>x.id===t.dataset.qzshow), r=qzRes(t.dataset.who||S.me.email, q?.id); if (q&&r) return sheet(quizResult(q, r.result, false, r.scores?._second)); return; }
   if (t.dataset.learn){ S.learn=t.dataset.learn; S.qz=null; return render(); }
   if (t.id==="rw-open") return sheet(`<div class="stack">${rewardsBlock(S.me.email)}</div>`);
