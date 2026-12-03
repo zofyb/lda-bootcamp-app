@@ -1873,7 +1873,7 @@ button.wt{cursor:pointer}
 .top:has(#toplogo:not([hidden])){position:relative;margin:calc(-1*max(20px,env(safe-area-inset-top))) 0 14px;padding:calc(max(20px,env(safe-area-inset-top)) - 6px) 0 12px;isolation:isolate}
 .top:has(#toplogo:not([hidden]))::before{content:"";position:absolute;inset:0 calc(-50vw + 50%);z-index:-1;background:var(--barbg,rgba(14,6,18,.82));border-bottom:1px solid var(--barline,rgba(255,255,255,.08))}
 .top .tlogo .lline{display:none}
-/* ===== Optik „Mitternacht“ (Zofy 3.12., Entwurf A): edel und ruhig – Orbitron + Inter, fast schwarz, gedecktes Lila, Champagner-Gold ===== */
+/* ===== Optik „Dunkel“ (Zofy 3.12., Entwurf A, intern "mn"): edel und ruhig – Orbitron + Inter, fast schwarz, gedecktes Lila, Champagner-Gold ===== */
 html[data-look="mn"]{--bg:#0d0a0e;--panel:#161218;--panel2:#1b161d;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
   --fg:#f3eef4;--soft:#d6ccd9;--muted:#8f8494;--plum:#553170;--orchid:#c9a45c;--rose:#553170;--lilac:#c9a45c;--gold:#c9a45c;
   --edge:linear-gradient(transparent,transparent);--head:"Orbitron","Inter",sans-serif;--body:"Inter",system-ui,sans-serif;

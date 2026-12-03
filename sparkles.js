@@ -87,7 +87,7 @@
   function draw(now){
     const dt = Math.min(3, (now - last) / 16.7); last = now;
     cx.clearRect(0, 0, W, H);
-    if (document.documentElement.dataset.look === "mn") return; // Optik „Mitternacht“: ruhiger Hintergrund ohne Funkeln
+    if (document.documentElement.dataset.look === "mn") return; // Optik „Dunkel“: ruhiger Hintergrund ohne Funkeln
     cx.globalCompositeOperation = "lighter";
     // Leuchtfleck an Maus oder Finger: folgt weich, verblasst nach dem Loslassen
     const want = mouse.on && (mouse.touch ? now - mouse.t < 700 : true) ? 1 : 0;
