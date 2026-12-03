@@ -580,7 +580,7 @@ function render(keepScroll){
   afterRender(); watchAni(); fab(); useTrackView();
   hydrate().catch(console.error);
   window.tourAuto?.(); pwAsk();
-  autoDraw(); frameNews(); bootNews(); frameVids(); window.adventIntro?.(); fitNames();
+  autoDraw(); frameNews(); bootNews(); rpNews(); frameVids(); window.adventIntro?.(); fitNames();
 }
 /* Stufen-Titel (Newcomer, Rising Star …) neben dem Profilbild: Schrift so groß wie möglich, aber immer ganz lesbar (Zofy 2.12.) */
 function fitNames(){
@@ -640,6 +640,22 @@ function frameNews(){
 /* Bootcamp-Bewerbung (Zofy 2.12.): Pop-up höchstens einmal pro Woche bis zum Bewerbungsschluss, nur für Creator, die sich bewerben können.
    Wartet, bis andere Fenster (Rahmen, Tour, Ziehung) zu sind. Gemerkt pro Gerät und Woche. */
 let bcNewsDone=false, bcNewsWait=null;
+/* Info-Fenster (Zofy 3.12.): einmal pro Person erklären, dass Probleme und Wünsche jetzt übers Werkzeug oben gehen */
+let rpNewsDone=false, rpNewsWait=null;
+function rpNews(){
+  if (rpNewsDone || rpNewsWait || !S.me || S.noUpd40 || S.viewAs || S.me.preview || S.real?.email!==S.me.email || S.real?.role==="lead") return;
+  const key="ldb-rpnews-"+S.me.email;
+  if (storeGet(key)){ rpNewsDone=true; return; }
+  rpNewsWait=setTimeout(()=>{ rpNewsWait=null;
+    if ((!frNewsDone && window.FRAMES) || autoDrawT || bcNewsWait || document.querySelector("#sheet.show, .tour, #win.show") || S.openArea || S.qz) return rpNews();
+    rpNewsDone=true; storeSet(key, 1);
+    sheet(`<div class="bcpop"><span class="bcic">${ic("i-tool")}</span>
+      <span class="eyebrow">Neu in der App</span><h2>Problem mit der App? <em>Sag es uns!</em></h2>
+      <p>Oben neben dem Fragezeichen gibt es jetzt das <b>Werkzeug</b>. Darüber meldest du Probleme mit der App oder schickst uns Wünsche, mit Text und bis zu 3 Screenshots. Die Agenturleitung antwortet dir direkt dort.</p>
+      <p class="muted">Dort findest du jetzt auch alle Einstellungen, zum Beispiel App installieren, Schnee, App-Tour, Passwort und Abmelden.</p>
+      <div class="frnbtns"><button class="btn gold" data-rpnews="go">Ansehen</button><button class="btn ghost" data-rpnews="ok">Alles klar</button></div></div>`, true);
+  }, 2500);
+}
 function bootNews(){
   if (bcNewsDone || bcNewsWait || !S.me || S.viewAs || S.real?.email!==S.me.email || !mayApply() || !applyUntil() || !startDate()) return;
   const key="ldb-bcpop-"+S.me.email+"-"+curRound();
@@ -5360,6 +5376,7 @@ document.addEventListener("click", async e => {
   if (t.dataset.qcat) return catQ(t.dataset.qcat);
   if (t.dataset.qf){ S.qFilter=t.dataset.qf; return render(true); }
   if (t.id==="bot-open") return openBot();
+  if (t.dataset.rpnews){ closeSheet(); if (t.dataset.rpnews==="go") setTimeout(()=>openRP("rep"),250); else { const b=$("#rp-open"); if (b){ b.classList.add("rppulse"); setTimeout(()=>b.classList.remove("rppulse"),4200); } } return; }
   if (t.id==="rp-open" || t.dataset.rpopen){ S.rpTab=null; return openRP(); }
   if (t.dataset.rptab){ if (S.rpDraft) S.rpDraft.body=$("#rp-body")?.value??S.rpDraft.body; return openRP(t.dataset.rptab); }
   if (t.id==="rp-list"){ closeSheet(); S.tab="meldungen"; S.creator=null; S.pend=null; S.openArea=null; return render(); }

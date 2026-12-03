@@ -1856,3 +1856,5 @@ button.wt{cursor:pointer}
 .setcard small{font-size:12.5px}
 .setcard>.ico{width:18px;height:18px;opacity:.6}
 .setlist .instcard.setinst{margin:2px 0 4px;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.hbtn.rppulse{animation:rpPulse 1.4s ease-in-out 3}
+@keyframes rpPulse{0%,100%{box-shadow:0 0 0 0 rgba(230,168,247,0)}50%{box-shadow:0 0 0 6px rgba(230,168,247,.35)}}
