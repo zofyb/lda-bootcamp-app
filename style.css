@@ -1798,3 +1798,25 @@ button.wt{cursor:pointer}
   .top .hbtn,.top .wabtn,.top .avabtn.hav{width:31px;height:31px}
   .top .hbtn .ico{width:16px;height:16px}
 }
+/* Einstellungen & Hilfe (Zofy 3.12.): beim Werkzeug oben statt im Profil */
+.rptabs{flex-wrap:wrap}
+.rptabs button{display:inline-flex;align-items:center;gap:6px}
+.rptabs .ico{width:15px;height:15px}
+.setlist{display:flex;flex-direction:column;gap:8px}
+.setlist .sec{margin:8px 0 0}
+.setrow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.setrow .kic{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;background:rgba(230,168,247,.1);color:var(--lilac);font-size:17px}
+.setrow .kic .ico{width:18px;height:18px}
+.setrow .dt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.setrow .dt small{font-size:12px;line-height:1.35}
+.setctl{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none}
+.setctl .btn{white-space:nowrap}
+.setchk{display:flex;align-items:center;gap:8px;cursor:pointer}
+.setchk input{width:18px;height:18px;accent-color:var(--rose,#d6409f);flex:none}
+@media (max-width:359px){ .setrow{flex-wrap:wrap} .setctl{width:100%;justify-content:flex-start;padding-left:48px} }
+.setcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:16px;cursor:pointer;color:inherit;font:inherit;background:rgba(255,255,255,.04);border:1px solid rgba(230,168,247,.22)}
+.setcard .kic{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;background:rgba(230,168,247,.1);color:var(--lilac)}
+.setcard .kic .ico{width:19px;height:19px}
+.setcard>span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:2px}
+.setcard small{font-size:12.5px}
+.setcard>.ico{width:18px;height:18px;opacity:.6}
