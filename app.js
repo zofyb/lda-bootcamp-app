@@ -1526,7 +1526,7 @@ function moreTiles(){
   return `<div class="tiles">${it.map(([k,i,l,n])=>`<button class="tile" data-tab="${k}"><span class="tic">${ic(i)}</span>${l}${n?`<i class="dot">${n}</i>`:""}</button>`).join("")}<a class="tile" href="${esc(MERCH_URL())}" target="_blank" rel="noopener"><span class="tic">${ic("i-heart")}</span>Merch-Shop</a>${waTile()}${partnerTiles()}</div>`;
 }
 function leadStart(){ if (S.me.role==="manager") return mgrStart(); const own=S.me.role==="lead" && !S.viewAs;
-  return teamNudge() + leadDash() + (own ? riserBlock(S.real.email) : "") + giftCard() + eowCard() + (own ? mBadgeBlock(S.real.email) : "") + (S.me.role==="lead" ? `<div class="sec"><span>Bereiche</span></div>${moreTiles()}${tourCards()}` : ""); }
+  return teamNudge() + leadDash() + (own ? riserBlock(S.real.email) : "") + giftCard() + (S.me.role==="lead" ? aTile(S.me.email) : "") + eowCard() + (own ? mBadgeBlock(S.real.email) : "") + (S.me.role==="lead" ? `<div class="sec"><span>Bereiche</span></div>${moreTiles()}${tourCards()}` : ""); }
 function tourCards(){
   if (S.real?.role!=="lead" || S.viewAs) return "";
   const c=(r,t,x)=>`<button class="tcard" data-tourprev="${r}"><span class="tci">${ic("i-compass")}</span><span><b>${t}</b><small>${x}</small></span><span class="tplay">${ic("i-play")}</span></button>`;
@@ -4385,11 +4385,7 @@ function mgrBlock(mgr){
         <li>Tagesbonus beim Öffnen der App: <b>${DAILY_XP}</b>, am 7. Tag in Folge <b>${WEEK_XP}</b> extra</li></ul>
         <small class="muted">Nur du und die Agenturleitung sehen deine Stufe.</small></details>
     </div>
-    ${!S.noUpd38?(()=>{ const mine=(S.af||[]).filter(a=>a.author_email===mgr && todayKey()<aEndOf(a)), rv=aToReview().length;
-      return `<button class="panel stack mtask atile" data-tab="auftraege"><span class="eyebrow">Aufgaben für deine Creator</span>
-        <h2>${mine.length?`${mine.length} ${mine.length===1?"Aufgabe läuft":"Aufgaben laufen"}`:"Noch keine Aufgabe gestellt"}${rv?` · <em>${rv} prüfen</em>`:""}</h2>
-        <small class="muted">Tages-, Wochen- oder Monatsaufgabe an alle oder einzelne Creator. Du bekommst ${MXP.task} Punkte pro Aufgabe plus ${MXP.done} für jeden genehmigten Nachweis.</small>
-        <span class="btn small">${ic("i-list")} Aufgaben öffnen</span></button>`; })():`<div class="panel stack mtask">
+    ${!S.noUpd38?aTile(mgr):`<div class="panel stack mtask">
       <div class="sh"><span class="eyebrow">Wochenaufgabe für deine Creator</span>${t?`<h2>${doneOf(t.id).length} von ${peopleOf(mgr).length} erledigt</h2>`:`<h2>Noch keine Aufgabe diese Woche</h2>`}</div>
       ${t?`<p class="mtbody">${esc(t.body)}</p><div class="btns"><button class="chip" data-mtdel="${esc(t.id)}">${S.confirmDelete==="mt"+t.id?"Wirklich löschen?":"Löschen"}</button></div>`
         :`<label class="f" for="mt-body">Etwas Entspanntes für diese Woche<textarea id="mt-body" maxlength="300" rows="2" placeholder="z. B. Poste diese Woche ein Video mit Text-Hook und schick mir den Link."></textarea></label>
@@ -4475,6 +4471,15 @@ const aToReview = () => S.noUpd38 || S.me?.role==="creator" ? [] : (S.an||[]).fi
 const aWho = a => a.author_email===S.me.email ? "dir" : (member(a.author_email)?.role==="lead" ? "der Leitung" : firstName(member(a.author_email)));
 const aTargetTxt = a => a.target==="alle" ? "alle Creator" : a.target==="team" ? `alle Creator von ${a.author_email===S.me.email?"dir":firstName(member(a.author_email))}` : `${(a.recipients||[]).length} ausgewählte Creator`;
 
+/* Kasten „Aufgaben für Creator“ auf dem Start: Manager unter ihrer Stufe, Leitung unter „Geschenke schicken“ (Zofy 3.12.) */
+function aTile(who){
+  if (S.noUpd38) return "";
+  const lead=S.me.role==="lead", mine=(S.af||[]).filter(a=>(lead || a.author_email===who) && todayKey()<aEndOf(a)), rv=aToReview().length;
+  return `<button class="panel stack mtask atile" data-tab="auftraege"><span class="eyebrow">Aufgaben für ${lead?"eure":"deine"} Creator</span>
+    <h2>${mine.length?`${mine.length} ${mine.length===1?"Aufgabe läuft":"Aufgaben laufen"}`:"Noch keine Aufgabe gestellt"}${rv?` · <em>${rv} prüfen</em>`:""}</h2>
+    <small class="muted">${lead?"Tages-, Wochen- oder Monatsaufgabe an alle Creator, eine Manager-Gruppe oder einzelne. Erst wenn ihr genehmigt, gibt es EP.":`Tages-, Wochen- oder Monatsaufgabe an alle oder einzelne Creator. Du bekommst ${MXP.task} Punkte pro Aufgabe plus ${MXP.done} für jeden genehmigten Nachweis.`}</small>
+    <span class="btn small">${ic("i-list")} Aufgaben öffnen</span></button>`;
+}
 /* Creator: laufende Aufgaben auf der Startseite */
 function myAuftraege(em){
   if (S.noUpd38 || !S.af) return [];
