@@ -1919,3 +1919,8 @@ html[data-look="mn"] .badges span.on{box-shadow:none}
 .lookpick i{display:flex;gap:4px}
 .lookpick i span{width:18px;height:18px;border-radius:50%;border:1px solid rgba(255,255,255,.15)}
 .lookpick small{font-weight:400;color:var(--muted);font-size:11.5px}
+/* Optik „Klassisch“ (Zofy 4.12.): Überschriften in Michroma statt Unbounded – breit und leicht wie das Logo */
+html[data-look="classic"]{--head:"Michroma","Poppins",sans-serif}
+html[data-look="classic"] h1,html[data-look="classic"] h2,html[data-look="classic"] h3{font-weight:400;letter-spacing:0}
+html[data-look="classic"] h1{font-size:22px}
+html[data-look="classic"] .helpbtn{font-family:var(--body);font-weight:700}
