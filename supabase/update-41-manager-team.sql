@@ -1,4 +1,4 @@
--- Update 40: Manager sehen, was ihre Creator in der App machen + Glückwünsche
+-- Update 41: Manager sehen, was ihre Creator in der App machen + Glückwünsche
 -- 1) Manager bekommen die App-Nutzung ihrer EIGENEN Creator (Aktivitäts-Ampel, Team-Feed, Wochen-Zusammenfassung).
 --    Die Leitung sieht weiter alles. Seitenaufrufe ("Seite: ...") bekommen Manager nicht, nur echte Aktionen.
 -- 2) Neue Tabelle cheers: Manager gratulieren ihren Creatorn mit einem Tippen (Stufe, Abzeichen, Erfolg usw.).
@@ -135,7 +135,7 @@ begin
     from public.guide_notes gn where gn.by_email is not null and gn.at >= lo and gn.at < hi
     union all
     select c.created_by, c.created_at, 'cal', left(c.title, 60) from public.calendar c where c.created_by is not null and c.created_at >= lo and c.created_at < hi
-    -- neu seit Update 40: Aufgaben-Nachweise, Lounge-Chat, Traumwand, Glückwünsche
+    -- neu seit Update 41: Aufgaben-Nachweise, Lounge-Chat, Traumwand, Glückwünsche
     union all
     select an.creator_email, an.created_at, 'auftrag', coalesce((select left(au.body, 60) from public.auftraege au where au.id = an.task_id), '')
     from public.auftrag_nachweise an where an.created_at >= lo and an.created_at < hi
