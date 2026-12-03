@@ -289,6 +289,7 @@ async function load(){
     S._useLast=null; useLog("open");
     if (me.role==="creator") S.impAns=storeGet("ldb-imp-"+me.email)||{};
     if (me.role==="creator" || me.role==="manager") setTimeout(dailyPop, 1100);
+    window.ldaPush?.login?.(me);
     S.tab = S.tab || (me.role === "creator" ? "start" : "uebersicht");
     render();
   } catch(e){ fail(e); }
@@ -2152,6 +2153,7 @@ let levelSeen=null;
 function checkLevelUp(email){
   if (S.viewAs || S.me.preview || S.me.role!=="creator") return;
   const n=levelOf(xpOf(email)).n, k="ldb-level-"+email, was=storeGet(k);
+  window.ldaPush?.level?.(email, n);
   if (was==null){ storeSet(k,n); return; }
   if (n>was){ storeSet(k,n); const L=levelOf(xpOf(email)); setTimeout(()=>{ win("Stufe "+n+": "+L.name, !S.noUpd28 && lvVariants(n).length ? "Neue Stufe erreicht. Auf der Startseite wartet deine Belohnung zum Ziehen." : "Neue Stufe erreicht. Schau in deinem Profil, was du freigeschaltet hast."); confetti(); }, 500); }
 }
@@ -3265,6 +3267,7 @@ function rpSettings(){
   if (me.role==="creator" && window.FRAMES && myFrames(me.email).length)
     out.push(`<div class="setrow"><span class="kic">${ic("i-star")}</span><span class="dt"><label class="setchk"><input type="checkbox" id="ring-front" ${ringFront()?"checked":""}><b>Fortschrittsbalken vor dem Rahmen</b></label><small class="muted">Zeigt deinen Stufen-Fortschritt halb durchsichtig über deinem Profilrahmen.</small></span></div>`);
   if (out.length===1+(rpLead()&&!S.noUpd40?1:0)) out.pop();
+  out.push(...(window.ldaPush?.settings?.()||[]));
   out.push(`<div class="sec"><span>Hilfe</span></div>`);
   if (real.role==="lead" && own) out.push(row(ic("i-compass"),"App-Touren","So sehen Creator und Manager die Tour.",`<button class="btn ghost small" data-tourprev="creator">Creator</button><button class="btn ghost small" data-tourprev="manager">Manager</button>`));
   else out.push(row(ic("i-compass"),"App-Tour","Zeigt dir noch einmal alle Bereiche der App.",`<button class="btn ghost small" id="tour-open">Starten</button>`));
@@ -5332,7 +5335,7 @@ document.addEventListener("click", async e => {
   if (t.id==="register") return register();
   if (t.id==="to-register"){ S._loginMode="register"; return loginView($("#email")?.value||""); }
   if (t.id==="to-login"){ S._loginMode="login"; return loginView($("#email")?.value||""); }
-  if (t.id==="logout"){ S._bye=true; pwAskTried=false; storeSet("ldb-kicked",null); await sb.auth.signOut({ scope:"local" }); Object.assign(S,{me:null,real:null,viewAs:"",tab:null,creator:null,openArea:null,ringShown:false,localProg:{}}); return loginView(); }
+  if (t.id==="logout"){ S._bye=true; pwAskTried=false; storeSet("ldb-kicked",null); await window.ldaPush?.logout?.(); await sb.auth.signOut({ scope:"local" }); Object.assign(S,{me:null,real:null,viewAs:"",tab:null,creator:null,openArea:null,ringShown:false,localProg:{}}); return loginView(); }
   if (t.dataset.tab){ closeSheet(); S.qz=null; if (t.dataset.gto) S.gTo=t.dataset.gto; S.tab=t.dataset.tab; if (t.dataset.learn) S.learn=t.dataset.learn; S.creator=null; S.pend=null; S.editMember=null; return render(); }
   if (t.dataset.area){
     const st=t.dataset.state;

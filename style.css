@@ -1858,3 +1858,12 @@ button.wt{cursor:pointer}
 .setlist .instcard.setinst{margin:2px 0 4px;text-align:left;color:inherit;font:inherit;cursor:pointer}
 .hbtn.rppulse{animation:rpPulse 1.4s ease-in-out 3}
 @keyframes rpPulse{0%,100%{box-shadow:0 0 0 0 rgba(230,168,247,0)}50%{box-shadow:0 0 0 6px rgba(230,168,247,.35)}}
+/* Push-Benachrichtigungen (Zofy 3.12.) */
+.pushset{display:flex;flex-direction:column;gap:8px}
+.setrow.pushkind{padding:9px 12px 9px 14px}
+.pushtest{display:flex;justify-content:flex-end}
+.pushask{text-align:center;align-items:center}
+.pushask .btn{width:100%;max-width:320px}
+.pushask .pushios{font-size:13px}
+.pushbell{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;margin:0 auto;background:rgba(230,168,247,.1);border:1px solid rgba(230,168,247,.35);box-shadow:0 0 18px rgba(176,64,224,.35);color:var(--gold,#f0c36b)}
+.pushbell .ico{width:26px;height:26px}
