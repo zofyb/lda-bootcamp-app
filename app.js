@@ -335,6 +335,7 @@ async function refresh(){
   S.noUpd19=!!(tk.error||mt.error||md.error); S.talks=tk.data||[]; S.mt=mt.data||[]; S.md=md.data||[];
   { const [af,an]=await Promise.all([ sb.from("auftraege").select("*").order("start",{ ascending:false }), sb.from("auftrag_nachweise").select("*") ]);
     S.noUpd38=!!(af.error||an.error); S.af=af.data||[]; S.an=an.data||[]; }
+  { const ch=await sb.from("cheers").select("*").order("created_at",{ ascending:false }).limit(400); S.noUpd40=!!ch.error; S.cheers=ch.data||[]; }
   const ba=await sb.from("boot_apps").select("*").order("created_at",{ ascending:false }); S.noUpd21=!!ba.error; S.bapps=ba.data||[];
   const tm=await sb.from("team").select("*").order("sort"); S.noUpd22=!!tm.error; S.team=tm.data||[]; S.noUpd23=S.noUpd22 || !!(await sb.from("team").select("email").limit(1)).error;
   if (!S.noUpd22 && S.real?.role==="lead"){ const bl=await sb.from("blocked").select("*").order("created_at"); S.blocked=bl.data||[]; } else S.blocked=[];
@@ -1127,20 +1128,20 @@ function pendingView(){
     ${rv?`<button class="drow panel" data-tab="auftraege"><b>${rv}</b><span>Aufgaben-Nachweise prüfen</span>${ic("i-chev")}</button>`:""}
     ${open.length ? `<div class="list">${open.map(s=>subCard(s)).join("")}</div>` : `<div class="panel"><p class="muted">Gerade ist nichts offen. 🎉</p></div>`}`;
 }
-function creatorRow(c){
+function creatorRow(c, amp){
   const t=total(c.email), st=streakInfo(c.email).cur, b=badgesFor(c.email).filter(x=>x.on), qr=qzRes(c.email,"streamer"), qt=qr&&qzType("streamer",qr.result);
   const L=S.noUpd9?null:levelOf(xpOf(c.email));
   return `<button class="row" data-creator="${esc(c.email)}"><div class="head">${L?`<span class="rwho">${frameOf(c.email)?rankAva(member(c.email)||c,L.i,42):lvRing(c.email,40,{badge:false})}<span><b>${esc(label(c))}</b><small class="lvt" style="${lvVars(L.i)}">Stufe ${L.n} · ${esc(L.name)}</small></span></span>`:`<b>${esc(label(c))}</b>`}<span class="tag ${t>=10?"gold":""}">${t} / ${maxPts()}</span></div>${dots(c.email)}
-    ${st||b.length||qt?`<div class="mini">${qt?`<span class="chip gold">${ic(TYPE_IC[qt.key]||"i-star")} ${esc(qt.name)}</span>`:""}${st?`<span class="chip">${ic("i-fire")} ${st}</span>`:""}${b.length?`<span class="chip">${ic("i-star")} ${b.length} Abzeichen</span>`:""}${guideChip(c.email)}</div>`:`<div class="mini">${guideChip(c.email)}</div>`}</button>`;
+    ${st||b.length||qt?`<div class="mini">${qt?`<span class="chip gold">${ic(TYPE_IC[qt.key]||"i-star")} ${esc(qt.name)}</span>`:""}${st?`<span class="chip">${ic("i-fire")} ${st}</span>`:""}${b.length?`<span class="chip">${ic("i-star")} ${b.length} Abzeichen</span>`:""}${guideChip(c.email)}</div>`:`<div class="mini">${guideChip(c.email)}</div>`}${amp&&teamOn()?`<div class="amprow">${ampRow(c.email)}</div>`:""}</button>`;
 }
 /* Alle Creator eines Managers: registrierte (auch ohne Bootcamp) + auf der Liste, aber noch nicht registriert */
 const myPeople = () => allCreators().filter(c => c.manager_email === S.me.email);
 const myPending = () => { const reg=new Set(allCreators().map(c=>normH(c.handle))); return (S.roster||[]).filter(r => r.manager_email === S.me.email && !reg.has(normH(r.handle))); };
 function managerList(){
-  const cs=myPeople(), pend=myPending();
+  const all=myPeople(), pend=myPending(), f=S.ampF||"", cs=f && teamOn() ? all.filter(c=>ampel(c.email)?.c===f) : all;
   return `<div class="stack"><span class="eyebrow">Betreuung</span><h1>Meine <em>Creator</em></h1>
-    <p class="muted">${cs.length} in der App${pend.length?` · ${pend.length} noch nicht registriert`:""}</p></div>${cs.length?LEGEND:""}
-    ${cs.length?`<div class="list">${cs.map(creatorRow).join("")}</div>`:""}
+    <p class="muted">${all.length} in der App${pend.length?` · ${pend.length} noch nicht registriert`:""}</p></div>${all.length?ampFilterBar(all):""}${all.length?LEGEND:""}
+    ${cs.length?`<div class="list">${cs.map(c=>creatorRow(c,true)).join("")}</div>`:all.length?`<div class="panel"><p class="muted" style="margin:0">Gerade niemand in dieser Auswahl.</p></div>`:""}
     ${pend.length?`<div class="sec"><span>Noch nicht in der App</span><small>${pend.length}</small></div>
       <p class="muted" style="margin:0 0 8px">Stehen auf der Liste, haben sich aber noch nicht registriert. Den Betreuungsleitfaden kannst du trotzdem schon führen. Schick ihnen den Link zur App.</p>
       <div class="list">${pend.map(r=>`<button class="row" data-pend="${esc(normH(r.handle))}"><div class="head"><b>@${esc(normH(r.handle))}</b><span class="tag">nicht in der App</span></div>${r.name||(!S.noUpd13&&GUIDE().length)?`<div class="mini">${r.name?`<span class="chip">${esc(r.name)}</span>`:""}${guideChip("h:"+normH(r.handle))}</div>`:""}</button>`).join("")}</div>`:""}
@@ -1158,7 +1159,7 @@ function creatorDetail(email){
   let h=`<button class="btn ghost small back" id="back">← Zurück</button>
     <div class="stack"><span class="eyebrow">${esc(member(c.manager_email)?.name?"Manager: "+member(c.manager_email).name:"ohne Manager")}</span><h1>${esc(label(c))}</h1>
     <p class="muted">${esc(c.name)}${nickOf(c)&&nickOf(c)!==c.name?` („${esc(nickOf(c))}“)`:""} · ${esc(c.email)} · ${total(email)} von ${maxPts()} Punkten · 🔥 ${streakInfo(email).cur} Tage</p><div class="titles">${titleChips(email,false)}</div></div>
-    ${S.noUpd9?"":lvHero(email,false)}${liveStand(email)}${rewardCard(email,false)}${recCard(email,false)}${goalAdmin(email)}${talkPanel(email)}${guideBlock(email)}
+    ${S.noUpd9?"":lvHero(email,false)}${ampDetail(email)}${liveStand(email)}${rewardCard(email,false)}${recCard(email,false)}${goalAdmin(email)}${talkPanel(email)}${guideBlock(email)}
     <div class="hexes">${allBadges(email).map(hexBadge).join("")}</div>
     ${snapOf(email,"vorher")||snapOf(email,"nachher")?`<div class="panel stack"><h2>Vorher-Nachher</h2><div class="snaps">${["vorher","nachher"].map(k=>{const x=snapOf(email,k); return `<div class="snap">${x?`<a data-path="${esc(x.path)}" target="_blank" rel="noopener"><img data-img="${esc(x.path)}" alt="${k}"></a>`:`<div class="ph">–</div>`}<small>${k==="vorher"?"Vorher":"Nachher"}</small></div>`;}).join("")}</div></div>`:""}
     <div class="list">`;
@@ -1463,6 +1464,7 @@ function startView(){
   const hk=hookToday(), im=impulsNow(), hkDone=S.xp.some(x=>x.creator_email===e&&x.kind==="hook"&&x.ref===todayKey()), imDone=S.xp.some(x=>x.creator_email===e&&x.kind==="impuls"&&x.ref===weekKey());
   return `<div class="hi"><h1>${hello}, <em>${esc(firstName(me))}</em></h1><div class="hirow">${mt?`<button class="title" data-qzshow="${main.quiz}" data-who="${esc(e)}"><i>${ic(TYPE_IC[mt.key]||"i-star")}</i>${esc(mt.name)}</button>`:""}</div></div>
   ${remindRows(myReminders())}
+  ${cheerInCards(e)}
   ${xpTodayBlock(e)}
   ${S.noUpd9?"":lvHero(e,true)}
   ${window.adventCard?.()||""}
@@ -1881,13 +1883,15 @@ function mgrStart(){
   return `<div class="stack"><span class="eyebrow">Manager</span><h1>Hallo, <em>${esc(firstName(me))}</em></h1></div>
     ${remindRows(myReminders())}
     ${mgrBlock(me.email)}
-    ${lvUpCards()}${jubileeCards(me.email)}${recapCard(me.email)}
+    ${weekRecap()}${recapCard(me.email)}
     ${teamNudge()}
+    ${cheerBlock()}
     <div class="dcats">
     ${dCat("todo","i-check","Zu erledigen",[[T("bewerten"),"Abgaben bewerten",open],[T("auftraege"),"Aufgaben-Nachweise prüfen",aToReview().length],[T("creator"),"Creator noch nicht betreut",untouched],[T("creator"),"Creator noch nicht in der App",pend.length],[T("termine"),"Feste Zeiten für 1:1 eintragen",S.noUpd14||(S.av||[]).some(a=>a.owner_email===me.email)?0:1]],"Alles erledigt",true)}
     ${dCat("news","i-bell","Neuigkeiten",news.map(n=>[n.go,n.t.replace(/<[^>]+>/g,""),1]),"Gerade nichts Neues von deinen Creatorn")}
     ${dCat("cal","i-cal","Termine",[[T("termine"),"1:1-Gespräche gebucht",bk]],"Keine Termine gebucht")}
     </div>
+    ${teamFeed()}
     ${giftCard()}
     ${eowCard()}
     ${riserBlock(me.email)}
@@ -2678,6 +2682,8 @@ const USE_KIND = {
   match:["i-sword","Match-Börse: Inserat erstellt"], matchlike:["i-sword","Match-Börse: „Bin dabei“"], win:["i-trophy","Erfolg geteilt"], wincomment:["i-chat","Erfolg kommentiert"],
   follow:["i-heart","Folgt jetzt"], gift:["i-gift","Geschenk gesendet"], giftopen:["i-gift","Geschenk ausgepackt"], memory:["i-game","Memory: Paar gefunden"], referral:["i-rocket","Streamer geworben"], bootapp:["i-learn","Fürs Bootcamp beworben"],
   booking:["i-clock","1:1-Termin gebucht"], talk:["i-chat","Gespräch eingetragen"], talkok:["i-chat","Gespräch bestätigt"], mtask:["i-list","Wochenaufgabe gestellt"], mtaskdone:["i-check","Wochenaufgabe erledigt"],
+  auftrag:["i-check","Aufgabe mit Nachweis erledigt"], chat:["i-chat","Im Lounge-Chat geschrieben"], wall:["i-palette","Traumwand-Kachel gemalt"], cheer:["i-heart","Glückwunsch geschickt"], cheerseen:["i-heart","Glückwunsch vom Manager gelesen"],
+  "xp:advent":["i-gift","Adventskalender-Türchen geöffnet"], "xp:auftrag":["i-star","EP für Aufgabe bekommen"],
   guide:["i-check","Leitfaden abgehakt"], note:["i-list","Notiz geschrieben"], cal:["i-cal","Kalender-Eintrag angelegt"], register:["i-user","In der App registriert"]
 };
 const useDay = () => S.useDay || todayKey();
@@ -3689,8 +3695,9 @@ datenschutz: `<h1>Datenschutz&shy;erklärung</h1>
 <li><b>Level und Erfahrungspunkte:</b> welche Aktionen dir Erfahrungspunkte gebracht haben (z. B. Einloggen, Hook des Tages, Impuls der Woche, gelesene Kampagnen) und deine Stufe.</li>
 <li><b>Live-Daten aus dem TikTok-Backstage:</b> Die Agentur lädt monatlich die Backstage-Liste hoch. Daraus speichern wir zu deinem TikTok-Namen die gültigen Live-Tage, die Live-Stunden und die Diamanten der letzten 30 Tage sowie deine Plätze in den Agentur-Ranglisten.</li>
 <li><b>Monatsziel:</b> das Ziel, das du mit deinem Manager vereinbarst, und dein eingetragener Stand.</li>
+<li><b>Glückwünsche:</b> Nachrichten, mit denen dein Manager oder die Agenturleitung dir gratuliert, und ob du sie schon gesehen hast.</li>
 <li><b>Recruiter-Programm:</b> welche Streamer du geworben hast bzw. wer dich eingeladen hat, ob wir es bestätigt haben und ob deine Belohnung verschickt wurde.</li>
-<li><b>Nutzung der App:</b> wann du die App öffnest, welche Bereiche du aufrufst und welche Videos du startest, zusammen mit den Aktionen oben (z. B. Abgaben, Geschenke, Termine). Daraus sieht nur die Agenturleitung, wer die App an welchem Tag wie genutzt hat. So erkennen wir, was hilft und wo wir nachhelfen sollten. Die Einträge zu Öffnen, Seiten und Videos löschen wir nach 120 Tagen.</li>
+<li><b>Nutzung der App:</b> wann du die App öffnest, welche Bereiche du aufrufst und welche Videos du startest, zusammen mit den Aktionen oben (z. B. Abgaben, Geschenke, Termine). Daraus sieht die Agenturleitung, wer die App an welchem Tag wie genutzt hat. Dein Manager sieht für seine eigenen Creator, an welchen Tagen sie da waren und was sie gemacht haben, aber nicht, welche Seiten sie aufgerufen haben. So erkennen wir, was hilft und wo wir nachhelfen sollten. Die Einträge zu Öffnen, Seiten und Videos löschen wir nach 120 Tagen.</li>
 <li><b>Sag's uns:</b> Nachrichten werden ohne Namen und ohne E-Mail-Adresse gespeichert.</li>
 <li><b>Umfrage:</b> deine Antworten. Sie sieht nur die Agenturleitung.</li>
 <li><b>Ranglisten:</b> In den Top 5 (Bootcamp, Diamanten, Fleißigste) erscheint nur dein TikTok-Name mit Platz, ohne Zahlen.</li>
@@ -3997,6 +4004,207 @@ function jubilees(mgr){
 }
 function jubileeCards(mgr){
   return jubilees(mgr).map(({c,m})=>`<div class="remind jub"><span class="kic">🎂</span><div><b>${esc(label(c))} ist seit ${m===12?"1 Jahr":m===24?"2 Jahren":m+" Monaten"} in der App</b><small>Ein guter Moment für einen kurzen Glückwunsch</small></div><button class="rgo" data-creator="${esc(c.email)}" aria-label="Öffnen">${ic("i-chev")}</button><button class="rx" data-jubx="${esc(c.email+"|"+m)}" aria-label="Ausblenden">${ic("i-check")}</button></div>`).join("");
+}
+/* ---------- Manager: was die eigenen Creator in der App machen (update-40, Zofy 3.12.)
+   A) Aktivitäts-Ampel + 14-Tage-Kästchen in "Meine Creator" und in der Betreuung
+   B) Team-Feed auf dem Manager-Start (heute / diese Woche)
+   C) Wochen-Zusammenfassung ab Montag für die Vorwoche
+   D) Zum Gratulieren: Stufe, Abzeichen, Erfolg, Monatsziel, Bootcamp, Jubiläum -> Glückwunsch mit einem Tippen (Tabelle cheers) ---------- */
+const teamOn = () => !!(S.me && S.me.role==="manager" && !S.me.preview);
+function teamAct(){
+  const t=todayKey();
+  if (!teamOn()) return null;
+  const A=S.tAct && S.tAct.key===t ? S.tAct : null;
+  if ((!A || Date.now()-A.at>5*6e4) && !S.tActBusy && sb && S.real){ S.tActBusy=true; setTimeout(()=>teamLoad(t),0); }
+  return A;
+}
+async function teamLoad(t){
+  try {
+    const [dy,ev]=await Promise.all([ sb.rpc("team_days",{ d1:dayShift(t,-29), d2:t }), sb.rpc("team_events",{ d1:dayShift(t,-13), d2:t }) ]);
+    const mine=new Set(myPeople().map(c=>c.email)), days={};
+    list(dy.data).filter(r=>mine.has(r.email)).forEach(r=>{ (days[r.email] ||= {})[r.day]=r.n; });
+    S.tAct={ key:t, at:Date.now(), err:dy.error||ev.error||null, days, ev:list(ev.data).filter(r=>mine.has(r.email)), mine:S.me.email };
+  } catch(e){ S.tAct={ key:t, at:Date.now(), err:e, days:{}, ev:[], mine:S.me.email }; }
+  S.tActBusy=false;
+  if (S.creator || ["uebersicht","creator"].includes(S.tab)) render(true);
+}
+/* Falls jemand die Ansicht wechselt (Leitung schaut als Manager), Daten neu laden */
+const teamFresh = () => { if (S.tAct && S.tAct.mine!==S.me.email) S.tAct=null; return teamAct(); };
+const daysAgo = k => Math.round((new Date(todayKey()+"T12:00")-new Date(k+"T12:00"))/DAY);
+function ampel(email){
+  const A=teamFresh(); if (!A || A.err) return null;
+  const a=A.days[email]||{}, last=Object.keys(a).sort().pop()||null, ago=last?daysAgo(last):null;
+  const c = ago!=null && ago<=1 ? "g" : ago!=null && ago<=6 ? "y" : "r";
+  const txt = ago===0 ? "heute aktiv" : ago===1 ? "gestern aktiv" : ago!=null && ago<=6 ? `vor ${ago} Tagen aktiv` : ago!=null ? `seit ${ago} Tagen nicht da` : "seit über 30 Tagen nicht da";
+  return { c, txt, last, ago, a, d14:Array.from({length:14},(_,i)=>dayShift(todayKey(),i-13)).filter(k=>a[k]).length };
+}
+const AMP = { g:"Aktiv", y:"Ruhig", r:"Abgetaucht" };
+const ampDot = c => `<i class="amp ${c}" aria-hidden="true"></i>`;
+function ampStrip(a, sel, email){
+  const t=todayKey();
+  return `<span class="ustrip${email?" pick":""}">${Array.from({length:14},(_,i)=>dayShift(t,i-13)).map(k=>{
+    const cls=`${a[k]?"on":""}${k===sel?" cur":""}`, tip=`${fmtDayS(new Date(k+"T12:00"))}: ${a[k]?"aktiv":"nicht da"}`;
+    return email ? `<button class="${cls}" data-aday="${k}" title="${esc(tip)}" aria-label="${esc(tip)}"></button>` : `<i class="${cls}" title="${esc(tip)}"></i>`; }).join("")}</span>`;
+}
+/* A) Zeile in "Meine Creator" */
+function ampRow(email){
+  const x=ampel(email); if (!x) return "";
+  return `<span class="ampl">${ampDot(x.c)}<small>${esc(x.txt)} · ${x.d14} von 14 Tagen</small></span>${ampStrip(x.a)}`;
+}
+function ampFilterBar(cs){
+  const A=teamFresh(); if (!teamOn()) return "";
+  if (!A) return `<p class="muted" style="margin:0;font-size:13px">Aktivität wird geladen …</p>`;
+  if (A.err) return /team_|function|schema/i.test(A.err.message||"") ? "" : `<p class="err" style="margin:0">Aktivität: ${esc(A.err.message||A.err)}</p>`;
+  const n=c=>cs.filter(p=>ampel(p.email)?.c===c).length, f=S.ampF||"";
+  return `<div class="seg amps" role="group" aria-label="Nach Aktivität filtern"><button data-ampf="" aria-pressed="${!f}">Alle ${cs.length}</button>${["g","y","r"].map(c=>`<button data-ampf="${c}" aria-pressed="${f===c}">${ampDot(c)} ${AMP[c]} ${n(c)}</button>`).join("")}</div>
+    <p class="muted" style="margin:0;font-size:12px">Grün: heute oder gestern in der App. Gelb: vor 2 bis 6 Tagen. Rot: seit einer Woche oder länger nicht da.</p>`;
+}
+/* A) Block in der Betreuung eines Creators: 14 Tage, Tippen auf einen Tag zeigt, was er gemacht hat */
+function ampDetail(email){
+  if (!teamOn()) return "";
+  const A=teamFresh();
+  if (!A) return `<div class="panel"><p class="muted" style="margin:0">Aktivität wird geladen …</p></div>`;
+  if (A.err) return "";
+  const x=ampel(email), sel=S.aDay && S.aDay.e===email ? S.aDay.d : (x.last && daysAgo(x.last)<=13 ? x.last : todayKey());
+  const rows=feedRows(A.ev.filter(r=>r.email===email && r.day===sel), true);
+  return `<div class="panel stack actp"><div class="ahead"><h2>Aktivität in der App</h2><span class="ampl">${ampDot(x.c)}<small>${esc(x.txt)}</small></span></div>
+    ${ampStrip(x.a, sel, email)}
+    <p class="muted" style="margin:0;font-size:12px">Aktiv an ${x.d14} von 14 Tagen · ${Object.keys(x.a).length} von 30 Tagen. Tippe auf ein Kästchen für den Tag.</p>
+    <h3 style="margin:4px 0 0">${esc(fmtDay(new Date(sel+"T12:00")))}</h3>
+    ${rows.length?`<div class="drows">${rows.map(r=>`<div class="drow"><b>${r.at?fmtTime(new Date(r.at)):"–"}</b><span>${r.txt}${r.n>1?` <small class="muted">(${r.n}×)</small>`:""}</span>${ic(r.ic)}</div>`).join("")}</div>`
+      : `<p class="muted" style="margin:0">${x.a[sel]?"War in der App, hat aber nichts Bestimmtes gemacht.":"An diesem Tag nicht in der App."}</p>`}</div>`;
+}
+/* Ereignisse zu lesbaren Zeilen (gleiche Texte zusammengefasst) */
+const FEED_SKIP = new Set(["view","day"]);
+function feedRows(evs, withOpen){
+  const out=[];
+  evs.filter(r=>!FEED_SKIP.has(r.kind) && (withOpen || !["open","play","cheerseen"].includes(r.kind)))
+    .sort((a,b)=>new Date(a.at||0)-new Date(b.at||0))
+    .forEach(r=>{ const txt=useText(r), p=out.find(o=>o.txt===txt); if (p){ p.n++; return; } out.push({ at:r.at, txt, n:1, ic:(USE_KIND[r.kind]||["i-spark"])[0], kind:r.kind }); });
+  return out;
+}
+/* B) Team-Feed: pro Creator und Tag eine Zeile mit allem, was er gemacht hat */
+function teamFeed(){
+  if (!teamOn()) return "";
+  const A=teamFresh(); if (!A || A.err) return "";
+  const wk=S.feedW==="w", t=todayKey(), from=wk?dayShift(t,-6):t, g={};
+  A.ev.filter(r=>r.day>=from && r.day<=t).forEach(r=>{ (g[r.email+"|"+r.day] ||= []).push(r); });
+  const items=Object.entries(g).map(([k,evs])=>{ const [e,d]=k.split("|"), rows=feedRows(evs,false); if (!rows.length) return null;
+    const last=evs.filter(r=>r.at).map(r=>r.at).sort().pop(); return { e, d, rows, last }; }).filter(Boolean)
+    .sort((a,b)=>b.d.localeCompare(a.d) || String(b.last||"").localeCompare(String(a.last||"")));
+  const more=S.feedAll, shown=more?items:items.slice(0,8);
+  const when=x=>{ const a=daysAgo(x.d); return (a===0?"heute":a===1?"gestern":fmtDayS(new Date(x.d+"T12:00")))+(x.last && a===0?", zuletzt "+fmtTime(new Date(x.last))+" Uhr":""); };
+  return `<div class="sec"><span>Was deine Creator gemacht haben</span></div>
+    <div class="seg">${[["","Heute"],["w","Diese Woche"]].map(([v,l])=>`<button data-feedw="${v}" aria-pressed="${(S.feedW||"")===v}">${l}</button>`).join("")}</div>
+    ${shown.length?`<div class="tfeed">${shown.map(x=>{ const c=member(x.e); if (!c) return "";
+      const txt=x.rows.slice(0,4).map(r=>r.txt+(r.n>1?` (${r.n}×)`:"")).join(" · ")+(x.rows.length>4?` · und ${x.rows.length-4} mehr`:"");
+      return `<button class="tfrow" data-creator="${esc(x.e)}" data-aday2="${x.d}"><span class="avabtn hav">${avaInner(c)}</span><span><b>${esc(label(c))}</b><small class="muted">${esc(when(x))}</small><span class="tftx">${txt}</span></span>${ic("i-chev")}</button>`; }).join("")}</div>
+      ${items.length>8?`<button class="lnk" data-feedall="1">${more?"Weniger zeigen":`Alle ${items.length} zeigen`}</button>`:""}`
+    : `<div class="panel"><p class="muted" style="margin:0">${wk?"Diese Woche":"Heute"} hat noch keiner deiner Creator etwas in der App gemacht.</p></div>`}`;
+}
+/* C) Wochen-Zusammenfassung: ab Montag für die Vorwoche (Mo–So), bis ausgeblendet */
+function weekRange(){ const d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)-7); const a=isoDay(d); return [a, dayShift(a,6)]; }
+function weekRecap(){
+  if (!teamOn() || S.viewAs) return "";
+  const A=teamFresh(); if (!A || A.err) return "";
+  const [a,b]=weekRange(), k="ldb-wrecap-"+S.me.email+"-"+a; if (storeGet(k)) return "";
+  const ppl=peopleOf(S.me.email).filter(c=>!c.created_at || isoDay(new Date(c.created_at))<=b); if (!ppl.length) return "";
+  const t0=+new Date(a+"T00:00"), t1=+new Date(dayShift(b,1)+"T00:00");
+  const ep=e=>S.xp.filter(x=>x.creator_email===e && +new Date(x.created_at)>=t0 && +new Date(x.created_at)<t1).reduce((s,x)=>s+x.xp,0)
+    + S.subs.filter(x=>x.creator_email===e && +new Date(x.submitted_at)>=t0 && +new Date(x.submitted_at)<t1).length*50
+    + S.qres.filter(x=>x.creator_email===e && +new Date(x.created_at)>=t0 && +new Date(x.created_at)<t1).length*50;
+  const rows=ppl.map(c=>{ const d=A.days[c.email]||{}; return { c, n:Object.keys(d).filter(x=>x>=a && x<=b).length, ep:ep(c.email) }; });
+  const act=rows.filter(r=>r.n>0), gone=rows.filter(r=>!r.n), top=act.slice().sort((x,y)=>y.n-x.n||y.ep-x.ep).slice(0,3), sum=rows.reduce((s,r)=>s+r.ep,0);
+  const lv=S.noUpd9?0:ppl.reduce((s,c)=>{ const now=xpOf(c.email); return s+Math.max(0, levelOf(now-xpSince(c.email,t1)).n-levelOf(now-xpSince(c.email,t0)).n); },0);
+  const fm=x=>fmtDayS(new Date(x+"T12:00"));
+  return `<div class="panel recap wrecap"><div class="rhead"><span class="eyebrow">Deine Woche · ${esc(fm(a))} bis ${esc(fm(b))}</span><button class="rx" data-recapx="${esc(k)}" aria-label="Ausblenden">${ic("i-check")}</button></div>
+    <h2>So lief die <em>Woche</em></h2>
+    <div class="rnums"><span><b>${act.length}<small class="of">/${rows.length}</small></b><small>Creator waren in der App</small></span><span><b>${fmtN(sum)}</b><small>EP gesammelt</small></span>${lv?`<span><b>${lv}</b><small>neue Stufen</small></span>`:""}</div>
+    ${top.length?`<div><small class="muted">Am fleißigsten</small><div class="pendl">${top.map((r,i)=>`<button class="chip" data-creator="${esc(r.c.email)}">${["🥇","🥈","🥉"][i]} ${esc(label(r.c))} · ${r.n} ${r.n===1?"Tag":"Tage"}</button>`).join("")}</div></div>`:""}
+    ${gone.length?`<div><small class="muted">Abgetaucht (diese Woche gar nicht da)</small><div class="pendl">${gone.slice(0,8).map(r=>`<button class="chip" data-creator="${esc(r.c.email)}">${ampDot("r")} ${esc(label(r.c))}</button>`).join("")}${gone.length>8?`<span class="chip">+${gone.length-8}</span>`:""}</div><small class="muted">Ein kurzes Hallo hilft oft schon.</small></div>`:`<p class="muted" style="margin:0">Alle deiner Creator waren diese Woche da. 💜</p>`}
+  </div>`;
+}
+/* D) Zum Gratulieren */
+function badgeWatch(mgr){
+  /* Abzeichen haben kein Datum: neu dazugekommene merken (erstes Öffnen zählt nicht) */
+  if (S.viewAs || S.me.preview) return [];
+  const k="ldb-cbadge-"+mgr, qk="ldb-cbadgeq-"+mgr, seen=storeGet(k), now={};
+  let q=(storeGet(qk)||[]).filter(x=>Date.now()-x.at<14*DAY);
+  for (const c of peopleOf(mgr)){ now[c.email]=allBadges(c.email).filter(b=>b.on && !b.p).map(b=>b.t);
+    if (seen && seen[c.email]) now[c.email].filter(t=>!seen[c.email].includes(t)).forEach(t=>{ if (!q.some(x=>x.e===c.email && x.t===t)) q.push({ e:c.email, t, at:Date.now() }); }); }
+  storeSet(k, { ...(seen||{}), ...now }); storeSet(qk, q);
+  return q;
+}
+function cheerItems(){
+  const mgr=S.me.email, ppl=peopleOf(mgr), mine=new Set(ppl.map(c=>c.email)), out=[], since=Date.now()-14*DAY;
+  if (!S.noUpd9) for (const c of ppl){ const now=xpOf(c.email), was=now-xpSince(c.email, since), a=levelOf(was).n, b=levelOf(now).n;
+    for (let n=a+1; n<=b; n++){ const L=LEVELS[n-1]; out.push({ e:c.email, kind:"level", ref:"level:"+n, ic:"🎉", what:`ist jetzt ${L[1]} (Stufe ${n})`, at:null, n }); } }
+  if (!S.noUpd9 && S.me===S.real) for (const x of lvUps()) if (mine.has(x.e) && !out.some(o=>o.e===x.e && o.ref==="level:"+x.n)) out.push({ e:x.e, kind:"level", ref:"level:"+x.n, ic:"🎉", what:`ist jetzt ${LEVELS[x.n-1]?.[1]||""} (Stufe ${x.n})`, at:x.at, n:x.n });
+  for (const x of badgeWatch(mgr)) if (mine.has(x.e)) out.push({ e:x.e, kind:"badge", ref:"badge:"+x.t, ic:"🏅", what:`hat das Abzeichen „${x.t}“ bekommen`, at:x.at });
+  (S.wins||[]).filter(w=>mine.has(w.author_email) && w.audience!=="staff" && +new Date(w.created_at)>Date.now()-7*DAY)
+    .forEach(w=>out.push({ e:w.author_email, kind:"win", ref:"win:"+w.id, ic:"🏆", what:`hat einen Erfolg geteilt: „${String(w.body||"").slice(0,60)}${String(w.body||"").length>60?"…":""}“`, at:+new Date(w.created_at) }));
+  (S.goals||[]).filter(g=>mine.has(g.creator_email) && g.done && g.month===ymNow())
+    .forEach(g=>out.push({ e:g.creator_email, kind:"goal", ref:"goal:"+g.month, ic:"🎯", what:`hat das Monatsziel geschafft: ${String(g.title||"")}`, at:g.updated_at?+new Date(g.updated_at):null }));
+  for (const c of ppl){ if (!inBootcamp(c) || !passed(c.email)) continue;
+    const last=S.subs.filter(s=>s.creator_email===c.email && s.rated_at).map(s=>+new Date(s.rated_at)).sort().pop();
+    if (last && last>since) out.push({ e:c.email, kind:"pass", ref:"pass:"+(c.bc_round||ymNow()), ic:"👑", what:"hat das Bootcamp bestanden", at:last }); }
+  for (const { c, m } of jubilees(mgr)) out.push({ e:c.email, kind:"jub", ref:"jub:"+m, ic:"🎂", what:`ist seit ${m===12?"1 Jahr":m===24?"2 Jahren":m+" Monaten"} in der App`, at:null });
+  const sent=new Set((S.cheers||[]).filter(x=>x.from_email===S.real.email).map(x=>x.to_email+"|"+x.ref)), hid=storeGet("ldb-cheerx-"+mgr)||[];
+  return out.filter(x=>!sent.has(x.e+"|"+x.ref) && !hid.includes(x.e+"|"+x.ref));
+}
+function cheerBlock(){
+  if (!teamOn()) return lvUpCards()+jubileeCards(S.me.email);
+  const xs=cheerItems(); if (!xs.length) return "";
+  return `<div class="sec"><span>Zum Gratulieren</span><small>${xs.length}</small></div>
+    <div class="cheers">${xs.slice(0,8).map(x=>{ const c=member(x.e); if (!c) return "";
+      return `<div class="lvup cheer"><span class="lvic">${x.ic}</span><div><b>${esc(label(c))} ${esc(x.what)}</b><small>${x.kind==="level"?"Gratulier und teil es mit den anderen Managern":"Ein kleiner Glückwunsch motiviert enorm"}</small></div>
+        <span class="cbtns"><button class="btn small" data-cheer="${esc(x.e+"|"+x.ref)}">Gratulieren</button>${x.kind==="level"?`<button class="btn ghost small" data-lvshare="${esc(x.e)}|${x.n}">Teilen</button>`:""}</span>
+        <button class="rx" data-cheerx="${esc(x.e+"|"+x.ref)}" aria-label="Ausblenden">${ic("i-check")}</button></div>`; }).join("")}</div>`;
+}
+const CHEER_TXT = {
+  level:["Glückwunsch zur neuen Stufe! Ich bin richtig stolz auf dich 💜","Wahnsinn, schon {L}! Weiter so, du rockst das!","Neue Stufe geknackt! Das hast du dir so verdient 🎉"],
+  badge:["Glückwunsch zu deinem neuen Abzeichen! 🏅","Stark gemacht, das Abzeichen gehört jetzt dir!","Wieder ein Abzeichen mehr, ich feier dich! 💜"],
+  win:["Mega Erfolg, ich freu mich so für dich! 🏆","Wow, das ist richtig stark! Weiter so!","Genau so! Ich bin stolz auf dich 💜"],
+  goal:["Monatsziel geschafft! Du bist der Hammer 🎯","Ziel erreicht, ich bin so stolz auf dich!","Glückwunsch, das war richtig stark diesen Monat 💜"],
+  pass:["Bootcamp bestanden! Herzlichen Glückwunsch 👑","Du hast es geschafft, ich bin mega stolz auf dich!","Bestanden! Jetzt geht's richtig los 💜"],
+  jub:["Happy App-Jubiläum! Schön, dass du dabei bist 🎂","Danke, dass du schon so lange dabei bist! 💜","Auf viele weitere Monate zusammen! 🎉"]
+};
+function openCheer(key){
+  const [e,ref]=[key.slice(0,key.indexOf("|")), key.slice(key.indexOf("|")+1)], x=cheerItems().find(i=>i.e===e && i.ref===ref), c=member(e);
+  if (!x || !c) return toast("Schon gratuliert.");
+  if (S.noUpd40) return toast("Glückwünsche kommen mit dem nächsten Update.");
+  const L=x.kind==="level" ? LEVELS[x.n-1]?.[1]||"" : "", txts=(CHEER_TXT[x.kind]||CHEER_TXT.win).map(t=>t.replace("{L}",L));
+  S._cheer={ e, ref, what:x.what, kind:x.kind };
+  sheet(`<span class="eyebrow">Glückwunsch</span><h2>${esc(label(c))} ${esc(x.what)}</h2>
+    <p class="muted" style="margin:0">Such dir einen Text aus oder schreib selbst. ${esc(firstName(c))} sieht ihn auf der Startseite.</p>
+    <div class="cpick">${txts.map((t,i)=>`<button class="chip" data-cpick="${i}">${esc(t)}</button>`).join("")}</div>
+    <label class="f" for="ch-txt">Deine Nachricht<textarea id="ch-txt" rows="3" maxlength="300">${esc(txts[0])}</textarea></label>
+    <button class="btn" id="ch-send">🎉 Glückwunsch schicken</button>`);
+  S._cheerTxts=txts;
+}
+async function cheerSend(){
+  const x=S._cheer, body=($("#ch-txt")?.value||"").trim(); if (!x) return; if (!body) return toast("Schreib kurz etwas.");
+  if (S.viewAs){ closeSheet(); return toast("In der Vorschau wird nichts gespeichert."); }
+  const btn=$("#ch-send"); if (btn) btn.disabled=true;
+  const r=await sb.from("cheers").insert({ from_email:S.real.email, to_email:x.e, ref:x.ref, what:x.what, body });
+  if (r.error && !/duplicate|unique/i.test(r.error.message||"")){ if (btn) btn.disabled=false; return fail(r.error); }
+  S.cheers=[{ from_email:S.real.email, to_email:x.e, ref:x.ref, what:x.what, body, created_at:new Date().toISOString() }, ...(S.cheers||[])];
+  if (x.kind==="level"){ const n=+x.ref.split(":")[1]; lvDrop(x.e+"|"+n); }
+  S._cheer=null; closeSheet(); render(true); toast("Glückwunsch geschickt 🎉"); confetti();
+}
+/* Creator: Glückwünsche vom Manager / der Leitung auf der Startseite */
+function cheerInCards(email){
+  if (S.noUpd40 || S.me.preview) return "";
+  const xs=(S.cheers||[]).filter(x=>x.to_email===email && !x.seen_at).slice(0,3); if (!xs.length) return "";
+  return xs.map(x=>{ const f=member(x.from_email), who=f ? (f.role==="creator" ? label(f) : firstName(f)) : "Dein Team";
+    return `<div class="panel cheerin"><span class="cbig">🎉</span><div><span class="eyebrow">${esc(who)} gratuliert dir</span>${x.what?`<small class="muted">${esc(String(x.what).replace(/^ist /,"Du bist ").replace(/^hat /,"Du hast "))}</small>`:""}<p>${esc(x.body)}</p></div>
+      <button class="btn small" data-cheerok="${esc(x.id||"")}">Danke 💜</button></div>`; }).join("");
+}
+async function cheerOk(id){
+  const x=(S.cheers||[]).find(c=>String(c.id)===id); if (!x) return;
+  if (S.viewAs) return toast("In der Vorschau wird nichts gespeichert.");
+  x.seen_at=new Date().toISOString(); render(true); confetti();
+  const r=await sb.from("cheers").update({ seen_at:x.seen_at }).eq("id",id); if (r.error) console.warn(r.error);
 }
 /* ---------- Geschenke: 1 pro Empfänger und Tag, ohne Punkte. Agenten: an Agenten + eigene Creator. Creator: an Creator, denen sie folgen (Zurückfolgen nicht nötig) ---------- */
 const GIFTS = [["traumglas","Traumglas"],["schluessel","Traumschlüssel"],["mondschaukel","Mondschaukel"],["baku","Baku"]];
@@ -4899,6 +5107,16 @@ document.addEventListener("click", async e => {
   { const pf=e.target.closest("[data-prof],[data-profh]"), inner=e.target.closest("button,a");
     if (pf && S.me && (!inner || inner===pf || !pf.contains(inner))) return openProfile(pf.dataset.prof||"", pf.dataset.profh||""); }
   const t = e.target.closest("button,a"); if (!t) return;
+  if (t.dataset.creator) S.aDay = t.dataset.aday2 ? { e:t.dataset.creator, d:t.dataset.aday2 } : null;
+  if (t.dataset.aday){ S.aDay={ e:S.creator, d:t.dataset.aday }; return render(true); }
+  if (t.dataset.ampf!==undefined){ S.ampF=t.dataset.ampf; return render(true); }
+  if (t.dataset.feedw!==undefined){ S.feedW=t.dataset.feedw; S.feedAll=false; return render(true); }
+  if (t.dataset.feedall){ S.feedAll=!S.feedAll; return render(true); }
+  if (t.dataset.cheer) return openCheer(t.dataset.cheer);
+  if (t.dataset.cheerx){ const k="ldb-cheerx-"+S.me.email, v=t.dataset.cheerx; storeSet(k,[...(storeGet(k)||[]),v].slice(-300)); const m=v.match(/^(.*)\|level:(\d+)$/); if (m) lvDrop(m[1]+"|"+m[2]); return render(true); }
+  if (t.dataset.cpick!==undefined){ const x=$("#ch-txt"); if (x) x.value=(S._cheerTxts||[])[+t.dataset.cpick]||x.value; return; }
+  if (t.id==="ch-send") return cheerSend();
+  if (t.dataset.cheerok) return cheerOk(t.dataset.cheerok);
   if (t.id==="legal-back"){ history.replaceState(null,"",location.pathname+location.search); return showLegal(); }
   if (t.id==="send-link") return sendLink();
   if (t.id==="verify") return verifyCode();

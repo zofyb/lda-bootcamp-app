@@ -1753,3 +1753,38 @@ button.wt{cursor:pointer}
 .lsteps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .lsteps li{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--soft)}
 .lsteps span{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--body);color:#fff;background:linear-gradient(135deg,var(--rose),var(--plum))}
+/* Manager: Aktivitäts-Ampel, Team-Feed, Wochen-Zusammenfassung, Glückwünsche (update-40) */
+.amp{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;vertical-align:middle}
+.amp.g{background:#4fd18b;box-shadow:0 0 0 3px rgba(79,209,139,.18)}
+.amp.y{background:var(--gold);box-shadow:0 0 0 3px rgba(255,176,23,.18)}
+.amp.r{background:#ff5a7a;box-shadow:0 0 0 3px rgba(255,90,122,.18)}
+.amps button{display:inline-flex;align-items:center;gap:7px}
+.amprow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding-top:8px;border-top:1px solid var(--line)}
+.amprow .ustrip{margin-top:0}
+.ampl{display:inline-flex;align-items:center;gap:8px}
+.ampl small{color:var(--soft);font-size:12.5px}
+.actp .ahead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.actp h2{margin:0}
+.ustrip.pick{gap:4px;flex-wrap:wrap}
+.ustrip.pick button{width:20px;height:20px;border-radius:6px;border:0;padding:0;cursor:pointer;background:rgba(255,255,255,.08)}
+.ustrip.pick button.on{background:linear-gradient(135deg,var(--rose),var(--plum))}
+.ustrip.pick button.cur{box-shadow:0 0 0 2px var(--gold)}
+.actp .drow{cursor:default;grid-template-columns:48px 1fr auto}
+.actp .drow b{font-size:13.5px}
+.tfeed{display:grid;gap:8px}
+.tfrow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 12px;border-radius:16px;background:var(--panel);border:1px solid var(--line);color:var(--fg);font:inherit;text-align:left;cursor:pointer;width:100%}
+.tfrow .avabtn.hav{width:38px;height:38px;font-size:15px;cursor:inherit}
+.tfrow b{display:block;font-size:14.5px}
+.tfrow small{font-size:12px;display:block}
+.tfrow .tftx{display:block;color:var(--soft);font-size:13px;margin-top:3px;line-height:1.35}
+.wrecap .pendl{margin-top:6px}
+.wrecap .pendl .chip{display:inline-flex;align-items:center;gap:6px}
+.cheer .cbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:420px){.lvup.cheer{grid-template-columns:auto 1fr auto}.lvup.cheer .cbtns{grid-column:2/4;grid-row:2;justify-content:flex-start}}
+.cpick{display:flex;flex-direction:column;gap:6px}
+.cpick .chip{white-space:normal;text-align:left;letter-spacing:0;font-size:13px;line-height:1.35}
+.cheerin{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;border:1.5px solid rgba(214,64,159,.55);background:linear-gradient(135deg,rgba(214,64,159,.18),rgba(123,47,201,.1))}
+.cheerin .cbig{font-size:28px}
+.cheerin p{margin:4px 0 0;font-size:14.5px}
+.cheerin small{display:block}
+@media (max-width:420px){.cheerin{grid-template-columns:auto 1fr}.cheerin .btn{grid-column:1/3}}

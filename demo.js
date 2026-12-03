@@ -103,6 +103,7 @@ const db = {
   referrals: [{recruit_handle:"neu.creator", recruiter_email:"c1@demo", status:"ok", gun_sent:true, source:"registrierung", created_at:iso(now-12*D)},
     {recruit_handle:"lisa.sparkle", recruiter_email:"c1@demo", status:"offen", gun_sent:false, source:"creator", created_at:iso(now-D)},
     {recruit_handle:"ben.gaming", recruiter_email:"c2@demo", status:"offen", gun_sent:false, source:"registrierung", created_at:iso(now-2*D)}],
+  cheers: [{id:"ch1", from_email:"lena@demo", to_email:"c1@demo", ref:"level:2", what:"ist jetzt Rookie (Stufe 2)", body:"Wahnsinn, schon Rookie! Weiter so, du rockst das!", created_at:iso(now-3*3600e3), seen_at:null}],
   goals: [{creator_email:"c1@demo", month:YM, title:"50.000 Diamanten", target:50000, unit:"Diamanten", current:31200, done:false, set_by:"lena@demo"},
           {creator_email:"c3@demo", month:YM, title:"15 Lives im Monat", target:15, unit:"Lives", current:15, done:true, set_by:"max@demo"}]
 };
@@ -258,6 +259,14 @@ window.supabase = { createClient(){ return {
     if (n==="apply_bootcamp"){ db.boot_apps=db.boot_apps||[]; const me="c6@demo"; let x=db.boot_apps.find(b=>b.creator_email===me); if(!x){ x={ creator_email:me }; db.boot_apps.unshift(x); } Object.assign(x,{ note:a.msg, status:"offen", created_at:new Date().toISOString() }); return { data:"ok", error:null }; }
     if (n==="decide_bootcamp"){ const x=(db.boot_apps||[]).find(b=>b.creator_email===a.c); if(x){ x.status=a.ok?"ja":"nein"; x.decided_at=new Date().toISOString(); } if(a.ok){ const m=db.members.find(y=>y.email===a.c); if(m) m.bootcamp=true; } return { data:"ok", error:null }; }
     if (n==="my_team_save"){ const me="demo@demo"; let x=db.team.find(t=>t.email===me); if(!x){ x={ id:"tme", email:me, grp:"lead", sort:9 }; db.team.push(x); } Object.assign(x,{ name:a.nm, handle:String(a.h||"").replace(/^@/,"")||null, title:a.t||null }); return { data:"ok", error:null }; }
+    if (n==="team_events" || n==="team_days"){
+      const kinds=[["open",""],["xp:login",""],["video","App-Grundlagen"],["xp:camp","TikTok LIVE Fest"],["gift","baku|@luna.live"],["xp:hook",""],["tquiz","Live-Planung"],["chat",""],["auftrag","Poste ein Anlaufvideo vor deinem Live"],["xp:advent",""],["giftopen","traumglas"],["submit","Live-Planung"],["wall",""],["play","Thema 2: Live-Planung"]];
+      const out=[]; const ds=[]; for (let d=new Date(a.d1+"T12:00"); isoDay0(d)<=a.d2; d.setDate(d.getDate()+1)) ds.push(isoDay0(d));
+      ds.forEach(day=>db.members.filter(m=>m.role==="creator").forEach(m=>{ const h=[...(day+m.email)].reduce((x,c)=>(x*31+c.charCodeAt(0))%9973,7); if (h%10 < (m.email==="c7@demo"?11:m.email==="c2@demo"?8:4)) return;
+        const n=1+h%5; for (let i=0;i<n;i++){ const k=kinds[(h+i*3)%kinds.length]; const at=new Date(day+"T"+String(8+((h+i*97)%14)).padStart(2,"0")+":"+String((h*7+i*13)%60).padStart(2,"0")+":00"); out.push({ email:m.email, at:at.toISOString(), day, kind:k[0], info:k[1] }); } }));
+      if (n==="team_events") return { data:out, error:null };
+      const g={}; out.forEach(r=>{ const k=r.email+"|"+r.day; g[k]=(g[k]||0)+1; });
+      return { data:Object.entries(g).map(([k,v])=>({ email:k.split("|")[0], day:k.split("|")[1], n:v })), error:null }; }
     if (n==="usage_events" || n==="usage_days"){
       const kinds=[["open",""],["view","start"],["xp:login",""],["view","lernen:bootcamp"],["video","App-Grundlagen"],["view","kalender"],["xp:camp","TikTok LIVE Fest"],["view","geschenke"],["gift","baku|@luna.live"],["xp:hook",""],["view","profil"],["play","Thema 2: Live-Planung"]];
       const out=[]; const ds=[]; for (let d=new Date(a.d1+"T12:00"); isoDay0(d)<=a.d2; d.setDate(d.getDate()+1)) ds.push(isoDay0(d));
