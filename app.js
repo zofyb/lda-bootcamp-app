@@ -3241,6 +3241,8 @@ function rpSettings(){
   const out=[];
   if (rpLead() && !S.noUpd40){ const n=(S.rep||[]).filter(r=>r.status==="neu").length;
     out.push(`<button class="btn" id="rp-list">${ic("i-tool")} App-Meldungen ansehen${n?` <i class="dot" style="position:static">${n}</i>`:""}</button>`); }
+  /* Zofy 3.12.: „App installieren“ gut sichtbar und farblich abgesetzt ganz oben, solange die App nicht installiert ist */
+  if (!inst) out.push(`<button class="instcard setinst" data-install><img src="icons/icon-192.png" alt=""><span><b>App installieren</b><small>LIVEdream Academy mit Logo auf dein Handy, ganz ohne Browserleiste</small></span><i class="btn gold small">Installieren</i></button>`);
   out.push(`<div class="sec"><span>Darstellung</span></div>`);
   const snow=window.adventSnowBtn?.()||"";
   if (snow) out.push(row("❄️","Schneefall","Der Schnee aus dem Adventskalender, bis Ende Januar.",snow));
@@ -3253,7 +3255,6 @@ function rpSettings(){
   out.push(row(`<span style="font:800 16px var(--head)">?</span>`,"Fragen & Antworten","Der Fragen-Bot kennt die häufigsten Fragen.",`<button class="btn ghost small" id="bot-open">Öffnen</button>`));
   if (own){
     out.push(`<div class="sec"><span>Konto</span></div>`);
-    if (!inst) out.push(row(`<img src="icons/icon-192.png" alt="" style="width:22px;height:22px;border-radius:6px">`,"App installieren","Mit Logo auf dein Handy, ohne Browserleiste.",`<button class="btn gold small" data-install>Installieren</button>`));
     out.push(row(ic("i-lock"),"Passwort festlegen","Anmelden ohne Code aus der E-Mail.",`<button class="btn ghost small" id="pw-open">Öffnen</button>`));
     out.push(row(ic("i-out"),"Abmelden","",`<button class="btn ghost small" id="logout">Abmelden</button>`));
   }
