@@ -850,6 +850,15 @@ function backfillPoster(path, url){
   posterTried.add(path); return savePoster(path, url);
 }
 const ytId = u => (String(u||"").match(/(?:youtu\.be\/|v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/)||[])[1];
+/* Akademie-Inhalte, die ein Creator wirklich sehen und antippen kann (zählen für EP und den Punkt auf der Kachel):
+   ohne Belohnungen, Varianten, Stufen-Freischaltungen und Bootcamp-/Team-Inhalte; TikTok-Videos nur mit Link */
+const akItems = () => S.extras.filter(x=>x.kind!=="reward" && !x.variant && x.level==null && audOf(x)==="all"
+  && (x.kind==="tiktok" ? !!x.link : !!(ytId(x.link) || (x.path && x.path!=="youtube"))));
+function akSeen(id){
+  award("extra", String(id)).then(n=>{ if (n) render(true); });
+  if (S.viewAs || !S.me) return;
+  const k="ldb-extras-"+S.me.email, seen=storeGet(k)||[]; if (!seen.includes(id)){ seen.push(id); storeSet(k,seen); setTimeout(()=>render(true),400); }
+}
 function extraCard(x, seen){
   const yt=ytId(x.link);
   if (yt) return `<button class="doc ytdoc" data-yt="${esc(yt)}" data-ytx="${esc(x.id)}"><span class="paper vid yt"><img src="https://i.ytimg.com/vi/${esc(yt)}/mqdefault.jpg" alt="" loading="lazy">${ic("i-play")}</span><span><b>${esc(x.title)}${seen && !seen.includes(x.id)?' <span class="tag gold">Neu</span>':""}</b><small class="muted">Video${x.path && x.path!=="youtube"?" + Präsentation":""}${x.note?" · "+esc(x.note):""}</small></span></button>`;
@@ -1254,7 +1263,7 @@ function logosBlock(ups, lead){
   const fixed=LOGOS.map(([f,t,k])=>`<a class="logo-dl" href="logos/${f}" download="${f}"><span class="lgimg"><img src="logos/${f}" alt="${esc(t)}" loading="lazy"></span><b>${esc(t)}</b><small class="muted">${esc(k)}</small><span class="chip">Herunterladen</span></a>`);
   const more=ups.map(x=>{ const img=/\.(png|webp|gif|jpe?g|svg)$/i.test(x.path||""), name=(String(x.title||"LIVEdream").replace(/[^\wäöüÄÖÜß -]+/g,"").trim().replace(/\s+/g,"-")||"LIVEdream")+"."+(String(x.path).match(/\.([a-z0-9]{2,5})$/i)?.[1]||"png").toLowerCase();
     return `<div class="logo-dl"><span class="lgimg">${img?`<img data-dlimg="${esc(x.path)}" alt="${esc(x.title)}">`:`<span class="lgfile">${ic(isVid(x.path)?"i-play":"i-list")}<small>${esc(fileKind(x.path))}</small></span>`}</span><b>${esc(x.title)}</b><small class="muted">${esc(x.note||fileKind(x.path))}</small>
-      <a class="chip" data-dlfile="${esc(x.path)}" data-dlname="${esc(name)}" download="${esc(name)}">Herunterladen</a>${lead?`<button class="chip" data-delextra="${esc(x.id)}">${S.confirmDelete===x.id?"Wirklich löschen?":"Löschen"}</button>`:""}</div>`; });
+      <a class="chip" data-dlfile="${esc(x.path)}" data-dlx="${esc(x.id)}" data-dlname="${esc(name)}" download="${esc(name)}">Herunterladen</a>${lead?`<button class="chip" data-delextra="${esc(x.id)}">${S.confirmDelete===x.id?"Wirklich löschen?":"Löschen"}</button>`:""}</div>`; });
   return `<div class="wkh"><span>LOGOS UND OVERLAYS ZUM HERUNTERLADEN</span><small class="muted">Für Profil, Live und Videos</small></div>
     <div class="logos">${fixed.concat(more).join("")}</div>
     <p class="muted lgnote">Die Dateien laden mit transparentem Hintergrund herunter (PNG). Auf dem iPhone findest du sie danach in der App „Dateien“ unter Downloads. Bitte nur für LIVEdream verwenden und nicht verändern.${lead?` Neue Logos oder Overlays lädst du oben unter „Inhalt hinzufügen“ mit der Rubrik „${LG_CAT}“ hoch, am besten als PNG mit transparentem Hintergrund.`:""}</p>`;
@@ -1266,7 +1275,7 @@ function academyView(){
   const lgUps=xs.filter(x=>isLgCat(x.category) && x.path && x.path!=="youtube"), groups={};
   xs.filter(x=>!lgUps.includes(x)).forEach(x=>{ (groups[x.category||"Allgemein"] ||= []).push(x); });
   let h=`<div class="stack"><span class="eyebrow">LIVEdream Academy</span><h1>Die <em>Akademie</em></h1>
-    <p class="muted">Schulungen, Videos und Infos. Immer offen, ohne Punkte.</p></div>` + ttStrip(0) + (lead && !S.noUpd11 ? ttAdmin() : "") + (staff ? quizCards() : "");
+    <p class="muted">Schulungen, Videos und Infos. Immer offen.${staff?"":" Für jeden Inhalt, den du zum ersten Mal öffnest oder herunterlädst, gibt es einmal 15 EP."}</p></div>` + ttStrip(0) + (lead && !S.noUpd11 ? ttAdmin() : "") + (staff ? quizCards() : "");
   if (lead) h += S.noRoster ? `<div class="panel"><p class="err">Zuerst update-6.sql in Supabase ausführen, dann kannst du hier Inhalte hochladen.</p></div>` : `<div class="panel stack"><h2>Inhalt hinzufügen</h2>
     <div class="grid2"><label class="f" for="ak-title">Titel<input id="ak-title" type="text" placeholder="z. B. Schulung Videoproduktion"></label>
     <label class="f" for="ak-cat">Rubrik<input id="ak-cat" type="text" list="ak-cats" placeholder="z. B. Schulungen"><datalist id="ak-cats">${[...new Set(S.extras.map(x=>x.category).filter(Boolean).concat(["Schulungen","Infos","Videos",LG_CAT]))].map(c=>`<option value="${esc(c)}">`).join("")}</datalist></label>
@@ -1430,7 +1439,7 @@ function xpTodayBlock(e){
   if (inBootcamp(me) && S.areas.length){ const i=S.areas.findIndex(a=>areaState(e,a)==="open"); if (i>=0) rows.push([`data-area="${S.areas[i].n}" data-state="open"`,`Bootcamp: Thema ${S.areas[i].n} abgeben`,50]); }
   const qz=QZ().filter(q=>!qzRes(e,q.id)).length; if (qz) rows.push(['data-tab="lernen" data-learn="quiz"',qz===1?"1 Quiz machen":`${qz} Quizze machen`,qz*50]);
   const camps=calItems("all").filter(c=>!has("camp",String(c.id))).length; if (camps) rows.push(['data-tab="kalender"',camps===1?"1 Kampagne lesen":`${camps} Kampagnen lesen`,camps*15]);
-  const ak=S.extras.filter(x=>x.kind!=="reward" && !x.variant && audOf(x)==="all" && !has("extra",String(x.id))).length; if (ak) rows.push(['data-tab="lernen" data-learn="akademie"',ak===1?"1 Akademie-Inhalt ansehen":`${ak} Akademie-Inhalte ansehen`,ak*15]);
+  const ak=akItems().filter(x=>!has("extra",String(x.id))).length; if (ak) rows.push(['data-tab="lernen" data-learn="akademie"',ak===1?"1 Akademie-Inhalt ansehen":`${ak} Akademie-Inhalte ansehen`,ak*15]);
   rows.push(['id="inv-open"',"Streamer einladen (jederzeit)",REC_XP]);
   const sum=rows.slice(0,-1).reduce((s,r)=>s+r[2],0);
   return `<details class="dcat xpday ${sum?"hot":""}" ${storeGet("ldb-xpday-closed")?"":"open"}><summary><span class="kic">${ic("i-star")}</span><span class="dt"><b>Heute Erfahrungspunkte sammeln</b><small>${sum?`${rows.length-1} Möglichkeiten für dich`:"Für heute alles geholt 🎉"}</small></span><span class="dn">${sum?"+"+fmtN(sum):"✓"}</span></summary>
@@ -1442,7 +1451,7 @@ function startView(){
   const hello=new Date().getHours()<11?"Guten Morgen":new Date().getHours()<18?"Hey":"Guten Abend";
   const main=QZ()[0] && qzRes(e,QZ()[0].id), mt=main && qzType(main.quiz, main.result);
   const done=S.areas.filter(a=>["done","wait"].includes(areaState(e,a))).length, fill=S.areas.length?Math.round(done/S.areas.length*100):0;
-  const seen=storeGet("ldb-extras-"+e)||[], newAk=S.extras.filter(x=>x.kind!=="reward" && !x.variant && audOf(x)==="all" && !seen.includes(x.id)).length;
+  const seen=storeGet("ldb-extras-"+e)||[], newAk=akItems().filter(x=>!seen.includes(x.id) && !S.xp.some(y=>y.creator_email===e && y.kind==="extra" && y.ref===String(x.id))).length;
   const openQz=QZ().filter(q=>!qzRes(e,q.id)).length, t=isoDay(new Date()), now=calItems("all").filter(c=>c.starts<=t && c.ends>=t);
   const soon=calItems("all").filter(c=>c.starts>t).sort((a,b)=>a.starts.localeCompare(b.starts));
   const ok=passed(e)||me.preview;
@@ -1469,7 +1478,7 @@ function startView(){
     ${boot?tile("i-learn","Bootcamp",'data-tab="lernen" data-learn="bootcamp"',`<span class="tbar"><i style="width:${fill}%"></i></span>`):S.noUpd21?"":tile("i-learn","Bootcamp",'data-tab="lernen" data-learn="bootcamp"',`<small class="tl">${bootApp()?.status==="offen"?"beworben ✓":"bewerben"}</small>`)}
     ${tile("i-play","Akademie",'data-tab="lernen" data-learn="akademie"',dot(newAk))}
     ${tile("i-quiz","Quizze",'data-tab="lernen" data-learn="quiz"',dot(openQz))}
-    ${tile("i-cal","Kalender",'data-tab="kalender"',dot(now.length))}
+    ${tile("i-cal","Kalender",'data-tab="kalender"',dot(now.filter(c=>!S.xp.some(x=>x.creator_email===e && x.kind==="camp" && x.ref===String(c.id))).length))}
     ${S.noUpd16?"":tile("i-sword","Match-Börse",'data-tab="match"',dot(matchDot()))+tile("i-trophy","Erfolge-Wand",'data-tab="erfolge"',dot(winDot()))}
     ${window.chatReady?.()?tile("i-chat","Lounge-Chat",'data-tab="lounge"',dot(window.chatDot()))+tile("i-palette","Traumwand",'data-tab="wand"'):""}
     ${S.noUpd24||S.me.preview?"":tile("i-game","Memory",'data-tab="memory"')}
@@ -5014,7 +5023,8 @@ document.addEventListener("click", async e => {
   if (t.id==="av-cancel"){ S.avEdit=null; return render(true); }
   if (t.dataset.avoff) return toggleOff(t.dataset.avoff);
   if (t.dataset.bkfree) return freeBooking(t.dataset.bkfree);
-  if (t.dataset.tt){ award("extra", t.dataset.tt); return; }
+  if (t.dataset.tt){ akSeen(t.dataset.tt); return; }
+  if (t.dataset.dlx){ if (!t.href){ e.preventDefault(); toast("Lädt noch, bitte gleich nochmal tippen."); return; } akSeen(t.dataset.dlx); return; }
   if (t.dataset.bd){ try { sheet(badgeInfo(JSON.parse(t.dataset.bd)), true); } catch(_){} return; }
   if (t.dataset.qzshow){ const q=QZ().find(x=>x.id===t.dataset.qzshow), r=qzRes(t.dataset.who||S.me.email, q?.id); if (q&&r) return sheet(quizResult(q, r.result, false, r.scores?._second)); return; }
   if (t.dataset.learn){ S.learn=t.dataset.learn; S.qz=null; return render(); }
@@ -5068,11 +5078,9 @@ document.addEventListener("click", async e => {
   if (t.dataset.seen) return markStep(+t.dataset.seen,"video_at");
   if (t.dataset.yt){ const x=S.extras.find(y=>y.id===t.dataset.ytx);
     sheet(`<h2>${esc(x?.title||"Video")}</h2><div class="yt169"><iframe src="https://www.youtube-nocookie.com/embed/${esc(t.dataset.yt)}?rel=0&modestbranding=1&playsinline=1" title="${esc(x?.title||"Video")}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>${x?.note?`<p class="muted">${esc(x.note)}</p>`:""}${x?.path && x.path!=="youtube"?`<a class="btn ghost" data-handout="${esc(x.path)}" target="_blank" rel="noopener">Präsentation öffnen</a>`:""}`);
-    hydrate().catch(console.error); award("extra", t.dataset.ytx);
-    if (!S.viewAs){ const k="ldb-extras-"+S.me.email, seen=storeGet(k)||[]; if(!seen.includes(t.dataset.ytx)){ seen.push(t.dataset.ytx); storeSet(k,seen); } } return; }
+    hydrate().catch(console.error); akSeen(t.dataset.ytx); return; }
   if (t.dataset.extra){ if (!t.href) { e.preventDefault(); toast("Lädt noch, bitte gleich nochmal tippen."); return; }
-    award("extra", t.dataset.extra);
-    if (!S.viewAs){ const k="ldb-extras-"+S.me.email, seen=storeGet(k)||[]; if(!seen.includes(t.dataset.extra)){ seen.push(t.dataset.extra); storeSet(k,seen); setTimeout(()=>render(true),400); } } return; }
+    akSeen(t.dataset.extra); return; }
   if (t.dataset.handout && t.dataset.n){ if (!t.href) { e.preventDefault(); toast("Handout lädt noch, bitte gleich nochmal tippen."); return; } setTimeout(()=>markStep(+t.dataset.n,"handout_at"),300); return; }
   if (t.dataset.unpend){ const n=+t.dataset.unpend; (S.pending[n]||[]).splice(+t.dataset.i,1); $("#pend").innerHTML=pendList(n); return; }
   if (t.id==="submit") return submitArea(+t.dataset.n);

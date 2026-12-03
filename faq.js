@@ -67,7 +67,7 @@ window.LDA_FAQ = [
   { q:"Wer ist mein Manager?", k:["manager","betreuer","ansprechpartner","kontakt","zuständig","zustaendig","team"],
     a:"Deinen Manager siehst du in deinem Profil unter deinem Namen. Unter „Unser Team“ findest du alle Manager und die Agenturleitung mit ihrem TikTok-Profil.", go:["Unser Team","team"], who:"creator" },
   { q:"Was ist im Kalender?", k:["kalender","kampagne","kampagnen","event","events","termine","aktion"],
-    a:"Im Kalender stehen die TikTok- und LIVEdream-Kampagnen mit Zeitraum und Regeln. Für jede gelesene Kampagne gibt es 15 EP.", go:["Kalender öffnen","kalender"] },
+    a:"Im Kalender stehen die TikTok- und LIVEdream-Kampagnen mit Zeitraum und Regeln. Für jede gelesene Kampagne gibt es 15 EP. Die Zahl auf der Kalender-Kachel zeigt laufende Kampagnen, die du noch nicht geöffnet hast. Sobald du eine antippst, verschwindet sie.", go:["Kalender öffnen","kalender"] },
   { q:"Was ist das Memory?", k:["memory","spiel","paare","karten","sammelalbum"],
     a:"Im Memory findest du Paare aus Leuten der Agentur. Wen du findest, kommt in dein Sammelalbum, und du kannst der Person direkt folgen.", go:["Memory spielen","memory"] }
 ];
