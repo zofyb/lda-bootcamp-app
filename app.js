@@ -1479,7 +1479,7 @@ function startView(){
     ${boot?tile("i-learn","Bootcamp",'data-tab="lernen" data-learn="bootcamp"',`<span class="tbar"><i style="width:${fill}%"></i></span>`):S.noUpd21?"":tile("i-learn","Bootcamp",'data-tab="lernen" data-learn="bootcamp"',`<small class="tl">${bootApp()?.status==="offen"?"beworben ✓":"bewerben"}</small>`)}
     ${tile("i-play","Akademie",'data-tab="lernen" data-learn="akademie"',dot(newAk))}
     ${tile("i-quiz","Quizze",'data-tab="lernen" data-learn="quiz"',dot(openQz))}
-    ${tile("i-cal","Kalender",'data-tab="kalender"',dot(now.filter(c=>!S.xp.some(x=>x.creator_email===e && x.kind==="camp" && x.ref===String(c.id))).length))}
+    ${tile("i-cal","Kalender",'data-tab="kalender"',dot(now.filter(c=>!S.xp.some(x=>x.creator_email===e && x.kind==="camp" && x.ref===String(c.id))).length)+(now.length?`<small class="tl">${now.length===1?"1 Kampagne läuft":now.length+" Kampagnen laufen"}</small>`:""))}
     ${S.noUpd16?"":tile("i-sword","Match-Börse",'data-tab="match"',dot(matchDot()))+tile("i-trophy","Erfolge-Wand",'data-tab="erfolge"',dot(winDot()))}
     ${window.chatReady?.()?tile("i-chat","Lounge-Chat",'data-tab="lounge"',dot(window.chatDot()))+tile("i-palette","Traumwand",'data-tab="wand"'):""}
     ${S.noUpd24||S.me.preview?"":tile("i-game","Memory",'data-tab="memory"')}
