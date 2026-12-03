@@ -1873,10 +1873,10 @@ button.wt{cursor:pointer}
 .top:has(#toplogo:not([hidden])){position:relative;margin:calc(-1*max(20px,env(safe-area-inset-top))) 0 14px;padding:calc(max(20px,env(safe-area-inset-top)) - 6px) 0 12px;isolation:isolate}
 .top:has(#toplogo:not([hidden]))::before{content:"";position:absolute;inset:0 calc(-50vw + 50%);z-index:-1;background:var(--barbg,rgba(14,6,18,.82));border-bottom:1px solid var(--barline,rgba(255,255,255,.08))}
 .top .tlogo .lline{display:none}
-/* ===== Optik „Mitternacht“ (Zofy 3.12., Entwurf A): edel und ruhig – Cinzel + Inter, fast schwarz, gedecktes Lila, Champagner-Gold ===== */
+/* ===== Optik „Mitternacht“ (Zofy 3.12., Entwurf A): edel und ruhig – Orbitron + Inter, fast schwarz, gedecktes Lila, Champagner-Gold ===== */
 html[data-look="mn"]{--bg:#0d0a0e;--panel:#161218;--panel2:#1b161d;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
   --fg:#f3eef4;--soft:#d6ccd9;--muted:#8f8494;--plum:#553170;--orchid:#c9a45c;--rose:#553170;--lilac:#c9a45c;--gold:#c9a45c;
-  --edge:linear-gradient(transparent,transparent);--head:"Cinzel",Georgia,serif;--body:"Inter",system-ui,sans-serif;
+  --edge:linear-gradient(transparent,transparent);--head:"Orbitron","Inter",sans-serif;--body:"Inter",system-ui,sans-serif;
   --mcard:#161218;--mline:rgba(255,255,255,.08);--mchip:rgba(201,164,92,.12);--barbg:#110d12;--barline:rgba(201,164,92,.18)}
 html[data-look="mn"] body{background:var(--bg)}
 html[data-look="mn"] .bg svg,html[data-look="mn"] canvas.sparkles,html[data-look="mn"] .bg::after{display:none}
@@ -1884,8 +1884,9 @@ html[data-look="mn"] .tlogo .cloud,html[data-look="mn"] .tlogo .ltxt{display:non
 html[data-look="mn"] .tlogo{width:auto}
 html[data-look="mn"] .top .tlogo .lline{display:block;width:118px;height:auto;cursor:pointer}
 html[data-look="mn"] .top img{filter:none}
-html[data-look="mn"] h1,html[data-look="mn"] h2,html[data-look="mn"] h3{font-weight:500;letter-spacing:-.01em}
-html[data-look="mn"] h1{font-size:28px}
+html[data-look="mn"] h1,html[data-look="mn"] h2,html[data-look="mn"] h3{font-weight:600;letter-spacing:.01em}
+html[data-look="mn"] h1{font-size:25px}
+html[data-look="mn"] .helpbtn{font-family:var(--body);font-weight:700}
 html[data-look="mn"] h1 em,html[data-look="mn"] h2 em{background:none;-webkit-background-clip:initial;background-clip:initial;color:var(--gold);font-style:normal}
 html[data-look="mn"] .eyebrow,html[data-look="mn"] .sec{color:var(--gold)}
 html[data-look="mn"] .panel::before{display:none}
