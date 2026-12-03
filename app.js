@@ -446,7 +446,7 @@ function openPw(ask){
     <p class="soft" style="margin:0">Du bist mit dem Code aus der E-Mail reingekommen. Leg jetzt ein eigenes Passwort fest, dann brauchst du beim nächsten Mal keinen Code mehr.</p>`:""}${staff?`<div class="sh"><span class="eyebrow">${esc(S.real.name||"")}</span><h2>Dein <em>Konto</em></h2></div>
     <div class="acct"><span class="avabtn hav big">${avaInner(S.real)}</span><label class="btn ghost small" for="av-file">${ic("i-cam")} Profilbild ${S.real.avatar?"ändern":"hochladen"}<input id="av-file" type="file" accept="image/*" hidden></label></div>
     ${S.me.role==="manager"?`<button class="btn ghost small" id="tour-open">${ic("i-compass")} App-Tour starten</button>`:""}
-    ${S.real.role==="lead"?`<div class="actions"><button class="btn ghost small" data-tourprev="creator">${ic("i-compass")} Creator-Tour ansehen</button><button class="btn ghost small" data-tourprev="manager">${ic("i-compass")} Manager-Tour ansehen</button>${window.adventSnowBtn?.()||""}${window.adventActive?.()?`<button class="btn ghost small" data-advdl="15">🎬 Overlay quer</button><button class="btn ghost small" data-advdl="15" data-advv="hoch">🎬 Overlay hoch</button>`:""}</div>`:""}
+    ${S.real.role==="lead"?`<div class="actions"><button class="btn ghost small" data-tourprev="creator">${ic("i-compass")} Creator-Tour ansehen</button><button class="btn ghost small" data-tourprev="manager">${ic("i-compass")} Manager-Tour ansehen</button>${window.adventActive?.()?`<button class="btn ghost small" data-advdl="15">🎬 Overlay quer</button><button class="btn ghost small" data-advdl="15" data-advv="hoch">🎬 Overlay hoch</button>`:""}</div>`:""}
     <h3 style="margin:6px 0 0">Passwort festlegen</h3>`:ask?"":`<div class="sh"><span class="eyebrow">Schneller anmelden</span><h2>Passwort <em>festlegen</em></h2></div>`}
     <p class="muted" style="margin:0">Danach meldest du dich mit E-Mail und Passwort an, ohne Code. Dein Handy oder Browser kann sich das Passwort merken.</p>
     <form class="stack" id="pw-set-form" onsubmit="return false">
@@ -1530,7 +1530,7 @@ function profileView(email){
   <div class="hexes">${bs.map(hexBadge).join("")}</div>
   ${bs.some(b=>b.fr)?`<p class="muted bdleg"><i class="bdfr" aria-hidden="true"></i> Abzeichen mit goldenem Ring schenken dir einen Profilrahmen für die App.</p>`:""}
   ${unlocksBlock(email)}
-  ${own ? `<div class="actions"><button class="btn ghost small" id="tour-open">${ic("i-compass")} App-Tour</button>${window.adventSnowBtn?.()||""}${S.viewAs?"":`<button class="btn ghost small" id="pw-open">${ic("i-lock")} Passwort festlegen</button><button class="btn ghost small" id="logout">${ic("i-out")} Abmelden</button>`}</div>` : ""}
+  ${own ? `<button class="setcard" data-rpopen="1"><span class="kic">${ic("i-tool")}</span><span><b>Einstellungen & Hilfe</b><small class="muted">Schnee, App-Tour, Passwort, Abmelden und mehr findest du jetzt oben beim Werkzeug.</small></span>${ic("i-chev")}</button>` : ""}
   ${own && !(matchMedia("(display-mode: standalone)").matches || navigator.standalone===true) ? `<button class="instcard" data-install><img src="icons/icon-192.png" alt=""><span><b>App installieren</b><small>LIVEdream Academy mit Logo auf dein Handy, ganz ohne Browserleiste</small></span><i class="btn gold small">Installieren</i></button>` : ""}`;
 }
 function moreTiles(){
@@ -2867,8 +2867,6 @@ function bagBlock(email){
   if (!fs.length) return `<div class="sec"><span>🎒 Rucksack</span><small>Profilrahmen</small></div><div class="panel bag"><p class="muted" style="margin:0">Noch leer. Ab Stufe 2 (Rookie) bekommst du deinen ersten Profilrahmen, er landet dann hier.</p></div>`;
   const it=(k,t,s)=>`<button class="bagit${(k||"none")===(cur||"none")?" on":""}" data-frpick="${k||"none"}" aria-pressed="${(k||"none")===(cur||"none")}"><span class="frprev"><span class="lava">${avaInner(S.me)}</span>${k?frameSvg(k,80):""}</span><b>${esc(t)}</b><small>${(k||"none")===(cur||"none")?"Trägst du gerade":esc(s)}</small></button>`;
   return `<div class="sec"><span>🎒 Rucksack</span><small>${fs.length} ${fs.length===1?"Rahmen":"Rahmen"} · tippen zum Tragen</small></div>
-  <div class="ringsw"><label><input type="checkbox" id="ring-front" ${ringFront()?"checked":""}><b>Fortschrittsbalken vor dem Rahmen</b></label><button type="button" class="ringinfo" id="ring-info" aria-label="Was macht das?" aria-expanded="false">i</button></div>
-  <p class="ringhint muted" hidden>Zeigt deinen Stufen-Fortschritt halb durchsichtig über dem Rahmen.</p>
   <div class="bag">${fs.map(f=>it(f.k, FRAMES[f.k].name, f.from)).join("")}${it(null,"Ohne Rahmen","nur Profilbild")}</div>
   ${cur && FRAMES[cur]?.tt ? `<div class="frbtns bagtt"><button class="chip" data-frdl="${esc(cur)}" data-frmode="pic">${ic("i-cam")} TikTok-Profilbild mit Rahmen</button><button class="chip" data-frdl="${esc(cur)}" data-frmode="frame">Nur TikTok-Rahmen (PNG)</button></div>` : ""}`;
 }
@@ -3172,8 +3170,7 @@ const rpLead = () => S.real?.role==="lead" && !S.viewAs;
 const rpMine = () => (S.rep||[]).filter(r=>r.author_email===S.me?.email);
 const rpNew = () => S.noUpd40 ? 0 : rpLead() ? (S.rep||[]).filter(r=>r.status==="neu").length : rpMine().filter(r=>r.answer && !r.answer_seen).length;
 function rpBtn(){
-  if (S.noUpd40) return "";
-  const n=rpNew(), t=rpLead()?"App-Meldungen":"Problem oder Wunsch zur App melden";
+  const n=rpNew(), t="Einstellungen & Hilfe";
   return `<button class="hbtn rpbtn" id="rp-open" aria-label="${t}" title="${t}">${ic("i-tool")}${n?`<i class="dot">${n}</i>`:""}</button>`;
 }
 async function rpLoad(){
@@ -3237,12 +3234,42 @@ function rpRow(r, lead){
       : r.answer?`<p class="feedback"><b>Antwort der Agenturleitung:</b> ${esc(r.answer)}</p>`:""}
   </div>`;
 }
-function openRP(){
-  if (rpLead()){ closeSheet(); S.tab="meldungen"; S.creator=null; S.pend=null; S.openArea=null; return render(); }
+/* Einstellungen (Zofy 3.12.): alles, was man an der App selbst einstellt, liegt jetzt beim Werkzeug statt im Profil */
+function rpSettings(){
+  const me=S.me, real=S.real, own=!S.viewAs, inst=matchMedia("(display-mode: standalone)").matches || navigator.standalone===true;
+  const row=(icon,t,x,ctl)=>`<div class="setrow"><span class="kic">${icon}</span><span class="dt"><b>${t}</b>${x?`<small class="muted">${x}</small>`:""}</span><span class="setctl">${ctl}</span></div>`;
+  const out=[];
+  if (rpLead() && !S.noUpd40){ const n=(S.rep||[]).filter(r=>r.status==="neu").length;
+    out.push(`<button class="btn" id="rp-list">${ic("i-tool")} App-Meldungen ansehen${n?` <i class="dot" style="position:static">${n}</i>`:""}</button>`); }
+  out.push(`<div class="sec"><span>Darstellung</span></div>`);
+  const snow=window.adventSnowBtn?.()||"";
+  if (snow) out.push(row("❄️","Schneefall","Der Schnee aus dem Adventskalender, bis Ende Januar.",snow));
+  if (me.role==="creator" && window.FRAMES && myFrames(me.email).length)
+    out.push(`<div class="setrow"><span class="kic">${ic("i-star")}</span><span class="dt"><label class="setchk"><input type="checkbox" id="ring-front" ${ringFront()?"checked":""}><b>Fortschrittsbalken vor dem Rahmen</b></label><small class="muted">Zeigt deinen Stufen-Fortschritt halb durchsichtig über deinem Profilrahmen.</small></span></div>`);
+  if (out.length===1+(rpLead()&&!S.noUpd40?1:0)) out.pop();
+  out.push(`<div class="sec"><span>Hilfe</span></div>`);
+  if (real.role==="lead" && own) out.push(row(ic("i-compass"),"App-Touren","So sehen Creator und Manager die Tour.",`<button class="btn ghost small" data-tourprev="creator">Creator</button><button class="btn ghost small" data-tourprev="manager">Manager</button>`));
+  else out.push(row(ic("i-compass"),"App-Tour","Zeigt dir noch einmal alle Bereiche der App.",`<button class="btn ghost small" id="tour-open">Starten</button>`));
+  out.push(row(`<span style="font:800 16px var(--head)">?</span>`,"Fragen & Antworten","Der Fragen-Bot kennt die häufigsten Fragen.",`<button class="btn ghost small" id="bot-open">Öffnen</button>`));
+  if (own){
+    out.push(`<div class="sec"><span>Konto</span></div>`);
+    if (!inst) out.push(row(`<img src="icons/icon-192.png" alt="" style="width:22px;height:22px;border-radius:6px">`,"App installieren","Mit Logo auf dein Handy, ohne Browserleiste.",`<button class="btn gold small" data-install>Installieren</button>`));
+    out.push(row(ic("i-lock"),"Passwort festlegen","Anmelden ohne Code aus der E-Mail.",`<button class="btn ghost small" id="pw-open">Öffnen</button>`));
+    out.push(row(ic("i-out"),"Abmelden","",`<button class="btn ghost small" id="logout">Abmelden</button>`));
+  }
+  return `<div class="setlist">${out.join("")}</div>`;
+}
+function openRP(tab){
+  if (tab) S.rpTab=tab;
+  const canRep=!S.noUpd40 && !rpLead();
+  if (!canRep) S.rpTab="set";
+  else if (!S.rpTab) S.rpTab=rpMine().some(r=>r.answer && !r.answer_seen) ? "rep" : "set";
+  const segs=canRep?`<div class="seg rptabs" role="tablist" aria-label="Bereich"><button data-rptab="set" aria-pressed="${S.rpTab==="set"}">${ic("i-grid")} Einstellungen</button><button data-rptab="rep" aria-pressed="${S.rpTab==="rep"}">${ic("i-tool")} Melden${rpNew()?` <i class="dot" style="position:static">${rpNew()}</i>`:""}</button></div>`:"";
+  if (S.rpTab==="set") return sheet(`<div class="sh"><span class="eyebrow">Werkzeug</span><h2>Einstellungen <em>& Hilfe</em></h2></div>${segs}${rpSettings()}`);
   if (!S.rpDraft) S.rpDraft={ kind:"problem", body:"", files:[] };
   if (!S.rpAt) S.rpAt=rpPage();
   const d=S.rpDraft, ro=readOnly()||S.me.preview, mine=rpMine(), pc=matchMedia("(hover: hover) and (pointer: fine)").matches;
-  sheet(`<div class="sh"><span class="eyebrow">App-Hilfe</span><h2>Problem oder <em>Wunsch</em></h2></div>
+  sheet(`<div class="sh"><span class="eyebrow">Werkzeug</span><h2>Einstellungen <em>& Hilfe</em></h2></div>${segs}
     <p class="muted rplead">Etwas klappt in der App nicht, oder du wünschst dir etwas Neues? Schreib es uns. Dein Name wird mitgeschickt, damit wir nachfragen können.</p>
     <div class="seg" role="group" aria-label="Art der Meldung">${RP_KINDS.map(([v,l])=>`<button data-rpk="${v}" aria-pressed="${d.kind===v}">${v==="wunsch"?ic("i-bulb"):ic("i-tool")} ${l}</button>`).join("")}</div>
     <textarea id="rp-body" maxlength="2000" rows="4" placeholder="${d.kind==="wunsch"?"Was wünschst du dir für die App?":"Was ist passiert? Wo hast du getippt, was hast du erwartet?"}">${esc(d.body)}</textarea>
@@ -5279,7 +5306,7 @@ document.addEventListener("click", async e => {
   if (t.id==="verify") return verifyCode();
   if (t.id==="pw-login") return pwLogin();
   if (t.id==="pw-open") return openPw();
-  if (t.id==="pw-later"){ closeSheet(); return toast("Okay! Du findest „Passwort festlegen“ jederzeit in deinem Profil."); }
+  if (t.id==="pw-later"){ closeSheet(); return toast("Okay! Du findest „Passwort festlegen“ jederzeit oben beim Werkzeug-Symbol."); }
   if (t.dataset.lway){ S._lway=t.dataset.lway; return loginView($("#email")?.value||"", false, "", "login"); }
   if (t.id==="names-open") return openNames();
   if (t.id==="names-save") return saveNames();
@@ -5332,7 +5359,13 @@ document.addEventListener("click", async e => {
   if (t.dataset.qcat) return catQ(t.dataset.qcat);
   if (t.dataset.qf){ S.qFilter=t.dataset.qf; return render(true); }
   if (t.id==="bot-open") return openBot();
-  if (t.id==="rp-open") return openRP();
+  if (t.id==="rp-open" || t.dataset.rpopen){ S.rpTab=null; return openRP(); }
+  if (t.dataset.rptab){ if (S.rpDraft) S.rpDraft.body=$("#rp-body")?.value??S.rpDraft.body; return openRP(t.dataset.rptab); }
+  if (t.id==="rp-list"){ closeSheet(); S.tab="meldungen"; S.creator=null; S.pend=null; S.openArea=null; return render(); }
+  if (t.closest(".setlist")){
+    if (t.id==="tour-open" || t.dataset.tourprev!=null || t.dataset.install!=null) closeSheet();
+    if (t.dataset.advsnow!=null || t.dataset.advsnowtest!=null) setTimeout(()=>{ if ($("#sheet.show .setlist")) openRP("set"); },30);
+  }
   if (t.dataset.rpk){ if (S.rpDraft){ S.rpDraft.body=$("#rp-body")?.value||""; S.rpDraft.kind=t.dataset.rpk; } return openRP(); }
   if (t.dataset.rpunpend!=null && S.rpDraft){ const i=+t.dataset.rpunpend, x=S.rpDraft.files[i]; if (x) URL.revokeObjectURL(x.url); S.rpDraft.files.splice(i,1); S.rpDraft.body=$("#rp-body")?.value||""; return openRP(); }
   if (t.id==="rp-send") return sendRP();

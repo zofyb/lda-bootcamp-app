@@ -1,5 +1,5 @@
 /* LIVEdream Academy – geführte App-Tour (Creator und Manager).
-   Startet einmal nach der ersten Anmeldung, danach jederzeit über „App-Tour“ (Creator: Profil, Manager: Konto oben rechts).
+   Startet einmal nach der ersten Anmeldung, danach jederzeit über „App-Tour“ (Werkzeug-Symbol oben → Einstellungen & Hilfe).
    Jeder Schritt: tab = Ansicht, die geöffnet wird; sel = Element, das hervorgehoben wird (fehlt es, wird der Schritt übersprungen). */
 (() => {
 const L = () => window.LDA_APP || {};
@@ -30,10 +30,10 @@ const CREATOR = [
   { tab:"profil", sel:".bag", t:"🎒 Rucksack: deine Profilrahmen", x:"Hier liegen alle Profilrahmen, die du dir verdient hast: vom Streamer-Typ-Quiz, ab Rookie (Stufe 2), aus dem Adventskalender, fürs bestandene Bootcamp (der Rahmen „Schatzkammer“) und für besondere Abzeichen wie „Wunderkammer“ und „Großes Herz“. Einen neuen Rahmen trägst du sofort automatisch. Tipp einen Rahmen an, dann trägst du ihn, alle sehen ihn um dein Profilbild. Bei Rahmen mit TikTok-Version lädst du hier auch dein TikTok-Profilbild mit Rahmen herunter. Urkunde und Bronze-TikTok-Rahmen vom Bootcamp findest du, wenn du auf dein Abzeichen „Bestanden“ tippst." },
   { tab:"profil", sel:".instcard", inst:true, t:"📲 App installieren", x:"Ganz unten in deinem Profil: Tipp auf „Installieren“, dann hast du die LIVEdream Academy mit unserem Logo bei deinen anderen Apps. Sie öffnet sich im Vollbild, ohne Browserleiste, und du bist mit einem Tipp drin. Auf dem iPhone zeigt dir der Knopf, wie es über „Teilen“ geht." },
   { tab:"start", sel:"#inv-open", t:"Oben: Streamer einladen", x:"Kennst du jemanden, der zu uns passt? Teil deinen Link. Für jeden neuen Streamer, den die Agenturleitung aufnimmt, gibt es eine Money Gun und Erfahrungspunkte." },
-  { tab:"start", sel:"#rp-open", t:"Oben: Problem oder Wunsch", x:"Etwas klappt in der App nicht, oder du wünschst dir etwas Neues? Tipp auf das Werkzeug. Schreib kurz, was los ist, und häng bis zu 3 Screenshots an. Das ist nicht anonym, damit wir nachfragen können. Die Antwort der Agenturleitung siehst nur du, wieder beim Werkzeug." },
+  { tab:"start", sel:"#rp-open", t:"Oben: Einstellungen & Hilfe", x:"Hinter dem Werkzeug findest du die Einstellungen (z. B. Schnee, Passwort, Abmelden, diese Tour) und kannst uns Probleme oder Wünsche zur App schicken. Schreib kurz, was los ist, und häng bis zu 3 Screenshots an. Das ist nicht anonym, damit wir nachfragen können. Die Antwort der Agenturleitung siehst nur du, wieder beim Werkzeug." },
   { tab:"start", sel:"#bot-open", t:"Oben: Fragen & Antworten", x:"Du hast eine Frage zur App? Tipp auf das Fragezeichen. Der Fragen-Bot kennt die Antworten auf die häufigsten Fragen." },
   { tab:"start", sel:"#who .wabtn", t:"Oben: WhatsApp-Community", x:"Hier kommst du in unsere WhatsApp-Community." },
-  { t:"Fertig! 🎉", x:"Die Tour findest du jederzeit wieder unter Profil → „App-Tour“. Viel Spaß in der Academy!" }
+  { t:"Fertig! 🎉", x:"Die Tour findest du jederzeit wieder oben beim Werkzeug-Symbol unter „Einstellungen & Hilfe“. Viel Spaß in der Academy!" }
 ];
 const MANAGER = [
   { t:"Willkommen, schön dass du dabei bist! 💜", x:"Wir zeigen dir kurz, wie du deine Creator in der App betreust. Du kannst die Tour jederzeit beenden und später wieder starten." },
@@ -58,11 +58,11 @@ const MANAGER = [
   { tab:"bewerten", sel:'.bn [data-tab="bewerten"]', t:"Bewerten", x:"Bootcamp-Abgaben deiner Creator: 1 oder 2 Punkte vergeben und kurzes Feedback schreiben." },
   { tab:"kalender", sel:'.bn [data-tab="kalender"]', t:"Kalender und 1:1-Termine", x:"Kampagnen der Agentur und deine 1:1-Gespräche. Unter 1:1-Termine legst du fest, wann Creator bei dir buchen können." },
   { tab:"akademie", sel:'.bn [data-tab="akademie"]', t:"Lernen", x:"Die Akademie mit allen Schulungen, genau wie deine Creator sie sehen. Dort gibt es auch Logos und Overlays zum Herunterladen." },
-  { tab:"uebersicht", sel:"#rp-open", t:"Oben: Problem oder Wunsch", x:"Ein Fehler in der App oder eine Idee? Tipp auf das Werkzeug, schreib kurz, was los ist, und häng Screenshots an. Die Agenturleitung sieht, von wem es kommt, und antwortet dir dort. Deine Creator haben das Werkzeug auch." },
+  { tab:"uebersicht", sel:"#rp-open", t:"Oben: Einstellungen & Hilfe", x:"Hinter dem Werkzeug: Einstellungen (Tour, Passwort, Abmelden) und „Problem oder Wunsch“. Ein Fehler in der App oder eine Idee? Schreib kurz, was los ist, und häng Screenshots an. Die Agenturleitung sieht, von wem es kommt, und antwortet dir dort. Deine Creator haben das Werkzeug auch." },
   { tab:"uebersicht", sel:"#bot-open", t:"Oben: Fragen & Antworten", x:"Der Fragen-Bot beantwortet häufige Fragen zur App. Auch deine Creator finden ihn dort, schick sie bei Fragen gern dahin." },
   { tab:"uebersicht", sel:"#share-app", t:"Oben: App teilen", x:"Schick Creatorn, die noch nicht in der App sind, einfach den Link." },
   { tab:"uebersicht", sel:"#pw-open", t:"Oben: Dein Konto", x:"Tippe auf deinen Kreis: Dort lädst du dein Profilbild hoch, legst ein Passwort fest und startest diese Tour wieder." },
-  { t:"Fertig! 🎉", x:"Die Tour findest du jederzeit wieder: oben rechts auf deinen Kreis tippen → „App-Tour“." }
+  { t:"Fertig! 🎉", x:"Die Tour findest du jederzeit wieder: oben beim Werkzeug-Symbol unter „Einstellungen & Hilfe“." }
 ];
 const stepsFor = role => role==="creator" ? CREATOR : role==="manager" ? MANAGER : null;
 // Manager-Tour v2 (29.11.): neuer Schritt zu den 1:1-Zeiten, deshalb sehen Manager sie noch einmal.
