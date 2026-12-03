@@ -3268,7 +3268,7 @@ function rpSettings(){
   out.push(`<div class="sec"><span>Darstellung</span></div>`);
   /* Zofy 3.12.: Optik wählbar, gilt nur auf diesem Gerät */
   const look=document.documentElement.dataset.look||"mn", lb=(k,n,x,c)=>`<button data-look="${k}" aria-pressed="${look===k}"><i>${c.map(v=>`<span style="background:${v}"></span>`).join("")}</i>${n}<small>${x}</small></button>`;
-  out.push(`<div class="setrow" style="flex-direction:column;align-items:stretch"><span class="dt"><b>Optik</b><small class="muted">Wie die App für dich aussieht. Gilt auf diesem Gerät.</small></span><div class="lookpick">${lb("mn","Mitternacht","Edel und ruhig",["#0d0a0e","#8b4fa6","#c9a45c"])}${lb("classic","Klassisch","Mit Funkeln",["#060208","#9b2fc9","#FFB017"])}</div></div>`);
+  out.push(`<div class="setrow" style="flex-direction:column;align-items:stretch"><span class="dt"><b>Optik</b><small class="muted">Wie die App für dich aussieht. Gilt auf diesem Gerät.</small></span><div class="lookpick">${lb("mn","Mitternacht","Edel und ruhig",["#0d0a0e","#553170","#c9a45c"])}${lb("classic","Klassisch","Mit Funkeln",["#060208","#9b2fc9","#FFB017"])}</div></div>`);
   const snow=window.adventSnowBtn?.()||"";
   if (snow) out.push(row("❄️","Schneefall","Der Schnee aus dem Adventskalender, bis Ende Januar.",snow));
   if (me.role==="creator" && window.FRAMES && myFrames(me.email).length)

@@ -1875,7 +1875,7 @@ button.wt{cursor:pointer}
 .top .tlogo .lline{display:none}
 /* ===== Optik „Mitternacht“ (Zofy 3.12., Entwurf A): edel und ruhig – Cinzel + Inter, fast schwarz, gedecktes Lila, Champagner-Gold ===== */
 html[data-look="mn"]{--bg:#0d0a0e;--panel:#161218;--panel2:#1b161d;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
-  --fg:#f3eef4;--soft:#d6ccd9;--muted:#8f8494;--plum:#8b4fa6;--orchid:#c9a45c;--rose:#8b4fa6;--lilac:#c9a45c;--gold:#c9a45c;
+  --fg:#f3eef4;--soft:#d6ccd9;--muted:#8f8494;--plum:#553170;--orchid:#c9a45c;--rose:#553170;--lilac:#c9a45c;--gold:#c9a45c;
   --edge:linear-gradient(transparent,transparent);--head:"Cinzel",Georgia,serif;--body:"Inter",system-ui,sans-serif;
   --mcard:#161218;--mline:rgba(255,255,255,.08);--mchip:rgba(201,164,92,.12);--barbg:#110d12;--barline:rgba(201,164,92,.18)}
 html[data-look="mn"] body{background:var(--bg)}
