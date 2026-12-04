@@ -494,6 +494,14 @@
     if (still) s=s.replace(/<animate[^>]*\/>/g,"");
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${round?"0 0 200 200":"-30 -30 260 260"}" width="${size}" height="${size}" aria-hidden="true">${s}</svg>`;
   }
+  /* Rahmen komplett in ein Quadrat eingepasst (Kopfzeile): nichts ragt heraus. Gibt das SVG plus Lage des Lochs in % zurück. */
+  window.frameFit = key => {
+    const F=FR[key]; if (!F) return null;
+    if (F.file && F.flat) return { svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 260 260" aria-hidden="true"><image href="frames/${key}-s.webp" x="-20" y="-20" width="240" height="240"/></svg>`, cx:50, cy:50, d:60 };
+    if (F.file){ const oy=F.oy||0, y=-150+oy;
+      return { svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 ${y} 400 400" aria-hidden="true"><image href="frames/${key}-s.webp" x="-100" y="${y}" width="400" height="400"/></svg>`, cx:50, cy:+((100-y)/4).toFixed(2), d:39 }; }
+    return { svg:frameSvg(key, 60, true), cx:50, cy:50, d:60 };
+  };
   /* Pfad der runden TikTok-Datei eines Datei-Rahmens (für den Download) */
   window.frameRoundSrc = k => FR[k]?.file ? (FR[k].tt ? `frames/tiktok-${FR[k].tt}.png` : null) : null;
   window.FRAMES=FR; window.frameSvg=frameSvg;

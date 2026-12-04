@@ -551,7 +551,7 @@ function render(keepScroll){
   const sw=$("#switch"); sw.innerHTML = switcher(); sw.hidden = !sw.innerHTML.trim();
   const st = me.role==="creator" && !me.preview ? streakInfo(me.email).cur : 0;
   who.innerHTML = me.role==="creator"
-    ? `<button class="chip invchip" id="inv-open" aria-label="Streamer einladen">${ic("i-rocket")}<span>Einladen</span></button>${waBtn()}${rpBtn()}<button class="hbtn helpbtn" id="bot-open" aria-label="Fragen & Antworten" title="Fragen & Antworten">?</button>${S.noUpd9?`<button class="avabtn" data-tab="profil" aria-label="Mein Profil">${esc(initialOf(me))}</button>`:`<button class="avabtn rg" data-tab="profil" aria-label="Mein Profil">${lvRing(me.email,46,{badge:false})}</button>`}`
+    ? `<button class="chip invchip" id="inv-open" aria-label="Streamer einladen">${ic("i-rocket")}<span>Einladen</span></button>${waBtn()}${rpBtn()}<button class="hbtn helpbtn" id="bot-open" aria-label="Fragen & Antworten" title="Fragen & Antworten">?</button>${S.noUpd9?`<button class="avabtn" data-tab="profil" aria-label="Mein Profil">${esc(initialOf(me))}</button>`:`<button class="avabtn rg" data-tab="profil" aria-label="Mein Profil">${hdrAva(me)}</button>`}`
     : `${waBtn()}${rpBtn()}<button class="hbtn helpbtn" id="bot-open" aria-label="Fragen & Antworten" title="Fragen & Antworten">?</button><button class="hbtn share" id="share-app" aria-label="App teilen" title="App teilen">${ic("i-share")}</button><button class="avabtn hav" id="pw-open" aria-label="Mein Konto" title="${esc(S.real.name)} · Passwort">${avaInner(S.real)}</button><button class="hbtn" id="logout" aria-label="Abmelden" title="Abmelden">${ic("i-power")}</button>`;
   if (me.role==="creator"){
     if (S.tab==="themen"){ S.tab="lernen"; S.learn="bootcamp"; }
@@ -2286,6 +2286,13 @@ document.addEventListener("click", e=>{ const b=e.target?.closest?.(".lookpick [
   const k=b.dataset.look; document.documentElement.dataset.look=k; try { localStorage.setItem("lda-look", k); } catch {}
   b.parentElement.querySelectorAll("[data-look]").forEach(x=>x.setAttribute("aria-pressed", String(x===b))); });
 document.addEventListener("change", e=>{ if (e.target?.id==="ring-front"){ try { storeSet("ldb-ringfront", !!e.target.checked); } catch {} render(true); } });
+/* Kopfzeile oben rechts (Zofy 4.12.): mit Profilrahmen passt der GANZE Rahmen (auch Tier/Deko) in ein festes Kästchen,
+   das Bild sitzt genau im Loch. Ohne Rahmen bleibt der Stufen-Ring. Größe kommt aus dem CSS (.hfr), auch für kleine Handys. */
+function hdrAva(m){
+  const fk=frameOf(m.email), f=fk && window.frameFit?.(fk);
+  if (!f) return lvRing(m.email,46,{badge:false});
+  return `<span class="hfr" style="--cx:${f.cx}%;--cy:${f.cy}%;--d:${f.d}%;--dn:${f.d}"><span class="lava">${avaInner(m)}</span>${f.svg}</span>`;
+}
 function lvRing(email, size, opt={}){
   const m=member(email) || (S.me?.email===email ? S.me : null);
   /* Große Ansichten mit Rahmen: Ring wird 30 % größer, damit das Bild gleich groß bleibt und der Rahmen Platz hat */
