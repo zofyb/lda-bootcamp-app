@@ -225,8 +225,8 @@
       st(1, `Öffne die ${ui("Handy-Einstellungen")} › ${ui("Apps")} › ${ui("Samsung Internet")} › ${ui("Benachrichtigungen")} und schalte sie ein.`),
       st(2, `Öffne ${ui("Samsung Internet")} und tippe unten rechts auf ${ui("☰")} › ${ui("Einstellungen")}.`),
       st(3, `Tippe auf ${ui("Websites und Downloads")} › ${ui("Website-Berechtigungen")} › ${ui("Benachrichtigungen")}.`),
-      st(4, `Stelle ${ui("lda-bootcamp.netlify.app")} auf ${ui("Zulassen")} (steht sie nicht in der Liste, ist das okay).`),
-      st(5, `Zurück in die App wechseln und unten auf „Fertig, nochmal prüfen“ tippen.`)];
+      st(4, `Schalte dort ganz oben den Schalter ein, damit Websites fragen dürfen. Steht ${ui("lda-bootcamp.netlify.app")} in der Liste, stelle sie auf ${ui("Zulassen")}. Steht sie nicht drin, ist das okay: die Frage kommt im nächsten Schritt.`),
+      st(5, `Zurück in die App wechseln, auf „Fertig, nochmal prüfen“ tippen und bei der Frage ${ui("Zulassen")} wählen.`)];
     else if (android && app) steps = [
       st(1, `Halte das ${ui("LIVEdream")}-Symbol auf deinem Startbildschirm kurz gedrückt.`),
       st(2, `Tippe auf ${ui("ⓘ App-Info")}.`),
@@ -252,6 +252,8 @@
       <small class="muted pgdiag">Technik-Info: ${L().esc(br)} · ${app ? "installierte App" : "Browser"} · ${L().esc(P.raw || Notification.permission)}</small></div>`);
   }
   async function recheck(){
+    // Zuerst direkt beim Tippen fragen (sonst zeigt der Browser die Frage nicht)
+    try { if (Notification.permission !== "granted") await Notification.requestPermission(); } catch(e){}
     await permNow();
     if (P.perm === "granted"){ const ok = P.on || await enable(); if (ok){ L().closeSheet(); L().toast("Benachrichtigungen sind an 💜"); paint(); } return; }
     { const ok = await enable(); if (ok){ L().closeSheet(); return; } }
