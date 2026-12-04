@@ -1947,3 +1947,7 @@ html[data-look="classic"] .helpbtn{font-family:var(--body);font-weight:700}
 html[data-look="classic"] .top .tlogo .ltxt{display:none}
 html[data-look="classic"] .top .tlogo .cloud{width:72px}
 html[data-look="classic"] .tlogo{width:72px}
+/* Linien-Wolke (Dunkel) lässt sich wie die Klassisch-Wolke ziehen, ohne Funken */
+.tlogo .lline{position:relative;z-index:45;transform-origin:50% 100%;touch-action:none;user-select:none;-webkit-user-drag:none;cursor:grab}
+.tlogo.drag .lline{cursor:grabbing;z-index:70}
+.tlogo.boing .lline{animation:cloudBoing .7s ease}

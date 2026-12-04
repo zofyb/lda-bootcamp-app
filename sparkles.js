@@ -146,8 +146,10 @@
   }
 
   // Logo-Wolke: antippen = Boing, festhalten und ziehen = Wolke mitnehmen und dehnen, loslassen = springt zurück
-  const lg = document.getElementById("toplogo"), cl = lg && lg.querySelector(".cloud");
-  if (cl){
+  const lg = document.getElementById("toplogo");
+  /* Wolke oben: kurz tippen = Startseite, gedrückt halten und ziehen = Wolke wegziehen, federt zurück.
+     Gilt für die animierte Wolke (Klassisch) und die Linien-Wolke (Dunkel, Zofy 4.12.: ohne Funken). */
+  const wire = cl => {
     let drag = null;
     cl.addEventListener("pointerdown", e => {
       e.preventDefault(); cl.setPointerCapture(e.pointerId);
@@ -168,8 +170,10 @@
       if (!moved){ lg.classList.remove("boing"); void lg.offsetWidth; lg.classList.add("boing"); setTimeout(() => lg.classList.remove("boing"), 750); if (quick) window.LDA_APP?.goHome?.(); }
     };
     cl.addEventListener("pointerup", end); cl.addEventListener("pointercancel", () => { if (drag) drag.moved = true; end(); });
+  };
+  if (lg){
+    lg.querySelectorAll(".cloud, .lline").forEach(wire);
     // Kurz auf den Schriftzug tippen = zurück zur Startseite
     lg.querySelector(".ltxt")?.addEventListener("click", () => window.LDA_APP?.goHome?.());
-    lg.querySelector(".lline")?.addEventListener("click", () => window.LDA_APP?.goHome?.());
   }
 })();
