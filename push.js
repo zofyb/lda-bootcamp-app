@@ -18,8 +18,9 @@
     pruefen:      ["Nachweise zum Prüfen", "Neue Aufgaben-Nachweise und Bootcamp-Abgaben deiner Creator."],
     meldung:      ["App-Meldungen", "Neue Probleme und Wünsche für die App."],
     stufe:        ["Stufenaufstiege", "Wenn ein Creator eine neue Stufe erreicht."],
+    termin:       ["Termine & 1:1", "Am Abend vorher und eine Stunde vor deinem 1:1, neue Buchungen und Absagen, eigene Termine im Kalender."],
   };
-  const KINDS_OF = { creator:["aufgabe","nachweis","glueckwunsch","neu","bootcamp","pause"], manager:["pruefen","stufe","neu"], lead:["pruefen","meldung","stufe"] };
+  const KINDS_OF = { creator:["termin","aufgabe","nachweis","glueckwunsch","neu","bootcamp","pause"], manager:["termin","pruefen","stufe","neu"], lead:["termin","pruefen","meldung","stufe"] };
   const P = { ready:false, missing:false, on:false, off:[], busy:false, me:null };
   let pendingGo = null;
 
