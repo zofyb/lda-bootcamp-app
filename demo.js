@@ -119,8 +119,8 @@ db.members.forEach(m=>{ if(m.role==="creator" && m.bootcamp===undefined) m.bootc
   db.avail_off=[];
   db.bookings=[
     {id:"bk1", owner_email:"lena@demo", creator_email:"c2@demo", starts_at:nextDow(1,11,30), minutes:30, how:"WhatsApp-Anruf", topic:"Meine Lives laufen gerade schlecht, ich brauche Ideen."},
-    {id:"bk2", owner_email:"demo@demo", creator_email:"c5@demo", starts_at:nextDow(3,18), minutes:30, how:"WhatsApp-Anruf", topic:"Wie komme ich in die Top 5?"},
-    {id:"bk4", owner_email:"lena@demo", creator_email:"c1@demo", starts_at:(()=>{ const x=new Date(); x.setDate(x.getDate()+1); x.setHours(18,0,0,0); return x.toISOString(); })(), minutes:30, how:"WhatsApp-Anruf", topic:"Fragen zum Adventskalender"},
+    {id:"bk2", owner_email:"demo@demo", creator_email:"c5@demo", starts_at:nextDow(3,18), minutes:30, how:"WhatsApp-Anruf", topic:"Wie komme ich in die Top 5?", created_at:new Date(Date.now()-3*36e5).toISOString()},
+    {id:"bk4", owner_email:"lena@demo", creator_email:"c1@demo", starts_at:(()=>{ const x=new Date(); x.setDate(x.getDate()+1); x.setHours(18,0,0,0); return x.toISOString(); })(), minutes:30, how:"WhatsApp-Anruf", topic:"Fragen zum Adventskalender", created_at:new Date(Date.now()-5*36e5).toISOString()},
     {id:"bk3", owner_email:"max@demo", creator_email:"c3@demo", starts_at:nextDow(2,19,30), minutes:30, how:"WhatsApp-Anruf", topic:"Kampagne im Dezember"}];
   const hAgo=h=>new Date(Date.now()-h*36e5).toISOString(), hIn=h=>{ const x=new Date(Date.now()+h*36e5); x.setMinutes(0,0,0); return x.toISOString(); };
   db.extras.push({ id:"yt1", kind:"extra", title:"Schulung Geschenke & Gifting (Aufzeichnung)", note:"Mit Präsentation", path:"youtube", link:"https://youtu.be/aqz-KE-bpKQ", audience:"all", category:"Schulungen", sort:99, created_at:hAgo(10) });

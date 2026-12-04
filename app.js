@@ -513,7 +513,7 @@ function navItems(){
   const me=S.me;
   if (me.role==="creator") return [["start","i-home","Start"],["lernen","i-learn","Lernen"],["kalender","i-cal","Kalender"],["anim","i-spark","Animation"],...(S.noUpd5?[]:[["@kk","i-mail","Sag's uns"]]),["profil","i-user","Profil"]];
   const mine=new Set(myCreators().map(c=>c.email)), open=S.subs.filter(s=>s.points==null && mine.has(s.creator_email)).length;
-  if (me.role==="manager") return [["uebersicht","i-home","Start"],["creator","i-people","Betreuung"],["bewerten","i-check","Bewerten",open],["kalender","i-cal","Kalender",soonBooked()],["akademie","i-learn","Lernen"]];
+  if (me.role==="manager") return [["uebersicht","i-home","Start"],["creator","i-people","Betreuung"],["bewerten","i-check","Bewerten",open],["kalender","i-cal","Kalender",bkNew()],["akademie","i-learn","Lernen"]];
   return [["uebersicht","i-home","Start"],["bewerten","i-check","Bewerten",open],["kalender","i-cal","Kalender"],...(S.real.role==="lead"?[["fuehrung","i-list","Führung"]]:[]),["bootcamp","i-learn","Bootcamp"]];
 }
 function navHtml(){
@@ -1491,7 +1491,8 @@ function startView(){
   const openQz=QZ().filter(q=>!qzRes(e,q.id)).length, t=isoDay(new Date()), now=calItems("all").filter(c=>c.starts<=t && c.ends>=t);
   const soon=calItems("all").filter(c=>c.starts>t).sort((a,b)=>a.starts.localeCompare(b.starts));
   const ok=passed(e)||me.preview;
-  const tile=(i,l,attr,extra="")=>`<button class="tile" ${attr}><span class="tic">${ic(i)}</span>${l}${extra}</button>`;
+  const tile=(i,l,attr,extra="")=>{ const sub=(extra.match(/<small class="tl">[\s\S]*?<\/small>/)||[""])[0];
+    return `<button class="tile" ${attr}><span class="tic">${ic(i)}</span>${sub?`<span class="tlw">${l}${sub}</span>`:l}${extra.replace(sub,"")}</button>`; };
   const dot=n=>n?`<i class="dot">${n>9?"9+":n}</i>`:"";
   const camps=[...now,...soon].slice(0,4);
   checkLevelUp(e);
@@ -1514,13 +1515,13 @@ function startView(){
   <div class="tiles">
     ${boot?tile("i-learn","Bootcamp",'data-tab="lernen" data-learn="bootcamp"',`<span class="tbar"><i style="width:${fill}%"></i></span>`):S.noUpd21?"":tile("i-learn","Bootcamp",'data-tab="lernen" data-learn="bootcamp"',`<small class="tl">${bootApp()?.status==="offen"?"beworben ✓":"bewerben"}</small>`)}
     ${tile("i-play","Akademie",'data-tab="lernen" data-learn="akademie"',dot(newAk))}
-    ${tile("i-quiz","Quizze",'data-tab="lernen" data-learn="quiz"',dot(openQz))}
-    ${tile("i-cal","Kalender",'data-tab="kalender"',dot(now.filter(c=>!S.xp.some(x=>x.creator_email===e && x.kind==="camp" && x.ref===String(c.id))).length)+(now.length?`<small class="tl">${now.length===1?"1 Kampagne läuft":now.length+" Kampagnen laufen"}</small>`:""))}
+    ${tile("i-quiz","Quizze",'data-tab="lernen" data-learn="quiz"',dot(qzNew().length)+(openQz?`<small class="tl">${openQz} offen</small>`:""))}
+    ${tile("i-cal","Kalender",'data-tab="kalender"',dot(calNew([...now,...soon]).length)+(now.length?`<small class="tl">${now.length} ${pl(now.length,"Kampagne läuft","Kampagnen laufen")}</small>`:soon.length?`<small class="tl">${soon.length} ${pl(soon.length,"kommt","kommen")} bald</small>`:""))}
     ${S.noUpd16?"":tile("i-sword","Match-Börse",'data-tab="match"',dot(matchDot()))+tile("i-trophy","Erfolge-Wand",'data-tab="erfolge"',dot(winDot()))}
     ${window.chatReady?.()?tile("i-chat","Lounge-Chat",'data-tab="lounge"',dot(window.chatDot()))+tile("i-palette","Traumwand",'data-tab="wand"'):""}
     ${S.noUpd24||S.me.preview?"":tile("i-game","Memory",'data-tab="memory"')}
-    ${S.noUpd14||S.me.preview?"":tile("i-clock","1:1-Termin",'data-tab="termine"',myBooking()?`<i class="dot">✓</i>`:"")}
-    ${boot?tile("i-gift","Belohnungen",'id="rw-open"',ok?`<i class="dot">!</i>`:`<small class="tl">ab 10 P</small>`):""}
+    ${S.noUpd14||S.me.preview?"":tile("i-clock","1:1-Termin",'data-tab="termine"',myBooking()?`<small class="tl">${dayWord(bkAt(myBooking()))}, ${fmtTime(bkAt(myBooking()))}</small>`:"")}
+    ${boot?tile("i-gift","Belohnungen",'id="rw-open"',ok?(storeGet(myKey("ldb-rwseen"))?"":`<i class="dot">!</i>`):`<small class="tl">ab 10 P</small>`):""}
     ${tile("i-user","Profil",'data-tab="profil"')}
     ${tile("i-spark","Animationen",'data-tab="anim"')}
     ${S.noUpd22?"":tile("i-team","Unser Team",'data-tab="team"')}
@@ -1542,6 +1543,7 @@ function learnView(){
   return top + body;
 }
 function quizPage(){
+  qzMarkSeen();
   return `<div class="stack"><span class="eyebrow">Quizze</span><h1>Wer bist <em>du live?</em></h1><p class="muted">Dein Ergebnis wird dein Titel im Profil.</p></div>` + quizCards().replace(/^<div class="wkh">.*?<\/div>/s,"");
 }
 function profileView(email){
@@ -1568,7 +1570,7 @@ function profileView(email){
 }
 function moreTiles(){
   const qn=S.questions.filter(qNew).length;
-  const it=[...(S.real?.role==="lead"&&!S.noUpd40?[["meldungen","i-tool","App-Meldungen",(S.rep||[]).filter(r=>r.status==="neu").length]]:[]),...(S.noUpd38?[]:[["auftraege","i-list","Aufgaben für Creator",aToReview().length]]),...(S.real?.role==="lead" && window.adventActive?.()?[["advent","i-gift","Adventskalender"]]:[]),...(S.real?.role==="lead"?[["nutzung","i-list","App-Nutzung"],["faq","i-chat","Fragen-Bot"]]:[]),["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(window.chatReady?.()?[["lounge","i-chat","Lounge-Chat",window.chatDot()],["wand","i-palette","Traumwand"]]:[]),...(S.noUpd24?[]:[["memory","i-game","Memory"]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.real?.role==="lead"&&!S.noUpd9?[["stufen","i-gift","Stufen-Belohnungen"]]:[]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",soonBooked()]])];
+  const it=[...(S.real?.role==="lead"&&!S.noUpd40?[["meldungen","i-tool","App-Meldungen",(S.rep||[]).filter(r=>r.status==="neu").length]]:[]),...(S.noUpd38?[]:[["auftraege","i-list","Aufgaben für Creator",aToReview().length]]),...(S.real?.role==="lead" && window.adventActive?.()?[["advent","i-gift","Adventskalender"]]:[]),...(S.real?.role==="lead"?[["nutzung","i-list","App-Nutzung"],["faq","i-chat","Fragen-Bot"]]:[]),["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(window.chatReady?.()?[["lounge","i-chat","Lounge-Chat",window.chatDot()],["wand","i-palette","Traumwand"]]:[]),...(S.noUpd24?[]:[["memory","i-game","Memory"]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.real?.role==="lead"&&!S.noUpd9?[["stufen","i-gift","Stufen-Belohnungen"]]:[]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",bkNew()]])];
   return `<div class="tiles">${it.map(([k,i,l,n])=>`<button class="tile" data-tab="${k}"><span class="tic">${ic(i)}</span>${l}${n?`<i class="dot">${n}</i>`:""}</button>`).join("")}<a class="tile" href="${esc(MERCH_URL())}" target="_blank" rel="noopener"><span class="tic">${ic("i-heart")}</span>Merch-Shop</a>${waTile()}${partnerTiles()}</div>`;
 }
 function leadStart(){ if (S.me.role==="manager") return mgrStart(); const own=S.me.role==="lead" && !S.viewAs;
@@ -1679,16 +1681,25 @@ function dashCounts(){
   return { lead, t,
     qn:S.questions.filter(qNew).length, open:S.subs.filter(s=>s.points==null).length,
     rf:S.refs.filter(r=>r.status==="offen").length, drafts:(S.cal||[]).filter(c=>c.status==="draft").length,
-    regs:allCreators().length, list:(S.roster||[]).length, live:(S.cal||[]).filter(c=>c.status!=="draft" && c.starts<=t && c.ends>=t).length,
+    regs:allCreators().length, list:(S.roster||[]).length, live:(S.cal||[]).filter(c=>c.status!=="draft" && c.starts<=t && c.ends>=t).length, soon:(S.cal||[]).filter(c=>c.status!=="draft" && c.starts>t).length,
     tasks:(S.tasks||[]).filter(x=>!x.done_at && x.due && x.due<=isoDay(new Date(Date.now()+3*DAY))).length,
     bapps:lead&&!S.noUpd21?S.bapps.filter(a=>a.status==="offen").length:0,
     bk:S.noUpd14?0:upBk().filter(b=>b.owner_email===S.me.email).length };
 }
-function dCat(id,i,title,rows,emptyTxt,openIt){
-  rows=rows.filter(r=>r && r[2]); const sum=rows.reduce((s,r)=>s+(r[3]===false?0:r[2]),0);
-  return `<details class="dcat ${sum?"hot":""}" ${openIt&&sum?"open":""}><summary><span class="kic">${ic(i)}</span><span class="dt"><b>${title}</b><small>${rows.length?rows.map(r=>r[2]+" "+r[1]).slice(0,2).join(" · "):emptyTxt}</small></span><span class="dn">${sum||"✓"}</span></summary>
-    <div class="drows">${rows.length?rows.map(([go,l,n])=>`<button class="drow" ${go}><b>${n}</b><span>${l}</span>${ic("i-chev")}</button>`).join(""):`<p class="muted">${emptyTxt}</p>`}</div></details>`;
+/* nw gesetzt = Info-Bereich: die Zahl rechts zählt nur Neues (verschwindet nach dem Ansehen), die Zeilen sagen klein, was läuft/ansteht. Zeile [go,label,n,zählt?,neu] */
+function dCat(id,i,title,rows,emptyTxt,openIt,nw){
+  rows=rows.filter(r=>r && r[2]); const info=nw!=null, sum=info?nw:rows.reduce((s,r)=>s+(r[3]===false?0:r[2]),0);
+  return `<details class="dcat ${sum?"hot":""}" data-dcat="${id}" ${openIt&&sum?"open":""}><summary><span class="kic">${ic(i)}</span><span class="dt"><b>${title}</b><small>${rows.length?rows.map(r=>r[2]+" "+r[1]).slice(0,info?3:2).join(" · "):emptyTxt}</small></span>${info&&!sum?"":`<span class="dn">${info&&sum>9?"9+":sum||"✓"}</span>`}</summary>
+    <div class="drows">${rows.length?rows.map(([go,l,n,,nn])=>`<button class="drow" ${go}><b>${n}</b><span>${l}${nn?` <i class="dnew">${nn} neu</i>`:""}</span>${ic("i-chev")}</button>`).join(""):`<p class="muted">${emptyTxt}</p>`}</div></details>`;
 }
+function dCatSeen(d){
+  const id=d.dataset.dcat;
+  if (id==="cal"){ bkMarkSeen(); calMarkSeen(); }
+  else if (id==="news" && !S.viewAs && S.me) storeSet(myKey("ldb-newsseen"), Date.now());
+  else return;
+  d.classList.remove("hot"); d.querySelector("summary .dn")?.remove(); d.querySelectorAll(".dnew").forEach(x=>x.remove());
+}
+document.addEventListener("toggle", e=>{ const d=e.target; if (d.open && d.matches?.("details.dcat[data-dcat]")) dCatSeen(d); }, true);
 function leadDash(){
   setTimeout(()=>{ lvRankSave(); eowSave(); }, 500);
   const c=dashCounts(), lead=c.lead, rem=[...(lead?usageReminders():[]), ...myReminders(), ...(lead?monthReminders():[])], T=x=>`data-tab="${x}"`;
@@ -1697,7 +1708,8 @@ function leadDash(){
     ${lvUpCards()}${S.viewAs?"":jubileeCards(S.real.email)+recapCard(S.real.email)}
     <div class="dcats">
     ${dCat("todo","i-check","Zu erledigen",[[T("bewerten"),"Abgaben bewerten",c.open],[T("fragen"),"Nachrichten bei Sag's uns",c.qn],[T("recruit"),"Recruiting bestätigen",c.rf],[T("bapps"),"Bootcamp-Bewerbungen",c.bapps],[T("kalender"),"Kampagnen freigeben",c.drafts],[T("auftraege"),"Aufgaben-Nachweise prüfen",aToReview().length],[T("meldungen"),"Neue App-Meldungen",lead&&!S.noUpd40?(S.rep||[]).filter(r=>r.status==="neu").length:0],[T("fuehrung"),"Aufgaben fällig",c.tasks]],"Alles erledigt",true)}
-    ${dCat("cal","i-cal","Termine & Kampagnen",[[T("termine"),"1:1-Gespräche gebucht",c.bk],[T("kalender"),"Kampagnen laufen gerade",c.live]],"Gerade nichts geplant")}
+    ${(()=>{ const nb=bkNew(), up=calNew(leadCalUp()), nl=up.filter(x=>x.starts<=c.t).length;
+      return dCat("cal","i-cal","Termine & Kampagnen",[[T("termine"),pl(c.bk,"Termin steht an","Termine stehen an"),c.bk,false,nb],[T("kalender"),pl(c.live,"Kampagne läuft gerade","Kampagnen laufen gerade"),c.live,false,nl],[T("kalender"),pl(c.soon,"Kampagne kommt bald","Kampagnen kommen bald"),c.soon,false,up.length-nl]],"Gerade nichts geplant",false,nb+up.length); })()}
     ${dCat("cr","i-people","Creator",[[T("personen"),"Creator registriert",c.regs,false],[T("personen"),"auf der Liste, noch nicht in der App",Math.max(0,c.list-c.regs),false],[T("match"),"neue Match-Anfragen",matchDot()],[T("erfolge"),"neue Erfolge",winDot()],[T("mwand"),"neu auf der Manager-Wand",mwDot()],...(S.real?.role==="lead"&&window.chatReady?.()?[[T("lounge"),"gemeldete Chat-Nachrichten",window.chatDot()]]:[])],"Noch keine Creator")}
     </div>`;
 }
@@ -1715,6 +1727,22 @@ const upBk = () => (S.bk||[]).filter(b=>+bkAt(b)+b.minutes*6e4 > Date.now()).sor
 const myBooking = () => S.me?.role==="creator" ? upBk().find(b=>b.creator_email===S.me.email) : null;
 const soonBooked = () => S.noUpd14 ? 0 : upBk().filter(b=>b.owner_email===S.me.email && +bkAt(b) < Date.now()+7*DAY).length;
 const termOwner = () => S.me.role==="creator" ? S.me.manager_email : S.me.email;
+/* Zahlen auf Kacheln zeigen nur Neues, das man noch nicht angesehen hat (4.12.). Laufendes/Anstehendes steht klein darunter. */
+const pl = (n,a,b) => n===1 ? a : b;
+const myKey = k => k+"-"+S.me.email;
+function seenTs(k){ let v=storeGet(k); if (v==null){ v=Date.now(); storeSet(k,v); } return v; }
+function bkNew(){ if (S.noUpd14 || S.viewAs || !S.me) return 0; const seen=seenTs(myKey("ldb-bkseen"));
+  return upBk().filter(b=>b.owner_email===S.me.email && b.created_at && +new Date(b.created_at)>seen).length; }
+function bkMarkSeen(){ if (!S.viewAs && S.me) storeSet(myKey("ldb-bkseen"), Date.now()); }
+function calNew(list){ if (S.noUpd7 || S.viewAs || !S.me) return []; const k=myKey("ldb-calseen"); let seen=storeGet(k);
+  if (!Array.isArray(seen)){ seen=(S.cal||[]).filter(c=>!isDraft(c)).map(c=>String(c.id)); storeSet(k,seen); }
+  return list.filter(c=>!seen.includes(String(c.id))); }
+function calMarkSeen(){ if (!S.viewAs && S.me) storeSet(myKey("ldb-calseen"), (S.cal||[]).filter(c=>!isDraft(c)).map(c=>String(c.id))); }
+const leadCalUp = () => { const t=isoDay(new Date()); return (S.cal||[]).filter(c=>!isDraft(c) && c.ends>=t && (c.audience==="all" || S.real?.role==="lead")); };
+function qzNew(){ if (S.viewAs || !S.me) return []; const k=myKey("ldb-qzseen"); let seen=storeGet(k);
+  if (!Array.isArray(seen)){ seen=QZ().map(q=>q.id); storeSet(k,seen); }
+  return QZ().filter(q=>!seen.includes(q.id) && !qzRes(S.me.email,q.id)); }
+function qzMarkSeen(){ if (!S.viewAs && S.me) storeSet(myKey("ldb-qzseen"), QZ().map(q=>q.id)); }
 function busySet(owner){
   if (S.real?.role==="creator") return S.busy || new Set();
   return new Set((S.bk||[]).filter(b=>b.owner_email===owner).map(b=>+bkAt(b)));
@@ -1757,6 +1785,7 @@ function termTeaser(){
   return `<button class="remind tteaser" data-tab="termine"><span class="kic">${ic("i-clock")}</span><div><b>Meine 1:1-Termine</b><small>${rules?`${bk} gebucht`:"Noch keine festen Zeiten eingestellt"}</small></div><span class="rgo">${ic("i-chev")}</span></button>`;
 }
 function termView(){
+  bkMarkSeen();
   if (S.noUpd14) return `<div class="stack"><span class="eyebrow">1:1-Termine</span><h1>Termin <em>buchen</em></h1></div><div class="panel"><p class="${S.real.role==="lead"?"err":"muted"}" style="margin:0">${S.real.role==="lead"?"Zuerst update-14-termine.sql in Supabase ausführen.":"Die Terminbuchung kommt bald."}</p></div>`;
   return S.me.role==="creator" ? termCreator() : termStaff();
 }
@@ -1905,7 +1934,7 @@ function mgrNews(){
   S.subs.filter(x=>mine.has(x.creator_email) && +new Date(x.submitted_at)>since).forEach(x=>out.push({ at:x.submitted_at, ic:"i-check", t:`${who(x.creator_email)} hat Thema ${x.area} abgegeben${x.points==null?" · wartet auf Bewertung":""}`, go:x.points==null?`data-tab="bewerten"`:`data-creator="${esc(x.creator_email)}"` }));
   if (!S.noUpd14) (S.bk||[]).filter(b=>b.owner_email===S.me.email && b.created_at && +new Date(b.created_at)>since).forEach(b=>out.push({ at:b.created_at, ic:"i-clock", t:`${who(b.creator_email)} hat ein 1:1 gebucht: ${fmtDayS(bkAt(b))}, ${fmtTime(bkAt(b))} Uhr`, go:`data-tday="${isoDay(bkAt(b))}" data-tab2="termine"` }));
   (S.qres||[]).filter(q=>mine.has(q.creator_email) && q.created_at && +new Date(q.created_at)>since).forEach(q=>{ const t=qzType(q.quiz,q.result); out.push({ at:q.created_at, ic:"i-quiz", t:`${who(q.creator_email)} hat ein Quiz gemacht${t?": "+esc(t.name):""}`, go:`data-creator="${esc(q.creator_email)}"` }); });
-  (S.goals||[]).filter(g=>mine.has(g.creator_email) && g.done && g.month===ymNow()).forEach(g=>out.push({ at:g.updated_at||new Date().toISOString(), ic:"i-trophy", t:`${who(g.creator_email)} hat das Monatsziel erreicht: ${esc(g.title)}`, go:`data-creator="${esc(g.creator_email)}"` }));
+  (S.goals||[]).filter(g=>mine.has(g.creator_email) && g.done && g.month===ymNow()).forEach(g=>out.push({ at:g.updated_at||g.created_at||0, ic:"i-trophy", t:`${who(g.creator_email)} hat das Monatsziel erreicht: ${esc(g.title)}`, go:`data-creator="${esc(g.creator_email)}"` }));
   wallOf(true).filter(w=>w.author_email!==S.me.email && +new Date(w.created_at)>since).forEach(w=>out.push({ at:w.created_at, ic:"i-trophy", t:`${esc(firstName(member(w.author_email))||w.name||"")} auf der Manager-Wand: ${esc(String(w.body).slice(0,60))}${String(w.body).length>60?"…":""}`, go:`data-tab="mwand"` }));
   return out.sort((a,b)=>new Date(b.at)-new Date(a.at)).slice(0,12);
 }
@@ -1922,8 +1951,8 @@ function mgrStart(){
     ${cheerBlock()}
     <div class="dcats">
     ${dCat("todo","i-check","Zu erledigen",[[T("bewerten"),"Abgaben bewerten",open],[T("auftraege"),"Aufgaben-Nachweise prüfen",aToReview().length],[T("creator"),"Creator noch nicht betreut",untouched],[T("creator"),"Creator noch nicht in der App",pend.length],[T("termine"),"Feste Zeiten für 1:1 eintragen",S.noUpd14||(S.av||[]).some(a=>a.owner_email===me.email)?0:1]],"Alles erledigt",true)}
-    ${dCat("news","i-bell","Neuigkeiten",news.map(n=>[n.go,n.t.replace(/<[^>]+>/g,""),1]),"Gerade nichts Neues von deinen Creatorn")}
-    ${dCat("cal","i-cal","Termine",[[T("termine"),"1:1-Gespräche gebucht",bk]],"Keine Termine gebucht")}
+    ${dCat("news","i-bell","Neuigkeiten",news.map(n=>[n.go,n.t.replace(/<[^>]+>/g,""),1]),"Gerade nichts Neues von deinen Creatorn",false,S.viewAs?0:news.filter(n=>+new Date(n.at)>seenTs(myKey("ldb-newsseen"))).length)}
+    ${(()=>{ const nb=bkNew(); return dCat("cal","i-cal","Termine",[[T("termine"),pl(bk,"Termin steht an","Termine stehen an"),bk,false,nb]],"Keine Termine gebucht",false,nb); })()}
     </div>
     ${teamFeed()}
     ${giftCard()}
@@ -3555,6 +3584,7 @@ function calForm(scope){
     ${e?`<button class="btn small danger" id="cf-del">${S.confirmDelete==="cal:"+e.id?"Wirklich löschen?":"Löschen"}</button>`:""}</div></div>`;
 }
 function calendarView(){
+  calMarkSeen();
   const lead=S.me.role==="lead", items=calItems("all");
   let h=`<div class="stack"><span class="eyebrow">LIVEdream Academy</span><h1>Kampagnen-<em>Kalender</em></h1>
     <p class="muted">Alle TikTok- und LIVEdream-Kampagnen auf einen Blick. Tipp auf eine Kampagne für alle Infos.</p></div>`;
@@ -5489,6 +5519,7 @@ document.addEventListener("click", async e => {
   if (t.dataset.tt){ akSeen(t.dataset.tt); return; }  if (t.dataset.bd){ try { sheet(badgeInfo(JSON.parse(t.dataset.bd)), true); } catch(_){} return; }
   if (t.dataset.qzshow){ const q=QZ().find(x=>x.id===t.dataset.qzshow), r=qzRes(t.dataset.who||S.me.email, q?.id); if (q&&r) return sheet(quizResult(q, r.result, false, r.scores?._second)); return; }
   if (t.dataset.learn){ S.learn=t.dataset.learn; S.qz=null; return render(); }
+  if (t.id==="rw-open" && !S.viewAs) storeSet(myKey("ldb-rwseen"),1);
   if (t.id==="rw-open") return sheet(`<div class="stack">${rewardsBlock(S.me.email)}</div>`);
   if (t.dataset.qza) return quizAnswer(+t.dataset.qza);
   if (t.id==="qz-quit"){ S.qz=null; return render(); }
