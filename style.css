@@ -1952,3 +1952,8 @@ html[data-look="classic"] .tlogo{width:72px}
 .tlogo.drag .lline{cursor:grabbing;z-index:70}
 .tlogo.boing .lline{animation:cloudBoing .7s ease}
 .pgdiag{font-size:11px;opacity:.6}
+/* Türchen-Vorschau: Rahmen bleiben im eigenen Feld (Kling-Rahmen ragen über das SVG hinaus, TikTok-Ring in breiten Feldern) */
+.advin{overflow:hidden}
+.advfr{width:auto!important;height:84%!important;aspect-ratio:1}
+.advfr svg:has(image){width:60%;height:60%;transform:translateY(22%)}
+.advin img.advst{height:78%;width:auto;max-width:70%;min-height:0}
