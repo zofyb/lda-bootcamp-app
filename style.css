@@ -1934,3 +1934,7 @@ html[data-look="classic"] .helpbtn{font-family:var(--body);font-weight:700}
 .pgn{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:800 12px var(--head);background:rgba(240,195,107,.14);color:var(--gold,#f0c36b);border:1px solid rgba(240,195,107,.4)}
 .pgui{display:inline-block;padding:0 7px;border-radius:7px;background:rgba(230,168,247,.12);border:1px solid rgba(230,168,247,.3);font-weight:700;white-space:nowrap}
 .pushtest{gap:6px}
+/* Zofy 4.12.: Klassisch zeigt oben nur die animierte Wolke, ohne Schriftzug */
+html[data-look="classic"] .top .tlogo .ltxt{display:none}
+html[data-look="classic"] .top .tlogo .cloud{width:72px}
+html[data-look="classic"] .tlogo{width:72px}
