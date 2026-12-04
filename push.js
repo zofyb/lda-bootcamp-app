@@ -221,6 +221,12 @@
       st(3, `Scrolle zu ${ui("LIVEdream")} und tippe darauf.`),
       st(4, `Schalte ${ui("Mitteilungen erlauben")} ein (grün).`),
       st(5, `Zurück in die App wechseln und unten auf „Fertig, nochmal prüfen“ tippen.`)];
+    else if (android && br === "Samsung Internet") steps = [
+      st(1, `Öffne die ${ui("Handy-Einstellungen")} › ${ui("Apps")} › ${ui("Samsung Internet")} › ${ui("Benachrichtigungen")} und schalte sie ein.`),
+      st(2, `Öffne ${ui("Samsung Internet")} und tippe unten rechts auf ${ui("☰")} › ${ui("Einstellungen")}.`),
+      st(3, `Tippe auf ${ui("Websites und Downloads")} › ${ui("Website-Berechtigungen")} › ${ui("Benachrichtigungen")}.`),
+      st(4, `Stelle ${ui("lda-bootcamp.netlify.app")} auf ${ui("Zulassen")} (steht sie nicht in der Liste, ist das okay).`),
+      st(5, `Zurück in die App wechseln und unten auf „Fertig, nochmal prüfen“ tippen.`)];
     else if (android && app) steps = [
       st(1, `Halte das ${ui("LIVEdream")}-Symbol auf deinem Startbildschirm kurz gedrückt.`),
       st(2, `Tippe auf ${ui("ⓘ App-Info")}.`),
