@@ -17,6 +17,7 @@
   function guide(){
     const steps = ios
       ? `<ol class="inststeps"><li>Unten in Safari auf <b>Teilen</b> tippen (Quadrat mit Pfeil nach oben).</li><li><b>„Zum Home-Bildschirm“</b> wählen.</li><li>Oben rechts auf <b>„Hinzufügen“</b> tippen. Fertig!</li></ol>`
+      : /SamsungBrowser/.test(ua) ? `<p class="muted" style="margin:0"><b>Tipp:</b> Installiere die App am besten über <b>Chrome</b> (Seite in Chrome öffnen › ⋮ › „App installieren“). In Samsung Internet funktionieren Benachrichtigungen oft nicht.</p>`
       : `<ol class="inststeps"><li>Oben oder unten rechts das <b>Menü</b> öffnen (⋮ oder ≡).</li><li><b>„App installieren“</b> oder <b>„Zum Startbildschirm hinzufügen“</b> wählen (bei Samsung: „Seite hinzufügen zu“ → „Startbildschirm“).</li><li>Mit <b>„Installieren“</b> bzw. <b>„Hinzufügen“</b> bestätigen. Fertig!</li></ol>`;
     const html = `<div class="sh"><span class="eyebrow">App installieren</span><h2>LIVEdream Academy aufs Handy</h2></div>
       <p class="muted" style="margin:0">Danach findest du die App mit unserem Logo bei deinen anderen Apps. Sie öffnet sich im Vollbild, ganz ohne Browserleiste.</p>${steps}`;

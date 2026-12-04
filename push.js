@@ -226,7 +226,8 @@
       st(2, `Öffne ${ui("Samsung Internet")} und tippe unten rechts auf ${ui("☰")} › ${ui("Einstellungen")}.`),
       st(3, `Tippe auf ${ui("Websites und Downloads")} › ${ui("Website-Berechtigungen")} › ${ui("Benachrichtigungen")}.`),
       st(4, `Schalte dort ganz oben den Schalter ein, damit Websites fragen dürfen. Steht ${ui("lda-bootcamp.netlify.app")} in der Liste, stelle sie auf ${ui("Zulassen")}. Steht sie nicht drin, ist das okay: die Frage kommt im nächsten Schritt.`),
-      st(5, `Zurück in die App wechseln, auf „Fertig, nochmal prüfen“ tippen und bei der Frage ${ui("Zulassen")} wählen.`)];
+      st(5, `Zurück in die App wechseln, auf „Fertig, nochmal prüfen“ tippen und bei der Frage ${ui("Zulassen")} wählen.`),
+      st(6, `Bleibt der Schalter grau? Dann klappt es am sichersten über Chrome: App-Symbol entfernen, ${ui("lda-bootcamp.netlify.app")} in ${ui("Chrome")} öffnen › ${ui("⋮")} › ${ui("App installieren")}, dort anmelden und einschalten.`)];
     else if (android && app) steps = [
       st(1, `Halte das ${ui("LIVEdream")}-Symbol auf deinem Startbildschirm kurz gedrückt.`),
       st(2, `Tippe auf ${ui("ⓘ App-Info")}.`),
