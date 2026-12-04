@@ -8,6 +8,17 @@
   const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   const supported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  /* Zofy 4.12.: Auf Android kann Notification.permission „denied“ melden, obwohl die installierte App Benachrichtigungen darf
+     (Browser-Erlaubnis und App-Erlaubnis sind getrennt). Darum zählt „erlaubt“, sobald EINE Quelle es sagt,
+     und „blockiert“ nur, wenn alle es sagen. */
+  async function permNow(){
+    if (!supported()) return "default";
+    const a = [Notification.permission];
+    try { const reg = await navigator.serviceWorker.ready; a.push(await reg.pushManager.permissionState({ userVisibleOnly:true })); } catch(e){}
+    try { const q = await navigator.permissions?.query({ name:"notifications" }); if (q) a.push(q.state === "prompt" ? "default" : q.state); } catch(e){}
+    P.perm = a.includes("granted") ? "granted" : a.every(x => x === "denied") ? "denied" : "default";
+    return P.perm;
+  }
   const KINDS = {
     aufgabe:      ["Neue Aufgaben", "Wenn die Agenturleitung oder dein Manager dir eine Aufgabe stellt."],
     nachweis:     ["Nachweis geprüft", "Wenn dein Nachweis genehmigt ist (mit EP) oder ein Bootcamp-Thema bewertet wurde."],
@@ -21,7 +32,7 @@
     termin:       ["Termine & 1:1", "Am Abend vorher und eine Stunde vor deinem 1:1, neue Buchungen und Absagen, eigene Termine im Kalender."],
   };
   const KINDS_OF = { creator:["termin","aufgabe","nachweis","glueckwunsch","neu","bootcamp","pause"], manager:["termin","pruefen","stufe","neu"], lead:["termin","pruefen","meldung","stufe"] };
-  const P = { ready:false, missing:false, on:false, off:[], busy:false, me:null };
+  const P = { perm:"default", ready:false, missing:false, on:false, off:[], busy:false, me:null };
   let pendingGo = null;
 
   // ---------- Hilfen ----------
@@ -85,10 +96,11 @@
     if (error){ P.missing = true; return; }
     P.off = data || []; P.ready = true;
     if (!supported()) return;
+    await permNow();
     const want = get(flagKey(me.email)) === "on";
-    if (want && Notification.permission === "granted"){
+    if (want && P.perm === "granted"){
       try { const sub = await subscription(true); P.on = await save(sub); } catch(e){ console.warn("push", e); }
-    } else if (want && Notification.permission === "denied") set(flagKey(me.email), null);
+    } else if (want && P.perm === "denied") set(flagKey(me.email), null);
   }
   function login(me){
     if (pendingGo){ const u=pendingGo; pendingGo=null; applyGo(u); }
@@ -106,10 +118,16 @@
     if (P.busy) return; P.busy = true; paint();
     // Erlaubnis direkt beim Tippen fragen (Safari verlangt das)
     let perm = Notification.permission;
-    try { if (perm === "default") perm = await Notification.requestPermission(); } catch(e){}
+    try { if (perm !== "granted") perm = await Notification.requestPermission(); } catch(e){}
+    if (perm !== "granted") perm = await permNow();
     try {
-      if (perm !== "granted"){ if (perm==="denied") guide(); else L().toast("Okay, dann vielleicht später."); return false; }
-      const sub = await subscription(true);
+      let sub = null;
+      if (perm !== "granted"){
+        // Trotzdem versuchen: klappt das Anmelden beim Push-Dienst, ist es erlaubt
+        try { sub = await subscription(true); } catch(e){}
+        if (!sub){ if (perm==="denied") guide(); else L().toast("Okay, dann vielleicht später."); return false; }
+      }
+      if (!sub) sub = await subscription(true);
       P.on = await save(sub);
       if (P.on){ set(flagKey(P.me), "on"); L().toast("Benachrichtigungen sind an 💜"); }
       return P.on;
@@ -149,7 +167,7 @@
       return row("Benachrichtigungen", "Dieser Browser kann leider keine Benachrichtigungen. Tipp: die App installieren oder Chrome nutzen.", "");
     }
     if (!P.ready) return row("Benachrichtigungen", "Lädt …", "");
-    if (Notification.permission === "denied")
+    if (P.perm === "denied")
       return row("Benachrichtigungen blockiert", "Sie sind in den Einstellungen deines Handys aus. So schaltest du sie in einer Minute ein:", `<button class="btn gold small" data-push="guide">Anleitung</button>`);
     const h = [row("Auf diesem Gerät", P.on ? "Die App sagt dir Bescheid, auch wenn sie zu ist." : "Lass dir Bescheid geben, wenn es etwas Neues für dich gibt.",
       P.on ? `<button class="btn ghost small" data-push="off" ${P.busy?"disabled":""}>Ausschalten</button>` : `<button class="btn gold small" data-push="on" ${P.busy?"disabled":""}>${P.busy?"Einen Moment …":"Einschalten"}</button>`)];
@@ -174,7 +192,7 @@
     const iosHint = ios && !standalone();
     if (!iosHint && !supported()) return;
     if (document.querySelector("#sheet.show") || document.querySelector(".tour")){ if (tries < 10) setTimeout(()=>ask(email, tries+1), 6000); return; }
-    if (!iosHint && Notification.permission === "denied"){ set(k, Date.now() + 7*864e5); return guide(true); }
+    if (!iosHint && P.perm === "denied"){ set(k, Date.now() + 7*864e5); return guide(true); }
     const what = me.role==="creator" ? "wenn es eine neue Aufgabe gibt, dein Nachweis geprüft ist oder dir dein Manager gratuliert"
       : me.role==="manager" ? "wenn ein Nachweis zum Prüfen da ist oder einer deiner Creator eine Stufe aufsteigt"
       : "wenn ein Nachweis zum Prüfen da ist, eine App-Meldung reinkommt oder ein Creator aufsteigt";
@@ -205,7 +223,8 @@
       st(1, `Halte das ${ui("LIVEdream")}-Symbol auf deinem Startbildschirm kurz gedrückt.`),
       st(2, `Tippe auf ${ui("ⓘ App-Info")}.`),
       st(3, `Tippe auf ${ui("Benachrichtigungen")} und schalte sie ein.`),
-      st(4, `Zurück in die App wechseln und unten auf „Fertig, nochmal prüfen“ tippen.`)];
+      st(4, `Ist dort schon alles an? Dann liegt die Sperre in Chrome: Chrome öffnen › ${ui("⋮")} › ${ui("Einstellungen")} › ${ui("Website-Einstellungen")} › ${ui("Benachrichtigungen")} › ${ui("lda-bootcamp.netlify.app")} › ${ui("Zulassen")}.`),
+      st(5, `Zurück in die App wechseln und unten auf „Fertig, nochmal prüfen“ tippen.`)];
     else if (android) steps = [
       st(1, `Tippe oben in Chrome links neben der Adresse auf das ${ui("Einstellungs-Symbol")} (Schloss oder zwei Regler).`),
       st(2, `Tippe auf ${ui("Berechtigungen")} oder ${ui("Benachrichtigungen")}.`),
@@ -215,7 +234,7 @@
       st(1, `Klicke oben links neben der Adresse auf das ${ui("Schloss")} bzw. das ${ui("Einstellungs-Symbol")}.`),
       st(2, `Stelle ${ui("Benachrichtigungen")} auf ${ui("Zulassen")}.`),
       st(3, `Seite neu laden und hier auf „Fertig, nochmal prüfen“ klicken.`)];
-    const blocked = Notification.permission === "denied";
+    const blocked = P.perm === "denied";
     L().sheet(`<div class="pushask pushguide stack"><span class="pushbell">${ic("i-bell")}</span><span class="eyebrow">Benachrichtigungen</span>
       <h2>${blocked ? "Gerade <em>ausgeschaltet</em>" : "Kommt <em>nichts an?</em>"}</h2>
       <p class="muted">${blocked ? "Dein Handy blockiert die Benachrichtigungen der App. Dann verpasst du neue Aufgaben, geprüfte Nachweise und Glückwünsche." : "Dann sind die Benachrichtigungen vermutlich in den Einstellungen deines Handys aus."} So schaltest du sie ein:</p>
@@ -224,13 +243,18 @@
       <button class="btn ghost" data-pushlater="">${first ? "Später" : "Schließen"}</button></div>`);
   }
   async function recheck(){
-    if (Notification.permission === "granted"){ const ok = P.on || await enable(); if (ok){ L().closeSheet(); L().toast("Benachrichtigungen sind an 💜"); paint(); } return; }
-    if (Notification.permission === "default"){ const ok = await enable(); if (ok) L().closeSheet(); return; }
+    await permNow();
+    if (P.perm === "granted"){ const ok = P.on || await enable(); if (ok){ L().closeSheet(); L().toast("Benachrichtigungen sind an 💜"); paint(); } return; }
+    { const ok = await enable(); if (ok){ L().closeSheet(); return; } }
+    if (P.perm !== "denied") return;
     L().toast("Noch blockiert. Schau nochmal in die Einstellungen, ob es grün ist.");
   }
   // Zurück aus den Handy-Einstellungen: automatisch nachsehen
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState !== "visible" || !document.querySelector(".pushguide") || !supported() || Notification.permission === "denied" || P.on) return;
+  document.addEventListener("visibilitychange", async () => {
+    if (document.visibilityState !== "visible" || !supported()) return;
+    const was = P.perm; await permNow();
+    if (was !== P.perm) paint();
+    if (!document.querySelector(".pushguide") || P.perm === "denied" || P.on) return;
     recheck();
   });
 
