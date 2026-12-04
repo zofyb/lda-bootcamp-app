@@ -121,7 +121,7 @@
 
   // Funken sprühen beim Tippen auf einen Knopf der Navigationsleiste nach oben, oberhalb der Leiste
   const nav = document.getElementById("bnav");
-  if (nav){
+  if (nav && false){ // Zofy 4.12.: keine Funken mehr beim Tippen auf die untere Leiste
     const nc = document.createElement("canvas"); nc.className = "navfx"; document.body.appendChild(nc); const nx = nc.getContext("2d");
     const UP = 260; let bits = [], going = false, NW = 0, NH = 0;
     const fit = () => { const r = nav.getBoundingClientRect(); NW = innerWidth; NH = r.height + UP;
