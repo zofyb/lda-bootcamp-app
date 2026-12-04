@@ -1885,18 +1885,18 @@ button.wt{cursor:pointer}
 .top:has(#toplogo:not([hidden]))::before{content:"";position:absolute;inset:0 calc(-50vw + 50%);z-index:-1;background:var(--barbg,rgba(14,6,18,.82));border-bottom:1px solid var(--barline,rgba(255,255,255,.08))}
 .top .tlogo .lline{display:none}
 /* ===== Optik „Dunkel“ (Zofy 3.12., Entwurf A, intern "mn"): edel und ruhig – Orbitron + Inter, fast schwarz, gedecktes Lila, Champagner-Gold ===== */
-html[data-look="mn"]{--bg:#0d0a0e;--panel:#161218;--panel2:#1b161d;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
+html[data-look="mn"]{--bg:#040304;--panel:#0f0d10;--panel2:#141215;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
   --fg:#f3eef4;--soft:#d6ccd9;--muted:#8f8494;--plum:#553170;--orchid:#c9a45c;--rose:#553170;--lilac:#c9a45c;--gold:#c9a45c;
-  --edge:linear-gradient(transparent,transparent);--head:"Orbitron","Inter",sans-serif;--body:"Inter",system-ui,sans-serif;
-  --mcard:#161218;--mline:rgba(255,255,255,.08);--mchip:rgba(201,164,92,.12);--barbg:#110d12;--barline:rgba(201,164,92,.18)}
+  --edge:linear-gradient(transparent,transparent);--head:"Michroma","Inter",sans-serif;--body:"Inter",system-ui,sans-serif;
+  --mcard:#0f0d10;--mline:rgba(255,255,255,.08);--mchip:rgba(201,164,92,.12);--barbg:#070607;--barline:rgba(201,164,92,.18)}
 html[data-look="mn"] body{background:var(--bg)}
 html[data-look="mn"] .bg svg,html[data-look="mn"] canvas.sparkles,html[data-look="mn"] .bg::after{display:none}
 html[data-look="mn"] .tlogo .cloud,html[data-look="mn"] .tlogo .ltxt{display:none}
 html[data-look="mn"] .tlogo{width:auto}
-html[data-look="mn"] .top .tlogo .lline{display:block;width:118px;height:auto;cursor:pointer}
+html[data-look="mn"] .top .tlogo .lline{display:block;width:72px;height:auto;cursor:pointer}
 html[data-look="mn"] .top img{filter:none}
-html[data-look="mn"] h1,html[data-look="mn"] h2,html[data-look="mn"] h3{font-weight:600;letter-spacing:.01em}
-html[data-look="mn"] h1{font-size:25px}
+html[data-look="mn"] h1,html[data-look="mn"] h2,html[data-look="mn"] h3{font-weight:400;letter-spacing:0}
+html[data-look="mn"] h1{font-size:22px}
 html[data-look="mn"] .helpbtn{font-family:var(--body);font-weight:700}
 html[data-look="mn"] h1 em,html[data-look="mn"] h2 em{background:none;-webkit-background-clip:initial;background-clip:initial;color:var(--gold);font-style:normal}
 html[data-look="mn"] .eyebrow,html[data-look="mn"] .sec{color:var(--gold)}
@@ -1942,3 +1942,7 @@ html[data-look="classic"] .helpbtn{font-family:var(--body);font-weight:700}
 .pgn{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:800 12px var(--head);background:rgba(240,195,107,.14);color:var(--gold,#f0c36b);border:1px solid rgba(240,195,107,.4)}
 .pgui{display:inline-block;padding:0 7px;border-radius:7px;background:rgba(230,168,247,.12);border:1px solid rgba(230,168,247,.3);font-weight:700;white-space:nowrap}
 .pushtest{gap:6px}
+/* Zofy 4.12.: Klassisch zeigt oben nur die animierte Wolke, ohne Schriftzug */
+html[data-look="classic"] .top .tlogo .ltxt{display:none}
+html[data-look="classic"] .top .tlogo .cloud{width:72px}
+html[data-look="classic"] .tlogo{width:72px}
