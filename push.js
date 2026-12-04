@@ -16,6 +16,7 @@
     const a = [Notification.permission];
     try { const reg = await navigator.serviceWorker.ready; a.push(await reg.pushManager.permissionState({ userVisibleOnly:true })); } catch(e){}
     try { const q = await navigator.permissions?.query({ name:"notifications" }); if (q) a.push(q.state === "prompt" ? "default" : q.state); } catch(e){}
+    P.raw = a.join("/");
     P.perm = a.includes("granted") ? "granted" : a.every(x => x === "denied") ? "denied" : "default";
     return P.perm;
   }
@@ -210,6 +211,7 @@
   // Eine Web-App darf die Handy-Einstellungen nicht selbst öffnen, darum führt eine kurze Schritt-für-Schritt-Anleitung hin.
   function guide(first){
     const ic = L().ic, android = /Android/.test(ua), app = standalone();
+    const br = /SamsungBrowser/.test(ua) ? "Samsung Internet" : /EdgA/.test(ua) ? "Edge" : /Firefox/.test(ua) ? "Firefox" : /OPR|Opera/.test(ua) ? "Opera" : "Chrome";
     const st = (n, txt) => `<li><span class="pgn">${n}</span><span>${txt}</span></li>`;
     const ui = t => `<span class="pgui">${t}</span>`;
     let steps;
@@ -223,7 +225,7 @@
       st(1, `Halte das ${ui("LIVEdream")}-Symbol auf deinem Startbildschirm kurz gedrückt.`),
       st(2, `Tippe auf ${ui("ⓘ App-Info")}.`),
       st(3, `Tippe auf ${ui("Benachrichtigungen")} und schalte sie ein.`),
-      st(4, `Ist dort schon alles an? Dann liegt die Sperre in Chrome: Chrome öffnen › ${ui("⋮")} › ${ui("Einstellungen")} › ${ui("Website-Einstellungen")} › ${ui("Benachrichtigungen")} › ${ui("lda-bootcamp.netlify.app")} › ${ui("Zulassen")}.`),
+      st(4, `Ist dort schon alles an? Dann prüfe noch ${ui(br)} selbst: ${ui("Handy-Einstellungen")} › ${ui("Apps")} › ${ui(br)} › ${ui("Benachrichtigungen")} einschalten. Die App läuft über ${br}.`),
       st(5, `Zurück in die App wechseln und unten auf „Fertig, nochmal prüfen“ tippen.`)];
     else if (android) steps = [
       st(1, `Tippe oben in Chrome links neben der Adresse auf das ${ui("Einstellungs-Symbol")} (Schloss oder zwei Regler).`),
@@ -240,7 +242,8 @@
       <p class="muted">${blocked ? "Dein Handy blockiert die Benachrichtigungen der App. Dann verpasst du neue Aufgaben, geprüfte Nachweise und Glückwünsche." : "Dann sind die Benachrichtigungen vermutlich in den Einstellungen deines Handys aus."} So schaltest du sie ein:</p>
       <ol class="pgsteps">${steps.join("")}</ol>
       <button class="btn gold" data-push="recheck">Fertig, nochmal prüfen</button>
-      <button class="btn ghost" data-pushlater="">${first ? "Später" : "Schließen"}</button></div>`);
+      <button class="btn ghost" data-pushlater="">${first ? "Später" : "Schließen"}</button>
+      <small class="muted pgdiag">Technik-Info: ${L().esc(br)} · ${app ? "installierte App" : "Browser"} · ${L().esc(P.raw || Notification.permission)}</small></div>`);
   }
   async function recheck(){
     await permNow();
