@@ -3168,7 +3168,8 @@ function backstagePanel(){
         return `<label class="qopt" style="font-size:13px;color:var(--soft)"><input type="checkbox" id="bs-roster" checked> Auch die TikTok-Liste aktualisieren: alle Creator aus der Datei bekommen Zugang, Manager laut Spalte „Agent“ (${withM} mit Manager, ${without} ohne: dort bleibt der bisherige Manager)</label>
         <label class="qopt" style="font-size:13px;color:var(--soft)"><input type="checkbox" id="bs-replace"> Wer nicht in der Datei steht, verliert den Zugang${gone.length?` (${gone.length}: ${gone.slice(0,10).map(r=>"@"+esc(r.handle)).join(", ")}${gone.length>10?" …":""})`:" (niemand)"}</label>`; })():""}
       <div class="top2">${[["Diamanten","rank_d"],["Fleißigste","rank_t"]].map(([t,k])=>`<div class="tl5"><span class="tl5h">${t}</span><ol>${P.rows.filter(r=>r[k]&&r[k]<=5).sort((a,b)=>a[k]-b[k]).map(r=>`<li><span class="pl">${r[k]}</span><b>@${esc(r.handle)}</b><small class="muted">${k==="rank_d"?fmtN(r.diamonds)+" 💎":r.days+" Tage"}</small></li>`).join("")}</ol></div>`).join("")}</div>
-      <div class="actions"><button class="btn small" id="bs-save">Für ${esc(ymLabel(P.month))} speichern</button><button class="btn small ghost" id="bs-cancel">Abbrechen</button></div></div>`:""}</div>`;
+      <div class="actions"><button class="btn small" id="bs-save">Für ${esc(ymLabel(P.month))} speichern</button>${P.rows.some(r=>r.agent)&&!S.noRoster?`<button class="btn small ghost" id="bs-mgr">Nur Manager-Zuordnung übernehmen</button>`:""}<button class="btn small ghost" id="bs-cancel">Abbrechen</button></div>
+      ${P.rows.some(r=>r.agent)&&!S.noRoster?`<p class="muted" style="font-size:12.5px;margin:0">„Nur Manager-Zuordnung übernehmen“ ändert keine Zahlen (Diamanten, Live-Tage, Top 5). Es aktualisiert nur, welcher Creator zu welchem Manager gehört, und gibt neuen Creatorn Zugang. Mit dem zweiten Haken oben verlieren alle, die nicht in der Datei stehen, den Zugang. Gut für einen Export aus dem laufenden Monat.</p>`:""}</div>`:""}</div>`;
 }
 async function backstageRead(file){
   const inp=$("#bs-file"), f=file||inp?.files[0]; if (!f) return;
@@ -3195,6 +3196,15 @@ async function backstageSave(){
     extra=` TikTok-Liste aktualisiert (${rr.data} Namen).`;
   }
   S.bsPrev=null; await refresh(); render(true); toast("Backstage-Liste gespeichert."+extra);
+}
+// Nur Manager-Zuordnung (und Zugang) aus dem Export übernehmen, ohne Zahlen zu speichern (Zofy 4.12.)
+async function backstageManagersOnly(){
+  const P=S.bsPrev; if (!P || S.noRoster) return;
+  const replace=!!$("#bs-replace")?.checked, btn=$("#bs-mgr"); if (btn) btn.disabled=true;
+  const staff=new Set(S.members.filter(m=>m.role!=="creator").map(m=>m.email));
+  const rr=await sb.rpc("import_roster",{ rows:P.rows.map(x=>staff.has(x.agent)?{ handle:x.handle, manager_email:x.agent }:{ handle:x.handle }), replace_all:replace });
+  if (rr.error){ if (btn) btn.disabled=false; return fail(rr.error); }
+  S.bsPrev=null; await refresh(); render(true); toast(`Manager-Zuordnung übernommen (${rr.data} Namen). Zahlen unverändert.`);
 }
 
 /* ---------- Sag's uns (anonym) ---------- */
@@ -5634,6 +5644,7 @@ document.addEventListener("click", async e => {
   if (t.dataset.ovround){ S.ovRound=t.dataset.ovround; render(true); return; }
   if (t.dataset.bcpop){ closeSheet(); if (t.dataset.bcpop==="go"){ S.tab="lernen"; S.learn="bootcamp"; render(); } return; }
   if (t.dataset.frnews){ closeSheet(); if (t.dataset.frnews==="bag"){ S.tab="profil"; render(); setTimeout(()=>$(".bag")?.scrollIntoView({ behavior:"smooth", block:"center" }), 150); } return; }
+  if (t.id==="bs-mgr") return backstageManagersOnly();
   if (t.id==="ro-preview") return rosterPreview();
   if (t.id==="ro-apply") return rosterApply();
   if (t.id==="ro-cancel"){ S.rosterPreview=null; return render(true); }
