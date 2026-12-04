@@ -1839,11 +1839,12 @@ button.wt{cursor:pointer}
 }
 /* Kopfzeile: Profilbild mit Rahmen (Zofy 4.12.). Der ganze Rahmen passt ins Kästchen, ragt nicht aus der Kopfzeile
    und nicht über den Rand. Negativer Abstand oben/unten, damit die Kopfzeile nicht höher wird. */
-.hfr{--hs:58px;position:relative;display:block;flex:none;width:var(--hs);height:var(--hs);margin:-10px -2px -10px -4px}
+/* Unten Zusatzabstand, damit das FOTO (nicht das Kästchen) mittig zu den anderen Knöpfen steht; die Leiste wird dafür etwas höher (Zofy 4.12.) */
+.hfr{--hs:58px;position:relative;display:block;flex:none;width:var(--hs);height:var(--hs);margin:0 -2px calc(var(--hs)*(var(--cyn,50) - 50)/50) -4px}
 .hfr .lava{position:absolute;left:var(--cx);top:var(--cy);width:var(--d);height:var(--d);transform:translate(-50%,-50%);font-size:calc(var(--hs)*var(--dn)/100*.42)}
 .hfr>svg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:1}
-@media (max-width:440px){ .hfr{--hs:54px;margin:-10px -3px -10px -4px} }
-@media (max-width:350px){ .hfr{--hs:48px;margin:-8px -3px -8px -3px} }
+@media (max-width:440px){ .hfr{--hs:54px;margin-left:-4px;margin-right:-3px} }
+@media (max-width:350px){ .hfr{--hs:48px;margin-left:-3px;margin-right:-3px} }
 /* Einstellungen & Hilfe (Zofy 3.12.): beim Werkzeug oben statt im Profil */
 .rptabs{flex-wrap:wrap}
 .rptabs button{display:inline-flex;align-items:center;gap:6px}

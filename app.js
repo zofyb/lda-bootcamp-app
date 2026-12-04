@@ -2291,7 +2291,7 @@ document.addEventListener("change", e=>{ if (e.target?.id==="ring-front"){ try {
 function hdrAva(m){
   const fk=frameOf(m.email), f=fk && window.frameFit?.(fk);
   if (!f) return lvRing(m.email,46,{badge:false});
-  return `<span class="hfr" style="--cx:${f.cx}%;--cy:${f.cy}%;--d:${f.d}%;--dn:${f.d}"><span class="lava">${avaInner(m)}</span>${f.svg}</span>`;
+  return `<span class="hfr" style="--cx:${f.cx}%;--cy:${f.cy}%;--d:${f.d}%;--dn:${f.d};--cyn:${f.cy}"><span class="lava">${avaInner(m)}</span>${f.svg}</span>`;
 }
 function lvRing(email, size, opt={}){
   const m=member(email) || (S.me?.email===email ? S.me : null);
