@@ -1924,3 +1924,9 @@ html[data-look="classic"]{--head:"Michroma","Poppins",sans-serif}
 html[data-look="classic"] h1,html[data-look="classic"] h2,html[data-look="classic"] h3{font-weight:400;letter-spacing:0}
 html[data-look="classic"] h1{font-size:22px}
 html[data-look="classic"] .helpbtn{font-family:var(--body);font-weight:700}
+/* Push-Anleitung, wenn das Handy Benachrichtigungen blockiert (Zofy 4.12.) */
+.pgsteps{list-style:none;margin:4px 0;padding:0;display:flex;flex-direction:column;gap:8px;text-align:left;width:100%}
+.pgsteps li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);font-size:14px;line-height:1.45}
+.pgn{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:800 12px var(--head);background:rgba(240,195,107,.14);color:var(--gold,#f0c36b);border:1px solid rgba(240,195,107,.4)}
+.pgui{display:inline-block;padding:0 7px;border-radius:7px;background:rgba(230,168,247,.12);border:1px solid rgba(230,168,247,.3);font-weight:700;white-space:nowrap}
+.pushtest{gap:6px}

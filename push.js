@@ -107,7 +107,7 @@
     let perm = Notification.permission;
     try { if (perm === "default") perm = await Notification.requestPermission(); } catch(e){}
     try {
-      if (perm !== "granted"){ L().toast(perm==="denied" ? "Benachrichtigungen sind blockiert. Du kannst sie in den Handy-Einstellungen erlauben." : "Okay, dann vielleicht später."); return false; }
+      if (perm !== "granted"){ if (perm==="denied") guide(); else L().toast("Okay, dann vielleicht später."); return false; }
       const sub = await subscription(true);
       P.on = await save(sub);
       if (P.on){ set(flagKey(P.me), "on"); L().toast("Benachrichtigungen sind an 💜"); }
@@ -149,13 +149,13 @@
     }
     if (!P.ready) return row("Benachrichtigungen", "Lädt …", "");
     if (Notification.permission === "denied")
-      return row("Benachrichtigungen blockiert", "Du kannst sie in den Einstellungen deines Handys bzw. Browsers für LIVEdream wieder erlauben.", "");
+      return row("Benachrichtigungen blockiert", "Sie sind in den Einstellungen deines Handys aus. So schaltest du sie in einer Minute ein:", `<button class="btn gold small" data-push="guide">Anleitung</button>`);
     const h = [row("Auf diesem Gerät", P.on ? "Die App sagt dir Bescheid, auch wenn sie zu ist." : "Lass dir Bescheid geben, wenn es etwas Neues für dich gibt.",
       P.on ? `<button class="btn ghost small" data-push="off" ${P.busy?"disabled":""}>Ausschalten</button>` : `<button class="btn gold small" data-push="on" ${P.busy?"disabled":""}>${P.busy?"Einen Moment …":"Einschalten"}</button>`)];
     if (P.on){
       for (const k of KINDS_OF[me.role]||[]){ const [t,x]=KINDS[k];
         h.push(`<div class="setrow pushkind"><span class="dt"><label class="setchk"><input type="checkbox" data-pushkind="${k}" ${P.off.includes(k)?"":"checked"}><b>${esc(t)}</b></label><small class="muted">${esc(x)}</small></span></div>`); }
-      h.push(`<div class="pushtest"><button class="btn ghost small" data-push="test">Probe schicken</button></div>`);
+      h.push(`<div class="pushtest"><button class="btn ghost small" data-push="guide">Kommt nichts an?</button><button class="btn ghost small" data-push="test">Probe schicken</button></div>`);
     }
     return h.join("");
   }
@@ -171,8 +171,9 @@
     const k = "ldb-pushask-" + email, until = +(get(k) || 0);
     if (Date.now() < until || get(flagKey(email)) === "off") return;
     const iosHint = ios && !standalone();
-    if (!iosHint && (!supported() || Notification.permission !== "default")) return;
+    if (!iosHint && !supported()) return;
     if (document.querySelector("#sheet.show") || document.querySelector(".tour")){ if (tries < 10) setTimeout(()=>ask(email, tries+1), 6000); return; }
+    if (!iosHint && Notification.permission === "denied"){ set(k, Date.now() + 7*864e5); return guide(true); }
     const what = me.role==="creator" ? "wenn es eine neue Aufgabe gibt, dein Nachweis geprüft ist oder dir dein Manager gratuliert"
       : me.role==="manager" ? "wenn ein Nachweis zum Prüfen da ist oder einer deiner Creator eine Stufe aufsteigt"
       : "wenn ein Nachweis zum Prüfen da ist, eine App-Meldung reinkommt oder ein Creator aufsteigt";
@@ -186,6 +187,52 @@
     set(k, Date.now() + 7*864e5);
   }
 
+  // ---------- Pop-up: Benachrichtigungen sind in den Handy-Einstellungen aus (Zofy 4.12.) ----------
+  // Eine Web-App darf die Handy-Einstellungen nicht selbst öffnen, darum führt eine kurze Schritt-für-Schritt-Anleitung hin.
+  function guide(first){
+    const ic = L().ic, android = /Android/.test(ua), app = standalone();
+    const st = (n, txt) => `<li><span class="pgn">${n}</span><span>${txt}</span></li>`;
+    const ui = t => `<span class="pgui">${t}</span>`;
+    let steps;
+    if (ios) steps = [
+      st(1, `Öffne die ${ui("⚙️ Einstellungen")} deines iPhones (das graue Zahnrad).`),
+      st(2, `Tippe auf ${ui("Mitteilungen")}.`),
+      st(3, `Scrolle zu ${ui("LIVEdream")} und tippe darauf.`),
+      st(4, `Schalte ${ui("Mitteilungen erlauben")} ein (grün).`),
+      st(5, `Zurück in die App wechseln und unten auf „Fertig, nochmal prüfen“ tippen.`)];
+    else if (android && app) steps = [
+      st(1, `Halte das ${ui("LIVEdream")}-Symbol auf deinem Startbildschirm kurz gedrückt.`),
+      st(2, `Tippe auf ${ui("ⓘ App-Info")}.`),
+      st(3, `Tippe auf ${ui("Benachrichtigungen")} und schalte sie ein.`),
+      st(4, `Zurück in die App wechseln und unten auf „Fertig, nochmal prüfen“ tippen.`)];
+    else if (android) steps = [
+      st(1, `Tippe oben in Chrome links neben der Adresse auf das ${ui("Einstellungs-Symbol")} (Schloss oder zwei Regler).`),
+      st(2, `Tippe auf ${ui("Berechtigungen")} oder ${ui("Benachrichtigungen")}.`),
+      st(3, `Stelle es auf ${ui("Zulassen")}.`),
+      st(4, `Kommt trotzdem nichts? In den ${ui("Handy-Einstellungen")} unter ${ui("Apps")} › ${ui("Chrome")} › ${ui("Benachrichtigungen")} einschalten.`)];
+    else steps = [
+      st(1, `Klicke oben links neben der Adresse auf das ${ui("Schloss")} bzw. das ${ui("Einstellungs-Symbol")}.`),
+      st(2, `Stelle ${ui("Benachrichtigungen")} auf ${ui("Zulassen")}.`),
+      st(3, `Seite neu laden und hier auf „Fertig, nochmal prüfen“ klicken.`)];
+    const blocked = Notification.permission === "denied";
+    L().sheet(`<div class="pushask pushguide stack"><span class="pushbell">${ic("i-bell")}</span><span class="eyebrow">Benachrichtigungen</span>
+      <h2>${blocked ? "Gerade <em>ausgeschaltet</em>" : "Kommt <em>nichts an?</em>"}</h2>
+      <p class="muted">${blocked ? "Dein Handy blockiert die Benachrichtigungen der App. Dann verpasst du neue Aufgaben, geprüfte Nachweise und Glückwünsche." : "Dann sind die Benachrichtigungen vermutlich in den Einstellungen deines Handys aus."} So schaltest du sie ein:</p>
+      <ol class="pgsteps">${steps.join("")}</ol>
+      <button class="btn gold" data-push="recheck">Fertig, nochmal prüfen</button>
+      <button class="btn ghost" data-pushlater="">${first ? "Später" : "Schließen"}</button></div>`);
+  }
+  async function recheck(){
+    if (Notification.permission === "granted"){ const ok = P.on || await enable(); if (ok){ L().closeSheet(); L().toast("Benachrichtigungen sind an 💜"); paint(); } return; }
+    if (Notification.permission === "default"){ const ok = await enable(); if (ok) L().closeSheet(); return; }
+    L().toast("Noch blockiert. Schau nochmal in die Einstellungen, ob es grün ist.");
+  }
+  // Zurück aus den Handy-Einstellungen: automatisch nachsehen
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible" || !document.querySelector(".pushguide") || !supported() || Notification.permission === "denied" || P.on) return;
+    recheck();
+  });
+
   document.addEventListener("click", async e => {
     const t = e.target.closest?.("[data-push],[data-pushlater]"); if (!t) return;
     if (t.dataset.pushlater !== undefined && !t.hasAttribute("data-install")) return L().closeSheet();
@@ -194,6 +241,8 @@
     if (a === "on") return enable();
     if (a === "off") return disable();
     if (a === "test") return test();
+    if (a === "guide") return guide(false);
+    if (a === "recheck") return recheck();
     if (a === "ask"){ const ok = await enable(); if (ok) L().closeSheet(); }
   });
   document.addEventListener("change", e => {
