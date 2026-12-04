@@ -581,7 +581,7 @@ function render(keepScroll){
   afterRender(); watchAni(); fab(); useTrackView();
   hydrate().catch(console.error);
   window.tourAuto?.(); pwAsk();
-  autoDraw(); frameNews(); bootNews(); rpNews(); frameVids(); window.adventIntro?.(); fitNames();
+  autoDraw(); frameNews(); bootNews(); rpNews(); lookNews(); frameVids(); window.adventIntro?.(); fitNames();
 }
 /* Stufen-Titel (Newcomer, Rising Star …) neben dem Profilbild: Schrift so groß wie möglich, aber immer ganz lesbar (Zofy 2.12.) */
 function fitNames(){
@@ -655,6 +655,22 @@ function rpNews(){
       <p>Oben neben dem Fragezeichen gibt es jetzt das <b>Werkzeug</b>. Darüber meldest du Probleme mit der App oder schickst uns Wünsche, mit Text und bis zu 3 Screenshots. Die Agenturleitung antwortet dir direkt dort.</p>
       <p class="muted">Dort findest du jetzt auch alle Einstellungen, zum Beispiel App installieren, App-Tour, Passwort und Abmelden.</p>
       <div class="frnbtns"><button class="btn gold" data-rpnews="go">Ansehen</button><button class="btn ghost" data-rpnews="ok">Alles klar</button></div></div>`, true);
+  }, 2500);
+}
+/* Info-Fenster (Zofy 4.12.): einmal für alle erklären, dass es jetzt zwei Optiken gibt (Klassisch = Standard, Dunkel zum Ausprobieren) */
+let lkNewsDone=false, lkNewsWait=null;
+function lookNews(){
+  if (lkNewsDone || lkNewsWait || !S.me || S.viewAs || S.me.preview || S.real?.email!==S.me.email) return;
+  const key="ldb-looknews-"+S.me.email;
+  if (storeGet(key)){ lkNewsDone=true; return; }
+  lkNewsWait=setTimeout(()=>{ lkNewsWait=null;
+    if ((!frNewsDone && window.FRAMES && S.me.role==="creator") || autoDrawT || bcNewsWait || rpNewsWait || document.querySelector("#sheet.show, .tour, #win.show") || S.openArea || S.qz) return lookNews();
+    lkNewsDone=true; storeSet(key, 1);
+    sheet(`<div class="bcpop"><span class="bcic">${ic("i-star")}</span>
+      <span class="eyebrow">Neu in der App</span><h2>Wähl deinen <em>Look</em></h2>
+      <p>Die App gibt es jetzt in zwei Optiken: <b>Klassisch</b> mit Funkeln, so wie du sie kennst, und neu <b>Dunkel</b>, schlicht und edel im Stil unseres Logos.</p>
+      <p class="muted">Wechseln kannst du jederzeit oben beim Werkzeug unter „Einstellungen &amp; Hilfe“ → Optik. Die Wahl gilt auf diesem Gerät.</p>
+      <div class="frnbtns"><button class="btn gold" data-looknews="mn">Dunkel ausprobieren</button><button class="btn ghost" data-looknews="classic">Klassisch behalten</button></div></div>`, true);
   }, 2500);
 }
 function bootNews(){
@@ -2236,7 +2252,7 @@ function lvHex(i, size, locked){
 /* Schalter im Profil (pro Gerät): Fortschrittsbalken halb durchsichtig VOR dem Profilrahmen zeigen (Zofy 2.12.) */
 const ringFront = () => { try { return storeGet("ldb-ringfront")===true; } catch { return false; } };
 document.addEventListener("click", e=>{ const b=e.target?.closest?.("#ring-info"); if (!b) return; const h=b.parentElement.nextElementSibling; if (h?.classList.contains("ringhint")){ h.hidden=!h.hidden; b.setAttribute("aria-expanded", String(!h.hidden)); } });
-/* Optik-Schalter (Zofy 3.12.): "mn" = Dunkel (Standard), "classic" = Klassisch; gespeichert pro Gerät */
+/* Optik-Schalter (Zofy 3.12.): "classic" = Klassisch (Standard, Zofy 4.12.), "mn" = Dunkel; gespeichert pro Gerät */
 document.addEventListener("click", e=>{ const b=e.target?.closest?.(".lookpick [data-look]"); if (!b) return;
   const k=b.dataset.look; document.documentElement.dataset.look=k; try { localStorage.setItem("lda-look", k); } catch {}
   b.parentElement.querySelectorAll("[data-look]").forEach(x=>x.setAttribute("aria-pressed", String(x===b))); });
@@ -3267,8 +3283,8 @@ function rpSettings(){
   if (!inst) out.push(`<button class="instcard setinst" data-install><img src="icons/icon-192.png" alt=""><span><b>App installieren</b><small>LIVEdream Academy mit Logo auf dein Handy, ganz ohne Browserleiste</small></span><i class="btn gold small">Installieren</i></button>`);
   out.push(`<div class="sec"><span>Darstellung</span></div>`);
   /* Zofy 3.12.: Optik wählbar, gilt nur auf diesem Gerät */
-  const look=document.documentElement.dataset.look||"mn", lb=(k,n,x,c)=>`<button data-look="${k}" aria-pressed="${look===k}"><i>${c.map(v=>`<span style="background:${v}"></span>`).join("")}</i>${n}<small>${x}</small></button>`;
-  out.push(`<div class="setrow" style="flex-direction:column;align-items:stretch"><span class="dt"><b>Optik</b><small class="muted">Wie die App für dich aussieht. Gilt auf diesem Gerät.</small></span><div class="lookpick">${lb("mn","Dunkel","Edel und ruhig",["#0d0a0e","#553170","#c9a45c"])}${lb("classic","Klassisch","Mit Funkeln",["#060208","#9b2fc9","#FFB017"])}</div></div>`);
+  const look=document.documentElement.dataset.look||"classic", lb=(k,n,x,c)=>`<button data-look="${k}" aria-pressed="${look===k}"><i>${c.map(v=>`<span style="background:${v}"></span>`).join("")}</i>${n}<small>${x}</small></button>`;
+  out.push(`<div class="setrow" style="flex-direction:column;align-items:stretch"><span class="dt"><b>Optik</b><small class="muted">Wie die App für dich aussieht. Gilt auf diesem Gerät.</small></span><div class="lookpick">${lb("classic","Klassisch","Mit Funkeln",["#060208","#9b2fc9","#FFB017"])}${lb("mn","Dunkel","Edel und ruhig",["#0d0a0e","#553170","#c9a45c"])}</div></div>`);
   const snow=window.adventSnowBtn?.()||"";
   if (snow) out.push(row("❄️","Schneefall","Der Schnee aus dem Adventskalender, bis Ende Januar.",snow));
   if (me.role==="creator" && window.FRAMES && myFrames(me.email).length)
@@ -5386,6 +5402,7 @@ document.addEventListener("click", async e => {
   if (t.dataset.qcat) return catQ(t.dataset.qcat);
   if (t.dataset.qf){ S.qFilter=t.dataset.qf; return render(true); }
   if (t.id==="bot-open") return openBot();
+  if (t.dataset.looknews){ const k=t.dataset.looknews; document.documentElement.dataset.look=k; try { localStorage.setItem("lda-look", k); } catch {} closeSheet(); toast(k==="mn"?"Du nutzt jetzt „Dunkel“.":"Du nutzt jetzt „Klassisch“."); return; }
   if (t.dataset.rpnews){ closeSheet(); if (t.dataset.rpnews==="go") setTimeout(()=>openRP("rep"),250); else { const b=$("#rp-open"); if (b){ b.classList.add("rppulse"); setTimeout(()=>b.classList.remove("rppulse"),4200); } } return; }
   if (t.id==="rp-open" || t.dataset.rpopen){ S.rpTab=null; return openRP(); }
   if (t.dataset.rptab){ if (S.rpDraft) S.rpDraft.body=$("#rp-body")?.value??S.rpDraft.body; return openRP(t.dataset.rptab); }
