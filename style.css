@@ -1886,7 +1886,7 @@ html[data-look="mn"] body{background:var(--bg)}
 html[data-look="mn"] .bg svg,html[data-look="mn"] canvas.sparkles,html[data-look="mn"] .bg::after{display:none}
 html[data-look="mn"] .tlogo .cloud,html[data-look="mn"] .tlogo .ltxt{display:none}
 html[data-look="mn"] .tlogo{width:auto}
-html[data-look="mn"] .top .tlogo .lline{display:block;width:118px;height:auto;cursor:pointer}
+html[data-look="mn"] .top .tlogo .lline{display:block;width:72px;height:auto;cursor:pointer}
 html[data-look="mn"] .top img{filter:none}
 html[data-look="mn"] h1,html[data-look="mn"] h2,html[data-look="mn"] h3{font-weight:600;letter-spacing:.01em}
 html[data-look="mn"] h1{font-size:25px}
