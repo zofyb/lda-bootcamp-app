@@ -14,7 +14,7 @@ const D = {
   1:{ t:"ep", ep:10, h:"Willkommen im Adventskalender", p:"Ab heute wartet bis Weihnachten jeden Tag ein Türchen auf dich: Live-Tipps, Stempel für die Lounge, Downloads, Überraschungen für die App und zwei Profilrahmen für deinen Rucksack. Schau morgen wieder rein!" },
   2:{ t:"tip", ep:0, h:"Kündige deine Feiertags-Lives als LIVE-Event an", p:"In TikTok kannst du ein Live vorab als Event planen. Deine Follower können sich erinnern lassen und bekommen Bescheid, sobald du startest. Perfekt, um deine Lives über die Feiertage anzukündigen." },
   3:{ t:"bubble", h:"Deine festliche Chatblase", p:"Wenn du jetzt in der Lounge schreibst, erscheinen deine Nachrichten in einer winterlichen Chatblase. Alle sehen sie, bis Silvester." },
-  4:{ t:"wall", src:"advent/handy-hintergrund.jpg", h:"Dein Handy-Hintergrund", p:"Ein winterlicher Hintergrund für dein Handy, mit kleinem LIVEdream-Logo. Lade ihn herunter und stell ihn als Sperrbildschirm oder Hintergrundbild ein." },
+  4:{ t:"wall", src:"advent/handy-hintergrund.jpg", vid:"advent/handy-hintergrund.mp4", prev:"advent/handy-hintergrund-vorschau.mp4", h:"Dein Handy-Hintergrund", p:"Ein winterlicher Hintergrund für dein Handy mit Schneefall, Sternen und Nordlicht, mit dem LIVEdream-Logo im Schnee. Speichere ihn als Video (bewegter Hintergrund) oder als Bild und stell ihn als Sperrbildschirm oder Hintergrund ein." },
   5:{ t:"quiz", h:"Mini-Quiz", q:"Was gehört in die ersten Sekunden deines Videos?", a:["Ein starker Hook, der neugierig macht","Ein langes Intro mit deinem Namen","Erst mal ein paar Sekunden Stille"], why:"Die ersten Sekunden entscheiden, ob jemand weiterschaut. Ein guter Hook macht neugierig auf den Rest." },
   6:{ t:"frame", ep:0, k:"advent-schneeball", h:"Dein Profilrahmen „Schneeballschlacht“", p:"Nikolaus und 2. Advent an einem Tag, deshalb gibt es heute etwas Besonderes: einen Profilrahmen, der dir für immer bleibt. Er liegt jetzt in deinem Rucksack." },
   7:{ t:"tip", ep:0, h:"Teile jedes Video in deiner Story", p:"Wenn du ein Video postest, teile es direkt auch in deiner Story. Das geht schnell und wird oft vergessen. So sehen es auch die Follower, denen es im Feed nicht angezeigt wird, und du erinnerst nebenbei an dein nächstes Live." },
@@ -193,7 +193,7 @@ function contentSheet(d, pts, picked){
     body=`<p class="advq">${esc(x.q)}</p><div class="advans">${x.a.map((a,i)=>`<button class="advan${picked!=null?(i===ok?" ok":i===picked?" no":""):""}" ${picked!=null?"disabled":`data-advans="${i}" data-advd="${d}"`}>${esc(a)}</button>`).join("")}</div>
       ${picked!=null?`<p class="soft">${picked===ok?"<b>Richtig!</b> ":"<b>Fast.</b> "}${esc(x.why)}</p>`:`<small class="muted">Richtig: 15 EP, sonst 5 EP.</small>`}`;
   } else if (x.t==="wall"){
-    body=`<img class="advwall" src="${x.src}" alt="Handy-Hintergrund"><p class="soft">${esc(x.p)}</p><button class="btn" data-advdl="${d}">${ic("i-share")} Hintergrund speichern</button>`;
+    body=`<video class="advwall" src="${x.prev}" poster="${x.src}" autoplay muted loop playsinline preload="metadata" aria-label="Handy-Hintergrund"></video><p class="soft">${esc(x.p)}</p><div class="frbtns"><button class="btn" data-advdl="${d}" data-advv="vid">${ic("i-share")} Als Video speichern</button><button class="btn ghost" data-advdl="${d}">${ic("i-share")} Als Bild speichern</button></div><small class="muted">Bewegter Hintergrund: auf Android direkt als Video, auf dem iPhone als Live-Foto (vorher umwandeln, zum Beispiel mit einer App wie „intoLive“).</small>`;
   } else if (x.t==="ovl"){
     body=`<video class="advovl" src="${x.src}" autoplay loop muted playsinline></video><p class="soft">${esc(x.p)}</p><div class="frbtns"><button class="btn" data-advdl="${d}">${ic("i-share")} Querformat 16:9</button><button class="btn" data-advdl="${d}" data-advv="hoch">${ic("i-share")} Hochformat 9:16</button></div>`;
   } else if (x.t==="snow"){
@@ -330,8 +330,9 @@ async function saveFile(blob, name, msg){
 }
 async function dlStatic(d, hoch){
   const x=D[d];
-  try { const r=await fetch(hoch && x.src2 ? x.src2 : x.src); if (!r.ok) throw new Error("Datei nicht gefunden.");
-    await saveFile(await r.blob(), x.t==="ovl" ? `LIVEdream-Schneefall-Overlay-Greenscreen-${hoch?"Hochformat-9x16":"Querformat-16x9"}.mp4` : "LIVEdream-Handy-Hintergrund.jpg", "Gespeichert."); }
+  const vid = hoch==="vid" && x.vid;
+  try { const r=await fetch(vid ? x.vid : hoch && x.src2 ? x.src2 : x.src); if (!r.ok) throw new Error("Datei nicht gefunden.");
+    await saveFile(await r.blob(), vid ? "LIVEdream-Handy-Hintergrund-animiert.mp4" : x.t==="ovl" ? `LIVEdream-Schneefall-Overlay-Greenscreen-${hoch?"Hochformat-9x16":"Querformat-16x9"}.mp4` : "LIVEdream-Handy-Hintergrund.jpg", "Gespeichert."); }
   catch(e){ fail(e); }
 }
 const fontsReady = async () => { try { await Promise.all(['800 60px "Unbounded"','700 60px "Unbounded"','600 40px "Poppins"','400 40px "Poppins"'].map(f=>document.fonts?.load?.(f))); } catch {} };
@@ -535,7 +536,7 @@ document.addEventListener("change", e => { if (e.target.id==="advtt-file" && e.t
 
 document.addEventListener("click", e => {
   const t=e.target.closest("[data-adv],[data-advans],[data-advwear],[data-tab-adv],[data-advtt],[data-advnudge],[data-advclose],[data-advshare],[data-advcopy],[data-advwa],[data-advdl],[data-advsnowtest],[data-advsnow],[data-advwish],[data-advwishsave],[data-advwishdel],[data-advplanmk],[data-advprofdl]"); if (!t) return;
-  if (t.dataset.advdl){ dlStatic(+t.dataset.advdl, t.dataset.advv==="hoch"); return; }
+  if (t.dataset.advdl){ dlStatic(+t.dataset.advdl, t.dataset.advv==="vid" ? "vid" : t.dataset.advv==="hoch"); return; }
   if (t.dataset.advsnowtest){ storeSet("ldb-snow-test", leadTest()?null:1); snowSync(); if (t.closest("#sheet")) t.outerHTML=window.adventSnowBtn(); else L.render(true); toast(leadTest()?"Es schneit! ❄️ (nur bei dir)":"Schneefall aus."); return; }
   if (t.dataset.advsnow){ storeGet(snowKey()) ? storeSet(snowKey(), null) : storeSet(snowKey(), 1); snowSync(); const off=!!storeGet(snowKey());
     if (t.closest(".advsheet")) t.outerHTML=snowBtn(); else L.render(true); toast(off?"Schneefall aus.":"Es schneit! ❄️"); return; }

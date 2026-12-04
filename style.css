@@ -1604,7 +1604,7 @@ button.wt{cursor:pointer}
 .advemo{font-size:26px;line-height:1}
 .advd.big .advemo{font-size:40px}
 .advemobig{font-size:64px;text-align:center;line-height:1.1}
-.advwall{display:block;width:52%;max-width:220px;margin:0 auto;border-radius:18px;border:1px solid rgba(233,194,122,.45);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.advwall{display:block;aspect-ratio:1170/2529;object-fit:cover;background:#0b0820;width:52%;max-width:220px;margin:0 auto;border-radius:18px;border:1px solid rgba(233,194,122,.45);box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .advovl{display:block;width:100%;border-radius:14px;border:1px solid var(--line);background:#00b140}
 .advplan{display:flex;flex-direction:column;gap:6px}
 .advplan label{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:6px 10px}
