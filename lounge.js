@@ -29,12 +29,19 @@ window.loungeLoad = async () => {
   if (LG.noUpd) return;
   const [rp,mu]=await Promise.all([ L.sb.from("chat_reports").select("*"), L.sb.from("chat_muted").select("*") ]);
   LG.reps=rp.data||[]; LG.muted=mu.data||[];
+  /* Meldungen zu Nachrichten, die nicht mehr sichtbar sind (älter als 7 Tage, aber noch nicht aufgeräumt),
+     zählen nicht mit. Sonst zeigt die Startseite „gemeldet“, im Chat steht aber nichts (Zofy 5.12.). */
+  const ids=[...new Set(LG.reps.map(r=>r.msg_id))];
+  if (ids.length){ const v=await L.sb.from("chat_msgs").select("id").in("id", ids);
+    if (!v.error){ const ok=new Set((v.data||[]).map(x=>x.id)), gone=ids.filter(id=>!ok.has(id));
+      if (gone.length){ LG.reps=LG.reps.filter(r=>ok.has(r.msg_id)); if (lead()) L.sb.from("chat_reports").delete().in("msg_id", gone).then(()=>{}); } } }
   setTimeout(()=>window.wallArchive?.(), 3000);
 };
 async function loadChat(){
   const r=await L.sb.from("chat_msgs").select("*").order("created_at",{ ascending:true }).limit(400);
   if (r.error){ LG.noUpd=true; return; }
   LG.msgs=r.data||[]; LG.full=true;
+  { const ok=new Set(LG.msgs.map(m=>m.id)); if (LG.msgs.length<400) LG.reps=LG.reps.filter(x=>ok.has(x.msg_id)); }
   await loadPeople(LG.msgs);
 }
 /* Profilbild + Rahmen der Schreibenden: wer noch nicht bekannt ist, wird per peer_people nachgeladen */

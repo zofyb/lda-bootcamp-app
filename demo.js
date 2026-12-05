@@ -208,11 +208,11 @@ const keys = { roster:["handle"], progress:["creator_email","area"], activity:["
 function q(t){
   let rows = db[t] || (db[t]=[]), op = null, payload = null; const flt = [];
   const o = {
-    select(){ return o }, order(){ return o }, gte(){ return o }, gt(){ return o }, limit(){ return o }, eq(k,v){ flt.push([k,v]); return o },
+    select(){ return o }, order(){ return o }, gte(){ return o }, gt(){ return o }, limit(){ return o }, eq(k,v){ flt.push([k,v]); return o }, in(k,vs){ flt.push([k,vs,1]); return o },
     maybeSingle(){ return o.then(r => ({ data:(r.data||[])[0]||null, error:null })) },
     upsert(p){ op="up"; payload=p; return o }, insert(p){ op="ins"; payload=p; return o }, update(p){ op="upd"; payload=p; return o }, delete(){ op="del"; return o },
     then(res, rej){
-      let r = rows.filter(x => flt.every(([k,v]) => x[k] === v));
+      let r = rows.filter(x => flt.every(([k,v,m]) => m ? v.includes(x[k]) : x[k] === v));
       if (op==="ins") [].concat(payload).forEach(pl => rows.push({ id:"n"+Math.random().toString(36).slice(2), created_at:new Date().toISOString(), submitted_at:new Date().toISOString(), points:null, ...pl }));
       if (op==="up"){ const ks=keys[t]||["id"]; const ex=rows.find(x=>ks.every(k=>x[k]===payload[k])); if(ex) Object.assign(ex,payload); else rows.push({...payload}); }
       if (op==="upd") r.forEach(x => Object.assign(x, payload));
