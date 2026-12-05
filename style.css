@@ -1957,3 +1957,15 @@ html[data-look="classic"] .tlogo{width:72px}
 .advfr{width:auto!important;height:84%!important;aspect-ratio:1}
 .advfr svg:has(image){width:60%;height:60%;transform:translateY(22%)}
 .advin img.advst{height:78%;width:auto;max-width:70%;min-height:0}
+/* ===== Ladebildschirm (Zofy 5.12.): schwebende Wolke, goldener Ladebalken, LIVEdream Academy ===== */
+.ldr{min-height:60vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center}
+.ldr img{width:110px;height:auto;display:block;animation:ldrf 3.2s ease-in-out infinite}
+.ldr .ll,html[data-look="mn"] .ldr .lc{display:none}
+html[data-look="mn"] .ldr .ll{display:block}
+.ldr .bar{width:150px;height:2px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden;position:relative}
+.ldr .bar::before{content:"";position:absolute;top:0;bottom:0;width:40%;background:linear-gradient(90deg,transparent,var(--gold),transparent);animation:ldrb 1.4s ease-in-out infinite}
+.ldr .lt{font-family:"Michroma",sans-serif;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--soft);opacity:.85}
+.ldr .lt b{color:var(--gold);font-weight:400}
+@keyframes ldrf{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes ldrb{from{left:-40%}to{left:100%}}
+@media (prefers-reduced-motion:reduce){.ldr img,.ldr .bar::before{animation:none}}

@@ -254,7 +254,7 @@ async function boot(){
 async function load(){
   if (!S.session) return loginView();
   const email = lc(S.session.user.email);
-  view.innerHTML = `<p class="muted">Lädt …</p>`;
+  view.innerHTML = `<div class="ldr" role="status" aria-label="Lädt"><img class="lc" src="logo-cloud.png" alt=""><img class="ll" src="logos/wolke-linie.png" alt=""><div class="bar"></div><div class="lt">LIVEdream <b>Academy</b></div></div>`;
   try {
     let { data: me, error } = await sb.from("members").select("*").eq("email", email).maybeSingle();
     if (error) throw error;
