@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060208">
+<title>LIVEdream Academy · Kein Netz</title>
+<!-- Wird vom Service Worker gezeigt, wenn die App ganz ohne Internet geöffnet wird (Zofy 6.12.) -->
+<style>
+html,body{margin:0;height:100%}
+body{background:radial-gradient(600px 600px at 100% 0,rgba(138,31,184,.28),transparent 70%),radial-gradient(520px 520px at 0 100%,rgba(184,40,127,.14),transparent 70%),#060208;color:#fff;font-family:Poppins,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;-webkit-font-smoothing:antialiased}
+.c{max-width:420px;width:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:30px 22px 24px;border-radius:20px;background:linear-gradient(180deg,#1a0c20,#120816);border:1px solid rgba(150,52,196,.35);box-shadow:0 0 40px rgba(150,52,196,.12) inset}
+svg{width:46px;height:46px;stroke:#FFB017;fill:none;stroke-width:1.5;stroke-linecap:round}
+h1{font-size:18px;margin:0;font-weight:600;letter-spacing:.01em}
+p{color:#9d8aa8;font-size:14px;line-height:1.55;margin:0}
+button{margin-top:4px;width:100%;font:600 14.5px Poppins,system-ui,sans-serif;color:#1b0d00;border:0;border-radius:14px;padding:14px;cursor:pointer;background:linear-gradient(135deg,#ffc94a,#ff9f0a);box-shadow:0 10px 26px rgba(255,160,10,.3)}
+small{color:#9d8aa8;font-size:12px}
+</style>
+</head>
+<body>
+<div class="c" role="alert">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9a14 14 0 0 1 19 0"/><path d="M5.5 12.3a9.5 9.5 0 0 1 13 0"/><path d="M8.6 15.5a5 5 0 0 1 6.8 0"/><circle cx="12" cy="19" r=".9" fill="#FFB017" stroke="none"/><path d="M4 4l16 16" stroke="#9d8aa8"/></svg>
+  <h1>Gerade kein Netz</h1>
+  <p>Kein Problem, deine Sachen sind sicher. Versuch's gleich nochmal.</p>
+  <button onclick="location.reload()">Nochmal versuchen</button>
+  <small id="l"></small>
+</div>
+<script>
+var n=10,l=document.getElementById("l");
+function t(){ if(navigator.onLine&&n<=0) return location.reload(); l.textContent=n>0?"Neuer Versuch in "+n+" s …":"Wartet auf Internet …"; n--; }
+t(); setInterval(t,1000);
+addEventListener("online",function(){ location.reload(); });
+</script>
+</body>
+</html>

@@ -1,8 +1,16 @@
 /* Service Worker der LIVEdream Academy: Installierbarkeit + Push-Benachrichtigungen.
-   Bewusst ohne Zwischenspeicher, damit nach jedem Update sofort die neue Version lädt. */
-self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
-self.addEventListener("fetch", () => {});
+   Bewusst ohne Zwischenspeicher, damit nach jedem Update sofort die neue Version lädt.
+   Einzige Ausnahme: die kleine Offline-Seite, die erscheint, wenn die App ganz ohne Internet geöffnet wird (Zofy 6.12.). */
+const OFF = "lda-offline-1";
+self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(OFF).then(c => c.add(new Request("offline.html", { cache: "reload" }))).catch(() => {})); });
+self.addEventListener("activate", e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k !== OFF) await caches.delete(k);
+  await self.clients.claim();
+})()));
+self.addEventListener("fetch", e => {
+  if (e.request.mode !== "navigate") return;
+  e.respondWith(fetch(e.request).catch(async () => (await caches.match("offline.html")) || Response.error()));
+});
 
 // Benachrichtigung anzeigen (Inhalt kommt verschlüsselt von der Edge Function "push")
 self.addEventListener("push", e => {

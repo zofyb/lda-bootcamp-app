@@ -1986,3 +1986,16 @@ html[data-look="mn"] .ldr .ll{display:block}
 .wklv{display:flex;flex-direction:column;gap:6px}
 .wklv .t{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--soft)}
 .wklv .t b{color:var(--gold);font-weight:600}
+/* ===== Offline-Hinweis (Zofy 6.12.): Karte beim Laden ohne Netz + Leiste oben beim Benutzen ===== */
+.offc{margin-top:12vh;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:30px 22px 24px;border:1px solid rgba(150,52,196,.35);box-shadow:0 0 0 1px rgba(150,52,196,.08),0 0 40px rgba(150,52,196,.12) inset}
+.offc svg{width:46px;height:46px;stroke:var(--gold);fill:none;stroke-width:1.5;stroke-linecap:round}
+.offc svg .pt{fill:var(--gold);stroke:none}
+.offc svg .x{stroke:var(--muted)}
+.offc h2{font-size:18px}
+.offc p{color:var(--muted);font-size:14px;line-height:1.55;margin:0}
+.offc .btn{margin-top:4px}
+.offc small{color:var(--muted);font-size:12px;min-height:1em}
+.offbar{position:fixed;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));z-index:60;display:flex;align-items:center;gap:10px;background:rgba(18,8,22,.95);border:1px solid rgba(255,176,23,.35);border-radius:99px;padding:7px 7px 7px 14px;font-size:12.5px;color:var(--soft);box-shadow:0 10px 28px rgba(0,0,0,.55);white-space:nowrap;max-width:calc(100% - 24px)}
+.offbar .otx{overflow:hidden;text-overflow:ellipsis}
+.offbar .odot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px rgba(255,176,23,.15)}
+.offbar button{flex:none;font:600 12px var(--body);color:#1b0d00;background:var(--gold);border:0;border-radius:99px;padding:6px 12px;cursor:pointer}

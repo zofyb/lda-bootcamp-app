@@ -14,7 +14,36 @@ const S = { session:null, me:null, real:null, viewAs:"", areas:[], members:[], s
   busy:false, quiz:{}, ringShown:false, localProg:{}, justUnlocked:null };
 
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true,3400); }
-function fail(e){ console.error(e); toast("Fehler: " + (e?.message || e)); }
+/* Netzfehler erkennen (Offline-Hinweis, Zofy 6.12.) */
+const isNet = e => !navigator.onLine || /failed to fetch|networkerror|load failed|network ?request failed|err_internet|err_network/i.test(String(e?.message||e||""));
+function fail(e){ console.error(e); if (isNet(e)) { offBar(true); return toast("Kein Internet. Versuch's gleich nochmal."); } toast("Fehler: " + (e?.message || e)); }
+/* Leiste oben, wenn das Netz beim Benutzen wegfällt */
+function offBar(on){
+  let b=document.getElementById("offbar");
+  if (!on){ if (b) b.hidden=true; return; }
+  if (!b){ b=document.createElement("div"); b.id="offbar"; b.className="offbar"; b.setAttribute("role","status");
+    b.innerHTML=`<span class="odot"></span><span class="otx">Kein Internet · wird nicht gespeichert</span><button type="button">Neu laden</button>`;
+    b.querySelector("button").addEventListener("click", ()=>netRetry(true)); document.body.appendChild(b); }
+  b.hidden=false;
+}
+/* Karte, wenn die App ohne Netz nicht laden kann: zählt herunter und versucht es selbst nochmal (8 s, dann länger) */
+let offT=null, offN=0;
+function offView(){
+  clearInterval(offT); let left=Math.min(8*(offN+1), 30);
+  offBar(false);
+  view.innerHTML=`<div class="panel offc" role="alert"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9a14 14 0 0 1 19 0"/><path d="M5.5 12.3a9.5 9.5 0 0 1 13 0"/><path d="M8.6 15.5a5 5 0 0 1 6.8 0"/><circle class="pt" cx="12" cy="19" r=".9"/><path class="x" d="M4 4l16 16"/></svg><h2>Gerade kein Netz</h2><p>Kein Problem, deine Sachen sind sicher. Versuch's gleich nochmal.</p><button class="btn gold" id="off-again">Nochmal versuchen</button><small id="off-left"></small></div>`;
+  const lt=()=>{ const el=$("#off-left"); if (!el){ clearInterval(offT); return false; } el.textContent=`Neuer Versuch in ${left} s …`; return true; };
+  lt(); offT=setInterval(()=>{ left--; if (left<=0){ clearInterval(offT); offN++; if ($("#off-again")) load(); } else lt(); },1000);
+  $("#off-again").addEventListener("click", ()=>{ clearInterval(offT); load(); });
+}
+async function netRetry(manual){
+  if (!navigator.onLine){ if (manual) toast("Immer noch kein Internet."); return; }
+  if (!S.me || $("#off-again")) return load();
+  try { await refresh(); offBar(false); render(true); if (manual) toast("Wieder verbunden."); }
+  catch(e){ if (isNet(e)) { offBar(true); if (manual) toast("Immer noch kein Internet."); } else fail(e); }
+}
+addEventListener("offline", ()=>offBar(true));
+addEventListener("online", ()=>{ offBar(false); if ($("#off-again")) { clearInterval(offT); load(); } else if (S.me) toast("Wieder online."); });
 
 /* ---------- Hilfen ---------- */
 const lc = s => String(s||"").trim().toLowerCase();
@@ -291,8 +320,9 @@ async function load(){
     if (me.role==="creator" || me.role==="manager") setTimeout(dailyPop, 1100);
     window.ldaPush?.login?.(me);
     S.tab = S.tab || (me.role === "creator" ? "start" : "uebersicht");
+    offN=0; offBar(false);
     render();
-  } catch(e){ fail(e); }
+  } catch(e){ if (isNet(e)) { console.warn(e); return offView(); } fail(e); }
 }
 async function refresh(){
   const [a,m,s] = await Promise.all([
