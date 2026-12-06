@@ -511,8 +511,8 @@
   const [SX,SY]=P(84,-45), n=22;
   const bulbs=[...Array(n)].map((_,k)=>{ const a=-20+k*(320/(n-1)); if (a>-80&&a<-8) return ""; const [x,y]=P(89,a);
     return `<circle cx="${f(x)}" cy="${f(y)}" r="3.3" fill="${k%2?"#fff1cc":"#FFC94A"}" filter="url(#${u}n)"><animate attributeName="opacity" values="1;.35;.35;1" keyTimes="0;.33;.66;1" dur="1.2s" begin="${(k%3)*.4}s" repeatCount="indefinite"/></circle>`; }).join("");
-  const arrow=(a,c,d)=>{ const [x,y]=P(81,a); return `<g transform="translate(${f(x)} ${f(y)}) rotate(${a+180}) scale(1.75)" filter="url(#${u}n)"><g><animateTransform attributeName="transform" type="translate" values="-1 0;5 0;-1 0" dur="1.6s" begin="${d}s" calcMode="spline" keySplines=".5 0 .5 1;.5 0 .5 1" repeatCount="indefinite"/>
-     <path d="M-10 0 H5 M0 -5 L6 0 L0 5" fill="none" stroke="${c}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></g></g>`; };
+  const arrow=(a,c,d)=>{ const [x,y]=P(75,a); return `<g transform="translate(${f(x)} ${f(y)}) rotate(${a+180}) scale(1.75)" filter="url(#${u}n)"><g><animateTransform attributeName="transform" type="translate" values="-1 0;5 0;-1 0" dur="1.6s" begin="${d}s" calcMode="spline" keySplines=".5 0 .5 1;.5 0 .5 1" repeatCount="indefinite"/>
+     <path d="M-8 0 H5 M0 -5 L6 0 L0 5" fill="none" stroke="${c}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></g></g>`; };
   return `<defs><filter id="${u}n" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
    <linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b48cff"/><stop offset="1" stop-color="#6a2fd9"/></linearGradient></defs>
    <circle cx="100" cy="100" r="89" fill="none" stroke="#1a0618" stroke-opacity=".6" stroke-width="20"/>
