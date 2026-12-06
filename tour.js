@@ -9,6 +9,7 @@ const CREATOR = [
   { tab:"start", sel:'.bn [data-tab="start"]', t:"Start", x:"Deine Startseite: Hier siehst du auf einen Blick, was heute für dich wichtig ist. Schauen wir kurz rein." },
   { tab:"start", sel:".next", t:"Als Nächstes", x:"Hier steht immer, was gerade für dich dran ist." },
   { tab:"start", sel:".remind", t:"Erinnerungen", x:"Termine, Meetings und Gespräche mit deinem Manager tauchen hier auf. Mit dem Haken blendest du sie aus." },
+  { tab:"start", sel:".wk", t:"Deine Woche", x:"Jeden Montag fasst diese Karte deine letzte Woche zusammen: erledigte Aufgaben, gesammelte EP, Tage in der App und wie viel bis zur nächsten Stufe fehlt. Mit dem Haken blendest du sie aus." },
   { tab:"start", sel:".advmini", t:"Adventskalender", x:"Bis Weihnachten: Tipp auf das Schild, dann öffnet sich der Kalender. Jeden Tag wartet ein Türchen: Live-Tipps, Extras für die Lounge, Schnee in der App, Downloads und zwei Weihnachts-Profilrahmen für deinen Rucksack. Jedes Türchen geht nur an seinem Tag auf, also schau jeden Tag rein." },
   { tab:"start", sel:".xpday", t:"Heute Erfahrungspunkte sammeln", x:"Hier siehst du jeden Tag, womit du noch Punkte sammeln kannst. Tipp auf eine Zeile, dann kommst du direkt hin." },
   { tab:"start", sel:".atasks", t:"Deine Aufgaben", x:"Von der Agenturleitung oder deinem Manager bekommst du hier Tages-, Wochen- oder Monatsaufgaben. Tipp auf „Nachweis anhängen“ und schick eine Nachricht, einen Link oder einen Screenshot. Sobald es bestätigt ist, bekommst du die Erfahrungspunkte." },

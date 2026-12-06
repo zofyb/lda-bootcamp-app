@@ -1500,6 +1500,7 @@ function startView(){
   return `<div class="hi"><h1>${hello}, <em>${esc(firstName(me))}</em></h1><div class="hirow">${mt?`<button class="title" data-qzshow="${main.quiz}" data-who="${esc(e)}"><i>${ic(TYPE_IC[mt.key]||"i-star")}</i>${esc(mt.name)}</button>`:""}</div></div>
   ${remindRows(myReminders())}
   ${cheerInCards(e)}
+  ${myWeekCard(e)}
   ${xpTodayBlock(e)}
   ${S.noUpd9?"":lvHero(e,true)}
   ${window.adventCard?.()||""}
@@ -4397,6 +4398,28 @@ function weekRecap(){
     ${top.length?`<div><small class="muted">Am fleißigsten</small><div class="pendl">${top.map((r,i)=>`<button class="chip" data-creator="${esc(r.c.email)}">${["🥇","🥈","🥉"][i]} ${esc(label(r.c))} · ${r.n} ${r.n===1?"Tag":"Tage"}</button>`).join("")}</div></div>`:""}
     ${gone.length?`<div><small class="muted">Abgetaucht (diese Woche gar nicht da)</small><div class="pendl">${gone.slice(0,8).map(r=>`<button class="chip" data-creator="${esc(r.c.email)}">${ampDot("r")} ${esc(label(r.c))}</button>`).join("")}${gone.length>8?`<span class="chip">+${gone.length-8}</span>`:""}</div><small class="muted">Ein kurzes Hallo hilft oft schon.</small></div>`:`<p class="muted" style="margin:0">Alle deiner Creator waren diese Woche da. 💜</p>`}
   </div>`;
+}
+/* Wochenrückblick für Creator (Zofy 6.12.): ab Montag auf Start, Vorwoche Mo–So, bis mit dem Haken ausgeblendet */
+function myWeek(e, a, b){
+  const t0=+new Date(a+"T00:00"), t1=+new Date(dayShift(b,1)+"T00:00"), inW=x=>{ const t=+new Date(x); return t>=t0 && t<t1; };
+  const tasks=S.xp.filter(x=>x.creator_email===e && x.kind==="auftrag" && inW(x.created_at)).length
+    + S.md.filter(d=>d.creator_email===e && inW(d.at)).length
+    + S.subs.filter(x=>x.creator_email===e && inW(x.submitted_at)).length;
+  const ep=xpSince(e,t0-1)-xpSince(e,t1-1);
+  const days=new Set(S.xp.filter(x=>x.creator_email===e && x.kind==="login" && inW(x.created_at)).map(x=>isoDay(new Date(x.created_at)))).size;
+  return { tasks, ep:Math.max(0,ep), days };
+}
+function myWeekCard(e){
+  if (S.noUpd9 || S.me.role!=="creator" || S.me.preview) return "";
+  const [a,b]=weekRange(), k="ldb-mywk-"+e+"-"+a; if (!S.viewAs && storeGet(k)) return "";
+  if (S.me.created_at && isoDay(new Date(S.me.created_at))>b) return "";
+  const w=myWeek(e,a,b), L=levelOf(xpOf(e)), fm=x=>fmtDayS(new Date(x+"T12:00"));
+  const bar=`<div class="wklv"><div class="wkbar"><i style="width:${L.pct}%"></i></div><div class="t"><span>${esc(L.name)}</span>${L.next!=null?`<span>noch <b>${fmtN(L.next-xpOf(e))} EP</b> bis ${esc(L.nextName)}</span>`:`<span>Höchste Stufe erreicht</span>`}</div></div>`;
+  const body = w.ep||w.tasks||w.days
+    ? `<div class="rnums wkn"><span><b>${w.tasks}</b><small>${pl(w.tasks,"Aufgabe","Aufgaben")} erledigt</small></span><span><b>${fmtN(w.ep)}</b><small>EP gesammelt</small></span><span><b>${w.days}<small class="of">/7</small></b><small>Tage in der App</small></span></div>`
+    : `<p class="muted" style="margin:0">Letzte Woche war es ruhig bei dir. Der Hook des Tages bringt dir heute schon +10 EP.</p>`;
+  return `<div class="panel recap wk"><div class="rhead"><span class="eyebrow">Letzte Woche · ${esc(fm(a))} bis ${esc(fm(b))}</span><button class="rx" data-recapx="${esc(k)}" aria-label="Ausblenden">${ic("i-check")}</button></div>
+    <h2>Deine <em>Woche</em></h2>${body}${bar}</div>`;
 }
 /* D) Zum Gratulieren */
 function badgeWatch(mgr){

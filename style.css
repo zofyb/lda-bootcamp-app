@@ -1969,3 +1969,10 @@ html[data-look="mn"] .ldr .ll{display:block}
 @keyframes ldrf{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @keyframes ldrb{from{left:-40%}to{left:100%}}
 @media (prefers-reduced-motion:reduce){.ldr img,.ldr .bar::before{animation:none}}
+/* ===== Wochenrückblick für Creator auf Start (Zofy 6.12.) ===== */
+.wk .rnums.wkn{grid-template-columns:repeat(3,1fr)}
+.wkbar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.wkbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#b8893a,var(--gold))}
+.wklv{display:flex;flex-direction:column;gap:6px}
+.wklv .t{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--soft)}
+.wklv .t b{color:var(--gold);font-weight:600}
