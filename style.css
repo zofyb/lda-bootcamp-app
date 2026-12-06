@@ -1970,7 +1970,17 @@ html[data-look="mn"] .ldr .ll{display:block}
 @keyframes ldrb{from{left:-40%}to{left:100%}}
 @media (prefers-reduced-motion:reduce){.ldr img,.ldr .bar::before{animation:none}}
 /* ===== Wochenrückblick für Creator auf Start (Zofy 6.12.) ===== */
-.wk .rnums.wkn{grid-template-columns:repeat(3,1fr)}
+.wkrows{display:flex;flex-direction:column}
+.wkrows .wrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.wkrows .wrow:last-child{border:0}
+.wkrows .wrow span{color:var(--soft);font-size:13.5px}
+.wkrows .wrow b{font:600 18px var(--head,inherit);color:var(--fg);white-space:nowrap}
+.wkrows .wrow em{font:500 11.5px var(--body);margin-left:6px;color:#8fd19e;background:none;-webkit-text-fill-color:currentColor}
+.wkrows .wrow em.dn{color:var(--muted)}
+.wkdays{display:flex;gap:6px}
+.wkdays i{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-style:normal;font-size:10.5px;color:var(--muted)}
+.wkdays i s{width:100%;height:8px;border-radius:99px;background:rgba(255,255,255,.06);text-decoration:none}
+.wkdays i.on s{background:color-mix(in srgb,var(--gold) 70%,transparent)}
 .wkbar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
 .wkbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#b8893a,var(--gold))}
 .wklv{display:flex;flex-direction:column;gap:6px}

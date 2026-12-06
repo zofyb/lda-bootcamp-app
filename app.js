@@ -4406,20 +4406,23 @@ function myWeek(e, a, b){
     + S.md.filter(d=>d.creator_email===e && inW(d.at)).length
     + S.subs.filter(x=>x.creator_email===e && inW(x.submitted_at)).length;
   const ep=xpSince(e,t0-1)-xpSince(e,t1-1);
-  const days=new Set(S.xp.filter(x=>x.creator_email===e && x.kind==="login" && inW(x.created_at)).map(x=>isoDay(new Date(x.created_at)))).size;
-  return { tasks, ep:Math.max(0,ep), days };
+  const on=new Set(S.xp.filter(x=>x.creator_email===e && x.kind==="login" && inW(x.created_at)).map(x=>isoDay(new Date(x.created_at))));
+  return { tasks, ep:Math.max(0,ep), days:on.size, on };
 }
+/* Vergleich zur Vorwoche: grün bei mehr, sonst ruhig grau */
+function wkDiff(n, p, s=""){ const d=n-p; return d>0?`<em>+${fmtN(d)}${s}</em>`:d<0?`<em class="dn">${fmtN(d)}${s}</em>`:`<em class="dn">wie Vorwoche</em>`; }
 function myWeekCard(e){
   if (S.noUpd9 || S.me.role!=="creator" || S.me.preview) return "";
   const [a,b]=weekRange(), k="ldb-mywk-"+e+"-"+a; if (!S.viewAs && storeGet(k)) return "";
   if (S.me.created_at && isoDay(new Date(S.me.created_at))>b) return "";
-  const w=myWeek(e,a,b), L=levelOf(xpOf(e)), fm=x=>fmtDayS(new Date(x+"T12:00"));
+  const w=myWeek(e,a,b), p=myWeek(e,dayShift(a,-7),dayShift(b,-7)), L=levelOf(xpOf(e)), fm=x=>fmtDayS(new Date(x+"T12:00"));
+  const dayBars=`<div class="wkdays">${["Mo","Di","Mi","Do","Fr","Sa","So"].map((d,i)=>`<i class="${w.on.has(dayShift(a,i))?"on":""}"><s></s>${d}</i>`).join("")}</div>`;
   const bar=`<div class="wklv"><div class="wkbar"><i style="width:${L.pct}%"></i></div><div class="t"><span>${esc(L.name)}</span>${L.next!=null?`<span>noch <b>${fmtN(L.next-xpOf(e))} EP</b> bis ${esc(L.nextName)}</span>`:`<span>Höchste Stufe erreicht</span>`}</div></div>`;
   const body = w.ep||w.tasks||w.days
-    ? `<div class="rnums wkn"><span><b>${w.tasks}</b><small>${pl(w.tasks,"Aufgabe","Aufgaben")} erledigt</small></span><span><b>${fmtN(w.ep)}</b><small>EP gesammelt</small></span><span><b>${w.days}<small class="of">/7</small></b><small>Tage in der App</small></span></div>`
+    ? `${dayBars}<div class="wkrows"><div class="wrow"><span>Aufgaben erledigt</span><b>${w.tasks}${wkDiff(w.tasks,p.tasks," zur Vorwoche")}</b></div><div class="wrow"><span>EP gesammelt</span><b>${fmtN(w.ep)}${wkDiff(w.ep,p.ep)}</b></div><div class="wrow"><span>Tage in der App</span><b>${w.days}${wkDiff(w.days,p.days)}</b></div></div>`
     : `<p class="muted" style="margin:0">Letzte Woche war es ruhig bei dir. Der Hook des Tages bringt dir heute schon +10 EP.</p>`;
   return `<div class="panel recap wk"><div class="rhead"><span class="eyebrow">Letzte Woche · ${esc(fm(a))} bis ${esc(fm(b))}</span><button class="rx" data-recapx="${esc(k)}" aria-label="Ausblenden">${ic("i-check")}</button></div>
-    <h2>Deine <em>Woche</em></h2>${body}${bar}</div>`;
+    <h2>So lief deine <em>Woche</em></h2>${body}${bar}</div>`;
 }
 /* D) Zum Gratulieren */
 function badgeWatch(mgr){
