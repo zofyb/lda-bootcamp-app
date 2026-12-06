@@ -85,6 +85,7 @@ window.chatDot = () => {
   return LG.heads.filter(m=>m.email!==S.real?.email && +new Date(m.created_at)>seen).length;
 };
 window.chatReady = () => !LG.noUpd;
+window.chatSaid = e => (LG.heads||[]).some(m=>m.email===e) || (LG.msgs||[]).some(m=>m.email===e);
 
 /* ---------- Gemeinsamer Kopf ---------- */
 const segs = act => `<div class="seg" role="group" aria-label="Lounge"><button data-tab="lounge" aria-pressed="${act==="lounge"}">💬 Chat</button><button data-tab="wand" aria-pressed="${act==="wand"}">🎨 Traumwand</button></div>`;
@@ -183,6 +184,7 @@ async function send(img){
   if (btn) btn.disabled=false;
   if (r.error){ return toast(/gesperrtes Wort/.test(r.error.message)?"Deine Nachricht enthält ein Wort, das im Chat nicht erlaubt ist.":/gesperrt|Pause|Höchstens/.test(r.error.message)?r.error.message:"Fehler: "+r.error.message); }
   if (inp) inp.value="";
+  storeSet("ldb-sl-hallo-"+S.real.email, 1);   /* Startliste: „Im Lounge-Chat Hallo sagen“ erledigt */
   if (window.__DEMO){ const l=window.__DEMO_DB?.chat_msgs, x=l&&l[l.length-1]; if (x) Object.assign(x,{ email:S.real.email, name:nickOf(S.real)||S.real.name, handle:cleanH(S.real.handle)||null, role:S.real.role, deco:window.adventBubble?.()?"winter":null }); }
   await loadChat(); paintChat(true);
 }

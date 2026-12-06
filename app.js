@@ -1511,6 +1511,62 @@ function xpTodayBlock(e){
   return `<details class="dcat xpday ${sum?"hot":""}" ${storeGet("ldb-xpday-closed")?"":"open"}><summary><span class="kic">${ic("i-star")}</span><span class="dt"><b>Heute Erfahrungspunkte sammeln</b><small>${sum?`${rows.length-1} Möglichkeiten für dich`:"Für heute alles geholt 🎉"}</small></span><span class="dn">${sum?"+"+fmtN(sum):"✓"}</span></summary>
     <div class="drows">${rows.map(([go,l,n])=>`<button class="drow" ${go}><b>+${fmtN(n)}</b><span>${l}</span>${ic("i-chev")}</button>`).join("")}</div></details>`;
 }
+/* Startliste für Creator (Zofy 6.12.): 8 Schritte als Weg, am Ende Rahmen „Neu dabei“ für 14 Tage + Eintrag auf der Erfolge-Wand.
+   Fertig = members.start_done (update-48-startliste.sql, RPC finish_start). Schritte, die nur das Gerät kennt (Tour, App installiert, Hallo im Chat),
+   merken wir uns lokal in ldb-start-<email>, damit sie abgehakt bleiben. */
+const START_DAYS=14, START_FRAME="neu-dabei";
+const inApp = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone===true;
+function startSteps(e){
+  const xpAny=k=>S.xp.some(x=>x.creator_email===e && x.kind===k), m=member(e)||S.me, kept=storeGet("ldb-start-"+e)||[];
+  const L=[
+    { k:"bild",  l:"Bild",     t:"Profilbild hochladen",          s:"Damit dich alle sofort erkennen",                 i:"i-cam",     ok:!!m.avatar },
+    { k:"tour",  l:"Tour",     t:"App-Tour ansehen",              s:"Eine Minute, zeigt dir alles Wichtige",           i:"i-compass", ok:!!storeGet("ldb-tour-creator-"+e) },
+    { k:"app",   l:"App",      t:"App auf den Startbildschirm",   s:"Dann bist du mit einem Tipp drin",                i:"i-home",    ok:inApp() },
+    { k:"bonus", l:"Bonus",    t:"Ersten Tagesbonus abholen",     s:"Jeden Tag Punkte fürs Reinschauen",               i:"i-gift",    ok:xpAny("login") },
+    { k:"hook",  l:"Hook",     t:"Hook des Tages ansehen",        s:"Jeden Tag eine neue Idee für deine Videos",       i:"i-spark",   ok:xpAny("hook") },
+    { k:"akad",  l:"Akademie", t:"Einen Akademie-Inhalt ansehen", s:"Schulungen und Tipps der Agentur",                i:"i-play",    ok:xpAny("extra") },
+    { k:"quiz",  l:"Quiz",     t:"Streamer-Typ-Quiz machen",      s:"Zeigt dir, welche Live-Mechaniken zu dir passen", i:"i-quiz",    ok:!!qzRes(e,"streamer") },
+    { k:"hallo", l:"Hallo",    t:"Im Lounge-Chat Hallo sagen",    s:"Sag kurz, wer du bist",                           i:"i-chat",    ok:!!storeGet("ldb-sl-hallo-"+e) || !!window.chatSaid?.(e) }
+  ];
+  L.forEach(x=>{ if (kept.includes(x.k)) x.ok=true; });
+  if (!S.viewAs && e===S.me?.email){ const now=L.filter(x=>x.ok).map(x=>x.k); if (now.some(k=>!kept.includes(k))) storeSet("ldb-start-"+e, now); }
+  return L;
+}
+const startDone = m => !!m?.start_done;
+const startOn = m => !!m?.start_done && Date.now()-new Date(m.start_done) < START_DAYS*DAY;
+function startCard(e){
+  const me=S.me;
+  if (!me || me.role!=="creator" || me.preview || !("start_done" in me) || startDone(me)) return "";
+  const st=startSteps(e), n=st.filter(x=>x.ok).length, cur=st.find(x=>!x.ok);
+  if (!cur){ startFinish(); return ""; }
+  const dot=(x,i)=>`<span class="sls ${x.ok?"slok":x===cur?"slnw":""}">${x.ok?ic("i-check"):i+1}</span>`;
+  const go = cur.k==="bild" ? `<label class="btn gold small" for="av-file">Los<input id="av-file" type="file" accept="image/*" hidden></label>` : cur.k==="quiz" ? `<button class="btn gold small" data-qz="streamer">Los</button>` : `<button class="btn gold small" data-sl="${cur.k}">Los</button>`;
+  return `<div class="slp"><div class="slt"><b>Dein Start in ${st.length} Schritten</b><small>${n?`${n} von ${st.length} geschafft · `:""}Am Ende wartet ein Startbonus</small></div>
+    <div class="slpath">${st.map((x,i)=>dot(x,i)+`<i class="sll ${x.ok?"slok":""}"></i>`).join("")}<span class="sls slgift">${ic("i-gift")}</span></div>
+    <div class="slnow"><span class="slgi">${ic(cur.i)}</span><div><b>${esc(cur.t)}</b><small>${esc(cur.s)}</small></div>${go}</div>
+    <button class="lnk slbon" data-sl="info">Was ist der Startbonus?</button></div>`;
+}
+function startGo(k){
+  if (k==="info") return sheet(`<div class="sh"><span class="eyebrow">Startliste</span><h2>Dein <em>Startbonus</em></h2></div>
+    <p class="muted">Wenn du alle Schritte geschafft hast, bekommst du den Profilrahmen „Neu dabei“. Du trägst ihn ${START_DAYS} Tage lang, so sehen alle, dass du neu in der Academy bist. Dazu kommt ein Eintrag auf der Erfolge-Wand, damit dich alle begrüßen können.</p>`);
+  if (k==="tour") return window.tourStart?.();
+  if (k==="app"){ if (inApp()){ storeSet("ldb-start-"+S.me.email,[...(storeGet("ldb-start-"+S.me.email)||[]),"app"]); return render(true); } return window.ldaInstall?.(); }
+  if (k==="bonus"){ try{ localStorage.removeItem("ldb-daily-"+S.me.email); }catch(_){} return dailyPop(); }
+  if (k==="hook") return openHook();
+  if (k==="akad"){ S.tab="lernen"; S.learn="akademie"; return render(); }
+  if (k==="hallo"){ S.tab="lounge"; return render(); }
+}
+let startBusy=false;
+async function startFinish(){
+  if (startBusy || S.viewAs || S.me.preview || startDone(S.me)) return; startBusy=true;
+  try{
+    let at=new Date().toISOString();
+    if (!window.__DEMO){ const r=await sb.rpc("finish_start"); if (r.error){ console.warn(r.error); return; } at=r.data||at; }
+    [S.me, S.real, member(S.me.email)].forEach(x=>{ if (x && x.email===S.me.email) x.start_done=at; }); MF.clear();
+    setTimeout(()=>{ win("Startklar! 🎉", FRAMES?.[START_FRAME] ? `Dein Rahmen „${FRAMES[START_FRAME].name}“ ist jetzt ${START_DAYS} Tage um dein Profilbild, und alle sehen dich auf der Erfolge-Wand.` : "Du hast alle Schritte geschafft. Alle sehen dich jetzt auf der Erfolge-Wand."); confetti(); }, 300);
+    refresh().then(()=>render(true)).catch(()=>{});
+  } finally { startBusy=false; }
+}
 function startView(){
   const e=S.me.email, me=S.me, boot=inBootcamp(me);
   const fresh=newBadges(e); if (fresh.size){ const bs=badgesFor(e); setTimeout(()=>toast("Neues Abzeichen: "+bs.filter(b=>fresh.has(b.k)).map(b=>b.ic+" "+b.t).join(", ")),600); }
@@ -1528,6 +1584,7 @@ function startView(){
   checkLevelUp(e);
   const hk=hookToday(), im=impulsNow(), hkDone=S.xp.some(x=>x.creator_email===e&&x.kind==="hook"&&x.ref===todayKey()), imDone=S.xp.some(x=>x.creator_email===e&&x.kind==="impuls"&&x.ref===weekKey());
   return `<div class="hi"><h1>${hello}, <em>${esc(firstName(me))}</em></h1><div class="hirow">${mt?`<button class="title" data-qzshow="${main.quiz}" data-who="${esc(e)}"><i>${ic(TYPE_IC[mt.key]||"i-star")}</i>${esc(mt.name)}</button>`:""}</div></div>
+  ${startCard(e)}
   ${remindRows(myReminders())}
   ${cheerInCards(e)}
   ${myWeekCard(e)}
@@ -3046,16 +3103,17 @@ function myFramesCalc(email){
     if (x && isFrame(x.path) && FRAMES[x.path.slice(6)]) out.push({ k:x.path.slice(6), lv:d.level, from:`Stufe ${d.level} · ${LEVELS[d.level-1]?.[1]||""}` }); });
   allBadges(email).filter(b=>b.on && b.fr && FRAMES[b.fr]).forEach(b=>{ if (!out.some(o=>o.k===b.fr)) out.push({ k:b.fr, from:"Abzeichen "+b.t }); });
   (window.adventFrames?.(email)||[]).forEach(a=>{ if (FRAMES[a.k] && !out.some(o=>o.k===a.k)) out.push(a); });
+  { const m=member(email)||(S.me?.email===email?S.me:null); if (FRAMES[START_FRAME] && startOn(m)) out.push({ k:START_FRAME, from:`Startliste · noch ${Math.max(1,Math.ceil((+new Date(m.start_done)+START_DAYS*DAY-Date.now())/DAY))} Tage` }); }
   /* Creator-Vorschau der Leitung: alle Rookie-Rahmen zum Ausprobieren im Rucksack, Wahl gilt nur lokal */
   /* Leitung: in der Creator-Vorschau ALLE Rahmen, die es gibt (Zofy 2.12.) */
-  if (email==="__preview") Object.entries(FRAMES).forEach(([k,F])=>{ if (F.wear!==false && !(F.lv && !F.file) && !out.some(o=>o.k===k)) out.push({ k, lv:F.lv, from:"Vorschau · "+(F.lv?"Stufe "+F.lv:/^typ-/.test(k)?"Streamer-Typ":/^advent/.test(k)?"Adventskalender":k==="bootcamp-ruine"?"Bootcamp bestanden":"Abzeichen") }); });
+  if (email==="__preview") Object.entries(FRAMES).forEach(([k,F])=>{ if (F.wear!==false && !(F.lv && !F.file) && !out.some(o=>o.k===k)) out.push({ k, lv:F.lv, from:"Vorschau · "+(F.lv?"Stufe "+F.lv:/^typ-/.test(k)?"Streamer-Typ":/^advent/.test(k)?"Adventskalender":k==="bootcamp-ruine"?"Bootcamp bestanden":k===START_FRAME?"Startliste":"Abzeichen") }); });
   return out;
 }
 function frameOf(email){
   if (!window.FRAMES || !email) return null;
   const p=member(email) || (S.me?.email===email ? S.me : null), ch=p?.frame;
   if (ch==="none") return null;
-  if (ch && FRAMES[ch] && FRAMES[ch].wear!==false) return ch;
+  if (ch && FRAMES[ch] && FRAMES[ch].wear!==false && (ch!==START_FRAME || startOn(p))) return ch;
   const own=myFrames(email), lv=own.filter(f=>f.lv); return lv.length ? lv[lv.length-1].k : own.length ? own[0].k : null;
 }
 function bagBlock(email){
@@ -5689,6 +5747,7 @@ document.addEventListener("click", async e => {
   if (t.dataset.qza) return quizAnswer(+t.dataset.qza);
   if (t.id==="qz-quit"){ S.qz=null; return render(); }
   if (t.dataset.streak) return openStreak(t.dataset.streak);
+  if (t.dataset.sl) return startGo(t.dataset.sl);
   if (t.id==="hook-open") return openHook();
   if (t.id==="hook-copy"){ navigator.clipboard?.writeText(t.dataset.txt).then(()=>toast("Kopiert. Viel Erfolg mit deinem Video!"),()=>toast("Kopieren ging nicht, bitte markieren.")); return; }
   if (t.id==="imp-open") return openImpuls();

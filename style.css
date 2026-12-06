@@ -1999,3 +1999,19 @@ html[data-look="mn"] .ldr .ll{display:block}
 .offbar .otx{overflow:hidden;text-overflow:ellipsis}
 .offbar .odot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px rgba(255,176,23,.15)}
 .offbar button{flex:none;font:600 12px var(--body);color:#1b0d00;background:var(--gold);border:0;border-radius:99px;padding:6px 12px;cursor:pointer}
+
+/* Startliste für neue Creator (Zofy 6.12.): Weg mit Punkten, darunter der nächste Schritt */
+.slp{border-radius:20px;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid rgba(255,176,23,.35);padding:16px;display:flex;flex-direction:column;gap:14px}
+.slp .slt b{display:block;font:700 17px var(--head)}.slp .slt small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.slp .slpath{display:flex;align-items:center;margin:2px 2px 0}
+.slp .sls{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;border:1.5px solid rgba(255,255,255,.2);color:var(--muted);font:700 12px var(--head)}
+.slp .sls.slok{background:var(--gold);border-color:var(--gold);color:#1b0d00}
+.slp .sls.slnw{border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 4px rgba(255,176,23,.12)}
+.slp .sls.slgift{border-style:dashed;border-color:rgba(255,176,23,.5);color:var(--gold)}
+.slp .sls .ico{width:14px;height:14px}
+.slp .sll{flex:1;min-width:4px;height:2px;background:rgba(255,255,255,.12)}.slp .sll.slok{background:var(--gold)}
+.slp .slnow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.slp .slgi{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(155,89,255,.15);color:#c9a2ff}
+.slp .slgi .ico{width:19px;height:19px}
+.slp .slnow b{display:block;font-size:14.5px}.slp .slnow small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
+.slp .slbon{align-self:flex-start;font-size:12.5px;color:var(--muted);padding:0}
