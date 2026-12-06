@@ -1,5 +1,5 @@
 -- update-46: Manager Thomas bekommt seine richtige Mailadresse (Zofy 6.12.)
--- Falsch war samekthomas62@gmail.com, richtig ist samekthomas19@gmail.com.
+-- Falsch war samekthomas62@gmail.com (und kurz samekthomas19@gmail.com), richtig ist thomassamek19@gmail.com (Zofy 6.12. 17:42).
 -- Rolle (manager) und alle Creator-Zuordnungen bleiben erhalten: alle Verweise auf
 -- members.email laufen mit "on update cascade" automatisch mit (members.manager_email,
 -- roster.manager_email, Termine, Aufgaben usw.). Team-Karte (team.email) wird extra umgestellt.
@@ -7,11 +7,12 @@
 
 do $$
 declare
-  neu text := 'samekthomas19@gmail.com';
+  neu text := 'thomassamek19@gmail.com';
   alt text;
 begin
   -- alte Adresse finden: zuerst die bekannte 62er, sonst ein Manager namens Thomas mit anderer Adresse
-  select email into alt from public.members where email = 'samekthomas62@gmail.com';
+  select email into alt from public.members where email in ('samekthomas62@gmail.com', 'samekthomas19@gmail.com')
+   order by email limit 1;
   if alt is null then
     select email into alt from public.members
      where role = 'manager' and name ilike 'thomas%' and email <> neu
@@ -48,4 +49,4 @@ select m.email, m.role, m.name,
        (select count(*) from public.members c where c.manager_email = m.email) as creator_in_app,
        (select count(*) from public.roster r where r.manager_email = m.email)  as creator_in_liste
 from public.members m
-where m.email in ('samekthomas19@gmail.com', 'samekthomas62@gmail.com');
+where m.email in ('thomassamek19@gmail.com', 'samekthomas19@gmail.com', 'samekthomas62@gmail.com');
