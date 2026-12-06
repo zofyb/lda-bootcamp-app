@@ -3113,7 +3113,7 @@ function frameOf(email){
   if (!window.FRAMES || !email) return null;
   const p=member(email) || (S.me?.email===email ? S.me : null), ch=p?.frame;
   if (ch==="none") return null;
-  if (ch && FRAMES[ch] && FRAMES[ch].wear!==false && (ch!==START_FRAME || startOn(p))) return ch;
+  if (ch && FRAMES[ch] && FRAMES[ch].wear!==false && (ch!==START_FRAME || startOn(p) || p?.preview || email==="__preview")) return ch;
   const own=myFrames(email), lv=own.filter(f=>f.lv); return lv.length ? lv[lv.length-1].k : own.length ? own[0].k : null;
 }
 function bagBlock(email){
