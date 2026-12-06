@@ -504,5 +504,23 @@
   };
   /* Pfad der runden TikTok-Datei eines Datei-Rahmens (für den Download) */
   window.frameRoundSrc = k => FR[k]?.file ? (FR[k].tt ? `frames/tiktok-${FR[k].tt}.png` : null) : null;
+  /* Startliste „Neu dabei“ (Zofy 6.12.): 14 Tage nach der Startliste. Violetter Neon-Ring, Glühbirnen laufen rundherum,
+     5 Neon-Pfeile bewegen sich rein und raus und zeigen auf das Bild, goldenes NEU-Schild oben rechts flackert. Nur App. */
+  FR["neu-dabei"] = { name:"Neu dabei", svg:(u)=>{
+    const FONT=`font-family="Michroma,Orbitron,Poppins,sans-serif" font-weight="700"`;
+  const [SX,SY]=P(84,-45), n=22;
+  const bulbs=[...Array(n)].map((_,k)=>{ const a=-20+k*(320/(n-1)); if (a>-80&&a<-8) return ""; const [x,y]=P(89,a);
+    return `<circle cx="${f(x)}" cy="${f(y)}" r="3.3" fill="${k%2?"#fff1cc":"#FFC94A"}" filter="url(#${u}n)"><animate attributeName="opacity" values="1;.35;.35;1" keyTimes="0;.33;.66;1" dur="1.2s" begin="${(k%3)*.4}s" repeatCount="indefinite"/></circle>`; }).join("");
+  const arrow=(a,c,d)=>{ const [x,y]=P(84,a); return `<g transform="translate(${f(x)} ${f(y)}) rotate(${a+180}) scale(1.3)" filter="url(#${u}n)"><g><animateTransform attributeName="transform" type="translate" values="-3 0;9 0;-3 0" dur="1.6s" begin="${d}s" calcMode="spline" keySplines=".5 0 .5 1;.5 0 .5 1" repeatCount="indefinite"/>
+     <path d="M-10 0 H5 M0 -5 L6 0 L0 5" fill="none" stroke="${c}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></g></g>`; };
+  return `<defs><filter id="${u}n" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+   <linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b48cff"/><stop offset="1" stop-color="#6a2fd9"/></linearGradient></defs>
+   <circle cx="100" cy="100" r="89" fill="none" stroke="#1a0618" stroke-opacity=".6" stroke-width="20"/>
+   <circle cx="100" cy="100" r="89" fill="none" stroke="url(#${u}a)" stroke-width="2.5" filter="url(#${u}n)"/>
+   <circle cx="100" cy="100" r="80.5" fill="none" stroke="#FFB017" stroke-opacity=".5" stroke-width="1"/>${bulbs}
+   ${arrow(140,"#7fe8ff",0)}${arrow(180,"#FFC94A",.35)}${arrow(40,"#7fe8ff",.7)}${arrow(95,"#FFC94A",1.05)}${arrow(-150,"#b48cff",.5)}
+   <g transform="translate(${f(SX)} ${f(SY)}) rotate(-12) scale(1.2)" filter="url(#${u}n)"><animate attributeName="opacity" values="1;1;.3;1;.15;1;1;.6;1" keyTimes="0;.42;.44;.46;.48;.5;.8;.82;1" dur="4s" repeatCount="indefinite"/>
+     <rect x="-25" y="-12" width="50" height="24" rx="5" fill="#1a0618" fill-opacity=".85" stroke="#FFC94A" stroke-width="1.6"/>
+     <text x="0" y="4.6" text-anchor="middle" font-size="13" ${FONT} fill="#fff1cc" stroke="#FFB017" stroke-width=".4" letter-spacing="1.5">NEU</text></g>`; } };
   window.FRAMES=FR; window.frameSvg=frameSvg;
 })();
