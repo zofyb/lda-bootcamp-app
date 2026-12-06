@@ -508,7 +508,7 @@ async function verifyCode(){
 
 /* ---------- Rahmen ---------- */
 const ic = (n, cls="") => `<svg class="ico ${cls}" aria-hidden="true"><use href="#${n}"/></svg>`;
-const LEAD_MORE = ["meldungen","auftraege","advent","lounge","wand","faq","nutzung","memory","geschenke","mwand","lvrank","team","fragen","personen","themenedit","akademie","recruit","anim","match","erfolge","mteam","rw","reg","bapps"];
+const LEAD_MORE = ["meldungen","bericht","auftraege","advent","lounge","wand","faq","nutzung","memory","geschenke","mwand","lvrank","team","fragen","personen","themenedit","akademie","recruit","anim","match","erfolge","mteam","rw","reg","bapps"];
 function navItems(){
   const me=S.me;
   if (me.role==="creator") return [["start","i-home","Start"],["lernen","i-learn","Lernen"],["kalender","i-cal","Kalender"],["anim","i-spark","Animation"],...(S.noUpd5?[]:[["@kk","i-mail","Sag's uns"]]),["profil","i-user","Profil"]];
@@ -571,7 +571,7 @@ function render(keepScroll){
   else if (S.tab==="kalender") html = calendarView();
   else if (S.tab==="termine") html = termView();
   else if (S.tab==="fuehrung" && S.real.role==="lead") html = leadView();
-  else html = ({ bewerten:pendingView, auftraege:auftraegeView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:()=>winsView(false), mwand:mwandView, geschenke:giftsView, memory:memoryView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView, nutzung:nutzungView, meldungen:reportsView, faq:faqView, stufen:stufenView, lounge:()=>loungeView(), wand:()=>wallView(), advent:()=>window.adventView?.()||"" }[S.tab] || pendingView)();
+  else html = ({ bewerten:pendingView, auftraege:auftraegeView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:()=>winsView(false), mwand:mwandView, geschenke:giftsView, memory:memoryView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView, nutzung:nutzungView, bericht:berichtView,meldungen:reportsView, faq:faqView, stufen:stufenView, lounge:()=>loungeView(), wand:()=>wallView(), advent:()=>window.adventView?.()||"" }[S.tab] || pendingView)();
   if (!S.openArea && !S.creator && !S.pend && !S.qz && !navItems().some(x=>x[0]===S.tab))
     html = `<button class="btn ghost small back" data-tab="${me.role==="creator"?"start":"uebersicht"}">← Zurück</button>`+html;
   view.innerHTML = html;
@@ -1571,7 +1571,7 @@ function profileView(email){
 }
 function moreTiles(){
   const qn=S.questions.filter(qNew).length;
-  const it=[...(S.real?.role==="lead"&&!S.noUpd40?[["meldungen","i-tool","App-Meldungen",(S.rep||[]).filter(r=>r.status==="neu").length]]:[]),...(S.noUpd38?[]:[["auftraege","i-list","Aufgaben für Creator",aToReview().length]]),...(S.real?.role==="lead" && window.adventActive?.()?[["advent","i-gift","Adventskalender"]]:[]),...(S.real?.role==="lead"?[["nutzung","i-list","App-Nutzung"],["faq","i-chat","Fragen-Bot"]]:[]),["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(window.chatReady?.()?[["lounge","i-chat","Lounge-Chat",window.chatDot()],["wand","i-palette","Traumwand"]]:[]),...(S.noUpd24?[]:[["memory","i-game","Memory"]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.real?.role==="lead"&&!S.noUpd9?[["stufen","i-gift","Stufen-Belohnungen"]]:[]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",bkNew()]])];
+  const it=[...(S.real?.role==="lead"&&!S.noUpd40?[["meldungen","i-tool","App-Meldungen",(S.rep||[]).filter(r=>r.status==="neu").length]]:[]),...(S.noUpd38?[]:[["auftraege","i-list","Aufgaben für Creator",aToReview().length]]),...(S.real?.role==="lead" && window.adventActive?.()?[["advent","i-gift","Adventskalender"]]:[]),...(S.real?.role==="lead"?[["nutzung","i-list","App-Nutzung"],["bericht","i-gem","Monatsbericht"],["faq","i-chat","Fragen-Bot"]]:[]),["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(window.chatReady?.()?[["lounge","i-chat","Lounge-Chat",window.chatDot()],["wand","i-palette","Traumwand"]]:[]),...(S.noUpd24?[]:[["memory","i-game","Memory"]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.real?.role==="lead"&&!S.noUpd9?[["stufen","i-gift","Stufen-Belohnungen"]]:[]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",bkNew()]])];
   return `<div class="tiles">${it.map(([k,i,l,n])=>`<button class="tile" data-tab="${k}"><span class="tic">${ic(i)}</span>${l}${n?`<i class="dot">${n}</i>`:""}</button>`).join("")}<a class="tile" href="${esc(MERCH_URL())}" target="_blank" rel="noopener"><span class="tic">${ic("i-heart")}</span>Merch-Shop</a>${waTile()}${partnerTiles()}</div>`;
 }
 function leadStart(){ if (S.me.role==="manager") return mgrStart(); const own=S.me.role==="lead" && !S.viewAs;
@@ -2748,7 +2748,7 @@ function eowCard(){
 }
 /* ---------- App-Nutzung: was jede Person an einem Tag in der App gemacht hat (nur Agenturleitung) ---------- */
 const USE_PAGE = { start:"Start", lernen:"Lernen", "lernen:bootcamp":"Bootcamp", "lernen:akademie":"Akademie", "lernen:quiz":"Quizze", kalender:"Kalender", anim:"Animationen", profil:"Profil", termine:"1:1-Termine", match:"Match-Börse", erfolge:"Erfolge-Wand", team:"Unser Team", geschenke:"Geschenke", memory:"Memory", folgen:"Follower",
-  uebersicht:"Start", creator:"Betreuung", bewerten:"Bewerten", fuehrung:"Führung", bootcamp:"Bootcamp-Übersicht", akademie:"Akademie", fragen:"Sag's uns & Umfrage", personen:"Teilnehmer", themenedit:"Themen & Start", bapps:"Bootcamp-Bewerbungen", recruit:"Recruiting", mwand:"Manager-Wand", mteam:"Manager-Rangliste", rw:"Live-Belohnungen", reg:"Registrierungen", lvrank:"App-Rangliste", nutzung:"App-Nutzung", meldungen:"App-Meldungen", faq:"Fragen-Bot", stufen:"Stufen-Belohnungen", quiz:"Quiz", hook:"Hook des Tages", impuls:"Impuls der Woche" };
+  uebersicht:"Start", creator:"Betreuung", bewerten:"Bewerten", fuehrung:"Führung", bootcamp:"Bootcamp-Übersicht", akademie:"Akademie", fragen:"Sag's uns & Umfrage", personen:"Teilnehmer", themenedit:"Themen & Start", bapps:"Bootcamp-Bewerbungen", recruit:"Recruiting", mwand:"Manager-Wand", mteam:"Manager-Rangliste", rw:"Live-Belohnungen", reg:"Registrierungen", lvrank:"App-Rangliste", nutzung:"App-Nutzung", bericht:"Monatsbericht", meldungen:"App-Meldungen", faq:"Fragen-Bot", stufen:"Stufen-Belohnungen", quiz:"Quiz", hook:"Hook des Tages", impuls:"Impuls der Woche" };
 const USE_KIND = {
   open:["i-power","App geöffnet"], view:["i-grid","Seite"], play:["i-play","Video gestartet"], day:["i-power","War in der App (ohne Uhrzeit)"],
   "xp:login":["i-star","Tagesbonus abgeholt"], "xp:streak":["i-fire","7-Tage-Bonus abgeholt"], "xp:hook":["i-bulb","Hook des Tages angesehen"], "xp:impuls":["i-bulb","Impuls der Woche gelesen"],
@@ -2828,6 +2828,98 @@ function nutzungView(){
     ${mgrs.length?`<label class="f" for="u-mgr">Creator von<select id="u-mgr"><option value="">allen Managern</option>${mgrs.map(m=>`<option value="${esc(m.email)}" ${mg===m.email?"selected":""}>${esc(m.name)}</option>`).join("")}</select></label>`:""}
     <div class="dcats">${shown.map(row).join("")||`<div class="panel"><p class="muted">Niemand in dieser Auswahl.</p></div>`}</div>
     <p class="muted" style="font-size:12px">Erst seit diesem Update erfasst: „App geöffnet“, aufgerufene Seiten und gestartete Videos. Alles andere (Tagesbonus, Videos, Abgaben, Geschenke usw.) gibt es auch rückwirkend. Die Kästchen zeigen die letzten 14 Tage. „Sag's uns“ bleibt anonym und taucht hier nicht auf.</p>`;
+}
+/* Monatsbericht für die Agentur (Zofy 6.12.): Zahlen eines Monats als PDF, nur @Handles (keine Klarnamen).
+   Zahlen aus RPC month_report (update-47) + Backstage-Liste (S.bs). Das PDF zeichnet bericht.js. */
+const ymShift = (ym, n) => { const [y,m]=ym.split("-").map(Number), d=new Date(y, m-1+n, 1); return `${d.getFullYear()}-${pad(d.getMonth()+1)}`; };
+const rbMonth = () => S.rbMonth || ymShift(ymNow(), -1);
+async function rbLoad(ym){
+  if (S.rbBusy===ym) return; S.rbBusy=ym;
+  try {
+    const [a,b]=await Promise.all([ sb.rpc("month_report",{ m:ym }), sb.rpc("month_report",{ m:ymShift(ym,-1) }) ]);
+    S.rbData={ ym, err:a.error||b.error, cur:a.data||{}, prev:b.data||{} };
+  } catch(e){ S.rbData={ ym, err:e, cur:{}, prev:{} }; }
+  S.rbBusy=null; if (S.tab==="bericht") render(true);
+}
+function rbModel(ym, D){
+  const C=D.cur||{}, P=D.prev||{}, prevYm=ymShift(ym,-1);
+  const isCr=e=>{ const m=member(e); return m && m.role==="creator" && !m.preview; };
+  const roster=S.roster||[], regs=allCreators().filter(m=>!m.preview && !isBlocked(m));
+  const actCr=R=>Object.keys(R.act||{}).filter(isCr);
+  const curAct=actCr(C), prevAct=actCr(P);
+  const bsM=k=>(S.bs||[]).filter(b=>b.month===k), bc=bsM(ym), bp=bsM(prevYm);
+  const sum=(rows,f)=>rows.reduce((a,r)=>a+Number(r[f]||0),0);
+  const pbs={}; bp.forEach(r=>pbs[hnorm(r.handle)]=r);
+  const at=h=>"@"+hnorm(h);
+  const jumps=bc.map(r=>{ const p=pbs[hnorm(r.handle)]; return p && p.diamonds>=1000 ? { h:at(r.handle), pct:Math.round((r.diamonds-p.diamonds)/p.diamonds*100), dd:(r.days||0)-(p.days||0) } : null; }).filter(Boolean);
+  const jd=[...jumps].sort((a,b)=>b.pct-a.pct)[0], jdays=[...jumps].sort((a,b)=>b.dd-a.dd)[0];
+  /* aktive Creator pro Kalenderwoche (nur Tage dieses Monats) */
+  const [y,mo]=ym.split("-").map(Number), last=new Date(y,mo,0).getDate(), weeks=[];
+  for (let d=1; d<=last; d++){ const dt=new Date(y,mo-1,d), wk=weekKey(dt), w=weeks[weeks.length-1];
+    if (!w || w.k!==wk) weeks.push({ k:wk, from:d, to:d }); else w.to=d; }
+  const weekRows=weeks.map(w=>({ l:`KW ${+w.k.split("-W")[1]} (${pad(w.from)}.${w.to>w.from?`–${pad(w.to)}.`:""})`, n:curAct.filter(e=>(C.act[e]||[]).some(d=>d>=w.from && d<=w.to)).length }));
+  const pages=(C.pages||[]).filter(p=>!["start","uebersicht",""].includes(p.k)).map(p=>({ l: p.k==="thema"?"Bootcamp-Themen": p.k==="person"?"Creator-Profile": p.k==="bot"?"Fragen-Bot": p.k==="quiz"?"Quiz": USE_PAGE[p.k]||p.k, n:p.n }));
+  const pg={}; pages.forEach(p=>pg[p.l]=(pg[p.l]||0)+p.n);
+  const lvl=(C.levels||[]), lvBy={}; lvl.forEach(x=>{ const n=LEVELS[x.l-1]?.[1]||("Stufe "+x.l); lvBy[n]=(lvBy[n]||0)+1; });
+  /* Manager-Tabelle: Zuordnung aus der Zugangsliste (Fallback: registrierte Creator) */
+  const crOf=em=>{ const hs=new Set(roster.filter(r=>r.manager_email===em).map(r=>hnorm(r.handle))); regs.filter(c=>c.manager_email===em).forEach(c=>c.handle&&hs.add(hnorm(c.handle))); return hs; };
+  const mgrs=S.members.filter(m=>m.role!=="creator" && !m.preview && !isBlocked(m)).map(m=>{ const hs=crOf(m.email); if (!hs.size) return null;
+    const mine=regs.filter(c=>hs.has(hnorm(c.handle)));
+    return { name:pubName(m)||label(m), cr:hs.size, reg:mine.length, act:mine.filter(c=>C.act?.[c.email]).length,
+      dia:bc.filter(r=>hs.has(hnorm(r.handle))).reduce((a,r)=>a+Number(r.diamonds||0),0), rev:(C.reviews||{})[m.email]||0, bk:(C.bookings||{})[m.email]||0 };
+  }).filter(Boolean).sort((a,b)=>b.dia-a.dia || b.cr-a.cr);
+  const crTotal=roster.length || regs.length;
+  const M={ ym, label:ymLabel(ym), prevLabel:ymLabel(prevYm), created:new Date().toLocaleDateString("de-DE"),
+    hasBs:bc.length>0, hasPrevBs:bp.length>0,
+    creators:crTotal, registered:regs.length, newCr:(C.new||{}).creator||0,
+    active:curAct.length, activePrev:prevAct.length,
+    dia:sum(bc,"diamonds"), diaPrev:sum(bp,"diamonds"), hours:sum(bc,"hours"), hoursPrev:sum(bp,"hours"),
+    days:sum(bc,"days"), daysAvg:bc.length?sum(bc,"days")/bc.length:0, days15:bc.filter(r=>(r.days||0)>=15).length, liveCr:bc.length,
+    top5:[...bc].sort((a,b)=>b.diamonds-a.diamonds).slice(0,5).map(r=>({ l:at(r.handle), n:Number(r.diamonds||0) })),
+    jumpDia:jd&&jd.pct>0?jd:null, jumpDays:jdays&&jdays.dd>0?jdays:null,
+    weeks:weekRows, pages:Object.entries(pg).map(([l,n])=>({ l, n })).sort((a,b)=>b.n-a.n).slice(0,5),
+    tasks:(C.tasks_ok||0)+(C.mtasks||0), tasksPrev:(P.tasks_ok||0)+(P.mtasks||0),
+    plays:C.plays||0, playsPrev:P.plays||0, levels:lvl.length, levelsPrev:(P.levels||[]).length, lvBy,
+    subs:C.subs||0, subsPrev:P.subs||0, bootapps:C.bootapps||0,
+    mgrs, wins:C.wins||0, winsPrev:P.wins||0, matches:C.matches||0, matchesPrev:P.matches||0, mlikes:C.mlikes||0,
+    refs:C.refs||0, refsPrev:P.refs||0, refsOk:C.refs_ok||0, reports:C.reports||0, reportsPrev:P.reports||0, reportsDone:C.reports_done||0,
+    notes:String(S.rbNotes||"").trim() };
+  /* Highlights automatisch aus den Zahlen */
+  const pc=(a,b)=>b?Math.round((a-b)/b*100):null, H=[];
+  if (M.hasBs && M.hasPrevBs && M.diaPrev){ const p=pc(M.dia,M.diaPrev); H.push(`Diamanten ${p>=0?"+":"−"}${Math.abs(p)} % zum ${M.prevLabel.split(" ")[0]}${M.top5[0]?`, stärkster Creator: ${M.top5[0].l}`:""}.`); }
+  else if (M.hasBs && M.top5[0]) H.push(`${fmtN(M.dia)} Diamanten im Monat, stärkster Creator: ${M.top5[0].l}.`);
+  if (M.jumpDia) H.push(`Größter Sprung: ${M.jumpDia.h} mit +${M.jumpDia.pct} % Diamanten zum Vormonat.`);
+  if (M.levels) H.push(`${M.levels} Stufen-Aufstiege: ${Object.entries(lvBy).map(([n,k])=>`${k}× ${n}`).join(", ")}.`);
+  H.push(`${M.active} von ${M.registered} registrierten Creatorn waren in der App aktiv${M.activePrev?` (Vormonat ${M.activePrev})`:""}.`);
+  if (M.tasks) H.push(`${M.tasks} Aufgaben erledigt und bestätigt, ${M.plays} Lernvideos angesehen.`);
+  if (M.newCr) H.push(`${M.newCr} ${M.newCr===1?"Creator hat":"Creator haben"} sich neu in der App registriert.`);
+  M.highlights=H.slice(0,5);
+  return M;
+}
+function berichtView(){
+  if (S.real?.role!=="lead") return `<div class="panel"><p class="muted">Nur für die Agenturleitung.</p></div>`;
+  const ym=rbMonth(), D=S.rbData, opts=Array.from({ length:7 },(_,i)=>ymShift(ymNow(),-i));
+  const head=`<div class="stack"><span class="eyebrow">Nur Agenturleitung</span><h1>Monats<em>bericht</em></h1><p class="muted">Die wichtigsten Zahlen eines Monats als PDF für die Agentur. Creator erscheinen nur mit @Handle.</p></div>
+    <div class="panel stack"><label class="f" for="rb-month">Monat<select id="rb-month">${opts.map(o=>`<option value="${o}" ${o===ym?"selected":""}>${esc(ymLabel(o))}${o===ymNow()?" (bis heute)":""}</option>`).join("")}</select></label>`;
+  if (!D || D.ym!==ym){ setTimeout(()=>rbLoad(ym),0); return head+`<p class="muted">Lädt …</p></div>`; }
+  if (D.err) return head+`<p class="err">${/month_report|function|schema/i.test(D.err.message||"")?"Zuerst update-47-monatsbericht.sql in Supabase ausführen.":"Fehler: "+esc(D.err.message||D.err)}</p></div>`;
+  const M=rbModel(ym, D);
+  const st=(v,l)=>`<div class="panel stat"><b>${v}</b><small>${l}</small></div>`;
+  return head+`${M.hasBs?"":`<p class="muted" style="margin:0">Für ${esc(M.label)} ist noch keine Backstage-Liste hochgeladen. Diamanten und LIVE-Stunden fehlen dann im Bericht.</p>`}
+      <label class="f" for="rb-notes">Ausblick und eigene Notizen (optional, kommen auf Seite 2)<textarea id="rb-notes" rows="4" maxlength="800" placeholder="z. B. Januar-Bootcamp startet am 4.1., neue Funktionen in der App …">${esc(S.rbNotes||"")}</textarea></label>
+      <button class="btn gold" id="rb-pdf">${ic("i-down")} PDF erstellen</button></div>
+    <div class="score">${st(`${M.active}<small class="of">/${M.registered}</small>`,"Creator aktiv in der App")}${st(M.hasBs?fmtN(M.dia):"–","Diamanten")}${st(M.tasks,"Aufgaben erledigt")}${st(M.levels,"Stufen-Aufstiege")}</div>`;
+}
+async function berichtPdf(){
+  const D=S.rbData, ym=rbMonth(); if (!D || D.ym!==ym || D.err) return;
+  const btn=$("#rb-pdf"); if (btn) btn.disabled=true;
+  try {
+    for (const src of ["vendor/jspdf.umd.min.js","bericht.js"]) if (!(src==="bericht.js"?window.LDA_BERICHT:window.jspdf))
+      await new Promise((res,rej)=>{ const sc=document.createElement("script"); sc.src=src; sc.onload=res; sc.onerror=rej; document.head.appendChild(sc); });
+    await window.LDA_BERICHT.pdf(rbModel(ym, D), `LIVEdream-Monatsbericht-${ym}.pdf`);
+    toast("Monatsbericht gespeichert.");
+  } catch(e){ console.warn(e); toast("PDF konnte nicht erstellt werden. Bitte noch einmal versuchen."); }
+  if (btn) btn.disabled=false;
 }
 /* Nutzung protokollieren: App geöffnet, Seitenwechsel, Video gestartet (nicht in der Vorschau/Demo) */
 const useLog = (k, r) => { if (!sb || window.__DEMO || !S.real || S.viewAs) return; sb.rpc("log_use",{ k, r:r||null }).then(x=>{ if (x?.error) console.warn(x.error); }); };
@@ -5599,6 +5691,7 @@ document.addEventListener("click", async e => {
   if (t.dataset.tedit){ S.taskEdit=t.dataset.tedit; render(true); return; }
   if (t.dataset.tdone) return taskToggle(t.dataset.tdone);
   if (t.dataset.tdel) return taskDelete(t.dataset.tdel);
+  if (t.id==="rb-pdf") return berichtPdf();
   if (t.dataset.uday){ S.useDay=t.dataset.uday>todayKey()?todayKey():t.dataset.uday; return render(true); }
   if (t.dataset.ufilter){ S.useFilter=t.dataset.ufilter; return render(true); }
   if (t.dataset.tfilter){ S.taskFilter=t.dataset.tfilter; return render(true); }
@@ -5702,11 +5795,13 @@ document.addEventListener("change", e => {
   if (e.target.dataset.snap) return uploadSnap(e.target.dataset.snap, e.target.files[0]);
   if (e.target.id==="u-date"){ if (e.target.value) S.useDay=e.target.value>todayKey()?todayKey():e.target.value; return render(true); }
   if (e.target.id==="u-mgr"){ S.useMgr=e.target.value; return render(true); }
+  if (e.target.id==="rb-month"){ S.rbNotes=$("#rb-notes")?.value??S.rbNotes; S.rbMonth=e.target.value; return render(true); }
   if (e.target.id==="cal-showcamp"){ S.calShowCamp=e.target.checked; return render(true); }
   if (e.target.id==="ae-n"){ S.editArea=+e.target.value; render(true); }
 });
 document.addEventListener("input", e => { if (e.target.id==="ap-note" || e.target.id==="ap-link") return apCheck();
   if (e.target.id==="an-body"){ anState().body=e.target.value; return; }
+  if (e.target.id==="rb-notes"){ S.rbNotes=e.target.value; return; }
   if (e.target.id==="rp-body" && S.rpDraft){ S.rpDraft.body=e.target.value; return; }
   if (e.target.id==="an-q"){ const N=anState(); N.q=e.target.value; N.body=$("#an-body")?.value??N.body; clearTimeout(S._anT); S._anT=setTimeout(()=>{ render(true); const i=$("#an-q"); if (i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); } },250); return; }
   if (e.target.id==="reg-q"){ S.regQ=e.target.value; clearTimeout(S._regT); S._regT=setTimeout(()=>{ render(true); const i=$("#reg-q"); if (i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); } },250); return; } if (e.target.id==="note"){ const c=$("#cnt"); if(c) c.textContent=`${e.target.value.length} / 1000`; } });

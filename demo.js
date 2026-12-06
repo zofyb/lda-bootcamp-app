@@ -273,6 +273,13 @@ window.supabase = { createClient(){ return {
       if (n==="team_events") return { data:out, error:null };
       const g={}; out.forEach(r=>{ const k=r.email+"|"+r.day; g[k]=(g[k]||0)+1; });
       return { data:Object.entries(g).map(([k,v])=>({ email:k.split("|")[0], day:k.split("|")[1], n:v })), error:null }; }
+    if (n==="month_report"){ /* Monatsbericht (update-47): Beispielzahlen, im Vormonat etwas weniger */
+      const old=a.m<new Date().toISOString().slice(0,7), f=old?0.8:1, cr=db.members.filter(m=>m.role==="creator"), act={};
+      cr.forEach((m,i)=>{ if ((i+(old?1:0))%4===3) return; act[m.email]=Array.from({ length:28 },(_,d)=>d+1).filter(d=>(d*7+i*3)%5<3); });
+      const mg=db.members.filter(m=>m.role!=="creator"), by={}, bk={}; mg.forEach((m,i)=>{ by[m.email]=Math.round((8+i*5)*f); bk[m.email]=1+i%4; });
+      return { data:{ act, pages:[{k:"lernen:akademie",n:Math.round(287*f)},{k:"kalender",n:Math.round(121*f)},{k:"geschenke",n:Math.round(198*f)},{k:"lernen:bootcamp",n:Math.round(254*f)},{k:"match",n:Math.round(96*f)}],
+        plays:Math.round(287*f), extras:40, tasks_ok:Math.round(120*f), mtasks:Math.round(26*f), subs:Math.round(58*f), bootapps:9, reviews:by, bookings:bk, talks:12,
+        levels:old?[]:cr.slice(0,5).map((m,i)=>({ e:m.email, l:i<3?2:3 })), wins:Math.round(23*f), matches:Math.round(11*f), mlikes:34, gifts:40, refs:Math.round(6*f), refs_ok:2, reports:Math.round(14*f), reports_done:12, new:{ creator:old?2:5 } }, error:null }; }
     if (n==="usage_events" || n==="usage_days"){
       const kinds=[["open",""],["view","start"],["xp:login",""],["view","lernen:bootcamp"],["video","App-Grundlagen"],["view","kalender"],["xp:camp","TikTok LIVE Fest"],["view","geschenke"],["gift","baku|@luna.live"],["xp:hook",""],["view","profil"],["play","Thema 2: Live-Planung"]];
       const out=[]; const ds=[]; for (let d=new Date(a.d1+"T12:00"); isoDay0(d)<=a.d2; d.setDate(d.getDate()+1)) ds.push(isoDay0(d));
