@@ -376,7 +376,7 @@ async function refresh(){
   const cl=await sb.from("calendar").select("*").order("starts"); S.noUpd7=!!cl.error; S.cal=cl.data||[];
   if (!S.noUpd7 && S.real?.role==="lead"){ const tk=await sb.from("tasks").select("*").order("created_at"); S.tasks=tk.data||[]; }
   await window.loungeLoad?.().catch(console.warn);
-  await window.krLoad?.().catch(console.warn);
+  await window.krLoad?.().catch(console.warn); await window.wfLoad?.().catch(console.warn);
   S.snaps = sn.data||[]; S.questions = qu.data||[]; S.survey = sv.data||[]; S.top = tp.error ? [] : (tp.data||[]);
   S.needsUpdate = !!(p.error || ac.error || st.error);
   S.progress = p.data||[]; S.activity = ac.data||[];
@@ -1654,6 +1654,7 @@ function profileView(email){
   ${liveStand(email)}
   ${recCard(email, own && S.me.role==="creator")}
   ${bagBlock(email)}
+  ${window.wfGlas?.(email)||""}
   <div class="sec"><span>Abzeichen</span><small>${on} von ${bs.length}</small></div>
   <div class="hexes">${bs.map(hexBadge).join("")}</div>
   ${bs.some(b=>b.fr)?`<p class="muted bdleg"><i class="bdfr" aria-hidden="true"></i> Abzeichen mit goldenem Ring schenken dir einen Profilrahmen für die App.</p>`:""}

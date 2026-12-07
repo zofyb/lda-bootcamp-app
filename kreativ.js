@@ -343,7 +343,7 @@ window.krStart = () => {
     tr ? `<button class="dcard" data-krtrend="1"><span class="dic">${ic("i-fire")}</span><b>Trend der Woche</b><small>${esc(tr.t)}</small></button>` : "",
     `<button class="dcard" data-tab="kr" data-krv="fb"><span class="dic">${ic("i-play")}</span><b>Video-Feedback</b><small>${fbNew ? fbNew + " neue Rückmeldung" : "Video an Manager"}</small>${fbNew ? `<i class="dot">${fbNew}</i>` : ""}</button>`
   ].filter(Boolean);
-  return wpCard() + `<div class="daily kr-daily">${cards.join("")}</div>`;
+  return wpCard() + (window.wfCard?.() || "") + `<div class="daily kr-daily">${cards.join("")}</div>`;
 };
 function trendSheet(){
   const t = trendNow(); if (!t) return;
@@ -376,7 +376,7 @@ window.krBadges = email => {
 window.krView = () => {
   if (KR.noUpd && !preview()) return `<div class="panel"><p class="muted" style="margin:0">Diese Funktion ist gleich da. Die Leitung muss noch ein Update ausführen.</p></div>`;
   const v = KR.v;
-  const html = v === "wp" ? wpView() : v === "lc" ? lcView() : v === "vi" ? viView() : v === "fb" ? fbView() : v === "mfb" ? mfbView() : v === "lead" ? leadView() : "";
+  const html = v === "wp" ? wpView() : v === "lc" ? lcView() : v === "vi" ? viView() : v === "fb" ? fbView() : v === "mfb" ? mfbView() : v === "lead" ? leadView() : v === "wf" ? (window.wfView?.() || "") : "";
   if (v === "wp" && KR.step === 2) setTimeout(paintPreviews, 0);
   if (v === "fb") myFb().forEach(f => f.feedback && storeSet("ldb-fbseen-" + f.id, 1));
   return html || `<p class="muted">Nichts zu sehen.</p>`;
