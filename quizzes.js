@@ -14,7 +14,7 @@ window.LDA_QUIZZES = [
       tip:"Erklär vor jedem Match kurz das Ziel und bedank dich danach bei allen mit Namen, auch wenn ihr verliert." },
     { key:"gastgeber", emoji:"💜", name:"Der Gastgeber", short:"Bei dir fühlen sich alle zu Hause.",
       text:"Du kennst Namen und Geschichten deiner Zuschauer. Dein Live ist wie ein Wohnzimmer, in das man gerne zurückkommt.",
-      mech:["Talk-Themen und Fragerunden","Gemeinsame Live-Ziele für die Community","Superfan-Abo mit kleinen Extras","Begrüßung jedes Zuschauers mit Namen"],
+      mech:["Talk-Themen und Fragerunden","Gemeinsame Live-Ziele für die Community","Superfan-Abo mit kleinen Extras","Kurz begrüßen, mehr Aufmerksamkeit für alle, die mitmachen"],
       tip:"Stell neuen Zuschauern eine offene Frage. Wer einmal antwortet, bleibt länger." },
     { key:"entertainer", emoji:"🎭", name:"Der Entertainer", short:"Du bist die Show.",
       text:"Bei dir ist immer was los. Du bringst Leute zum Lachen, hast spontane Ideen und machst aus jedem Live ein Erlebnis.",

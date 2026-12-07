@@ -46,7 +46,7 @@ window.LDA_GUIDE = [
   ]},
   { id:"auftritt", area:7, title:"Auftreten", icon:"i-mic", items:[
     ["auftritt1","Die ersten 60 Sekunden: klare Ansage, worum es heute geht"],
-    ["auftritt2","Zuschauer mit Namen begrüßen, für Geschenke danken"],
+    ["auftritt2","Neue Zuschauer kurz begrüßen, Aufmerksamkeit für alle, die mitmachen, für Geschenke danken"],
     ["auftritt3","Gesprächsaufhänger: offene Fragen vorbereitet"],
     ["auftritt4","Immer vor der Kamera bleiben: kein Pausenbild, sonst Einschränkungen"]
   ]},
