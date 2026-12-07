@@ -376,7 +376,7 @@ async function refresh(){
   const cl=await sb.from("calendar").select("*").order("starts"); S.noUpd7=!!cl.error; S.cal=cl.data||[];
   if (!S.noUpd7 && S.real?.role==="lead"){ const tk=await sb.from("tasks").select("*").order("created_at"); S.tasks=tk.data||[]; }
   await window.loungeLoad?.().catch(console.warn);
-  await window.krLoad?.().catch(console.warn); await window.wfLoad?.().catch(console.warn);
+  await window.krLoad?.().catch(console.warn); await window.wfLoad?.().catch(console.warn); await window.btLoad?.().catch(console.warn);
   S.snaps = sn.data||[]; S.questions = qu.data||[]; S.survey = sv.data||[]; S.top = tp.error ? [] : (tp.data||[]);
   S.needsUpdate = !!(p.error || ac.error || st.error);
   S.progress = p.data||[]; S.activity = ac.data||[];
@@ -602,7 +602,7 @@ function render(keepScroll){
   else if (S.tab==="kalender") html = calendarView();
   else if (S.tab==="termine") html = termView();
   else if (S.tab==="fuehrung" && S.real.role==="lead") html = leadView();
-  else html = ({ bewerten:pendingView, auftraege:auftraegeView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:()=>winsView(false), mwand:mwandView, geschenke:giftsView, memory:memoryView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView, nutzung:nutzungView, bericht:berichtView,meldungen:reportsView, faq:faqView, stufen:stufenView, lounge:()=>loungeView(), wand:()=>wallView(), advent:()=>window.adventView?.()||"", kr:()=>window.krView?.()||"" }[S.tab] || pendingView)();
+  else html = ({ bewerten:pendingView, auftraege:auftraegeView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:()=>winsView(false), mwand:mwandView, geschenke:giftsView, memory:memoryView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView, nutzung:nutzungView, bericht:berichtView,meldungen:reportsView, faq:faqView, stufen:stufenView, lounge:()=>loungeView(), wand:()=>wallView(), advent:()=>window.adventView?.()||"", kr:()=>window.krView?.()||"", bt:()=>window.btView?.()||"" }[S.tab] || pendingView)();
   if (!S.openArea && !S.creator && !S.pend && !S.qz && !navItems().some(x=>x[0]===S.tab))
     html = `<button class="btn ghost small back" data-tab="${me.role==="creator"?"start":"uebersicht"}">← Zurück</button>`+html;
   view.innerHTML = html;
@@ -2040,6 +2040,7 @@ function mgrStart(){
   const tile=(tab,i,l)=>`<button class="tile" data-tab="${tab}"><span class="tic">${ic(i)}</span>${l}</button>`;
   return `<div class="stack"><span class="eyebrow">Manager</span><h1>Hallo, <em>${esc(firstName(me))}</em></h1></div>
     ${remindRows(myReminders())}
+    ${window.btStart?.()||""}
     ${mgrBlock(me.email)}
     ${weekRecap()}${recapCard(me.email)}
     ${teamNudge()}
@@ -2056,7 +2057,7 @@ function mgrStart(){
     ${riserBlock(me.email)}
     ${mBadgeBlock(me.email)}
     <div class="sec"><span>Bereiche</span></div>
-    <div class="tiles">${tile("creator","i-people","Meine Creator")}${tile("bewerten","i-check","Bewerten")}${S.noUpd38?"":tile("auftraege","i-list","Aufgaben"+(aToReview().length?` <i class="dot">${aToReview().length}</i>`:""))}${S.noUpd14?"":tile("termine","i-clock","1:1-Termine")}${tile("kalender","i-cal","Kalender")}${tile("akademie","i-learn","Akademie")}${S.noUpd22?"":tile("team","i-team","Unser Team")}${tile("kr\" data-krv=\"mfb","i-play","Video-Feedback"+(window.krMgrOpen?.()?` <i class="dot">${window.krMgrOpen()}</i>`:""))}${S.noUpd16?"":tile("mwand","i-trophy","Manager-Wand"+(mwDot()?` <i class="dot">${mwDot()}</i>`:""))}${S.noUpd24?"":tile("memory","i-game","Memory")}</div>`;
+    <div class="tiles">${tile("creator","i-people","Meine Creator")}${tile("bt\" data-btv=\"","i-cal","Betreuungsplan")}${tile("bewerten","i-check","Bewerten")}${S.noUpd38?"":tile("auftraege","i-list","Aufgaben"+(aToReview().length?` <i class="dot">${aToReview().length}</i>`:""))}${S.noUpd14?"":tile("termine","i-clock","1:1-Termine")}${tile("kalender","i-cal","Kalender")}${tile("akademie","i-learn","Akademie")}${S.noUpd22?"":tile("team","i-team","Unser Team")}${tile("kr\" data-krv=\"mfb","i-play","Video-Feedback"+(window.krMgrOpen?.()?` <i class="dot">${window.krMgrOpen()}</i>`:""))}${S.noUpd16?"":tile("mwand","i-trophy","Manager-Wand"+(mwDot()?` <i class="dot">${mwDot()}</i>`:""))}${S.noUpd24?"":tile("memory","i-game","Memory")}</div>`;
 }
 
 /* ---------- Unser Team: Manager + Agenturleitung mit Bild, Name, @TikTok (Tippen öffnet das Profil). Leitung pflegt alles. ---------- */
@@ -5060,6 +5061,7 @@ function mxpParts(mgr){
   const ppl=peopleOf(mgr); p.bootcamp=ppl.filter(c=>c.bootcamp===true).length*MXP.camp + ppl.filter(c=>c.bootcamp===true && passed(c.email)).length*MXP.pass;
   const team=teamKeys(mgr); if (team.length){ const months=new Set(S.talks.filter(t=>t.manager_email===mgr).map(t=>ymOf(t.day)));
     months.forEach(m=>{ const s=talkedSet(mgr,m); if (team.every(k=>s.has(k))) p.ziel+=MXP.goal; }); }
+  p.plan=window.btPoints?.(mgr)||0;
   return p;
 }
 const mxpOf = mgr => Object.values(mxpParts(mgr)).reduce((a,b)=>a+b,0);
@@ -5096,6 +5098,8 @@ function mgrBlock(mgr){
         <li>Neuer Streamer rekrutiert, von der Leitung bestätigt: <b>${MXP.rec}</b></li>
         <li>Dein Creator macht im Bootcamp mit: <b>${MXP.camp}</b>, besteht: <b>${MXP.pass}</b></li>
         <li>Beitrag auf der Manager-Wand: <b>${MXP.wand}</b> (1× pro Tag)</li>
+        <li>Aufgabe aus deinem Tagesplan erledigt: <b>10</b> (höchstens 30 am Tag)</li>
+        <li>Lektion aus dem Betreuungsplan erledigt: <b>15</b> (1× pro Creator und Tag), ganzer Plan fertig: <b>100</b></li>
         <li>Tagesbonus beim Öffnen der App: <b>${DAILY_XP}</b>, am 7. Tag in Folge <b>${WEEK_XP}</b> extra</li></ul>
         <small class="muted">Nur du und die Agenturleitung sehen deine Stufe.</small></details>
     </div>
@@ -5969,7 +5973,8 @@ window.LDA_APP = { S, goHome:()=>{ if (!S.me) return; closeSheet(); S.openArea=n
 window.LDA_LIB = { S, get sb(){ return sb; }, $, esc, ic, sheet, closeSheet, toast, fail, storeGet, storeSet, berlinDay, member, fullLabel, nickOf, cleanH, followBtn,
   avaInner, xpToast, checkLevelUp, confetti, render:(...x)=>render(...x), pickFrame:k=>pickFrame(k),
   frameOf:e=>frameOf(e), rankAva:(...x)=>rankAva(...x), addPeers:ps=>addPeers(ps), frameVids:()=>frameVids(),
-  xpOf:e=>xpOf(e), levelOf:x=>levelOf(x), allBadges:e=>allBadges(e), lvColors:i=>LV_STYLE[i]?.c, openProfile:(e,h)=>openProfile(e,h) };
+  xpOf:e=>xpOf(e), levelOf:x=>levelOf(x), allBadges:e=>allBadges(e), lvColors:i=>LV_STYLE[i]?.c, openProfile:(e,h)=>openProfile(e,h),
+  cheerItems:()=>cheerItems(), staleList:m=>staleList(m), lastContact:k=>lastContact(k), pendingOf:m=>pendingOf(m), guideStat:(e,id)=>gStat(e,id) };
 window.MF_clear = () => MF.clear();
 showLegal();
 boot();

@@ -1,0 +1,251 @@
+/* LIVEdream Academy – Betreuungsplan (persönliches Mini-Bootcamp) + Manager-Tagesplan (Zofy 7.12.2026, gebaut 8.12.)
+   Betreuungsplan: Manager wählt pro Creator Rhythmus (täglich, 2× oder 1× pro Woche), Wochentage, Start und die Reihenfolge
+   der Leitfaden-Kapitel. An jedem geplanten Tag steht die nächste Lektion im Tagesplan. Erledigt = 15 Punkte
+   (höchstens 1 pro Creator und Tag), ganzer Plan fertig = 100 Bonus.
+   Tagesplan: höchstens 3 Aufgaben am Tag (Lektion, Glückwunsch, Kontakt nach 14 Tagen, Creator noch nicht in der App),
+   je 10 Punkte, höchstens 30 am Tag. Datenbank: supabase/update-51-betreuung.sql. Nur @handle zeigen, nie Klarnamen. */
+(() => {
+const L = window.LDA_LIB;
+const { S, $, esc, ic, toast, fail, storeGet, storeSet, berlinDay } = L;
+const BT = window.BT = { v:"", plans:[], lek:[], tp:[], noUpd:true, f:null, busy:new Set() };
+const PTS = { lektion:15, fertig:100, aufgabe:10, maxTag:3 };
+const WD = ["Mo","Di","Mi","Do","Fr","Sa","So"];
+const RH = [["taeglich","Täglich"],["2x","2× pro Woche"],["1x","1× pro Woche"]];
+const GUIDE = () => window.LDA_GUIDE || [];
+const me = () => S.me || {};
+const myMail = () => S.real?.email || me().email;
+const staff = () => ["manager","lead"].includes(me().role);
+const preview = () => !!S.viewAs || !!window.__DEMO;
+const today = () => berlinDay(new Date());
+const addDays = (ds, n) => { const d = new Date(ds + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const wd = ds => (new Date(ds + "T12:00:00Z").getUTCDay() + 6) % 7;
+const dShort = ds => { const d = new Date(ds + "T12:00:00Z"); return `${WD[wd(ds)]} ${d.getUTCDate()}.${d.getUTCMonth() + 1}.`; };
+const hOf = e => { const m = L.member(e); return m?.handle ? "@" + L.cleanH(m.handle) : (L.nickOf?.(e) || "Creator"); };
+const chap = id => GUIDE().find(c => c.id === id);
+const go = v => { BT.v = v; S.tab = "bt"; L.render(); scrollTo(0, 0); };
+const myCreators = () => S.members.filter(m => m.role === "creator" && m.manager_email === me().email);
+
+/* ---------- Daten laden (aus refresh in app.js) ---------- */
+window.btLoad = async () => {
+  if (!S.me || !staff()) return;
+  if (window.__DEMO) { BT.noUpd = false; if (!BT._demo) demoFill(); return; }
+  const q = t => L.sb.from(t).select("*");
+  const [p, l, t] = await Promise.all([ q("betreuungsplan"), q("betreuung_lektion"), q("mgr_tagesplan").gte("day", addDays(today(), -400)) ]);
+  BT.noUpd = !!(p.error || l.error || t.error);
+  BT.plans = p.data || []; BT.lek = l.data || []; BT.tp = t.data || [];
+};
+function demoFill(){
+  BT._demo = true;
+  const c = S.members.filter(m => m.role === "creator" && m.manager_email === "lena@demo");
+  if (c[0]) { BT.plans.push({ creator_email: c[0].email, manager_email: "lena@demo", rhythmus: "2x", tage: [0, 3], start: addDays(today(), -10), reihenfolge: ["start","app","video","anlauf","licht","zeit"], verschoben_bis: null });
+    BT.lek.push({ creator_email: c[0].email, chapter: "start", status: "ok", day: addDays(today(), -10), by_email: "lena@demo" }, { creator_email: c[0].email, chapter: "app", status: "ok", day: addDays(today(), -7), by_email: "lena@demo" }); }
+}
+
+/* ---------- Plan-Logik ---------- */
+const planOf = e => BT.plans.find(p => p.creator_email === e);
+const lekOf = e => BT.lek.filter(x => x.creator_email === e);
+const daysOf = p => p.rhythmus === "taeglich" ? [0,1,2,3,4,5,6] : (p.tage || []);
+function planState(p){
+  const ls = lekOf(p.creator_email), doneCh = new Set(ls.map(x => x.chapter));
+  const order = (p.reihenfolge || []).filter(id => chap(id));
+  const open = order.filter(id => !doneCh.has(id));
+  const okN = order.filter(id => ls.some(x => x.chapter === id && x.status === "ok")).length;
+  const doneN = order.length - open.length;
+  if (!open.length) return { order, open, doneN, okN, next: null, due: null, fertig: order.length > 0 };
+  let base = p.start || today();
+  const lastDay = ls.map(x => x.day).sort().pop();
+  if (lastDay && addDays(lastDay, 1) > base) base = addDays(lastDay, 1);
+  if (p.verschoben_bis && p.verschoben_bis > base) base = p.verschoben_bis;
+  const ds = daysOf(p); let due = base;
+  for (let i = 0; i < 14 && ds.length && !ds.includes(wd(due)); i++) due = addDays(due, 1);
+  return { order, open, doneN, okN, next: open[0], due, fertig: false };
+}
+const dueToday = () => BT.plans.filter(p => p.manager_email === me().email || (me().role === "manager" && L.member(p.creator_email)?.manager_email === me().email))
+  .map(p => ({ p, s: planState(p) })).filter(x => x.s.next && x.s.due <= today());
+
+/* ---------- Punkte (für mxpParts in app.js) ---------- */
+window.btPoints = mgr => {
+  if (BT.noUpd) return 0;
+  const lek = new Set(BT.lek.filter(x => x.by_email === mgr && x.status === "ok").map(x => x.creator_email + "|" + x.day)).size * PTS.lektion;
+  const fertig = BT.plans.filter(p => p.manager_email === mgr && planState(p).fertig && planState(p).okN > 0).length * PTS.fertig;
+  const perDay = {}; BT.tp.filter(x => x.manager_email === mgr).forEach(x => { perDay[x.day] = Math.min(PTS.maxTag, (perDay[x.day] || 0) + 1); });
+  return lek + fertig + Object.values(perDay).reduce((a, b) => a + b, 0) * PTS.aufgabe;
+};
+
+/* ---------- Tagesplan ---------- */
+function candidates(){
+  const out = [], mgr = me().email;
+  for (const { p, s } of dueToday()) { const c = chap(s.next); if (!c) continue;
+    out.push({ k: `lek:${p.creator_email}:${s.next}`, ic: c.icon || "i-list", t: `Lektion ${c.title} mit ${hOf(p.creator_email)}`, go: `data-btlek="${esc(p.creator_email)}"`, btn: "Öffnen" }); }
+  try { for (const x of (L.cheerItems?.() || []).slice(0, 2)) out.push({ k: `cheer:${x.e}|${x.ref}`, ic: "i-star", t: `${hOf(x.e)} ${x.what}`, go: `data-cheer="${esc(x.e + "|" + x.ref)}"`, btn: "Gratulieren" }); } catch (e) { console.warn(e); }
+  try { const st = L.staleList?.(mgr) || []; const x = st[0];
+    if (x) out.push({ k: `kontakt:${x.k}`, ic: "i-chat", t: `Seit über 14 Tagen kein Kontakt mit ${x.k.startsWith("h:") ? "@" + x.k.slice(2) : hOf(x.k)}`, go: x.k.startsWith("h:") ? `data-pend="${esc(x.k.slice(2))}"` : `data-creator="${esc(x.k)}"`, btn: "Ansehen" }); } catch (e) { console.warn(e); }
+  try { const pd = L.pendingOf?.(mgr) || []; const r = pd[0];
+    if (r) out.push({ k: `app:${L.cleanH(r.handle)}`, ic: "i-user", t: `@${L.cleanH(r.handle)} ist noch nicht in der App. Schreib kurz an.`, go: `data-pend="${esc(L.cleanH(r.handle))}"`, btn: "Ansehen", self: true }); } catch (e) { console.warn(e); }
+  return out;
+}
+function isDone(k){
+  if (BT.tp.some(x => x.manager_email === me().email && x.day === today() && x.k === k)) return true;
+  const [type, rest] = [k.slice(0, k.indexOf(":")), k.slice(k.indexOf(":") + 1)];
+  if (type === "lek") { const [e, ch] = [rest.slice(0, rest.lastIndexOf(":")), rest.slice(rest.lastIndexOf(":") + 1)]; return BT.lek.some(x => x.creator_email === e && x.chapter === ch && x.status === "ok" && x.day === today()); }
+  if (type === "cheer") { const [e, ref] = [rest.slice(0, rest.indexOf("|")), rest.slice(rest.indexOf("|") + 1)];
+    return (S.cheers || []).some(x => x.from_email === myMail() && x.to_email === e && x.ref === ref); }
+  if (type === "kontakt") { const at = L.lastContact?.(rest) || 0; return at && berlinDay(new Date(at)) === today(); }
+  return false;
+}
+function todayTasks(){
+  const key = "ldb-tp-" + me().email + "-" + today();
+  let keep = storeGet(key);
+  const cand = candidates();
+  if (!Array.isArray(keep)) { keep = cand.slice(0, PTS.maxTag); storeSet(key, keep); }
+  else if (keep.length < PTS.maxTag) { const have = new Set(keep.map(x => x.k)); const add = cand.filter(x => !have.has(x.k)).slice(0, PTS.maxTag - keep.length); if (add.length) { keep = keep.concat(add); storeSet(key, keep); } }
+  return keep.map(x => ({ ...x, done: isDone(x.k) }));
+}
+async function markDone(k){
+  if (BT.busy.has(k) || BT.tp.some(x => x.manager_email === me().email && x.day === today() && x.k === k)) return;
+  if (BT.tp.filter(x => x.manager_email === me().email && x.day === today()).length >= PTS.maxTag) return;
+  BT.busy.add(k);
+  const row = { manager_email: me().email, day: today(), k };
+  if (!preview()) { const r = await L.sb.from("mgr_tagesplan").insert({ k }); if (r.error && !/duplicate|unique|3 Aufgaben/i.test(r.error.message || "")) { BT.busy.delete(k); return console.warn(r.error); } }
+  BT.tp.push(row); BT.busy.delete(k);
+  L.xpToast?.(PTS.aufgabe); L.render(true);
+}
+function tpCard(){
+  if (S.viewAs && S.real?.role !== "lead") return "";
+  const xs = todayTasks(); if (!xs.length) return "";
+  xs.filter(x => x.done && !x.self).forEach(x => { if (!BT.tp.some(y => y.manager_email === me().email && y.day === today() && y.k === x.k)) setTimeout(() => markDone(x.k), 0); });
+  const n = xs.filter(x => x.done).length;
+  return `<div class="panel stack bt-tp"><div class="bt-head"><div><span class="eyebrow">Dein Tagesplan</span><h2>${n === xs.length ? "Alles erledigt für heute" : "Heute für dich"}</h2></div><span class="bt-cnt">${n}/${xs.length}</span></div>
+    ${xs.map(x => `<div class="bt-task ${x.done ? "done" : ""}"><span class="bt-ic">${x.done ? "✓" : ic(x.ic)}</span><span class="bt-t">${esc(x.t)}</span>
+      ${x.done ? `<small class="muted">+${PTS.aufgabe}</small>` : `<span class="bt-bt"><button class="btn small" ${x.go}>${esc(x.btn)}</button>${x.self ? `<button class="btn ghost small" data-btself="${esc(x.k)}">Angeschrieben</button>` : ""}</span>`}</div>`).join("")}
+    <small class="muted">Jede erledigte Aufgabe bringt ${PTS.aufgabe} Punkte, höchstens ${PTS.maxTag} am Tag.</small></div>`;
+}
+
+/* ---------- Start-Karten (Manager) ---------- */
+const demoChk = () => { if (window.__DEMO && !BT._demo) { BT.noUpd = false; demoFill(); } };
+window.btStart = () => {
+  if (me().role !== "manager") return "";
+  demoChk();
+  if (BT.noUpd && !window.__DEMO) return "";
+  const without = myCreators().filter(c => !planOf(c.email));
+  const setup = without.length ? `<button class="panel bt-setup" data-btgo="1"><span class="bt-ic">${ic("i-cal")}</span><span><b>Betreuungsplan einrichten</b><small class="muted">${without.length} ${without.length === 1 ? "Creator hat" : "Creator haben"} noch keinen Plan. Dein persönliches Mini-Bootcamp für jeden.</small></span>${ic("i-chev")}</button>` : "";
+  return tpCard() + setup;
+};
+
+/* ---------- Ansicht (Tab "bt") ---------- */
+window.btView = () => {
+  if (!staff()) return "";
+  demoChk();
+  if (BT.noUpd && !window.__DEMO) return `<div class="panel"><p class="muted" style="margin:0">Der Betreuungsplan kommt mit dem nächsten Update.</p></div>`;
+  if (BT.v.startsWith("edit:")) return editView(BT.v.slice(5));
+  if (BT.v.startsWith("lek:")) return lekView(BT.v.slice(4));
+  const cs = myCreators().sort((a, b) => hOf(a.email).localeCompare(hOf(b.email)));
+  const row = c => { const p = planOf(c.email);
+    if (!p) return `<div class="bt-row"><span><b>${esc(hOf(c.email))}</b><small class="muted">Noch kein Plan</small></span><button class="btn small gold" data-btedit="${esc(c.email)}">Einrichten</button></div>`;
+    const s = planState(p), n = s.order.length, pct = n ? Math.round(s.doneN / n * 100) : 0;
+    return `<div class="bt-row"><span style="flex:1"><b>${esc(hOf(c.email))}</b><small class="muted">${s.fertig ? "Plan fertig 🎉" : `${s.doneN} von ${n} Lektionen · nächste: ${esc(chap(s.next)?.title || "")}, ${s.due <= today() ? "heute" : dShort(s.due)}`}</small>
+      <span class="lvbar"><i style="width:${pct}%"></i></span></span><span class="bt-bt">${!s.fertig && s.due <= today() ? `<button class="btn small" data-btlek="${esc(c.email)}">Lektion</button>` : ""}<button class="btn ghost small" data-btedit="${esc(c.email)}">Ändern</button></span></div>`; };
+  return `<div class="stack"><span class="eyebrow">Betreuung</span><h1>Dein <em>Betreuungsplan</em></h1>
+    <p class="muted" style="margin:0">Ein persönliches Mini-Bootcamp für jeden Creator. Du legst Rhythmus und Themen fest, die App sagt dir, wann welche Lektion dran ist. Jede Lektion bringt ${PTS.lektion} Punkte, ein fertiger Plan ${PTS.fertig} extra.</p></div>
+    <div class="panel stack bt-list">${cs.length ? cs.map(row).join("") : `<p class="muted" style="margin:0">Dir sind noch keine Creator zugeordnet.</p>`}</div>`;
+};
+function defOrder(e){
+  const st = id => L.guideStat?.(e, id);
+  return GUIDE().filter(c => c.items.some(([id]) => !st(id))).map(c => c.id);
+}
+function editView(e){
+  const p = planOf(e);
+  if (!BT.f || BT.f.e !== e) BT.f = { e, rhythmus: p?.rhythmus || "1x", tage: new Set(p?.tage || [wd(today())]), start: p?.start || today(), order: p ? [...p.reihenfolge] : defOrder(e) };
+  const f = BT.f, need = f.rhythmus === "2x" ? 2 : f.rhythmus === "1x" ? 1 : 0;
+  const all = GUIDE(), inOrder = f.order.map(chap).filter(Boolean), rest = all.filter(c => !f.order.includes(c.id));
+  return `<div class="stack"><span class="eyebrow">Betreuungsplan</span><h1>${esc(hOf(e))}</h1></div>
+    <div class="panel stack"><b>Wie oft?</b><div class="chips">${RH.map(([k, t]) => `<button class="chip ${f.rhythmus === k ? "on" : ""}" data-btrh="${k}">${t}</button>`).join("")}</div>
+      ${need ? `<b>An welchem Tag?${need === 2 ? " (2 Tage)" : ""}</b><div class="chips">${WD.map((t, i) => `<button class="chip ${f.tage.has(i) ? "on" : ""}" data-btwd="${i}">${t}</button>`).join("")}</div>` : ""}
+      <label class="f" for="bt-start">Start<input id="bt-start" type="date" value="${esc(f.start)}"></label></div>
+    <div class="panel stack"><b>Themen in dieser Reihenfolge</b><small class="muted">Vorausgewählt sind alle Kapitel aus dem Leitfaden, die noch nicht ganz abgehakt sind. Mit den Pfeilen änderst du die Reihenfolge.</small>
+      ${inOrder.map((c, i) => `<div class="bt-ord"><span class="bt-ic">${ic(c.icon)}</span><span style="flex:1">${i + 1}. ${esc(c.title)}</span>
+        <button class="rx" data-btup="${i}" aria-label="Nach oben" ${i ? "" : "disabled"}>↑</button><button class="rx" data-btdn="${i}" aria-label="Nach unten" ${i < inOrder.length - 1 ? "" : "disabled"}>↓</button><button class="rx" data-btrm="${c.id}" aria-label="Entfernen">✕</button></div>`).join("") || `<p class="muted" style="margin:0">Noch kein Thema gewählt.</p>`}
+      ${rest.length ? `<small class="muted">Dazunehmen:</small><div class="chips">${rest.map(c => `<button class="chip" data-btadd="${c.id}">+ ${esc(c.title)}</button>`).join("")}</div>` : ""}</div>
+    <button class="btn gold" data-btsave="1">${ic("i-check")} Plan speichern</button>
+    ${p ? `<button class="btn ghost" data-btdel="${esc(e)}">Plan löschen</button>` : ""}
+    <button class="btn ghost" data-btback="1">Zurück</button>`;
+}
+function lekView(e){
+  const p = planOf(e); if (!p) return `<p class="muted">Kein Plan gefunden.</p>`;
+  const s = planState(p), c = chap(s.next);
+  if (!c) return `<div class="panel"><h2>Plan fertig 🎉</h2><p class="muted" style="margin:0">Alle Lektionen mit ${esc(hOf(e))} sind durch.</p></div><button class="btn ghost" data-btback="1">Zurück</button>`;
+  const st = id => L.guideStat?.(e, id);
+  return `<div class="stack"><span class="eyebrow">Lektion ${s.doneN + 1} von ${s.order.length} · ${esc(hOf(e))}</span><h1>${esc(c.title)}</h1>
+    <p class="muted" style="margin:0">Geh die Punkte mit ${esc(hOf(e))} durch, im Gespräch, per Sprachnachricht oder Video-Call. Hak ab, was besprochen ist (★ = wusste es schon).</p></div>
+    <div class="panel stack"><span class="lvbar"><i style="width:${Math.round(s.doneN / Math.max(1, s.order.length) * 100)}%"></i></span>
+    ${c.items.map(([id, t]) => { const v = st(id);
+      return `<div class="gi ${v || ""}"><span>${esc(t)}</span><span class="gbtns"><button class="gb ${v === "done" ? "on" : ""}" data-gset="${id}" data-gst="done" data-who="${esc(e)}" aria-label="besprochen">✓</button><button class="gb k ${v === "known" ? "on" : ""}" data-gset="${id}" data-gst="known" data-who="${esc(e)}" aria-label="wusste es schon">★</button></span></div>`; }).join("")}</div>
+    <button class="btn gold" data-btok="${esc(e)}">${ic("i-check")} Lektion erledigt · +${PTS.lektion}</button>
+    <div class="bt-bt"><button class="btn ghost small" data-btlater="${esc(e)}">Auf morgen verschieben</button><button class="btn ghost small" data-btskip="${esc(e)}">Überspringen</button></div>
+    <button class="btn ghost" data-btback="1">Zurück</button>`;
+}
+
+/* ---------- Speichern ---------- */
+async function savePlan(){
+  const f = BT.f; if (!f) return;
+  const need = f.rhythmus === "2x" ? 2 : f.rhythmus === "1x" ? 1 : 0;
+  if (need && f.tage.size !== need) return toast(need === 2 ? "Wähl genau 2 Tage." : "Wähl genau 1 Tag.");
+  if (!f.order.length) return toast("Wähl mindestens ein Thema.");
+  f.start = $("#bt-start")?.value || f.start;
+  const row = { creator_email: f.e, manager_email: planOf(f.e)?.manager_email || me().email, rhythmus: f.rhythmus, tage: need ? [...f.tage].sort() : [0,1,2,3,4,5,6], start: f.start, reihenfolge: f.order, verschoben_bis: null };
+  if (!preview()) { const r = await L.sb.from("betreuungsplan").upsert(row, { onConflict: "creator_email" }).select().single(); if (r.error) return fail(r.error); Object.assign(row, r.data); }
+  BT.plans = BT.plans.filter(p => p.creator_email !== f.e).concat(row); BT.f = null;
+  toast("Plan gespeichert."); go("");
+}
+async function lekSet(e, status){
+  const p = planOf(e), s = p && planState(p); if (!s?.next) return;
+  if (status === "ok" && BT.lek.some(x => x.creator_email === e && x.day === today() && x.status === "ok")) return toast("Mit diesem Creator hast du heute schon eine Lektion gemacht. Die nächste kommt am nächsten Plantag.");
+  const row = { creator_email: e, chapter: s.next, status, day: today(), by_email: myMail() };
+  if (!preview()) { const r = await L.sb.from("betreuung_lektion").insert({ creator_email: e, chapter: s.next, status, day: today(), by_email: myMail() }); if (r.error) return fail(r.error); }
+  BT.lek.push(row);
+  if (status === "ok") { L.xpToast?.(PTS.lektion); L.confetti?.();
+    const k = `lek:${e}:${s.next}`; if (todayTasks().some(x => x.k === k)) await markDone(k);
+    if (planState(p).fertig) toast(`Plan mit ${hOf(e)} fertig! +${PTS.fertig} Bonus`); }
+  else toast("Übersprungen.");
+  go("");
+}
+async function later(e){
+  const p = planOf(e); if (!p) return;
+  const tm = addDays(today(), 1);
+  if (!preview()) { const r = await L.sb.from("betreuungsplan").update({ verschoben_bis: tm }).eq("creator_email", e); if (r.error) return fail(r.error); }
+  p.verschoben_bis = tm;
+  const s = planState(p); toast(`Verschoben auf ${dShort(s.due)}.`); go("");
+}
+async function delPlan(e){
+  if (!confirmDel(e)) return;
+  if (!preview()) { const r = await L.sb.from("betreuungsplan").delete().eq("creator_email", e); if (r.error) return fail(r.error); }
+  BT.plans = BT.plans.filter(p => p.creator_email !== e); BT.f = null; toast("Plan gelöscht."); go("");
+}
+function confirmDel(e){ if (BT._del === e) { BT._del = null; return true; } BT._del = e; toast("Zum Löschen nochmal tippen."); return false; }
+
+/* ---------- Klicks ---------- */
+document.addEventListener("click", e => { const t = e.target.closest?.("[data-btv]"); if (t) BT.v = t.dataset.btv; }, true);
+document.addEventListener("click", async e => {
+  const t = e.target.closest?.("[data-btgo],[data-btedit],[data-btlek],[data-btback],[data-btrh],[data-btwd],[data-btup],[data-btdn],[data-btrm],[data-btadd],[data-btsave],[data-btdel],[data-btok],[data-btskip],[data-btlater],[data-btself]");
+  if (!t) return; const d = t.dataset; e.preventDefault();
+  if (BT.f && $("#bt-start")) BT.f.start = $("#bt-start").value || BT.f.start;
+  if (d.btgo) return go("");
+  if (d.btedit) { BT.f = null; return go("edit:" + d.btedit); }
+  if (d.btlek) return go("lek:" + d.btlek);
+  if (d.btback) { BT.f = null; return go(""); }
+  if (d.btself) return markDone(d.btself);
+  if (d.btsave) return savePlan();
+  if (d.btdel) return delPlan(d.btdel);
+  if (d.btok) return lekSet(d.btok, "ok");
+  if (d.btskip) return lekSet(d.btskip, "skip");
+  if (d.btlater) return later(d.btlater);
+  const f = BT.f; if (!f) return;
+  if (d.btrh) { f.rhythmus = d.btrh; const need = f.rhythmus === "2x" ? 2 : 1; while (f.tage.size > need) f.tage.delete([...f.tage][0]); }
+  if (d.btwd != null) { const i = +d.btwd, need = f.rhythmus === "2x" ? 2 : 1; if (f.tage.has(i)) f.tage.delete(i); else { f.tage.add(i); while (f.tage.size > need) f.tage.delete([...f.tage][0]); } }
+  if (d.btup != null) { const i = +d.btup; if (i > 0) [f.order[i - 1], f.order[i]] = [f.order[i], f.order[i - 1]]; }
+  if (d.btdn != null) { const i = +d.btdn; if (i < f.order.length - 1) [f.order[i + 1], f.order[i]] = [f.order[i], f.order[i + 1]]; }
+  if (d.btrm) f.order = f.order.filter(x => x !== d.btrm);
+  if (d.btadd) f.order.push(d.btadd);
+  L.render(true);
+});
+})();
