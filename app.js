@@ -376,6 +376,7 @@ async function refresh(){
   const cl=await sb.from("calendar").select("*").order("starts"); S.noUpd7=!!cl.error; S.cal=cl.data||[];
   if (!S.noUpd7 && S.real?.role==="lead"){ const tk=await sb.from("tasks").select("*").order("created_at"); S.tasks=tk.data||[]; }
   await window.loungeLoad?.().catch(console.warn);
+  await window.krLoad?.().catch(console.warn);
   S.snaps = sn.data||[]; S.questions = qu.data||[]; S.survey = sv.data||[]; S.top = tp.error ? [] : (tp.data||[]);
   S.needsUpdate = !!(p.error || ac.error || st.error);
   S.progress = p.data||[]; S.activity = ac.data||[];
@@ -594,14 +595,14 @@ function render(keepScroll){
   document.querySelector(".wrap").classList.toggle("wide", me.role !== "creator");
   let html;
   if (S.qz && !S.creator) html = quizView();
-  else if (me.role==="creator") html = S.openArea ? topicView(S.areas.find(a=>a.n===S.openArea)) : ({ lernen:learnView, kalender:calendarView, profil:()=>profileView(me.email), anim:animView, termine:termView, match:matchView, erfolge:()=>winsView(false), team:teamView, geschenke:giftsView, memory:memoryView, folgen:followView, lounge:()=>loungeView(), wand:()=>wallView(), advent:()=>window.adventView?.()||"" }[S.tab] || startView)();
+  else if (me.role==="creator") html = S.openArea ? topicView(S.areas.find(a=>a.n===S.openArea)) : ({ lernen:learnView, kalender:calendarView, profil:()=>profileView(me.email), anim:animView, termine:termView, match:matchView, erfolge:()=>winsView(false), team:teamView, geschenke:giftsView, memory:memoryView, folgen:followView, lounge:()=>loungeView(), wand:()=>wallView(), advent:()=>window.adventView?.()||"", kr:()=>window.krView?.()||"" }[S.tab] || startView)();
   else if (S.creator) html = creatorDetail(S.creator);
   else if (S.pend) html = pendingDetail(S.pend);
   else if (S.tab==="akademie") html = academyView();
   else if (S.tab==="kalender") html = calendarView();
   else if (S.tab==="termine") html = termView();
   else if (S.tab==="fuehrung" && S.real.role==="lead") html = leadView();
-  else html = ({ bewerten:pendingView, auftraege:auftraegeView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:()=>winsView(false), mwand:mwandView, geschenke:giftsView, memory:memoryView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView, nutzung:nutzungView, bericht:berichtView,meldungen:reportsView, faq:faqView, stufen:stufenView, lounge:()=>loungeView(), wand:()=>wallView(), advent:()=>window.adventView?.()||"" }[S.tab] || pendingView)();
+  else html = ({ bewerten:pendingView, auftraege:auftraegeView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:()=>winsView(false), mwand:mwandView, geschenke:giftsView, memory:memoryView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView, nutzung:nutzungView, bericht:berichtView,meldungen:reportsView, faq:faqView, stufen:stufenView, lounge:()=>loungeView(), wand:()=>wallView(), advent:()=>window.adventView?.()||"", kr:()=>window.krView?.()||"" }[S.tab] || pendingView)();
   if (!S.openArea && !S.creator && !S.pend && !S.qz && !navItems().some(x=>x[0]===S.tab))
     html = `<button class="btn ghost small back" data-tab="${me.role==="creator"?"start":"uebersicht"}">← Zurück</button>`+html;
   view.innerHTML = html;
@@ -1396,8 +1397,9 @@ function quizView(){
 function quizScore(q, picks){
   const keys=q.types.map(t=>t.key), max={}, sc={}, last={};
   keys.forEach(k=>{ sc[k]=0; max[k]=q.questions.reduce((a,x)=>a+Math.max(0,...x.a.map(o=>o.w[k]||0)),0)||1; });
+  const sm=q.smooth||0;
   picks.forEach((a,i)=>{ for (const k in a.w){ sc[k]+=a.w[k]; if (a.w[k]>=2) last[k]=i; } });
-  const rank=keys.slice().sort((a,b)=> (sc[b]/max[b]-sc[a]/max[a]) || ((last[b]??-1)-(last[a]??-1)));
+  const rank=keys.slice().sort((a,b)=> (sc[b]/(max[b]+sm)-sc[a]/(max[a]+sm)) || ((last[b]??-1)-(last[a]??-1)));
   return { rank, pct:Object.fromEntries(keys.map(k=>[k,Math.round(sc[k]/max[k]*100)])) };
 }
 function quizResult(q, key, fresh, second){
@@ -1440,7 +1442,8 @@ function quizBadges(email){
 /* ---------- Neuer Aufbau: Start, Lernen, Profil, Mehr ---------- */
 const initialOf = m => (String(nickOf(m) || m?.name || String(m?.handle||"").replace(/^@/,"") || "?").trim()[0] || "?").toUpperCase();
 const TYPE_IC = { matcher:"i-sword", gastgeber:"i-heart", entertainer:"i-spark", gamer:"i-game", kuenstler:"i-palette", begleiter:"i-cup", ruhepol:"i-moon", experte:"i-bulb", talkmaster:"i-mic", abenteurer:"i-compass",
-  alltag:"i-home", humor:"i-smile", beauty:"i-gem", kreativ:"i-palette", gaming:"i-game", wissen:"i-bulb", fitness:"i-dumbbell", liebe:"i-heart", tiere:"i-paw", reisen:"i-plane" };
+  alltag:"i-home", humor:"i-smile", beauty:"i-gem", kreativ:"i-palette", gaming:"i-game", wissen:"i-bulb", fitness:"i-dumbbell", liebe:"i-heart", tiere:"i-paw", reisen:"i-plane",
+  erzaehler:"i-learn", sketch:"i-smile", erklaerer:"i-bulb", remix:"i-fire", verwandler:"i-spark", filmer:"i-cam", reagierer:"i-chat", unsichtbar:"i-moon", werbe:"i-gift", ki:"i-rocket", clipper:"i-play", selbstversuch:"i-compass", interviewer:"i-mic", performer:"i-star", mutmacher:"i-heart", aesthet:"i-gem" };
 const BADGE_IC = { first:"i-rocket", week1:"i-star", streak:"i-fire", half:"i-learn", pass:"i-crown", all:"i-trophy", snap:"i-cam" };
 const BADGE_HOW = { first:"Gib die Aufgabe zu deinem ersten Bootcamp-Thema ab.", week1:"Gib alle Themen aus Woche 1 ab.", streak:"Sei an 3 Tagen hintereinander in der App aktiv.", half:"Gib 4 Bootcamp-Themen ab.", pass:"Sammle im Bootcamp mindestens 10 Punkte. Damit hast du bestanden.", all:"Gib zu allen Bootcamp-Themen deine Aufgabe ab.", snap:"Lade dein Vorher- und dein Nachher-Bild im Bootcamp hoch." };
 const BADGE_SHORT = { first:"Erste Abgabe", week1:"Woche 1", streak:"3 Tage am Stück", half:"Halbzeit", pass:"Bestanden", all:"Alles abgegeben", snap:"Vorher-Nachher" };
@@ -1456,6 +1459,7 @@ function allBadges(email){
     out.push(t ? { ic:TYPE_IC[t.key]||"i-star", t:t.name, on:true, p:true, qz:q.id, who:email, fr:q.id==="streamer"?TYPE_FRAME[t.key]||null:null } : { ic:"i-quiz", t:q.title, on:false, qz:q.id, play:true, fr:q.id==="streamer"?"typ":null, how:`Mach das Quiz „${q.title}“. Dein Ergebnis wird dann zu deinem Abzeichen.` }); }
   if (inBootcamp(m)) for (const b of badgesFor(email)) out.push({ ic:BADGE_IC[b.k]||"i-star", t:BADGE_SHORT[b.k]||b.t, on:b.on, k:b.k, how:BADGE_HOW[b.k]||b.t, fr:BADGE_FRAME[b.k]||null });
   out.push(...[...giftBadges(email), ...memBadges(email)].map(b=>({ ...b, fr:BADGE_FRAME["g:"+b.t]||null })));
+  out.push(...(window.krBadges?.(email)||[]));
   return out;
 }
 /* Abzeichen mit Profilrahmen (nur App, kein TikTok-Rahmen). Streamer-Typ-Quiz: Thema je nach Ergebnis */
@@ -1588,6 +1592,7 @@ function startView(){
   ${remindRows(myReminders())}
   ${cheerInCards(e)}
   ${myWeekCard(e)}
+  ${window.krStart?.()||""}
   ${xpTodayBlock(e)}
   ${S.noUpd9?"":lvHero(e,true)}
   ${window.adventCard?.()||""}
@@ -1662,7 +1667,7 @@ function moreTiles(){
   return `<div class="tiles">${it.map(([k,i,l,n])=>`<button class="tile" data-tab="${k}"><span class="tic">${ic(i)}</span>${l}${n?`<i class="dot">${n}</i>`:""}</button>`).join("")}<a class="tile" href="${esc(MERCH_URL())}" target="_blank" rel="noopener"><span class="tic">${ic("i-heart")}</span>Merch-Shop</a>${waTile()}${partnerTiles()}</div>`;
 }
 function leadStart(){ if (S.me.role==="manager") return mgrStart(); const own=S.me.role==="lead" && !S.viewAs;
-  return teamNudge() + leadDash() + (own ? riserBlock(S.real.email) : "") + giftCard() + (S.me.role==="lead" ? aTile(S.me.email) : "") + eowCard() + (own ? mBadgeBlock(S.real.email) : "") + (S.me.role==="lead" ? `<div class="sec"><span>Bereiche</span></div>${moreTiles()}${tourCards()}` : ""); }
+  return teamNudge() + leadDash() + (own ? riserBlock(S.real.email) : "") + giftCard() + (S.me.role==="lead" ? aTile(S.me.email) + (window.krLeadCard?.()||"") : "") + eowCard() + (own ? mBadgeBlock(S.real.email) : "") + (S.me.role==="lead" ? `<div class="sec"><span>Bereiche</span></div>${moreTiles()}${tourCards()}` : ""); }
 function tourCards(){
   if (S.real?.role!=="lead" || S.viewAs) return "";
   const c=(r,t,x)=>`<button class="tcard" data-tourprev="${r}"><span class="tci">${ic("i-compass")}</span><span><b>${t}</b><small>${x}</small></span><span class="tplay">${ic("i-play")}</span></button>`;
@@ -1795,7 +1800,7 @@ function leadDash(){
     ${remindRows(rem)}
     ${lvUpCards()}${S.viewAs?"":jubileeCards(S.real.email)+recapCard(S.real.email)}
     <div class="dcats">
-    ${dCat("todo","i-check","Zu erledigen",[[T("bewerten"),"Abgaben bewerten",c.open],[T("fragen"),"Nachrichten bei Sag's uns",c.qn],[T("recruit"),"Recruiting bestätigen",c.rf],[T("bapps"),"Bootcamp-Bewerbungen",c.bapps],[T("kalender"),"Kampagnen freigeben",c.drafts],[T("auftraege"),"Aufgaben-Nachweise prüfen",aToReview().length],[T("meldungen"),"Neue App-Meldungen",lead&&!S.noUpd40?(S.rep||[]).filter(r=>r.status==="neu").length:0],[T("fuehrung"),"Aufgaben fällig",c.tasks]],"Alles erledigt",true)}
+    ${dCat("todo","i-check","Zu erledigen",[[T("bewerten"),"Abgaben bewerten",c.open],[T("fragen"),"Nachrichten bei Sag's uns",c.qn],[T("recruit"),"Recruiting bestätigen",c.rf],[T("bapps"),"Bootcamp-Bewerbungen",c.bapps],[T("kalender"),"Kampagnen freigeben",c.drafts],[T("auftraege"),"Aufgaben-Nachweise prüfen",aToReview().length],...(window.krTodo?.()||[]),[T("meldungen"),"Neue App-Meldungen",lead&&!S.noUpd40?(S.rep||[]).filter(r=>r.status==="neu").length:0],[T("fuehrung"),"Aufgaben fällig",c.tasks]],"Alles erledigt",true)}
     ${(()=>{ const nb=bkNew(), up=calNew(leadCalUp()), nl=up.filter(x=>x.starts<=c.t).length;
       return dCat("cal","i-cal","Termine & Kampagnen",[[T("termine"),pl(c.bk,"Termin steht an","Termine stehen an"),c.bk,false,nb],[T("kalender"),pl(c.live,"Kampagne läuft gerade","Kampagnen laufen gerade"),c.live,false,nl],[T("kalender"),pl(c.soon,"Kampagne kommt bald","Kampagnen kommen bald"),c.soon,false,up.length-nl]],"Gerade nichts geplant",false,nb+up.length); })()}
     ${dCat("cr","i-people","Creator",[[T("personen"),"Creator registriert",c.regs,false],[T("personen"),"auf der Liste, noch nicht in der App",Math.max(0,c.list-c.regs),false],[T("match"),"neue Match-Anfragen",matchDot()],[T("erfolge"),"neue Erfolge",winDot()],[T("mwand"),"neu auf der Manager-Wand",mwDot()],...(S.real?.role==="lead"&&window.chatReady?.()?[[T("lounge"),"gemeldete Chat-Nachrichten",window.chatDot()]]:[])],"Noch keine Creator")}
@@ -2038,7 +2043,7 @@ function mgrStart(){
     ${teamNudge()}
     ${cheerBlock()}
     <div class="dcats">
-    ${dCat("todo","i-check","Zu erledigen",[[T("bewerten"),"Abgaben bewerten",open],[T("auftraege"),"Aufgaben-Nachweise prüfen",aToReview().length],[T("creator"),"Creator noch nicht betreut",untouched],[T("creator"),"Creator noch nicht in der App",pend.length],[T("termine"),"Feste Zeiten für 1:1 eintragen",S.noUpd14||(S.av||[]).some(a=>a.owner_email===me.email)?0:1]],"Alles erledigt",true)}
+    ${dCat("todo","i-check","Zu erledigen",[[T("bewerten"),"Abgaben bewerten",open],[T("auftraege"),"Aufgaben-Nachweise prüfen",aToReview().length],...(window.krTodo?.()||[]),[T("creator"),"Creator noch nicht betreut",untouched],[T("creator"),"Creator noch nicht in der App",pend.length],[T("termine"),"Feste Zeiten für 1:1 eintragen",S.noUpd14||(S.av||[]).some(a=>a.owner_email===me.email)?0:1]],"Alles erledigt",true)}
     ${dCat("news","i-bell","Neuigkeiten",news.map(n=>[n.go,n.t.replace(/<[^>]+>/g,""),1]),"Gerade nichts Neues von deinen Creatorn",false,S.viewAs?0:news.filter(n=>+new Date(n.at)>seenTs(myKey("ldb-newsseen"))).length)}
     ${(()=>{ const nb=bkNew(); return dCat("cal","i-cal","Termine",[[T("termine"),pl(bk,"Termin steht an","Termine stehen an"),bk,false,nb]],"Keine Termine gebucht",false,nb); })()}
     </div>
@@ -2048,7 +2053,7 @@ function mgrStart(){
     ${riserBlock(me.email)}
     ${mBadgeBlock(me.email)}
     <div class="sec"><span>Bereiche</span></div>
-    <div class="tiles">${tile("creator","i-people","Meine Creator")}${tile("bewerten","i-check","Bewerten")}${S.noUpd38?"":tile("auftraege","i-list","Aufgaben"+(aToReview().length?` <i class="dot">${aToReview().length}</i>`:""))}${S.noUpd14?"":tile("termine","i-clock","1:1-Termine")}${tile("kalender","i-cal","Kalender")}${tile("akademie","i-learn","Akademie")}${S.noUpd22?"":tile("team","i-team","Unser Team")}${S.noUpd16?"":tile("mwand","i-trophy","Manager-Wand"+(mwDot()?` <i class="dot">${mwDot()}</i>`:""))}${S.noUpd24?"":tile("memory","i-game","Memory")}</div>`;
+    <div class="tiles">${tile("creator","i-people","Meine Creator")}${tile("bewerten","i-check","Bewerten")}${S.noUpd38?"":tile("auftraege","i-list","Aufgaben"+(aToReview().length?` <i class="dot">${aToReview().length}</i>`:""))}${S.noUpd14?"":tile("termine","i-clock","1:1-Termine")}${tile("kalender","i-cal","Kalender")}${tile("akademie","i-learn","Akademie")}${S.noUpd22?"":tile("team","i-team","Unser Team")}${tile("kr\" data-krv=\"mfb","i-play","Video-Feedback"+(window.krMgrOpen?.()?` <i class="dot">${window.krMgrOpen()}</i>`:""))}${S.noUpd16?"":tile("mwand","i-trophy","Manager-Wand"+(mwDot()?` <i class="dot">${mwDot()}</i>`:""))}${S.noUpd24?"":tile("memory","i-game","Memory")}</div>`;
 }
 
 /* ---------- Unser Team: Manager + Agenturleitung mit Bild, Name, @TikTok (Tippen öffnet das Profil). Leitung pflegt alles. ---------- */
@@ -2256,7 +2261,7 @@ async function copyTxt(t, msg){ try{ await navigator.clipboard.writeText(t); toa
 
 /* ---------- Level-System: XP, Stufen, Hook des Tages, Impuls der Woche, Backstage, Monatsziel ---------- */
 const LEVELS = [[0,"Newcomer"],[800,"Rookie"],[2500,"Rising Star"],[5000,"Performer"],[9000,"Pro"],[15000,"Elite"],[25000,"Legend"]];
-const XP_LABEL = { login:"Tagesbonus", streak:"7-Tage-Bonus", hook:"Hook des Tages", impuls:"Impuls der Woche", iq1:"Impuls-Frage", iq2:"Impuls-Frage", iq3:"Impuls-Frage", camp:"Kampagne gelesen", extra:"Akademie-Inhalt", advent:"Adventskalender", auftrag:"Aufgabe erledigt", bootcamp:"Bootcamp, frühere Runde" };
+const XP_LABEL = { videoidee:"Videoidee der Woche", login:"Tagesbonus", streak:"7-Tage-Bonus", hook:"Hook des Tages", impuls:"Impuls der Woche", iq1:"Impuls-Frage", iq2:"Impuls-Frage", iq3:"Impuls-Frage", camp:"Kampagne gelesen", extra:"Akademie-Inhalt", advent:"Adventskalender", auftrag:"Aufgabe erledigt", bootcamp:"Bootcamp, frühere Runde" };
 const fmtN = n => Number(n||0).toLocaleString("de-DE");
 const hnorm = h => lc(String(h||"").replace(/^@/,""));
 const ymNow = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}`; };
@@ -4291,7 +4296,7 @@ function winsView(staff=false){
   const head = staff ? `<div class="stack"><span class="eyebrow">Nur für Manager und Leitung</span><h1>Manager-<em>Wand</em></h1>
     <p class="muted">Feiert die Erfolge eurer Creator, teilt Tipps, die bei euch funktioniert haben, und Level-Aufstiege. Creator sehen diese Wand nicht.</p></div>`
     : `<div class="stack"><span class="eyebrow">Gemeinsam feiern</span><h1>Erfolge-<em>Wand</em></h1>
-    <p class="muted">Neuer Rekord, erstes Geschenk, Top 5 im Match? Teil deinen Erfolg mit einem Screenshot und feier die anderen mit.</p></div>${followCall()}`;
+    <p class="muted">Neuer Rekord, erstes Geschenk, Top 5 im Match? Teil deinen Erfolg mit einem Screenshot und feier die anderen mit.</p></div>${followCall()}${window.krVotwCard?.()||""}`;
   return `${head}
     ${S.wForm ? `<div class="panel stack">
       <h2>${staff?"Beitrag teilen":"Erfolg teilen"}</h2>

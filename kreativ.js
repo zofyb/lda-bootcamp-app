@@ -1,0 +1,469 @@
+/* LIVEdream Academy – Kreativ-Paket (Zofy 7.12.2026)
+   Creator-Start: Wochenplan (Bild für TikTok), Live-Check vor dem Stream (mit Mixer), Videoidee der Woche (Typ + Nische),
+   Trend der Woche, Video-Feedback vom Manager. Leitung: Videoideen prüfen, Video der Woche, Trend der Woche eintragen.
+   Datenbank: supabase/update-49-kreativ.sql. Trend der Woche liegt in settings.trend_woche (JSON).
+   Regeln: keine EP für Live-Check und Wochenplan. Nur @handle zeigen, nie Klarnamen. Kein Glücksrad. */
+(() => {
+const L = window.LDA_LIB;
+const { S, $, esc, ic, sheet, closeSheet, toast, fail, storeGet, storeSet, berlinDay } = L;
+const KR = window.KR = { v:"", wp:[], wahl:[], abg:[], fb:[], votw:[], noUpd:false, step:1, draft:null, lcSel:null, lcLen:120, vSel:{} };
+const VI = () => window.LDA_VI, LC = () => window.LDA_LIVECHECK;
+const DAYS = [["mo","Mo","Montag"],["di","Di","Dienstag"],["mi","Mi","Mittwoch"],["do","Do","Donnerstag"],["fr","Fr","Freitag"],["sa","Sa","Samstag"],["so","So","Sonntag"]];
+const MON = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+const TIMES = Array.from({ length: 48 }, (_, i) => String(Math.floor(i / 2)).padStart(2, "0") + (i % 2 ? ":30" : ":00"));
+const CHIPS = ["Talk","Match","Gaming","Mitmach-Show","Unterwegs","Kreativ","Musik","Wissen","Chill"];
+const me = () => S.me || {};
+const myMail = () => me().email;
+const isCreator = () => me().role === "creator";
+const isLead = () => S.real?.role === "lead" && !S.viewAs;
+const isMgr = () => me().role === "manager";
+const preview = () => !isCreator() || !!S.viewAs || !!me().preview || !!window.__DEMO;
+const today = () => berlinDay(new Date());
+const addDays = (ds, n) => { const d = new Date(ds + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const mondayOf = ds => { const d = new Date(ds + "T12:00:00Z"); return addDays(ds, -((d.getUTCDay() + 6) % 7)); };
+const thisMon = () => mondayOf(today());
+const nextMon = () => addDays(thisMon(), 7);
+const dayIdx = () => (new Date(today() + "T12:00:00Z").getUTCDay() + 6) % 7;
+const dShort = ds => { const d = new Date(ds + "T12:00:00Z"); return `${d.getUTCDate()}.${d.getUTCMonth() + 1}.`; };
+const rangeTxt = mon => { const a = new Date(mon + "T12:00:00Z"), b = new Date(addDays(mon, 6) + "T12:00:00Z");
+  return a.getUTCMonth() === b.getUTCMonth() ? `${a.getUTCDate()}. – ${b.getUTCDate()}. ${MON[b.getUTCMonth()]}` : `${a.getUTCDate()}. ${MON[a.getUTCMonth()]} – ${b.getUTCDate()}. ${MON[b.getUTCMonth()]}`; };
+const go = v => { KR.v = v; S.tab = "kr"; L.render(); scrollTo(0, 0); };
+const isTT = u => /^https:\/\/([a-z0-9-]+\.)*tiktok\.com\//i.test(String(u || "").trim());
+const hOf = e => { const m = L.member(e); return m?.handle ? "@" + L.cleanH(m.handle) : (L.nickOf?.(e) || "Creator"); };
+
+/* ---------- Daten laden (aus refresh in app.js) ---------- */
+window.krLoad = async () => {
+  if (!S.me || window.__DEMO) { KR.noUpd = !window.__DEMO; demoFill(); return; }
+  const q = t => L.sb.from(t).select("*");
+  const [wp, vw, va, vf, vo] = await Promise.all([
+    q("wochenplan").gte("week", addDays(thisMon(), -7)),
+    q("vi_wahl").gte("week", addDays(thisMon(), -56)),
+    q("vi_abgaben").order("created_at", { ascending: false }).limit(400),
+    q("video_feedback").order("created_at", { ascending: false }).limit(200),
+    L.sb.rpc("video_der_woche") ]);
+  KR.noUpd = !!(wp.error || vw.error || va.error || vf.error);
+  KR.wp = wp.data || []; KR.wahl = vw.data || []; KR.abg = va.data || []; KR.fb = vf.data || []; KR.votw = vo.error ? [] : (vo.data || []);
+};
+function demoFill(){
+  if (!window.__DEMO || KR._demo) return; KR._demo = true;
+  KR.votw = [{ week: thisMon(), handle: "melubricks", link: "https://www.tiktok.com/@tiktok", typ: "sketch", nische: "humor" }];
+}
+
+/* ---------- Trend der Woche (settings.trend_woche) ---------- */
+const trend = () => { try { const t = JSON.parse(S.settings?.trend_woche || "null"); return t && t.t ? t : null; } catch { return null; } };
+const trendNow = () => { const t = trend(); return t && t.wk && t.wk <= today() && addDays(t.wk, 7) > today() ? t : null; };
+
+/* ---------- Wochenplan ---------- */
+const wpRow = mon => KR.wp.find(r => r.email === myMail() && r.week === mon) || (preview() ? storeGet("ldb-wp-" + mon) : null);
+const wpDays = r => DAYS.filter(([k]) => r?.days?.[k]);
+async function wpSave(row){
+  if (preview()) { storeSet("ldb-wp-" + row.week, row); return true; }
+  const r = await L.sb.from("wochenplan").upsert({ email: myMail(), week: row.week, days: row.days, look: row.look || "a", done: row.done || [] }, { onConflict: "email,week" }).select().single();
+  if (r.error) { fail(r.error); return false; }
+  KR.wp = KR.wp.filter(x => !(x.email === myMail() && x.week === row.week)).concat(r.data); return true;
+}
+function wpCard(){
+  const mon = thisMon(), r = wpRow(mon), sunday = dayIdx() >= 5, nx = wpRow(nextMon());
+  if (!r || !wpDays(r).length) return `<div class="panel kr-wp"><span class="eyebrow">Mein Wochenplan · ${dShort(mon)}–${dShort(addDays(mon, 6))}</span>
+    <h2>Wann bist du live?</h2><p class="muted" style="margin:0">Plane deine Lives für diese Woche. Du bekommst ein fertiges Bild, das du auf TikTok posten kannst. So wissen deine Zuschauer, wann sie dich finden.</p>
+    <button class="btn gold" data-krwp="${mon}">${ic("i-cal")} Wochenplan einrichten</button></div>`;
+  const ti = dayIdx(), done = new Set(r.done || []), tk = DAYS[ti][0], td = r.days[tk];
+  const cells = DAYS.map(([k, s], i) => { const d = r.days[k], dn = done.has(k);
+    return `<div><i class="${dn ? "d" : d ? "p" : ""} ${i === ti ? "tdy" : ""}">${dn ? "✓" : d ? esc(String(d.t || "").slice(0, 2)) : "–"}</i><small>${s}</small></div>`; }).join("");
+  return `<div class="panel kr-wp"><span class="eyebrow">Mein Wochenplan · ${dShort(mon)}–${dShort(addDays(mon, 6))}</span>
+    <div class="kr-wk">${cells}</div>
+    ${td ? `<div class="kr-today"><b>${esc(td.t)}</b><span>Heute${td.p ? ": " + esc(td.p) : ""}<small>Live-Check vorher nicht vergessen</small></span>${done.has(tk) ? `<span class="kr-ok on">Erledigt ✓</span>` : `<button class="kr-ok" data-krdone="${tk}">Erledigt</button>`}</div>` : `<p class="muted" style="margin:0">Heute ist kein Live geplant.</p>`}
+    <div class="actions"><button class="btn ghost small" data-krwp="${mon}">Plan ändern</button><button class="btn ghost small" data-krimg="${mon}">${ic("i-share")} Bild</button></div>
+    ${sunday ? (nx && wpDays(nx).length ? `<p class="muted" style="margin:0">Nächste Woche ist geplant ✓</p>` : `<div class="kr-next"><b>Nächste Woche planen?</b><div class="actions"><button class="btn small" data-krcopy="1">Wie diese Woche übernehmen</button><button class="btn ghost small" data-krwp="${nextMon()}">Neu planen</button></div></div>`) : ""}
+  </div>`;
+}
+function wpView(){
+  const d = KR.draft; if (!d) { KR.v = ""; return window.krStartFallback?.() || ""; }
+  const step = KR.step;
+  if (step === 1) {
+    const rows = DAYS.filter(([k]) => d.days[k]).map(([k, s]) => { const x = d.days[k], open = KR.open === k;
+      return `<div class="kr-dr ${open ? "open" : ""}"><b>${s}</b><select class="kr-t" data-krtime="${k}">${TIMES.map(t => `<option ${t === (x.t || "20:00") ? "selected" : ""}>${t}</option>`).join("")}</select>
+        <button class="kr-w ${x.p ? "" : "e"}" data-kropen="${k}">${esc(x.p || "Plan hinzufügen")}</button>
+        ${open ? `<div class="kr-chips">${CHIPS.map(c => `<button class="chip ${x.p === c ? "on" : ""}" data-krchip="${k}" data-v="${esc(c)}">${c}</button>`).join("")}</div>
+        <input class="kr-in" maxlength="28" placeholder="Eigener Text (optional)" data-krplan="${k}" value="${esc(x.p || "")}">` : ""}</div>`; }).join("");
+    return `<div class="stack"><span class="eyebrow">Schritt 1 von 2</span><h1>Dein <em>Wochenplan</em></h1></div>
+      <div class="panel stack">
+      <b>Für welche Woche?</b>
+      <div class="seg kr-seg"><button aria-pressed="${d.week === thisMon()}" data-krweek="${thisMon()}">Diese Woche · ${dShort(thisMon())}–${dShort(addDays(thisMon(), 6))}</button><button aria-pressed="${d.week === nextMon()}" data-krweek="${nextMon()}">Nächste Woche</button></div>
+      <b>An welchen Tagen gehst du live?</b>
+      <div class="kr-days">${DAYS.map(([k, s]) => `<button class="${d.days[k] ? "on" : ""}" data-krday="${k}">${s}</button>`).join("")}</div>
+      ${rows ? `<b>Um wie viel Uhr? Und was planst du? <span class="muted" style="font-weight:400">(optional)</span></b>${rows}
+      <label class="kr-same"><input type="checkbox" id="kr-same"> Gleiche Uhrzeit an allen Tagen</label>` : `<p class="muted" style="margin:0">Tippe die Tage an, an denen du live gehst.</p>`}
+      <button class="btn gold" data-krstep="2" ${rows ? "" : "disabled"}>Weiter: Look wählen</button></div>`;
+  }
+  const lk = d.look || "a";
+  return `<div class="stack"><span class="eyebrow">Schritt 2 von 2</span><h1>Wähle deinen <em>Look</em></h1></div>
+    <div class="panel stack">
+    <div class="kr-looks">${[["a", "App"], ["b", "TikTok"], ["c", "Tickets"]].map(([k, n]) => `<button class="${lk === k ? "on" : ""}" data-krlook="${k}"><canvas width="216" height="384" data-krprev="${k}"></canvas><span>${n}</span></button>`).join("")}</div>
+    <button class="btn gold" id="kr-wp-save">${ic("i-check")} Speichern und Bild laden</button>
+    <p class="kr-tip"><b>Tipp:</b> Poste das Bild als Foto-Beitrag und pinne es an. Schreib dazu: „Wann bist du dabei?“</p>
+    <button class="btn ghost" id="kr-wp-only">Ohne Bild fertig</button>
+    <button class="btn ghost small" data-krstep="1">← Zurück</button></div>`;
+}
+function wpOpen(mon){
+  const r = wpRow(mon);
+  KR.draft = r ? JSON.parse(JSON.stringify({ week: r.week, days: r.days || {}, look: r.look || "a", done: r.done || [] })) : { week: mon, days: {}, look: "a", done: [] };
+  KR.step = 1; KR.open = null; go("wp");
+}
+
+/* ---------- Wochenplan als Bild (1080 × 1920, TikTok-Ränder: 150 px links/rechts, nichts unter y 1440) ---------- */
+let fontsReady = null;
+function loadFonts(){
+  if (fontsReady) return fontsReady;
+  const f = [["KR-M", "fonts/michroma-400-latin.woff2", "400"], ["KR-P", "fonts/poppins-400-latin.woff2", "400"], ["KR-P", "fonts/poppins-600-latin.woff2", "600"],
+    ["KR-P", "fonts/poppins-700-latin.woff2", "700"], ["KR-U", "fonts/unbounded-800-latin.woff2", "800"], ["KR-U", "fonts/unbounded-500-latin.woff2", "500"], ["KR-T", "fonts/tiktoksans-latin.woff2", "300 900"]];
+  fontsReady = Promise.all(f.map(([n, u, w]) => new FontFace(n, `url(${u})`, { weight: w }).load().then(x => document.fonts.add(x)).catch(() => {})))
+    .then(() => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = "logo-cloud.png"; }))
+    .then(img => { KR.logo = img; });
+  return fontsReady;
+}
+function rr(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function glow(g, x, y, r, col){ const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+function fitText(g, t, max){ let s = t; while (s.length > 1 && g.measureText(s).width > max) s = s.slice(0, -1); return s === t ? t : s.trimEnd() + "…"; }
+function wrap2(g, t, max){ if (g.measureText(t).width <= max) return [t]; const w = t.split(" "); let a = "";
+  for (let i = 0; i < w.length; i++) { const n = a ? a + " " + w[i] : w[i]; if (g.measureText(n).width > max && a) return [a, fitText(g, w.slice(i).join(" "), max)]; a = n; } return [fitText(g, t, max)]; }
+function seeded(n){ let s = n; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
+function logoRow(g, y, font, col){
+  g.font = font; const tw = g.measureText("LIVEdream Agency").width, lw = KR.logo ? 62 * KR.logo.width / KR.logo.height : 0, w = lw + 18 + tw, x = 540 - w / 2;
+  if (KR.logo) g.drawImage(KR.logo, x, y - 31, lw, 62);
+  g.fillStyle = col; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText("LIVEdream Agency", x + lw + 18, y + 2);
+}
+function drawPlan(c, d){
+  const g = c.getContext("2d"), W = 1080, H = 1920; g.save(); g.scale(c.width / W, c.height / H);
+  const days = DAYS.map(([k, s]) => [s.toUpperCase(), d.days[k]]), rng = rangeTxt(d.week), look = d.look || "a";
+  g.textBaseline = "middle";
+  if (look === "a") {
+    g.fillStyle = "#060208"; g.fillRect(0, 0, W, H);
+    glow(g, 120, 300, 550, "rgba(155,47,201,.42)"); glow(g, 1000, 1310, 550, "rgba(194,79,224,.30)");
+    const r = seeded(7); for (let i = 0; i < 52; i++) { const x = r() * W, y = r() * H, s = 1 + r() * 2.6;
+      if (x > 140 && x < 940 && y > 220 && y < 1420) continue; g.globalAlpha = .35 + r() * .5; glow(g, x, y, s * 4, "rgba(255,255,255,.35)"); g.fillStyle = "#fff"; g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); }
+    g.globalAlpha = 1;
+    logoRow(g, 303, '400 26px "KR-M"', "#f3eef5");
+    g.fillStyle = "#f3eef5"; g.textAlign = "center"; g.font = '400 56px "KR-M"'; g.fillText("MEINE LIVES", 540, 410); g.fillText("DIESE WOCHE", 540, 483);
+    g.fillStyle = "#FFB017"; g.font = '600 40px "KR-P"'; g.fillText(rng, 540, 556);
+    const top = 610, rh = 110, ph = rh * 7;
+    g.save(); g.shadowColor = "rgba(155,47,201,.45)"; g.shadowBlur = 40; rr(g, 150, top, 780, ph, 28); const pg = g.createLinearGradient(0, top, 0, top + ph); pg.addColorStop(0, "rgba(26,12,32,.95)"); pg.addColorStop(1, "rgba(14,6,18,.95)"); g.fillStyle = pg; g.fill(); g.restore();
+    rr(g, 150, top, 780, ph, 28); g.strokeStyle = "rgba(194,79,224,.55)"; g.lineWidth = 1.5; g.stroke();
+    days.forEach(([s, x], i) => { const y = top + i * rh + rh / 2; if (i) { g.fillStyle = "rgba(255,255,255,.08)"; g.fillRect(150, top + i * rh, 780, 1); }
+      g.textAlign = "left"; g.font = '400 34px "KR-M"'; g.fillStyle = x ? "#f3eef5" : "#6a6370"; g.fillText(s, 184, y);
+      if (!x) { g.font = '400 30px "KR-P"'; g.fillText("frei", 294, y); return; }
+      g.font = '400 42px "KR-M"'; g.fillStyle = "#FFB017"; g.fillText(x.t || "", 294, y);
+      if (x.p) { g.font = '400 30px "KR-P"'; g.fillStyle = "#ece6ef"; const ls = wrap2(g, x.p, 380); ls.forEach((l, j) => g.fillText(l, 509, y + (j - (ls.length - 1) / 2) * 34)); } });
+  } else if (look === "b") {
+    g.fillStyle = "#0b0b10"; g.fillRect(0, 0, W, H);
+    g.filter = "blur(90px)"; g.fillStyle = "rgba(37,244,238,.28)"; g.beginPath(); g.arc(50, 430, 310, 0, 7); g.fill();
+    g.fillStyle = "rgba(254,44,85,.30)"; g.beginPath(); g.arc(1030, 1250, 350, 0, 7); g.fill();
+    g.fillStyle = "rgba(254,44,85,.16)"; g.beginPath(); g.arc(50, 1790, 250, 0, 7); g.fill(); g.filter = "none";
+    g.lineWidth = 3; g.strokeStyle = "rgba(37,244,238,.35)"; g.beginPath(); g.arc(1150, 390, 210, 0, 7); g.stroke();
+    g.strokeStyle = "rgba(254,44,85,.35)"; g.beginPath(); g.arc(30, 1330, 150, 0, 7); g.stroke();
+    logoRow(g, 329, '600 28px "KR-T"', "#fff");
+    g.textAlign = "center"; g.fillStyle = "#fff"; g.font = '900 78px "KR-T"'; g.fillText("MEINE LIVES", 540, 432);
+    const gr = g.createLinearGradient(330, 0, 750, 0); gr.addColorStop(0, "#25F4EE"); gr.addColorStop(1, "#FE2C55"); g.fillStyle = gr; g.fillText("DIESE WOCHE", 540, 508);
+    g.font = '800 36px "KR-T"'; const dw = g.measureText(rng).width + 60; rr(g, 540 - dw / 2, 560, dw, 58, 29); g.fillStyle = "#FE2C55"; g.fill(); g.fillStyle = "#fff"; g.fillText(rng, 540, 590);
+    const cell = (x0, y0, w, s, x) => { const h = 340;
+      if (!x) { g.setLineDash([10, 8]); g.lineWidth = 2; g.strokeStyle = "rgba(255,255,255,.18)"; rr(g, x0, y0, w, h, 34); g.stroke(); g.setLineDash([]); }
+      else { rr(g, x0, y0, w, h, 34); g.fillStyle = "#1d1d26"; g.fill(); g.save(); rr(g, x0, y0, w, h, 34); g.clip(); glow(g, x0 + w / 2, y0, w * .8, "rgba(254,44,85,.22)"); g.restore(); g.lineWidth = 1.5; g.strokeStyle = "rgba(255,255,255,.08)"; rr(g, x0, y0, w, h, 34); g.stroke(); }
+      g.font = '800 30px "KR-T"'; const pw = g.measureText(s).width + 40; rr(g, x0 + w / 2 - pw / 2, y0 + 20, pw, 50, 25); g.fillStyle = x ? "#fff" : "rgba(255,255,255,.08)"; g.fill();
+      g.fillStyle = x ? "#0b0b10" : "rgba(255,255,255,.5)"; g.textAlign = "center"; g.fillText(s, x0 + w / 2, y0 + 46);
+      if (!x) { g.font = '600 28px "KR-T"'; g.fillStyle = "rgba(255,255,255,.4)"; g.fillText("frei", x0 + w / 2, y0 + 190); return; }
+      g.font = '900 48px "KR-T"'; g.fillStyle = "#fff"; g.fillText(x.t || "", x0 + w / 2, y0 + 140);
+      if (x.p) { g.font = '600 27px "KR-T"'; g.fillStyle = "rgba(255,255,255,.85)"; wrap2(g, x.p, w - 24).forEach((l, j) => g.fillText(l, x0 + w / 2, y0 + 192 + j * 32)); }
+      g.font = '800 20px "KR-T"'; g.fillStyle = "#FE2C55"; g.textAlign = "left"; const lw = g.measureText("LIVE").width, lx = x0 + w / 2 - (lw + 20) / 2;
+      g.beginPath(); g.arc(lx + 6, y0 + 308, 6, 0, 7); g.fill(); g.fillText("LIVE", lx + 20, y0 + 309); };
+    const w4 = (780 - 3 * 14) / 4, w3 = (780 - 2 * 14) / 3;
+    days.slice(0, 4).forEach(([s, x], i) => cell(150 + i * (w4 + 14), 660, w4, s, x));
+    days.slice(4).forEach(([s, x], i) => cell(150 + i * (w3 + 14), 1014, w3, s, x));
+  } else {
+    g.fillStyle = "#f6efe4"; g.fillRect(0, 0, W, H);
+    glow(g, 216, 288, 600, "rgba(233,180,216,.45)"); glow(g, 918, 1536, 650, "rgba(185,163,227,.45)"); glow(g, 972, 384, 500, "rgba(244,194,107,.30)");
+    const r = seeded(11), cols = ["#b9a3e3", "#e8b4d8", "#f19a8e", "#f4c26b", "#9fd6cf"];
+    for (let i = 0; i < 70; i++) { const x = r() * W, y = r() * H; if (x > 130 && x < 950 && y > 220 && y < 1430) { r(); r(); continue; }
+      g.save(); g.translate(x, y); g.rotate(r() * 3.14); g.globalAlpha = .85; g.fillStyle = cols[Math.floor(r() * 5)]; rr(g, -9, -4, 18, 9, 2); g.fill(); g.restore(); }
+    logoRow(g, 300, '600 26px "KR-P"', "#2b2230");
+    g.textAlign = "center"; g.fillStyle = "#2b2230"; g.font = '800 62px "KR-U"'; g.fillText("MEINE LIVES", 540, 404); g.fillText("DIESE WOCHE", 540, 475);
+    g.font = '500 38px "KR-U"'; g.fillText(rng, 540, 545);
+    const live = days.filter(([, x]) => x), free = days.filter(([, x]) => !x), th = live.length > 5 ? 112 : 140, gap = live.length > 5 ? 14 : 18;
+    live.forEach(([s, x], i) => { const y0 = 600 + i * (th + gap), bg = "#f6efe4";
+      g.save(); g.shadowColor = "rgba(80,50,20,.18)"; g.shadowBlur = 24; g.shadowOffsetY = 8; rr(g, 150, y0, 780, th, 14); g.fillStyle = "#fff"; g.fill(); g.restore();
+      g.save(); rr(g, 150, y0, 780, th, 14); g.clip(); g.fillStyle = "#2b2230"; g.fillRect(150, y0, 160, th); g.restore();
+      g.setLineDash([10, 8]); g.strokeStyle = "#b9aebd"; g.lineWidth = 4; g.beginPath(); g.moveTo(312, y0 + 10); g.lineTo(312, y0 + th - 10); g.stroke(); g.setLineDash([]);
+      g.fillStyle = bg; [[310, y0], [310, y0 + th], [150, y0 + th / 2], [930, y0 + th / 2]].forEach(([cx, cy]) => { g.beginPath(); g.arc(cx, cy, 13, 0, 7); g.fill(); });
+      g.fillStyle = "#fff"; g.font = '800 44px "KR-U"'; g.textAlign = "center"; g.fillText(s, 230, y0 + th / 2 + 2);
+      g.textAlign = "left"; g.fillStyle = "#2b2230"; g.font = '800 48px "KR-U"'; g.fillText(x.t || "", 340, y0 + th / 2 + 2);
+      if (x.p) { g.font = '600 28px "KR-P"'; const ls = wrap2(g, x.p, 300); ls.forEach((l, j) => g.fillText(l, 540, y0 + th / 2 + (j - (ls.length - 1) / 2) * 32)); }
+      for (let b = 0, bx = 862; b < 13; b++) { const bw = [3, 1, 2, 1, 3, 1, 1, 2, 3, 1, 2, 1, 3][b]; g.fillRect(bx, y0 + th / 2 - 42, bw, 84); bx += bw + 2; } });
+    if (free.length) { g.textAlign = "center"; g.fillStyle = "#6d6272"; g.font = '400 28px "KR-P"';
+      const names = DAYS.filter(([k]) => !d.days[k]).map(x => x[2]); g.fillText("Frei: " + (names.length > 1 ? names.slice(0, -1).join(", ") + " und " + names.slice(-1) : names[0]), 540, 600 + live.length * (th + gap) + 30); }
+  }
+  g.restore();
+}
+async function wpImage(d){
+  await loadFonts(); const c = document.createElement("canvas"); c.width = 1080; c.height = 1920; drawPlan(c, d);
+  const blob = await new Promise(r => c.toBlob(r, "image/png")), name = `Wochenplan-${d.week}.png`;
+  try { const f = new File([blob], name, { type: "image/png" });
+    if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e?.name === "AbortError") return; }
+  const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+  toast("Bild gespeichert. Du findest es in deinen Downloads.");
+}
+function paintPreviews(){ const d = KR.draft; if (!d) return; loadFonts().then(() => document.querySelectorAll("[data-krprev]").forEach(c => drawPlan(c, { ...d, look: c.dataset.krprev }))); }
+
+/* ---------- Live-Check ---------- */
+const lcKey = () => "ldb-lc-" + myMail() + "-" + today();
+const lcState = () => storeGet(lcKey()) || { sel: [], done: {}, len: 120 };
+const lcPut = s => storeSet(lcKey(), s);
+function lcMerged(sel){
+  const A = LC().arten.filter(a => sel.includes(a.k)).sort((a, b) => a.r - b.r), seen = new Set(), vorher = [];
+  A.forEach(a => a.vorher.forEach(v => { const k = v.toLowerCase().replace(/[^a-zäöüß]/g, "").slice(0, 30); if (!seen.has(k)) { seen.add(k); vorher.push([a.k, v]); } }));
+  return { A, vorher };
+}
+function lcView(){
+  const st = lcState(), sel = st.sel || [], C = LC();
+  const pick = `<div class="stack"><span class="eyebrow">Ich gehe gleich live</span><h1>Live-<em>Check</em></h1><p class="muted" style="margin:0">${esc(C.motto)}</p></div>
+    <div class="panel stack"><b>Was machst du heute? <span class="muted" style="font-weight:400">Eine oder mehrere Arten</span></b>
+    <div class="kr-arten">${C.arten.map(a => `<button class="${sel.includes(a.k) ? "on" : ""}" data-krart="${a.k}">${ic(a.ic)}<span>${a.n}${a.sub ? `<small>${a.sub}</small>` : ""}</span></button>`).join("")}</div></div>`;
+  const chk = (id, txt, why) => `<label class="kr-ck ${st.done[id] ? "done" : ""}"><input type="checkbox" data-krck="${id}" ${st.done[id] ? "checked" : ""}><span>${esc(txt)}${why ? `<details><summary>Warum?</summary>${esc(why)}</details>` : ""}</span></label>`;
+  const basisAll = C.basis.every((_, i) => st.done["b" + i]);
+  let out = pick + `<div class="panel stack"><div class="kr-h"><b>Basis-Check</b><button class="chip" data-krall="1">${basisAll ? "Alle abgehakt ✓" : "Alle abhaken"}</button></div>
+    ${C.basis.map(([t, w], i) => chk("b" + i, t, w)).join("")}</div>`;
+  if (!sel.length) return out;
+  const { A, vorher } = lcMerged(sel);
+  if (A.length > 1) {
+    const len = Math.max(30, +st.len || 120), core = len - 10, wsum = A.reduce((s, a) => s + (a.r === 3 ? 1.3 : 1), 0);
+    const parts = A.map(a => [a, Math.max(10, Math.round(core * (a.r === 3 ? 1.3 : 1) / wsum / 5) * 5)]);
+    out += `<div class="panel stack kr-mix"><b>${ic("i-spark")} Dein Mixer</b>
+      <label class="kr-len">Wie lange willst du live sein? <select data-krlen="1">${[60, 90, 120, 150, 180, 240].map(m => `<option value="${m}" ${m === len ? "selected" : ""}>${m >= 60 ? (m / 60).toString().replace(".", ",") + " Std." : m + " Min."}</option>`).join("")}</select></label>
+      <ol class="kr-flow"><li><b>5 Min.</b> Ankommen, kurz begrüßen, Plan für heute ansagen.</li>
+      ${parts.map(([a, m], i) => `<li><b>ca. ${m} Min.</b> ${esc(a.n)}${i ? `<small>Überleitung: ${esc(C.ueber[a.k] || "")}</small>` : ""}</li>`).join("")}
+      <li><b>5 Min.</b> Danken, nächstes Live ankündigen.</li></ol>
+      <p class="muted" style="margin:0">Ruhiges zuerst zum Warmwerden, Wettkampf in der Mitte, Höhepunkt am Ende. Setz <b>ein</b> Live-Ziel, das über alle Teile läuft.</p></div>`;
+  }
+  out += `<div class="panel stack"><b>Vorher</b>${vorher.map(([k, v], i) => chk("v" + k + i, v)).join("")}</div>
+    ${A.map(a => `<div class="panel stack kr-phase"><b>${ic(a.ic)} ${esc(a.n)}</b>
+      <p><span>Die ersten 5 Minuten</span>${esc(a.start)}</p><p><span>Während</span>${esc(a.waehrend)}</p><p><span>Danach</span>${esc(a.danach)}</p>
+      <p class="kr-rule"><span>Achtung Richtlinien</span>${esc(a.regel)}</p></div>`).join("")}`;
+  return out;
+}
+
+/* ---------- Videoidee der Woche ---------- */
+const viStarted = () => today() >= VI().start;
+const viWeekIdx = mon => Math.max(0, Math.round((new Date(mon + "T12:00:00Z") - new Date(VI().start + "T12:00:00Z")) / 6048e5));
+const viWahl = (mon = thisMon()) => KR.wahl.find(w => w.email === myMail() && w.week === mon) || (preview() ? storeGet("ldb-viw-" + mon) : null);
+const viIdea = (typ, ni, mon = thisMon()) => { const ws = VI().w[typ]; if (!ws?.length) return null; const f = ws[viWeekIdx(mon) % ws.length], it = f.i[ni] || [];
+  return { f: f.f, h: f.h, idee: it[0] || "", hook: it[1] || f.k || "" }; };
+const tName = k => (VI().typen.find(t => t[0] === k) || [, k])[1];
+const nName = k => (VI().nischen.find(t => t[0] === k) || [, k])[1];
+const myAbg = (mon = thisMon()) => KR.abg.find(a => a.email === myMail() && a.week === mon) || (preview() ? storeGet("ldb-via-" + mon) : null);
+function viQuizHint(){
+  const q = (S.qres || []).filter(r => r.creator_email === myMail()), vt = q.find(r => r.quiz === "video"), ni = q.find(r => r.quiz === "nische");
+  return { typ: vt?.result || null, ni: ni?.result || null };
+}
+function viView(){
+  if (!viStarted() && !isLead()) return `<div class="stack"><span class="eyebrow">Ab Montag, ${dShort(VI().start)}</span><h1>Videoidee der <em>Woche</em></h1><p class="muted">Ab Montag bekommst du hier jede Woche eine Videoidee, genau passend zu deinem Video-Typ und deiner Nische.</p></div>`;
+  const w = viWahl(), hint = viQuizHint();
+  if (!w) {
+    const s = KR.vSel; if (!s.typ && hint.typ && VI().w[hint.typ]) s.typ = hint.typ; if (!s.ni && hint.ni) s.ni = hint.ni;
+    return `<div class="stack"><span class="eyebrow">Diese Woche · ${dShort(thisMon())}–${dShort(addDays(thisMon(), 6))}</span><h1>Videoidee der <em>Woche</em></h1>
+      <p class="muted" style="margin:0">Wähle deinen Video-Typ und deine Nische. Du bekommst genau eine Idee dafür. Die Wahl gilt die ganze Woche, nächsten Montag wählst du neu.</p></div>
+      <div class="panel stack"><b>1. Dein Video-Typ</b>${hint.typ ? "" : `<p class="muted" style="margin:0;font-size:12.5px">Tipp: Das Quiz <button class="linkbtn" data-qz="video">„Welcher Video-Typ bist du?“</button> verrät dir deinen Typ.</p>`}
+      <div class="kr-pick">${VI().typen.map(([k, n]) => `<button class="chip ${s.typ === k ? "on" : ""}" data-krtyp="${k}">${n}${hint.typ === k ? " ★" : ""}</button>`).join("")}</div>
+      <b>2. Deine Nische</b>
+      <div class="kr-pick">${VI().nischen.map(([k, n]) => `<button class="chip ${s.ni === k ? "on" : ""}" data-krni="${k}">${n}${hint.ni === k ? " ★" : ""}</button>`).join("")}</div>
+      <button class="btn gold" id="kr-vi-go" ${s.typ && s.ni ? "" : "disabled"}>${ic("i-bulb")} Idee für diese Woche zeigen</button></div>`;
+  }
+  const id = viIdea(w.typ, w.nische), a = myAbg();
+  return `<div class="stack"><span class="eyebrow">${esc(tName(w.typ))} · ${esc(nName(w.nische))}</span><h1>Videoidee der <em>Woche</em></h1></div>
+    <div class="panel stack kr-idea"><span class="kr-fmt">${esc(id.f)}</span><h2>${esc(id.idee)}</h2>
+    ${id.hook ? `<p class="kr-hook">Hook: „${esc(id.hook)}“</p>` : ""}<p class="muted" style="margin:0"><b>So geht's:</b> ${esc(id.h)}</p>
+    <p class="kr-tip"><b>Tipp für diese Woche:</b> ${esc(VI().tipp)}</p></div>
+    <div class="panel stack"><b>${ic("i-tiktok")} Video gepostet? Reich es ein</b>
+    ${a ? `<p style="margin:0">${a.status === "ok" ? `✅ Genehmigt, du hast <b>15 EP</b> bekommen.${a.votw ? " 🏆 Und es ist das <b>Video der Woche</b>!" : ""}` : a.status === "nein" ? `❌ Leider nicht genehmigt${a.reason ? `: ${esc(a.reason)}` : "."} Du kannst einen neuen Link einreichen.` : "⏳ Eingereicht, die Leitung schaut es sich an."}</p>
+      <a class="muted" href="${esc(a.link)}" target="_blank" rel="noopener">${esc(a.link)}</a>` : `<p class="muted" style="margin:0">Wenn die Leitung dein Video freigibt, bekommst du 15 EP.</p>`}
+    ${!a || a.status === "nein" ? `<input id="kr-vi-link" type="url" inputmode="url" placeholder="https://www.tiktok.com/@du/video/…"><button class="btn" id="kr-vi-send">Einreichen</button>` : ""}</div>`;
+}
+
+/* ---------- Video-Feedback (Creator → eigener Manager) ---------- */
+const myFb = () => KR.fb.filter(f => f.email === myMail());
+function fbView(){
+  const list = myFb();
+  return `<div class="stack"><span class="eyebrow">Für dich vom Manager</span><h1>Video-<em>Feedback</em></h1>
+    <p class="muted" style="margin:0">Schick deinem Manager den Link zu einem deiner TikTok-Videos. Du bekommst eine kurze Rückmeldung, was gut ist und was du besser machen kannst.</p></div>
+    <div class="panel stack"><input id="kr-fb-link" type="url" inputmode="url" placeholder="https://www.tiktok.com/@du/video/…">
+    <input id="kr-fb-note" maxlength="300" placeholder="Worauf soll dein Manager achten? (optional)"><button class="btn gold" id="kr-fb-send">${ic("i-share")} An meinen Manager schicken</button></div>
+    ${list.length ? `<div class="sec"><span>Deine Videos</span></div>${list.map(f => `<div class="panel stack kr-fb"><a href="${esc(f.link)}" target="_blank" rel="noopener">${esc(f.link)}</a>${f.note ? `<small class="muted">Deine Frage: ${esc(f.note)}</small>` : ""}
+      ${f.feedback ? `<div class="kr-fbt"><b>Feedback:</b> ${esc(f.feedback)}</div>` : `<small class="muted">⏳ Wartet auf Feedback</small>`}</div>`).join("")}` : ""}`;
+}
+function mfbView(){
+  const open = KR.fb.filter(f => !f.feedback), done = KR.fb.filter(f => f.feedback).slice(0, 20);
+  const row = f => `<div class="panel stack kr-fb"><b>${esc(hOf(f.email))}</b><a href="${esc(f.link)}" target="_blank" rel="noopener">${esc(f.link)}</a>${f.note ? `<small class="muted">Frage: ${esc(f.note)}</small>` : ""}
+    ${f.feedback ? `<div class="kr-fbt">${esc(f.feedback)}</div>` : `<textarea data-krfbt="${f.id}" rows="3" maxlength="1000" placeholder="Was ist gut? Was kann besser werden? (Hook, Länge, Licht, Ton …)"></textarea>
+    <label class="kr-same"><input type="checkbox" data-krshare="${f.id}"> Auch in der Lounge teilen (mit @Name und Feedback)</label><button class="btn small" data-krfbsend="${f.id}">Feedback senden</button>`}</div>`;
+  return `<div class="stack"><span class="eyebrow">Deine Creator</span><h1>Video-<em>Feedback</em></h1><p class="muted" style="margin:0">Kurz und ehrlich: eine Sache, die gut ist, und eine, die besser werden kann.</p></div>
+    ${open.length ? open.map(row).join("") : `<p class="muted">Gerade wartet niemand auf Feedback.</p>`}
+    ${done.length ? `<div class="sec"><span>Schon beantwortet</span></div>${done.map(row).join("")}` : ""}`;
+}
+
+/* ---------- Leitung: Videoideen prüfen, Video der Woche, Trend der Woche ---------- */
+function leadView(){
+  const t = trend() || {}, mon = thisMon(), open = KR.abg.filter(a => a.status === "offen"), wk = KR.abg.filter(a => a.status === "ok" && a.week === mon), votw = KR.abg.find(a => a.votw && a.week === mon);
+  const ab = a => `<div class="panel stack kr-fb"><b>${esc(hOf(a.email))}</b><small class="muted">${esc(tName(a.typ))} · ${esc(nName(a.nische))} · Woche ab ${dShort(a.week)}</small>
+    ${a.typ && a.nische ? `<small class="muted">Idee: ${esc(viIdea(a.typ, a.nische, a.week)?.idee || "")}</small>` : ""}
+    <a href="${esc(a.link)}" target="_blank" rel="noopener">${esc(a.link)}</a>
+    ${a.status === "offen" ? `<input data-krreason="${a.id}" maxlength="300" placeholder="Grund, falls abgelehnt (optional)"><div class="actions"><button class="btn small" data-krok="${a.id}">✓ Genehmigen (15 EP)</button><button class="btn ghost small" data-krno="${a.id}">Ablehnen</button></div>`
+      : `<div class="actions">${a.votw ? `<span class="chip gold">🏆 Video der Woche</span>` : `<button class="btn ghost small" data-krvotw="${a.id}">🏆 Zum Video der Woche machen</button>`}</div>`}</div>`;
+  return `<div class="stack"><span class="eyebrow">Leitung</span><h1>Videos &amp; <em>Trends</em></h1></div>
+    <div class="panel stack"><b>${ic("i-fire")} Trend der Woche</b><p class="muted" style="margin:0">Erscheint bei allen Creatorn auf dem Start, eine Woche lang ab dem gewählten Montag. Nur Formate oder Sounds mit „Approved for business use“.</p>
+    <label class="f">Ab Montag<input type="date" id="kr-tr-wk" value="${esc(t.wk || (dayIdx() === 0 ? mon : nextMon()))}"></label>
+    <label class="f">Titel<input id="kr-tr-t" maxlength="60" value="${esc(t.t || "")}" placeholder="z. B. „Ich als …“-Format"></label>
+    <label class="f">So geht's<textarea id="kr-tr-x" rows="4" maxlength="600" placeholder="Was ist der Trend und wie machen Creator ihn nach?">${esc(t.x || "")}</textarea></label>
+    <label class="f">Beispielvideo (TikTok-Link)<input id="kr-tr-l" type="url" value="${esc(t.l || "")}" placeholder="https://www.tiktok.com/@…/video/…"></label>
+    <div class="actions"><button class="btn" id="kr-tr-save">Speichern</button>${t.t ? `<button class="btn ghost small" id="kr-tr-del">Entfernen</button>` : ""}</div></div>
+    <div class="sec"><span>Videoidee der Woche: zu prüfen (${open.length})</span></div>${open.length ? open.map(ab).join("") : `<p class="muted">Nichts offen.</p>`}
+    <div class="sec"><span>Genehmigt diese Woche${votw ? " · Video der Woche gewählt ✓" : ""}</span></div>${wk.length ? wk.map(ab).join("") : `<p class="muted">Noch keine.</p>`}`;
+}
+window.krLeadCard = () => {
+  if (!isLead() || KR.noUpd) return "";
+  const n = KR.abg.filter(a => a.status === "offen").length, tr = trendNow() || (trend() && trend().wk > today() ? trend() : null);
+  return `<button class="drow panel" data-tab="kr" data-krv="lead"><b>${n || "🎬"}</b><span>Videos &amp; Trends${n ? ": Videoideen prüfen" : ""}<small class="muted" style="display:block">${tr ? "Trend der Woche steht ✓" : "Trend der Woche fehlt noch"}</small></span>${ic("i-chev")}</button>`;
+};
+window.krMgrOpen = () => KR.noUpd ? 0 : KR.fb.filter(f => !f.feedback).length;
+
+/* ---------- Karten auf dem Creator-Start ---------- */
+window.krStart = () => {
+  if (!isCreator() || (KR.noUpd && !preview())) return "";
+  const w = viWahl(), tr = trendNow(), fbNew = myFb().filter(f => f.feedback && !storeGet("ldb-fbseen-" + f.id)).length;
+  const lcs = lcState(), lcN = (lcs.sel || []).length;
+  const cards = [
+    `<button class="dcard" data-tab="kr" data-krv="lc"><span class="dic">${ic("i-check")}</span><b>Ich gehe gleich live</b><small>${lcN ? "Live-Check läuft" : "Live-Check"}</small></button>`,
+    `<button class="dcard" data-tab="kr" data-krv="vi"><span class="dic">${ic("i-bulb")}</span><b>Videoidee der Woche</b><small>${!viStarted() ? "ab " + dShort(VI().start) : w ? (myAbg()?.status === "ok" ? "Erledigt ✓" : "Deine Idee ansehen") : "Typ + Nische wählen"}</small></button>`,
+    tr ? `<button class="dcard" data-krtrend="1"><span class="dic">${ic("i-fire")}</span><b>Trend der Woche</b><small>${esc(tr.t)}</small></button>` : "",
+    `<button class="dcard" data-tab="kr" data-krv="fb"><span class="dic">${ic("i-play")}</span><b>Video-Feedback</b><small>${fbNew ? fbNew + " neue Rückmeldung" : "Video an Manager"}</small>${fbNew ? `<i class="dot">${fbNew}</i>` : ""}</button>`
+  ].filter(Boolean);
+  return wpCard() + `<div class="daily kr-daily">${cards.join("")}</div>`;
+};
+function trendSheet(){
+  const t = trendNow(); if (!t) return;
+  sheet(`<div class="sh"><span class="eyebrow">Trend der Woche</span><h2>${esc(t.t)}</h2></div><p class="soft" style="white-space:pre-line">${esc(t.x || "")}</p>
+    ${t.l ? `<a class="btn" href="${esc(t.l)}" target="_blank" rel="noopener">${ic("i-tiktok")} Beispielvideo ansehen</a>` : ""}
+    <p class="muted" style="margin:0;font-size:12.5px">Nutze nur den erlaubten Sound aus dem Beispiel oder deinen eigenen Ton.</p>`);
+}
+
+/* ---------- Video der Woche (Erfolge-Wand) ---------- */
+window.krVotwCard = () => {
+  const v = (KR.votw || [])[0]; if (!v || addDays(v.week, 14) <= today()) return "";
+  return `<div class="panel stack kr-votw"><span class="eyebrow">🏆 Video der Woche · ${dShort(v.week)}</span><b>@${esc(L.cleanH(v.handle || ""))}</b>
+    <small class="muted">${esc(tName(v.typ || ""))}${v.nische ? " · " + esc(nName(v.nische)) : ""}</small><a class="btn small" href="${esc(v.link)}" target="_blank" rel="noopener">${ic("i-tiktok")} Video ansehen</a></div>`;
+};
+
+/* ---------- Abzeichen ---------- */
+window.krBadges = email => {
+  if (KR.noUpd) return [];
+  const own = email === myMail(), staff = S.me?.role !== "creator";
+  if (!own && !staff) return [];
+  const a = KR.abg.filter(x => x.email === email), ok = a.filter(x => x.status === "ok").length;
+  return [
+    { ic: "i-play", t: "Erstes Video eingereicht", on: a.length > 0, how: "Reich deine erste Videoidee der Woche als TikTok-Link ein." },
+    { ic: "i-trophy", t: "Video der Woche", on: a.some(x => x.votw), how: "Die Leitung wählt jede Woche ein eingereichtes Video zum Video der Woche." },
+    { ic: "i-bulb", t: "10 Videoideen umgesetzt", on: ok >= 10, how: `Setz 10 Videoideen der Woche um, die genehmigt werden (insgesamt, nicht am Stück). Stand: ${ok} von 10.` }
+  ];
+};
+
+/* ---------- Ansicht ---------- */
+window.krView = () => {
+  if (KR.noUpd && !preview()) return `<div class="panel"><p class="muted" style="margin:0">Diese Funktion ist gleich da. Die Leitung muss noch ein Update ausführen.</p></div>`;
+  const v = KR.v;
+  const html = v === "wp" ? wpView() : v === "lc" ? lcView() : v === "vi" ? viView() : v === "fb" ? fbView() : v === "mfb" ? mfbView() : v === "lead" ? leadView() : "";
+  if (v === "wp" && KR.step === 2) setTimeout(paintPreviews, 0);
+  if (v === "fb") myFb().forEach(f => f.feedback && storeSet("ldb-fbseen-" + f.id, 1));
+  return html || `<p class="muted">Nichts zu sehen.</p>`;
+};
+
+/* ---------- Klicks ---------- */
+document.addEventListener("click", e => { const t = e.target.closest?.("[data-krv]"); if (t) KR.v = t.dataset.krv; }, true);
+document.addEventListener("click", async e => {
+  const el = e.target.closest?.("button, label, input"); if (!el) return;
+  const d = el.dataset || {};
+  if (d.krwp) return wpOpen(d.krwp);
+  if (d.krtrend) return trendSheet();
+  if (d.krimg) { const r = wpRow(d.krimg); if (r) wpImage({ week: r.week, days: r.days, look: r.look || "a" }).catch(fail); return; }
+  if (d.krdone) { const r = wpRow(thisMon()); if (!r) return; const done = new Set(r.done || []); done.add(d.krdone);
+    const row = { ...r, done: [...done] }; if (await wpSave(row)) { L.confetti?.(); toast("Stark! Live abgehakt."); L.render(true); } return; }
+  if (d.krcopy) { const r = wpRow(thisMon()); if (!r) return; const row = { week: nextMon(), days: r.days, look: r.look || "a", done: [] };
+    if (await wpSave(row)) { toast("Nächste Woche ist geplant."); L.render(true); } return; }
+  const D = KR.draft;
+  if (d.krweek && D) { D.week = d.krweek; L.render(true); return; }
+  if (d.krday && D) { if (D.days[d.krday]) delete D.days[d.krday]; else { const any = Object.values(D.days)[0]; D.days[d.krday] = { t: any?.t || "20:00" }; } L.render(true); return; }
+  if (d.kropen && D) { KR.open = KR.open === d.kropen ? null : d.kropen; L.render(true); return; }
+  if (d.krchip && D) { const x = D.days[d.krchip]; if (x) x.p = x.p === d.v ? "" : d.v; L.render(true); return; }
+  if (d.krstep && D) { KR.step = +d.krstep; KR.open = null; L.render(); scrollTo(0, 0); return; }
+  if (d.krlook && D) { D.look = d.krlook; document.querySelectorAll("[data-krlook]").forEach(b => b.classList.toggle("on", b.dataset.krlook === d.krlook)); return; }
+  if (el.id === "kr-wp-save" || el.id === "kr-wp-only") { if (!D) return; el.disabled = true;
+    const ok = await wpSave({ week: D.week, days: D.days, look: D.look, done: D.done || [] }); el.disabled = false; if (!ok) return;
+    if (el.id === "kr-wp-save") await wpImage(D).catch(fail); toast("Wochenplan gespeichert."); KR.draft = null; KR.v = ""; S.tab = "start"; L.render(); scrollTo(0, 0); return; }
+  /* Live-Check */
+  if (d.krart) { const s = lcState(); s.sel = s.sel.includes(d.krart) ? s.sel.filter(x => x !== d.krart) : s.sel.concat(d.krart); lcPut(s); L.render(true); return; }
+  if (d.krall) { const s = lcState(), all = LC().basis.every((_, i) => s.done["b" + i]); LC().basis.forEach((_, i) => { s.done["b" + i] = !all; }); lcPut(s); L.render(true); return; }
+  /* Videoidee */
+  if (d.krtyp) { KR.vSel.typ = d.krtyp; L.render(true); return; }
+  if (d.krni) { KR.vSel.ni = d.krni; L.render(true); return; }
+  if (el.id === "kr-vi-go") { const s = KR.vSel; if (!s.typ || !s.ni) return; el.disabled = true;
+    if (preview()) storeSet("ldb-viw-" + thisMon(), { email: myMail(), week: thisMon(), typ: s.typ, nische: s.ni });
+    else { const r = await L.sb.from("vi_wahl").insert({ email: myMail(), week: thisMon(), typ: s.typ, nische: s.ni }).select().single();
+      if (r.error) { el.disabled = false; return fail(r.error); } KR.wahl.push(r.data); }
+    L.render(); scrollTo(0, 0); return; }
+  if (el.id === "kr-vi-send") { const link = ($("#kr-vi-link")?.value || "").trim(); if (!isTT(link)) return toast("Bitte einen TikTok-Link einfügen (https://www.tiktok.com/…)."); el.disabled = true;
+    if (preview()) { storeSet("ldb-via-" + thisMon(), { email: myMail(), week: thisMon(), link, status: "offen" }); toast("In der Vorschau wird nichts gespeichert."); L.render(true); return; }
+    const old = myAbg(), r = old ? await L.sb.from("vi_abgaben").update({ link }).eq("id", old.id).select().single() : await L.sb.from("vi_abgaben").insert({ email: myMail(), week: thisMon(), link }).select().single();
+    if (r.error) { el.disabled = false; return fail(r.error); }
+    KR.abg = KR.abg.filter(a => a.id !== r.data.id).concat(r.data); toast("Eingereicht! Die Leitung schaut es sich an."); L.render(true); return; }
+  /* Video-Feedback */
+  if (el.id === "kr-fb-send") { const link = ($("#kr-fb-link")?.value || "").trim(), note = ($("#kr-fb-note")?.value || "").trim();
+    if (!isTT(link)) return toast("Bitte einen TikTok-Link einfügen (https://www.tiktok.com/…).");
+    if (preview()) return toast("In der Vorschau wird nichts gespeichert.");
+    el.disabled = true; const r = await L.sb.from("video_feedback").insert({ email: myMail(), link, note: note || null }).select().single();
+    if (r.error) { el.disabled = false; return fail(r.error); } KR.fb.unshift(r.data); toast("Geschickt! Dein Manager meldet sich."); L.render(true); return; }
+  if (d.krfbsend) { const id = d.krfbsend, txt = (document.querySelector(`[data-krfbt="${id}"]`)?.value || "").trim(), share = document.querySelector(`[data-krshare="${id}"]`)?.checked;
+    if (txt.length < 3) return toast("Bitte ein kurzes Feedback schreiben."); el.disabled = true;
+    const r = await L.sb.from("video_feedback").update({ feedback: txt, shared: !!share }).eq("id", id).select().single();
+    if (r.error) { el.disabled = false; return fail(r.error); }
+    KR.fb = KR.fb.map(f => f.id === id ? r.data : f);
+    if (share) { const c = await L.sb.from("chat_msgs").insert({ body: `🎬 Video-Feedback für ${hOf(r.data.email)}: ${txt}\n${r.data.link}`.slice(0, 1000) }); if (c.error) console.warn(c.error); }
+    toast("Feedback gesendet."); L.render(true); return; }
+  /* Leitung */
+  if (d.krok || d.krno) { const id = d.krok || d.krno, reason = (document.querySelector(`[data-krreason="${id}"]`)?.value || "").trim(); el.disabled = true;
+    const r = await L.sb.from("vi_abgaben").update(d.krok ? { status: "ok" } : { status: "nein", reason: reason || null }).eq("id", id).select().single();
+    if (r.error) { el.disabled = false; return fail(r.error); } KR.abg = KR.abg.map(a => a.id === id ? r.data : a); toast(d.krok ? "Genehmigt, 15 EP vergeben." : "Abgelehnt."); L.render(true); return; }
+  if (d.krvotw) { const a = KR.abg.find(x => x.id === d.krvotw); if (!a) return; el.disabled = true;
+    const prev = KR.abg.find(x => x.votw && x.week === a.week && x.id !== a.id);
+    if (prev) { const p = await L.sb.from("vi_abgaben").update({ votw: false }).eq("id", prev.id).select().single(); if (!p.error) KR.abg = KR.abg.map(x => x.id === prev.id ? p.data : x); }
+    const r = await L.sb.from("vi_abgaben").update({ votw: true }).eq("id", a.id).select().single();
+    if (r.error) { el.disabled = false; return fail(r.error); } KR.abg = KR.abg.map(x => x.id === a.id ? r.data : x);
+    const vo = await L.sb.rpc("video_der_woche"); if (!vo.error) KR.votw = vo.data || []; toast("Video der Woche gewählt. Es steht jetzt auf der Erfolge-Wand."); L.render(true); return; }
+  if (el.id === "kr-tr-save" || el.id === "kr-tr-del") {
+    const del = el.id === "kr-tr-del", t = { wk: mondayOf($("#kr-tr-wk")?.value || nextMon()), t: ($("#kr-tr-t")?.value || "").trim(), x: ($("#kr-tr-x")?.value || "").trim(), l: ($("#kr-tr-l")?.value || "").trim() };
+    if (!del && (t.t.length < 3 || t.x.length < 10)) return toast("Bitte Titel und Erklärung ausfüllen.");
+    if (!del && t.l && !isTT(t.l)) return toast("Der Beispiel-Link muss ein TikTok-Link sein.");
+    el.disabled = true; const v = del ? null : JSON.stringify(t);
+    const r = await L.sb.from("settings").upsert({ key: "trend_woche", value: v }, { onConflict: "key" }); el.disabled = false;
+    if (r.error) return fail(r.error); S.settings.trend_woche = v; toast(del ? "Trend entfernt." : `Gespeichert. Sichtbar ab ${dShort(t.wk)}.`); L.render(true); return; }
+});
+document.addEventListener("change", async e => {
+  const el = e.target, d = el.dataset || {}, D = KR.draft;
+  if (d.krtime && D) { const x = D.days[d.krtime]; if (!x) return; x.t = el.value || "20:00";
+    if ($("#kr-same")?.checked) { Object.values(D.days).forEach(v => { v.t = x.t; }); L.render(true); } return; }
+  if (el.id === "kr-same" && el.checked && D) { const f = Object.values(D.days)[0]; if (f) Object.values(D.days).forEach(v => { v.t = f.t; }); L.render(true); setTimeout(() => { const c = $("#kr-same"); if (c) c.checked = true; }); return; }
+  if (d.krck) { const s = lcState(); s.done[d.krck] = el.checked; lcPut(s); el.closest(".kr-ck")?.classList.toggle("done", el.checked); return; }
+  if (d.krlen) { const s = lcState(); s.len = +el.value; lcPut(s); L.render(true); return; }
+});
+document.addEventListener("input", e => { const el = e.target, d = el.dataset || {}, D = KR.draft;
+  if (d.krplan && D && D.days[d.krplan]) D.days[d.krplan].p = el.value.slice(0, 28); });
+})();
+/* Zeilen für „Zu erledigen“ bei Manager und Leitung */
+window.krTodo = () => { const K = window.KR; if (!K || K.noUpd) return [];
+  const out = [['data-tab="kr" data-krv="mfb"', "Video-Feedback geben", K.fb.filter(f => !f.feedback).length]];
+  if (window.LDA_LIB.S.real?.role === "lead" && !window.LDA_LIB.S.viewAs) out.push(['data-tab="kr" data-krv="lead"', "Videoideen prüfen", K.abg.filter(a => a.status === "offen").length]);
+  return out; };
