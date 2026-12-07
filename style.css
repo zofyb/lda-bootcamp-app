@@ -2150,3 +2150,4 @@ html[data-look="mn"] .ldr .ll{display:block}
 .bt-pick{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
 .bt-pick .f{margin:0}
 .bt-pick select{width:100%}
+.bt-wa textarea{width:100%;min-height:220px;resize:vertical;font:inherit;font-size:14px;line-height:1.45;padding:12px;border-radius:12px;background:rgba(0,0,0,.25);color:inherit;border:1px solid rgba(255,255,255,.12);box-sizing:border-box}

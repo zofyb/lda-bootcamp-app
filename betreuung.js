@@ -195,9 +195,26 @@ function lekView(e){
     <div class="panel stack"><span class="lvbar"><i style="width:${Math.round(s.doneN / Math.max(1, s.order.length) * 100)}%"></i></span>
     ${c.items.map(([id, t]) => { const v = st(id);
       return `<div class="gi ${v || ""}"><span>${esc(t)}</span><span class="gbtns"><button class="gb ${v === "done" ? "on" : ""}" data-gset="${id}" data-gst="done" data-who="${esc(e)}" aria-label="besprochen">✓</button><button class="gb k ${v === "known" ? "on" : ""}" data-gset="${id}" data-gst="known" data-who="${esc(e)}" aria-label="wusste es schon">★</button></span></div>`; }).join("")}</div>
+    ${waBox(c.id, e)}
     <div class="bt-actions"><button class="btn gold" data-btok="${esc(e)}">${ic("i-check")} Lektion erledigt · +${PTS.lektion}</button>
       <div class="bt-two"><button class="btn ghost" data-btlater="${esc(e)}">Auf morgen</button><button class="btn ghost" data-btskip="${esc(e)}">Überspringen</button></div></div>`;
 }
+
+/* Fertige WhatsApp-Nachricht zur Lektion (lektion-wa.js): bearbeitbar, kopieren oder direkt in WhatsApp öffnen */
+function waBox(id, e){
+  const t = (window.LDA_LEKTION_WA || {})[id]; if (!t) return "";
+  const gaps = /\[[^\]]+\]/.test(t);
+  return `<div class="panel stack bt-wa"><span class="eyebrow">WhatsApp-Nachricht an ${esc(hOf(e))}</span>
+    <small class="muted">Die wichtigsten Punkte dieser Lektion zum Verschicken. Du kannst den Text hier noch ändern.${gaps ? " <b>Ergänze vorher die Stellen in [eckigen Klammern].</b>" : ""}</small>
+    <textarea id="bt-wa" rows="9">${esc(t)}</textarea>
+    <div class="bt-two"><button class="btn ghost" data-btwacopy="1">${ic("i-list")} Kopieren</button><button class="btn ghost" data-btwaopen="1">${ic("i-chat")} WhatsApp</button></div></div>`;
+}
+async function waCopy(){
+  const a = $("#bt-wa"); if (!a) return;
+  try { await navigator.clipboard.writeText(a.value); toast("Nachricht kopiert. Jetzt in WhatsApp einfügen."); }
+  catch { a.select(); document.execCommand?.("copy"); toast("Nachricht markiert. Bitte kopieren."); }
+}
+const waOpen = () => { const a = $("#bt-wa"); if (a) window.open("https://wa.me/?text=" + encodeURIComponent(a.value), "_blank", "noopener"); };
 
 /* ---------- Speichern ---------- */
 async function savePlan(){
@@ -240,7 +257,7 @@ function confirmDel(e){ if (BT._del === e) { BT._del = null; return true; } BT._
 /* ---------- Klicks ---------- */
 document.addEventListener("click", e => { const t = e.target.closest?.("[data-btv]"); if (t) BT.v = t.dataset.btv; }, true);
 document.addEventListener("click", async e => {
-  const t = e.target.closest?.("[data-btgo],[data-btedit],[data-btlek],[data-btback],[data-btwd],[data-btup],[data-btdn],[data-btrm],[data-btadd],[data-btsave],[data-btdel],[data-btok],[data-btskip],[data-btlater],[data-btself]");
+  const t = e.target.closest?.("[data-btgo],[data-btedit],[data-btlek],[data-btback],[data-btwd],[data-btup],[data-btdn],[data-btrm],[data-btadd],[data-btsave],[data-btdel],[data-btok],[data-btskip],[data-btlater],[data-btself],[data-btwacopy],[data-btwaopen]");
   if (!t) return; const d = t.dataset; e.preventDefault();
   if (BT.f && $("#bt-start")) BT.f.start = $("#bt-start").value || BT.f.start;
   if (d.btgo) return go("");
@@ -253,6 +270,8 @@ document.addEventListener("click", async e => {
   if (d.btok) return lekSet(d.btok, "ok");
   if (d.btskip) return lekSet(d.btskip, "skip");
   if (d.btlater) return later(d.btlater);
+  if (d.btwacopy) return waCopy();
+  if (d.btwaopen) return waOpen();
   const f = BT.f; if (!f) return;
   if (d.btwd != null) { const i = +d.btwd, need = Math.max(1, needDays(f.n, f.iv)); if (f.tage.has(i)) f.tage.delete(i); else { f.tage.add(i); while (f.tage.size > need) f.tage.delete([...f.tage][0]); } }
   if (d.btup != null) { const i = +d.btup; if (i > 0) [f.order[i - 1], f.order[i]] = [f.order[i], f.order[i - 1]]; }
