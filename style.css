@@ -2143,3 +2143,7 @@ html[data-look="mn"] .ldr .ll{display:block}
 .bt-intro{gap:10px;margin-bottom:16px}
 .bt-form{gap:18px;margin-top:4px}
 .bt-q{display:flex;flex-direction:column;gap:10px}
+.bt-intro{margin-top:14px}
+.bt-actions{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+.bt-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bt-two .btn{width:100%;margin:0}

@@ -178,14 +178,13 @@ function lekView(e){
   const s = planState(p), c = chap(s.next);
   if (!c) return `<div class="panel"><h2>Plan fertig 🎉</h2><p class="muted" style="margin:0">Alle Lektionen mit ${esc(hOf(e))} sind durch.</p></div><button class="btn ghost" data-btback="1">Zurück</button>`;
   const st = id => L.guideStat?.(e, id);
-  return `<div class="stack"><span class="eyebrow">Lektion ${s.doneN + 1} von ${s.order.length} · ${esc(hOf(e))}</span><h1>${esc(c.title)}</h1>
+  return `<div class="stack bt-intro"><span class="eyebrow">Lektion ${s.doneN + 1} von ${s.order.length} · ${esc(hOf(e))}</span><h1>${esc(c.title)}</h1>
     <p class="muted" style="margin:0">Geh die Punkte mit ${esc(hOf(e))} durch, im Gespräch, per Sprachnachricht oder Video-Call. Hak ab, was besprochen ist (★ = wusste es schon).</p></div>
     <div class="panel stack"><span class="lvbar"><i style="width:${Math.round(s.doneN / Math.max(1, s.order.length) * 100)}%"></i></span>
     ${c.items.map(([id, t]) => { const v = st(id);
       return `<div class="gi ${v || ""}"><span>${esc(t)}</span><span class="gbtns"><button class="gb ${v === "done" ? "on" : ""}" data-gset="${id}" data-gst="done" data-who="${esc(e)}" aria-label="besprochen">✓</button><button class="gb k ${v === "known" ? "on" : ""}" data-gset="${id}" data-gst="known" data-who="${esc(e)}" aria-label="wusste es schon">★</button></span></div>`; }).join("")}</div>
-    <button class="btn gold" data-btok="${esc(e)}">${ic("i-check")} Lektion erledigt · +${PTS.lektion}</button>
-    <div class="bt-bt"><button class="btn ghost small" data-btlater="${esc(e)}">Auf morgen verschieben</button><button class="btn ghost small" data-btskip="${esc(e)}">Überspringen</button></div>
-    <button class="btn ghost" data-btback="1">Zurück</button>`;
+    <div class="bt-actions"><button class="btn gold" data-btok="${esc(e)}">${ic("i-check")} Lektion erledigt · +${PTS.lektion}</button>
+      <div class="bt-two"><button class="btn ghost" data-btlater="${esc(e)}">Auf morgen</button><button class="btn ghost" data-btskip="${esc(e)}">Überspringen</button></div></div>`;
 }
 
 /* ---------- Speichern ---------- */
