@@ -18,7 +18,7 @@ window.LDA_QUIZZES = [
       tip:"Stell neuen Zuschauern eine offene Frage. Wer einmal antwortet, bleibt länger." },
     { key:"entertainer", emoji:"🎭", name:"Der Entertainer", short:"Du bist die Show.",
       text:"Bei dir ist immer was los. Du bringst Leute zum Lachen, hast spontane Ideen und machst aus jedem Live ein Erlebnis.",
-      mech:["Challenges: Geschenk = Aufgabe","Glücksrad und Abstimmungen","Spiele mit den Zuschauern","Motto-Lives"],
+      mech:["Challenges: Geschenk = Aufgabe","Abstimmungen im Chat","Spiele mit den Zuschauern","Motto-Lives"],
       tip:"Plan jedes Live um einen Höhepunkt herum und kündige ihn am Anfang an." },
     { key:"gamer", emoji:"🎮", name:"Der Gamer", short:"Dein Spielfeld ist das Game.",
       text:"Du zockst gern und gut und lässt andere daran teilhaben. Deine Zuschauer feiern deine Skills und wollen mitfiebern.",
