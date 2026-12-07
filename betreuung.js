@@ -128,7 +128,7 @@ window.btStart = () => {
   demoChk();
   if (BT.noUpd && !window.__DEMO) return "";
   const without = myCreators().filter(c => !planOf(c.email));
-  const setup = without.length ? `<button class="panel bt-setup" data-btgo="1"><span class="bt-ic">${ic("i-cal")}</span><span><b>Betreuungsplan einrichten</b><small class="muted">${without.length} ${without.length === 1 ? "Creator hat" : "Creator haben"} noch keinen Plan. Dein persönliches Mini-Bootcamp für jeden.</small></span>${ic("i-chev")}</button>` : "";
+  const setup = without.length ? `<button class="panel bt-setup" data-btgo="1"><span class="bt-ic">${ic("i-cal")}</span><span><b>Betreuungsplan einrichten</b><small class="muted">${without.length} ${without.length === 1 ? "Creator hat" : "Creator haben"} noch keinen Plan. Strukturiert betreuen und jeden Schritt für Schritt voranbringen.</small></span>${ic("i-chev")}</button>` : "";
   return tpCard() + setup;
 };
 
@@ -141,12 +141,12 @@ window.btView = () => {
   if (BT.v.startsWith("lek:")) return lekView(BT.v.slice(4));
   const cs = myCreators().sort((a, b) => hOf(a.email).localeCompare(hOf(b.email)));
   const row = c => { const p = planOf(c.email);
-    if (!p) return `<div class="bt-row"><span><b>${esc(hOf(c.email))}</b><small class="muted">Noch kein Plan</small></span><button class="btn small gold" data-btedit="${esc(c.email)}">Einrichten</button></div>`;
+    if (!p) return `<div class="bt-row"><span style="flex:1"><b>${esc(hOf(c.email))}</b><small class="muted">Noch kein Plan</small></span><button class="btn small gold" data-btedit="${esc(c.email)}">Einrichten</button></div>`;
     const s = planState(p), n = s.order.length, pct = n ? Math.round(s.doneN / n * 100) : 0;
     return `<div class="bt-row"><span style="flex:1"><b>${esc(hOf(c.email))}</b><small class="muted">${s.fertig ? "Plan fertig 🎉" : `${s.doneN} von ${n} Lektionen · nächste: ${esc(chap(s.next)?.title || "")}, ${s.due <= today() ? "heute" : dShort(s.due)}`}</small>
       <span class="lvbar"><i style="width:${pct}%"></i></span></span><span class="bt-bt">${!s.fertig && s.due <= today() ? `<button class="btn small" data-btlek="${esc(c.email)}">Lektion</button>` : ""}<button class="btn ghost small" data-btedit="${esc(c.email)}">Ändern</button></span></div>`; };
   return `<div class="stack"><span class="eyebrow">Betreuung</span><h1>Dein <em>Betreuungsplan</em></h1>
-    <p class="muted" style="margin:0">Ein persönliches Mini-Bootcamp für jeden Creator. Du legst Rhythmus und Themen fest, die App sagt dir, wann welche Lektion dran ist. Jede Lektion bringt ${PTS.lektion} Punkte, ein fertiger Plan ${PTS.fertig} extra.</p></div>
+    <p class="muted" style="margin:0">Für eine feste, strukturierte Betreuung: Du legst Rhythmus und Themen fest, die App sagt dir, wann welche Lektion dran ist. So bringst du jeden Creator Schritt für Schritt voran. Jede Lektion bringt ${PTS.lektion} Punkte, ein fertiger Plan ${PTS.fertig} extra.</p></div>
     <div class="panel stack bt-list">${cs.length ? cs.map(row).join("") : `<p class="muted" style="margin:0">Dir sind noch keine Creator zugeordnet.</p>`}</div>`;
 };
 function defOrder(e){
