@@ -2140,3 +2140,6 @@ html[data-look="mn"] .ldr .ll{display:block}
 .bt-ord{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid rgba(255,255,255,.06)}
 .bt-row>.bt-bt,.bt-row>button{margin-left:auto;flex:none}
 .bt-task>.bt-bt{margin-left:auto;flex:none}
+.bt-intro{gap:10px;margin-bottom:16px}
+.bt-form{gap:18px;margin-top:4px}
+.bt-q{display:flex;flex-direction:column;gap:10px}

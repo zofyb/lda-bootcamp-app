@@ -158,11 +158,14 @@ function editView(e){
   if (!BT.f || BT.f.e !== e) BT.f = { e, rhythmus: p?.rhythmus || "1x", tage: new Set(p?.tage || [wd(today())]), start: p?.start || today(), order: p ? [...p.reihenfolge] : defOrder(e) };
   const f = BT.f, need = f.rhythmus === "2x" ? 2 : f.rhythmus === "1x" ? 1 : 0;
   const all = GUIDE(), inOrder = f.order.map(chap).filter(Boolean), rest = all.filter(c => !f.order.includes(c.id));
-  return `<div class="stack"><span class="eyebrow">Betreuungsplan</span><h1>${esc(hOf(e))}</h1></div>
-    <div class="panel stack"><b>Wie oft?</b><div class="chips">${RH.map(([k, t]) => `<button class="chip ${f.rhythmus === k ? "on" : ""}" data-btrh="${k}">${t}</button>`).join("")}</div>
-      ${need ? `<b>An welchem Tag?${need === 2 ? " (2 Tage)" : ""}</b><div class="chips">${WD.map((t, i) => `<button class="chip ${f.tage.has(i) ? "on" : ""}" data-btwd="${i}">${t}</button>`).join("")}</div>` : ""}
-      <label class="f" for="bt-start">Start<input id="bt-start" type="date" value="${esc(f.start)}"></label></div>
-    <div class="panel stack"><b>Themen in dieser Reihenfolge</b><small class="muted">Vorausgewählt sind alle Kapitel aus dem Leitfaden, die noch nicht ganz abgehakt sind. Mit den Pfeilen änderst du die Reihenfolge.</small>
+  const nm = esc(hOf(e));
+  return `<div class="stack bt-intro"><span class="eyebrow">Betreuungsplan einrichten</span><h1>${nm}</h1>
+    <p class="muted" style="margin:0">Hier legst du fest, wie du ${nm} in den nächsten Wochen betreust. Jedes Treffen ist eine <b>Lektion</b> zu einem Thema aus dem Leitfaden, zum Beispiel Licht oder Anlaufvideo. Du besprichst die Punkte im Gespräch, per Sprachnachricht oder Video-Call und hakst sie ab.</p>
+    <p class="muted" style="margin:0">Am geplanten Tag erinnert dich dein Tagesplan auf der Startseite: „Lektion … mit ${nm}“.</p></div>
+    <div class="panel stack bt-form"><div class="bt-q"><b>1. Wie oft machst du eine Lektion mit ${nm}?</b><div class="chips">${RH.map(([k, t]) => `<button class="chip ${f.rhythmus === k ? "on" : ""}" data-btrh="${k}">${t}</button>`).join("")}</div></div>
+      ${need ? `<div class="bt-q"><b>2. An welchem Wochentag?${need === 2 ? " (2 Tage wählen)" : ""}</b><div class="chips">${WD.map((t, i) => `<button class="chip ${f.tage.has(i) ? "on" : ""}" data-btwd="${i}">${t}</button>`).join("")}</div></div>` : ""}
+      <div class="bt-q"><b>${need ? "3" : "2"}. Ab wann?</b><label class="f" for="bt-start"><input id="bt-start" type="date" value="${esc(f.start)}"></label></div></div>
+    <div class="panel stack bt-form"><b>${need ? "4" : "3"}. Welche Themen, in welcher Reihenfolge?</b><small class="muted">Eine Lektion pro Thema. Vorausgewählt sind alle Kapitel aus dem Leitfaden, die bei ${nm} noch nicht ganz abgehakt sind. Mit den Pfeilen änderst du die Reihenfolge, mit ✕ nimmst du ein Thema raus.</small>
       ${inOrder.map((c, i) => `<div class="bt-ord"><span class="bt-ic">${ic(c.icon)}</span><span style="flex:1">${i + 1}. ${esc(c.title)}</span>
         <button class="rx" data-btup="${i}" aria-label="Nach oben" ${i ? "" : "disabled"}>↑</button><button class="rx" data-btdn="${i}" aria-label="Nach unten" ${i < inOrder.length - 1 ? "" : "disabled"}>↓</button><button class="rx" data-btrm="${c.id}" aria-label="Entfernen">✕</button></div>`).join("") || `<p class="muted" style="margin:0">Noch kein Thema gewählt.</p>`}
       ${rest.length ? `<small class="muted">Dazunehmen:</small><div class="chips">${rest.map(c => `<button class="chip" data-btadd="${c.id}">+ ${esc(c.title)}</button>`).join("")}</div>` : ""}</div>
