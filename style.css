@@ -2147,3 +2147,6 @@ html[data-look="mn"] .ldr .ll{display:block}
 .bt-actions{display:flex;flex-direction:column;gap:12px;margin-top:8px}
 .bt-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .bt-two .btn{width:100%;margin:0}
+.bt-pick{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
+.bt-pick .f{margin:0}
+.bt-pick select{width:100%}

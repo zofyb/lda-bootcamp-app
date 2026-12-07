@@ -1,7 +1,7 @@
 /* LIVEdream Academy – Betreuungsplan (persönliches Mini-Bootcamp) + Manager-Tagesplan (Zofy 7.12.2026, gebaut 8.12.)
-   Betreuungsplan: Manager wählt pro Creator Rhythmus (täglich, 2× oder 1× pro Woche), Wochentage, Start und die Reihenfolge
+   Betreuungsplan: Manager wählt pro Creator Rhythmus (Zahl + Intervall: z. B. 2× am Tag, 3× pro Woche, 1× im Monat), Wochentage, Start und die Reihenfolge
    der Leitfaden-Kapitel. An jedem geplanten Tag steht die nächste Lektion im Tagesplan. Erledigt = 15 Punkte
-   (höchstens 1 pro Creator und Tag), ganzer Plan fertig = 100 Bonus.
+   (pro Creator und Tag höchstens so viele, wie der Rhythmus erlaubt), ganzer Plan fertig = 100 Bonus.
    Tagesplan: höchstens 3 Aufgaben am Tag (Lektion, Glückwunsch, Kontakt nach 14 Tagen, Creator noch nicht in der App),
    je 10 Punkte, höchstens 30 am Tag. Datenbank: supabase/update-51-betreuung.sql. Nur @handle zeigen, nie Klarnamen. */
 (() => {
@@ -10,7 +10,14 @@ const { S, $, esc, ic, toast, fail, storeGet, storeSet, berlinDay } = L;
 const BT = window.BT = { v:"", plans:[], lek:[], tp:[], noUpd:true, f:null, busy:new Set() };
 const PTS = { lektion:15, fertig:100, aufgabe:10, maxTag:3 };
 const WD = ["Mo","Di","Mi","Do","Fr","Sa","So"];
-const RH = [["taeglich","Täglich"],["2x","2× pro Woche"],["1x","1× pro Woche"]];
+const IV = [["tag","am Tag",3],["woche","pro Woche",7],["monat","im Monat",4]];
+/* Rhythmus "N/intervall", z. B. "2/tag", "3/woche", "1/monat" (alte Werte taeglich/2x/1x werden mitgelesen) */
+const rhOf = r => { const m = /^(\d)\/(tag|woche|monat)$/.exec(r || ""); if (m) return { n: +m[1], iv: m[2] };
+  return r === "taeglich" ? { n: 1, iv: "tag" } : r === "2x" ? { n: 2, iv: "woche" } : { n: 1, iv: "woche" }; };
+const rhText = r => { const x = rhOf(r); return `${x.n}× ${IV.find(i => i[0] === x.iv)[1]}`; };
+const lekMax = p => { const x = rhOf(p.rhythmus); return x.iv === "tag" ? x.n : 1; };
+/* Wie viele Wochentage der Manager wählt: pro Woche = N (bei 7 alle), im Monat = 1 Lieblingstag, am Tag = keiner */
+const needDays = (n, iv) => iv === "woche" ? (n >= 7 ? 0 : n) : iv === "monat" ? 1 : 0;
 const GUIDE = () => window.LDA_GUIDE || [];
 const me = () => S.me || {};
 const myMail = () => S.real?.email || me().email;
@@ -37,14 +44,14 @@ window.btLoad = async () => {
 function demoFill(){
   BT._demo = true;
   const c = S.members.filter(m => m.role === "creator" && m.manager_email === "lena@demo");
-  if (c[0]) { BT.plans.push({ creator_email: c[0].email, manager_email: "lena@demo", rhythmus: "2x", tage: [0, 3], start: addDays(today(), -10), reihenfolge: ["start","app","video","anlauf","licht","zeit"], verschoben_bis: null });
+  if (c[0]) { BT.plans.push({ creator_email: c[0].email, manager_email: "lena@demo", rhythmus: "2/woche", tage: [0, 3], start: addDays(today(), -10), reihenfolge: ["start","app","video","anlauf","licht","zeit"], verschoben_bis: null });
     BT.lek.push({ creator_email: c[0].email, chapter: "start", status: "ok", day: addDays(today(), -10), by_email: "lena@demo" }, { creator_email: c[0].email, chapter: "app", status: "ok", day: addDays(today(), -7), by_email: "lena@demo" }); }
 }
 
 /* ---------- Plan-Logik ---------- */
 const planOf = e => BT.plans.find(p => p.creator_email === e);
 const lekOf = e => BT.lek.filter(x => x.creator_email === e);
-const daysOf = p => p.rhythmus === "taeglich" ? [0,1,2,3,4,5,6] : (p.tage || []);
+const daysOf = p => { const x = rhOf(p.rhythmus); return x.iv === "tag" || (x.iv === "woche" && x.n >= 7) ? [0,1,2,3,4,5,6] : (p.tage || []); };
 function planState(p){
   const ls = lekOf(p.creator_email), doneCh = new Set(ls.map(x => x.chapter));
   const order = (p.reihenfolge || []).filter(id => chap(id));
@@ -53,8 +60,10 @@ function planState(p){
   const doneN = order.length - open.length;
   if (!open.length) return { order, open, doneN, okN, next: null, due: null, fertig: order.length > 0 };
   let base = p.start || today();
-  const lastDay = ls.map(x => x.day).sort().pop();
-  if (lastDay && addDays(lastDay, 1) > base) base = addDays(lastDay, 1);
+  const lastDay = ls.map(x => x.day).sort().pop(), rh = rhOf(p.rhythmus);
+  if (lastDay) { const sameDay = ls.filter(x => x.day === lastDay).length;
+    const nx = rh.iv === "monat" ? addDays(lastDay, Math.round(30 / rh.n)) : rh.iv === "tag" && sameDay < rh.n ? lastDay : addDays(lastDay, 1);
+    if (nx > base) base = nx; }
   if (p.verschoben_bis && p.verschoben_bis > base) base = p.verschoben_bis;
   const ds = daysOf(p); let due = base;
   for (let i = 0; i < 14 && ds.length && !ds.includes(wd(due)); i++) due = addDays(due, 1);
@@ -66,7 +75,8 @@ const dueToday = () => BT.plans.filter(p => p.manager_email === me().email || (m
 /* ---------- Punkte (für mxpParts in app.js) ---------- */
 window.btPoints = mgr => {
   if (BT.noUpd) return 0;
-  const lek = new Set(BT.lek.filter(x => x.by_email === mgr && x.status === "ok").map(x => x.creator_email + "|" + x.day)).size * PTS.lektion;
+  const cnt = {}; BT.lek.filter(x => x.by_email === mgr && x.status === "ok").forEach(x => { const k = x.creator_email + "|" + x.day; cnt[k] = (cnt[k] || 0) + 1; });
+  const lek = Object.entries(cnt).reduce((a, [k, n]) => { const p = planOf(k.slice(0, k.lastIndexOf("|"))); return a + Math.min(n, p ? lekMax(p) : 1); }, 0) * PTS.lektion;
   const fertig = BT.plans.filter(p => p.manager_email === mgr && planState(p).fertig && planState(p).okN > 0).length * PTS.fertig;
   const perDay = {}; BT.tp.filter(x => x.manager_email === mgr).forEach(x => { perDay[x.day] = Math.min(PTS.maxTag, (perDay[x.day] || 0) + 1); });
   return lek + fertig + Object.values(perDay).reduce((a, b) => a + b, 0) * PTS.aufgabe;
@@ -143,7 +153,7 @@ window.btView = () => {
   const row = c => { const p = planOf(c.email);
     if (!p) return `<div class="bt-row"><span style="flex:1"><b>${esc(hOf(c.email))}</b><small class="muted">Noch kein Plan</small></span><button class="btn small gold" data-btedit="${esc(c.email)}">Einrichten</button></div>`;
     const s = planState(p), n = s.order.length, pct = n ? Math.round(s.doneN / n * 100) : 0;
-    return `<div class="bt-row"><span style="flex:1"><b>${esc(hOf(c.email))}</b><small class="muted">${s.fertig ? "Plan fertig 🎉" : `${s.doneN} von ${n} Lektionen · nächste: ${esc(chap(s.next)?.title || "")}, ${s.due <= today() ? "heute" : dShort(s.due)}`}</small>
+    return `<div class="bt-row"><span style="flex:1"><b>${esc(hOf(c.email))}</b><small class="muted">${s.fertig ? "Plan fertig 🎉" : `${esc(rhText(p.rhythmus))} · ${s.doneN} von ${n} Lektionen · nächste: ${esc(chap(s.next)?.title || "")}, ${s.due <= today() ? "heute" : dShort(s.due)}`}</small>
       <span class="lvbar"><i style="width:${pct}%"></i></span></span><span class="bt-bt">${!s.fertig && s.due <= today() ? `<button class="btn small" data-btlek="${esc(c.email)}">Lektion</button>` : ""}<button class="btn ghost small" data-btedit="${esc(c.email)}">Ändern</button></span></div>`; };
   return `<div class="stack"><span class="eyebrow">Betreuung</span><h1>Dein <em>Betreuungsplan</em></h1>
     <p class="muted" style="margin:0">Für eine feste, strukturierte Betreuung: Du legst Rhythmus und Themen fest, die App sagt dir, wann welche Lektion dran ist. So bringst du jeden Creator Schritt für Schritt voran. Jede Lektion bringt ${PTS.lektion} Punkte, ein fertiger Plan ${PTS.fertig} extra.</p></div>
@@ -155,15 +165,17 @@ function defOrder(e){
 }
 function editView(e){
   const p = planOf(e);
-  if (!BT.f || BT.f.e !== e) BT.f = { e, rhythmus: p?.rhythmus || "1x", tage: new Set(p?.tage || [wd(today())]), start: p?.start || today(), order: p ? [...p.reihenfolge] : defOrder(e) };
-  const f = BT.f, need = f.rhythmus === "2x" ? 2 : f.rhythmus === "1x" ? 1 : 0;
+  if (!BT.f || BT.f.e !== e) { const x = rhOf(p?.rhythmus || "1/woche"); BT.f = { e, n: x.n, iv: x.iv, tage: new Set(p?.tage?.length < 7 ? p.tage : [wd(today())]), start: p?.start || today(), order: p ? [...p.reihenfolge] : defOrder(e) }; }
+  const f = BT.f, need = needDays(f.n, f.iv), maxN = IV.find(i => i[0] === f.iv)[2];
   const all = GUIDE(), inOrder = f.order.map(chap).filter(Boolean), rest = all.filter(c => !f.order.includes(c.id));
   const nm = esc(hOf(e));
   return `<div class="stack bt-intro"><span class="eyebrow">Betreuungsplan einrichten</span><h1>${nm}</h1>
     <p class="muted" style="margin:0">Hier legst du fest, wie du ${nm} in den nächsten Wochen betreust. Jedes Treffen ist eine <b>Lektion</b> zu einem Thema aus dem Leitfaden, zum Beispiel Licht oder Anlaufvideo. Du besprichst die Punkte im Gespräch, per Sprachnachricht oder Video-Call und hakst sie ab.</p>
     <p class="muted" style="margin:0">Am geplanten Tag erinnert dich dein Tagesplan auf der Startseite: „Lektion … mit ${nm}“.</p></div>
-    <div class="panel stack bt-form"><div class="bt-q"><b>1. Wie oft machst du eine Lektion mit ${nm}?</b><div class="chips">${RH.map(([k, t]) => `<button class="chip ${f.rhythmus === k ? "on" : ""}" data-btrh="${k}">${t}</button>`).join("")}</div></div>
-      ${need ? `<div class="bt-q"><b>2. An welchem Wochentag?${need === 2 ? " (2 Tage wählen)" : ""}</b><div class="chips">${WD.map((t, i) => `<button class="chip ${f.tage.has(i) ? "on" : ""}" data-btwd="${i}">${t}</button>`).join("")}</div></div>` : ""}
+    <div class="panel stack bt-form"><div class="bt-q"><b>1. Wie oft machst du eine Lektion mit ${nm}?</b><div class="bt-pick"><label class="f"><select id="bt-n" aria-label="Wie oft">${Array.from({ length: maxN }, (_, i) => `<option value="${i + 1}" ${f.n === i + 1 ? "selected" : ""}>${i + 1}×</option>`).join("")}</select></label>
+        <label class="f"><select id="bt-iv" aria-label="Zeitraum">${IV.map(([k, t]) => `<option value="${k}" ${f.iv === k ? "selected" : ""}>${t}</option>`).join("")}</select></label></div>
+        <small class="muted">${f.iv === "tag" ? (f.n > 1 ? `Jeden Tag bis zu ${f.n} Lektionen.` : "Jeden Tag eine Lektion.") : f.iv === "monat" ? `Etwa alle ${Math.round(30 / f.n)} Tage eine Lektion, immer an deinem Wochentag.` : f.n >= 7 ? "Jeden Tag eine Lektion." : `${f.n} Lektion${f.n > 1 ? "en" : ""} pro Woche, an festen Tagen.`}</small></div>
+      ${need ? `<div class="bt-q"><b>2. ${f.iv === "monat" ? "An welchem Wochentag am liebsten?" : need > 1 ? `An welchen Wochentagen? (${need} Tage wählen)` : "An welchem Wochentag?"}</b><div class="chips">${WD.map((t, i) => `<button class="chip ${f.tage.has(i) ? "on" : ""}" data-btwd="${i}">${t}</button>`).join("")}</div></div>` : ""}
       <div class="bt-q"><b>${need ? "3" : "2"}. Ab wann?</b><label class="f" for="bt-start"><input id="bt-start" type="date" value="${esc(f.start)}"></label></div></div>
     <div class="panel stack bt-form"><b>${need ? "4" : "3"}. Welche Themen, in welcher Reihenfolge?</b><small class="muted">Eine Lektion pro Thema. Vorausgewählt sind alle Kapitel aus dem Leitfaden, die bei ${nm} noch nicht ganz abgehakt sind. Mit den Pfeilen änderst du die Reihenfolge, mit ✕ nimmst du ein Thema raus.</small>
       ${inOrder.map((c, i) => `<div class="bt-ord"><span class="bt-ic">${ic(c.icon)}</span><span style="flex:1">${i + 1}. ${esc(c.title)}</span>
@@ -190,18 +202,18 @@ function lekView(e){
 /* ---------- Speichern ---------- */
 async function savePlan(){
   const f = BT.f; if (!f) return;
-  const need = f.rhythmus === "2x" ? 2 : f.rhythmus === "1x" ? 1 : 0;
-  if (need && f.tage.size !== need) return toast(need === 2 ? "Wähl genau 2 Tage." : "Wähl genau 1 Tag.");
+  const need = needDays(f.n, f.iv);
+  if (need && f.tage.size !== need) return toast(need > 1 ? `Wähl genau ${need} Tage.` : "Wähl genau 1 Tag.");
   if (!f.order.length) return toast("Wähl mindestens ein Thema.");
   f.start = $("#bt-start")?.value || f.start;
-  const row = { creator_email: f.e, manager_email: planOf(f.e)?.manager_email || me().email, rhythmus: f.rhythmus, tage: need ? [...f.tage].sort() : [0,1,2,3,4,5,6], start: f.start, reihenfolge: f.order, verschoben_bis: null };
+  const row = { creator_email: f.e, manager_email: planOf(f.e)?.manager_email || me().email, rhythmus: `${f.n}/${f.iv}`, tage: need ? [...f.tage].sort() : [0,1,2,3,4,5,6], start: f.start, reihenfolge: f.order, verschoben_bis: null };
   if (!preview()) { const r = await L.sb.from("betreuungsplan").upsert(row, { onConflict: "creator_email" }).select().single(); if (r.error) return fail(r.error); Object.assign(row, r.data); }
   BT.plans = BT.plans.filter(p => p.creator_email !== f.e).concat(row); BT.f = null;
   toast("Plan gespeichert."); go("");
 }
 async function lekSet(e, status){
   const p = planOf(e), s = p && planState(p); if (!s?.next) return;
-  if (status === "ok" && BT.lek.some(x => x.creator_email === e && x.day === today() && x.status === "ok")) return toast("Mit diesem Creator hast du heute schon eine Lektion gemacht. Die nächste kommt am nächsten Plantag.");
+  if (status === "ok" && BT.lek.filter(x => x.creator_email === e && x.day === today() && x.status === "ok").length >= lekMax(p)) return toast("Für heute sind die Lektionen mit diesem Creator geschafft. Die nächste kommt am nächsten Plantag.");
   const row = { creator_email: e, chapter: s.next, status, day: today(), by_email: myMail() };
   if (!preview()) { const r = await L.sb.from("betreuung_lektion").insert({ creator_email: e, chapter: s.next, status, day: today(), by_email: myMail() }); if (r.error) return fail(r.error); }
   BT.lek.push(row);
@@ -228,7 +240,7 @@ function confirmDel(e){ if (BT._del === e) { BT._del = null; return true; } BT._
 /* ---------- Klicks ---------- */
 document.addEventListener("click", e => { const t = e.target.closest?.("[data-btv]"); if (t) BT.v = t.dataset.btv; }, true);
 document.addEventListener("click", async e => {
-  const t = e.target.closest?.("[data-btgo],[data-btedit],[data-btlek],[data-btback],[data-btrh],[data-btwd],[data-btup],[data-btdn],[data-btrm],[data-btadd],[data-btsave],[data-btdel],[data-btok],[data-btskip],[data-btlater],[data-btself]");
+  const t = e.target.closest?.("[data-btgo],[data-btedit],[data-btlek],[data-btback],[data-btwd],[data-btup],[data-btdn],[data-btrm],[data-btadd],[data-btsave],[data-btdel],[data-btok],[data-btskip],[data-btlater],[data-btself]");
   if (!t) return; const d = t.dataset; e.preventDefault();
   if (BT.f && $("#bt-start")) BT.f.start = $("#bt-start").value || BT.f.start;
   if (d.btgo) return go("");
@@ -242,12 +254,19 @@ document.addEventListener("click", async e => {
   if (d.btskip) return lekSet(d.btskip, "skip");
   if (d.btlater) return later(d.btlater);
   const f = BT.f; if (!f) return;
-  if (d.btrh) { f.rhythmus = d.btrh; const need = f.rhythmus === "2x" ? 2 : 1; while (f.tage.size > need) f.tage.delete([...f.tage][0]); }
-  if (d.btwd != null) { const i = +d.btwd, need = f.rhythmus === "2x" ? 2 : 1; if (f.tage.has(i)) f.tage.delete(i); else { f.tage.add(i); while (f.tage.size > need) f.tage.delete([...f.tage][0]); } }
+  if (d.btwd != null) { const i = +d.btwd, need = Math.max(1, needDays(f.n, f.iv)); if (f.tage.has(i)) f.tage.delete(i); else { f.tage.add(i); while (f.tage.size > need) f.tage.delete([...f.tage][0]); } }
   if (d.btup != null) { const i = +d.btup; if (i > 0) [f.order[i - 1], f.order[i]] = [f.order[i], f.order[i - 1]]; }
   if (d.btdn != null) { const i = +d.btdn; if (i < f.order.length - 1) [f.order[i + 1], f.order[i]] = [f.order[i], f.order[i + 1]]; }
   if (d.btrm) f.order = f.order.filter(x => x !== d.btrm);
   if (d.btadd) f.order.push(d.btadd);
+  L.render(true);
+});
+document.addEventListener("change", e => {
+  const f = BT.f; if (!f || !e.target.matches?.("#bt-n,#bt-iv")) return;
+  if ($("#bt-start")) f.start = $("#bt-start").value || f.start;
+  if (e.target.id === "bt-n") f.n = +e.target.value;
+  else { f.iv = e.target.value; f.n = Math.min(f.n, IV.find(i => i[0] === f.iv)[2]); }
+  const need = Math.max(1, needDays(f.n, f.iv)); while (f.tage.size > need) f.tage.delete([...f.tage][0]);
   L.render(true);
 });
 })();

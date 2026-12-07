@@ -10,7 +10,7 @@
 create table if not exists public.betreuungsplan (
   creator_email  text primary key references public.members(email) on update cascade on delete cascade,
   manager_email  text not null,
-  rhythmus       text not null default '1x' check (rhythmus in ('taeglich','2x','1x')),
+  rhythmus       text not null default '1/woche' check (rhythmus ~ '^([1-3]/tag|[1-7]/woche|[1-4]/monat)$'),
   tage           int[] not null default '{0}',
   start          date not null,
   reihenfolge    text[] not null default '{}',
