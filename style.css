@@ -2089,7 +2089,7 @@ html[data-look="mn"] .ldr .ll{display:block}
 .wf-barrow .wf-bar{flex:1}
 .wf-info-btn{flex:none;width:20px;height:20px;border-radius:50%;border:1px solid var(--gold);background:none;color:var(--gold);font:700 12px/1 Georgia,serif;font-style:italic;cursor:pointer;display:grid;place-items:center;padding:0}
 .wf-entxt{font-size:11.5px}
-.wf-jar{width:72px;height:86px;display:block}
+.wf-jar{width:84px;height:104px;display:block}
 .wf-glashead{display:flex;gap:14px;align-items:center}
 .wf-prof{display:flex;gap:14px;align-items:center}
 .wf-jarbtn{border:0;background:none;padding:0;cursor:pointer;flex:none}

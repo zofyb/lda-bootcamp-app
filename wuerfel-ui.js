@@ -50,14 +50,45 @@ function resultHtml(r, big){
     <div><span class="wf-lbl">WIE</span><b>${esc(m.n)}${r.neu ? ` <em class="wf-new">Neue Karte!</em>` : ""}</b><small>${esc(m.s)}</small></div></div>`;
 }
 /* Ideenglas als Bild: Glas mit gefalteten Zetteln, je Wurf ein Zettel (max. 14 sichtbar) */
-function jar(n){
-  const cols = ["#ffb017","#b04fd6","#f4e7c9","#7b2fa3","#ffd36b"], k = Math.min(n, 14), notes = [];
-  for (let i = 0; i < k; i++) { const row = Math.floor(i / 3), x = 25 + (i % 3) * 17 + (row % 2) * 5, y = 96 - row * 14, r = ((i * 37) % 50) - 25;
-    notes.push(`<rect x="${x}" y="${y}" width="16" height="12" rx="2" fill="${cols[i % cols.length]}" transform="rotate(${r} ${x + 6} ${y + 4})"/>`); }
-  return `<svg class="wf-jar" viewBox="0 0 100 120" aria-hidden="true"><rect x="28" y="6" width="44" height="12" rx="3" fill="#c99a2e"/><rect x="26" y="15" width="48" height="5" rx="2" fill="#a77c1f"/>
-    <path d="M30 20h40c0 6 10 8 10 20v62c0 8-6 13-14 13H34c-8 0-14-5-14-13V40c0-12 10-14 10-20z" fill="rgba(255,255,255,.06)" stroke="rgba(255,236,200,.55)" stroke-width="2"/>
-    ${notes.join("")}<path d="M28 44v52" stroke="rgba(255,255,255,.25)" stroke-width="3" stroke-linecap="round"/></svg>`;
+/* Ideenglas: Einmachglas mit Goldbügel und Papierröllchen (Zofy 8.12., Variante B) */
+const rnd = s => { const x = Math.sin(s * 99.13) * 43758.5453; return x - Math.floor(x); };
+function slots(inside, step, top, bottom, xs){
+  const out=[]; let row=0;
+  for (let y=bottom; y>=top; y-=step.y, row++) for (let x=xs[0]+(row%2)*step.x/2; x<=xs[1]; x+=step.x) if (inside(x,y)) out.push([x,y]);
+  return out;
 }
+function defsCommon(id){ return `
+  <linearGradient id="gl${id}" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".22" stop-color="#fff" stop-opacity=".03"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient>
+  <radialGradient id="edge${id}" cx=".5" cy=".55" r=".6"><stop offset=".55" stop-color="#14051e" stop-opacity="0"/><stop offset="1" stop-color="#14051e" stop-opacity=".6"/></radialGradient>
+  <radialGradient id="glow${id}" cx=".5" cy=".8" r=".55"><stop offset="0" stop-color="#ffc34d" stop-opacity=".35"/><stop offset="1" stop-color="#ffc34d" stop-opacity="0"/></radialGradient>
+  <linearGradient id="gold${id}" x1="0" x2="1"><stop offset="0" stop-color="#8a6416"/><stop offset=".25" stop-color="#f7d98a"/><stop offset=".5" stop-color="#c99a2e"/><stop offset=".8" stop-color="#f1cf73"/><stop offset="1" stop-color="#7a5612"/></linearGradient>
+  <filter id="sh${id}" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy=".8" stdDeviation=".6" flood-color="#1a0624" flood-opacity=".55"/></filter>`; }
+function scroll(x,y,i,id){ const pap=[["#fbf1dc","#d8c39a"],["#f3e2bd","#c9ab72"],["#fff6e4","#e0cba3"]][i%3], band=["#9b4dcc","#e0a72e","#7b2fa3","#f1c75a"][i%4], r=Math.round(rnd(i+3)*60-30);
+  return `<g transform="translate(${x} ${y}) rotate(${r})" filter="url(#sh${id})"><rect x="-9" y="-3" width="17" height="6" fill="${pap[0]}"/><rect x="-9" y=".8" width="17" height="2.2" fill="${pap[1]}" opacity=".6"/><ellipse cx="8" cy="0" rx="1.8" ry="3" fill="${pap[1]}"/><path d="M8 -1.4a1 1.4 0 1 1 0 2.8" stroke="#8a6a3a" stroke-width=".5" fill="none"/><ellipse cx="-9" cy="0" rx="1.2" ry="3" fill="${pap[0]}"/><rect x="-2" y="-3.2" width="2.4" height="6.4" fill="${band}"/></g>`; }
+function jarB(n,id){
+  const body="M23 30L77 30Q82 30 82 36L82 104Q82 112 74 112L26 112Q18 112 18 104L18 36Q18 30 23 30Z";
+  const clip="M24 32.5L76 32.5Q79.5 32.5 79.5 37L79.5 103Q79.5 109.5 73 109.5L27 109.5Q20.5 109.5 20.5 103L20.5 37Q20.5 32.5 24 32.5Z";
+  const S=slots((x,y)=>x>29&&x<71&&y>40, {x:15,y:6}, 40, 104, [29,72]);
+  const k=Math.min(n,S.length), items=S.slice(0,k).map((p,i)=>scroll(p[0]+(rnd(i)*3-1.5),p[1],i,id)).join("");
+  return `<svg class="wf-jar" viewBox="0 0 100 124"><defs>${defsCommon(id)}<clipPath id="c${id}"><path d="${clip}"/></clipPath>
+  <linearGradient id="lid${id}" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient></defs>
+  <ellipse cx="50" cy="114" rx="31" ry="3.5" fill="#000" opacity=".45"/>
+  <path d="${body}" fill="#1c0a26" opacity=".55"/>
+  <g clip-path="url(#c${id})"><rect x="0" y="40" width="100" height="80" fill="url(#glow${id})"/>${items}<rect x="0" y="20" width="100" height="100" fill="url(#edge${id})"/></g>
+  <path d="${body}" fill="url(#gl${id})" stroke="#ffeccc" stroke-opacity=".55" stroke-width="1.4"/>
+  <path d="M18 44H82M18 98H82" stroke="#ffeccc" stroke-opacity=".12" stroke-width="1"/>
+  <path d="M24 40V100" stroke="#fff" stroke-opacity=".45" stroke-width="3" stroke-linecap="round"/>
+  <path d="M76.5 48V90" stroke="#fff" stroke-opacity=".14" stroke-width="2" stroke-linecap="round"/>
+  <rect x="20" y="24" width="60" height="7" rx="2.5" fill="#d9532c" opacity=".0"/>
+  <rect x="19" y="26" width="62" height="5" rx="1.5" fill="#e8a33a" opacity=".85"/>
+  <path d="M22 26Q50 10 78 26Z" fill="url(#lid${id})" stroke="#ffeccc" stroke-opacity=".5" stroke-width="1.2"/>
+  <path d="M30 22Q40 15 52 15" stroke="#fff" stroke-opacity=".5" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+  <path d="M19 40Q14 24 32 17" stroke="url(#gold${id})" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  <path d="M81 40Q86 24 68 17" stroke="url(#gold${id})" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  <path d="M32 17Q50 10 68 17" stroke="url(#gold${id})" stroke-width="2.2" fill="none"/></svg>`;
+}
+let JARN = 0;
+function jar(n){ return jarB(n, "j" + (++JARN)); }
 
 /* ---------- Karte auf dem Creator-Start ---------- */
 window.wfCard = () => {
