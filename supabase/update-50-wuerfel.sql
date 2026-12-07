@@ -14,6 +14,8 @@ create table if not exists public.wuerfel_wurf (
   created_at timestamptz not null default now(),
   unique (email, day)
 );
+create unique index if not exists wuerfel_wurf_combo on public.wuerfel_wurf(email, idee, mech);
+
 
 create or replace function public.wuerfel_energie(e text default null) returns int
 language sql stable security definer set search_path = public as $$

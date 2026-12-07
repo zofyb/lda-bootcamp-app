@@ -2049,6 +2049,7 @@ function mgrStart(){
     ${dCat("news","i-bell","Neuigkeiten",news.map(n=>[n.go,n.t.replace(/<[^>]+>/g,""),1]),"Gerade nichts Neues von deinen Creatorn",false,S.viewAs?0:news.filter(n=>+new Date(n.at)>seenTs(myKey("ldb-newsseen"))).length)}
     ${(()=>{ const nb=bkNew(); return dCat("cal","i-cal","Termine",[[T("termine"),pl(bk,"Termin steht an","Termine stehen an"),bk,false,nb]],"Keine Termine gebucht",false,nb); })()}
     </div>
+    ${creatorSeeRow()}
     ${teamFeed()}
     ${giftCard()}
     ${eowCard()}
@@ -2730,7 +2731,16 @@ function openHook(){
     <div class="hookcard"><p class="hooktxt">„${hookFill(h.t, e)}“</p>${h.tip?`<small class="muted">${esc(h.tip)}</small>`:""}</div>
     <p class="muted">Pass das markierte Wort an dein Thema an. Der Hook gehört in die ersten 2 Sekunden, als Text oben im Bild und gesprochen.</p>
     <button class="btn" id="hook-copy" data-txt="${esc(h.t.replace(/\{thema\}/g, NICHE_WORD[qzRes(e,"nische")?.result] || "[dein Thema]"))}">${ic("i-check")} Kopieren</button>`);
-  if (!done) award("hook", todayKey()).then(n=>{ if(n) render(true); });
+  if (!done && S.me.role==="creator") award("hook", todayKey()).then(n=>{ if(n) render(true); });
+}
+/* Manager-Start: sehen, was die Creator heute bekommen (für Aufgaben wie „Dreh ein Video mit dem Hook des Tages“) */
+function creatorSeeRow(){
+  const hk=hookToday(), tr=(()=>{ try { const t=JSON.parse(S.settings?.trend_woche||"null"); return t&&t.t&&t.wk<=berlinDay(new Date())?t:null; } catch { return null; } })();
+  const c=[hk?`<button class="dcard" id="hook-open"><span class="dic">${ic("i-spark")}</span><b>Hook des Tages</b><small>So sieht er heute aus</small></button>`:"",
+    tr?`<button class="dcard" data-krtrend="1"><span class="dic">${ic("i-fire")}</span><b>Trend der Woche</b><small>${esc(tr.t)}</small></button>`:"",
+    window.LDA_VI?`<button class="dcard" data-tab="kr" data-krv="vi"><span class="dic">${ic("i-bulb")}</span><b>Videoidee der Woche</b><small>Ideen ansehen</small></button>`:"",
+    window.LDA_LIVECHECK?`<button class="dcard" data-tab="kr" data-krv="lc"><span class="dic">${ic("i-check")}</span><b>Live-Check</b><small>So sieht er aus</small></button>`:""].filter(Boolean);
+  return c.length?`<div class="sec"><span>Das sehen deine Creator</span><small>für deine Aufgaben</small></div><div class="daily">${c.join("")}</div>`:"";
 }
 
 /* Impuls der Woche */
