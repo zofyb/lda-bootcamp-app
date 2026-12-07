@@ -2067,7 +2067,7 @@ html[data-look="mn"] .ldr .ll{display:block}
 .wf-bar{height:9px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;border:1px solid rgba(255,176,23,.25)}
 .wf-bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#9634c4,var(--gold));transition:width .5s}
 .wf-die{flex:none;width:78px;height:78px;border:0;background:none;cursor:pointer;padding:0;display:grid;place-items:center;border-radius:18px}
-.wf-die:not(.ready):not(.rolling) .wf-cube{filter:saturate(.5) brightness(.8)}
+.wf-die:not(.ready):not(.rolling) .wf-side{filter:saturate(.5) brightness(.8)}
 .wf-die.ready .wf-scene{animation:wfHop 2.8s ease-in-out infinite}
 .wf-die.rolling .wf-scene{animation:wfBounce 1.6s cubic-bezier(.3,.6,.4,1)}
 @keyframes wfHop{0%,78%,100%{transform:translateY(0)}84%{transform:translateY(-9px)}90%{transform:translateY(0)}94%{transform:translateY(-4px)}}
@@ -2111,3 +2111,10 @@ html[data-look="mn"] .ldr .ll{display:block}
 .wf-card{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:14px;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid rgba(255,176,23,.35)}
 .wf-card b{font-size:13px}.wf-card small{font-size:11.5px;color:var(--muted,#bba)}
 .wf-card.off{opacity:.55;border-style:dashed}
+
+.csee-wrap{gap:14px}
+.csee{display:flex;flex-direction:column;gap:6px}
+.csee+.csee{border-top:1px solid rgba(255,255,255,.08);padding-top:12px}
+.csee .eyebrow{display:flex;align-items:center;gap:6px}
+.csee .eyebrow svg{width:14px;height:14px}
+.csee .hooktxt{margin:0}

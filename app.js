@@ -2735,12 +2735,11 @@ function openHook(){
 }
 /* Manager-Start: sehen, was die Creator heute bekommen (für Aufgaben wie „Dreh ein Video mit dem Hook des Tages“) */
 function creatorSeeRow(){
-  const hk=hookToday(), tr=(()=>{ try { const t=JSON.parse(S.settings?.trend_woche||"null"); return t&&t.t&&t.wk<=berlinDay(new Date())?t:null; } catch { return null; } })();
-  const c=[hk?`<button class="dcard" id="hook-open"><span class="dic">${ic("i-spark")}</span><b>Hook des Tages</b><small>So sieht er heute aus</small></button>`:"",
-    tr?`<button class="dcard" data-krtrend="1"><span class="dic">${ic("i-fire")}</span><b>Trend der Woche</b><small>${esc(tr.t)}</small></button>`:"",
-    window.LDA_VI?`<button class="dcard" data-tab="kr" data-krv="vi"><span class="dic">${ic("i-bulb")}</span><b>Videoidee der Woche</b><small>Ideen ansehen</small></button>`:"",
-    window.LDA_LIVECHECK?`<button class="dcard" data-tab="kr" data-krv="lc"><span class="dic">${ic("i-check")}</span><b>Live-Check</b><small>So sieht er aus</small></button>`:""].filter(Boolean);
-  return c.length?`<div class="sec"><span>Das sehen deine Creator</span><small>für deine Aufgaben</small></div><div class="daily">${c.join("")}</div>`:"";
+  const hk=hookToday(), im=impulsNow(), tr=(()=>{ try { const t=JSON.parse(S.settings?.trend_woche||"null"); return t&&t.t&&t.wk<=berlinDay(new Date())?t:null; } catch { return null; } })();
+  const b=[hk?`<div class="csee"><span class="eyebrow">${ic("i-spark")} Hook des Tages${hk.trig?` · ${esc(hk.trig)}`:""}</span><p class="hooktxt">„${esc(hk.t).replace(/\{thema\}/g,"<mark>[Thema]</mark>")}“</p>${hk.tip?`<small class="muted">${esc(hk.tip)}</small>`:""}</div>`:"",
+    tr?`<div class="csee"><span class="eyebrow">${ic("i-fire")} Trend der Woche</span><b>${esc(tr.t)}</b>${tr.x?`<p class="soft" style="white-space:pre-line;margin:0">${esc(tr.x)}</p>`:""}${tr.l?`<a class="small" href="${esc(tr.l)}" target="_blank" rel="noopener">${ic("i-tiktok")} Beispielvideo</a>`:""}</div>`:"",
+    im?`<div class="csee"><span class="eyebrow">${ic("i-bulb")} Impuls der Woche${im.src?` · ${esc(im.src)}`:""}</span><b>${esc(im.title)}</b>${im.text?.[0]?`<p class="soft" style="margin:0">${esc(im.text[0])}</p>`:""}</div>`:""].filter(Boolean);
+  return b.length?`<div class="sec"><span>Das sehen deine Creator heute</span><small>gleich für alle</small></div><div class="panel stack csee-wrap">${b.join("")}</div>`:"";
 }
 
 /* Impuls der Woche */

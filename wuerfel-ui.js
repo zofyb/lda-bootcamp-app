@@ -39,7 +39,7 @@ function pick(){
 const FACE_ROT = { 1:[0,0], 2:[0,-90], 3:[-90,0], 4:[90,0], 5:[0,90], 6:[0,180] };
 const pips = n => `<span class="wf-face f${n}">${Array.from({ length: n }, () => "<i></i>").join("")}</span>`;
 const cube = n => { const [x, y] = FACE_ROT[n] || FACE_ROT[5];
-  return `<span class="wf-scene"><span class="wf-cube" style="transform:rotateX(${x - 18}deg) rotateY(${y + 24}deg)">${[1,2,3,4,5,6].map(k => `<span class="wf-side s${k}">${pips(k)}</span>`).join("")}</span></span>`; };
+  return `<span class="wf-scene"><span class="wf-cube" style="transform:rotateX(-18deg) rotateY(24deg) rotateX(${x}deg) rotateY(${y}deg)">${[1,2,3,4,5,6].map(k => `<span class="wf-side s${k}">${pips(k)}</span>`).join("")}</span></span>`; };
 const pct = () => Math.max(0, Math.min(100, Math.round(WF.en / VOLL() * 100)));
 const bar = () => `<div class="wf-barrow"><div class="wf-bar" role="progressbar" aria-label="Würfel-Energie" aria-valuenow="${pct()}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct()}%"></i></div>
   <button class="wf-info-btn" data-wfhow="1" aria-label="So sammelst du Würfel-Energie">i</button></div>
@@ -85,9 +85,9 @@ async function roll(btn){
   const r = pick(); r.day = today();
   const c = btn?.querySelector(".wf-cube"), n = (r.idee % 6) + 1, [fx, fy] = FACE_ROT[n];
   if (c) { btn.classList.remove("ready"); btn.classList.add("rolling");
-    c.style.transition = "none"; c.style.transform = "rotateX(-18deg) rotateY(24deg)"; void c.offsetWidth;
+    c.style.transition = "none"; c.style.transform = "rotateX(-18deg) rotateY(24deg) rotateX(0deg) rotateY(0deg) rotateZ(0deg)"; void c.offsetWidth;
     c.style.transition = "transform 1.6s cubic-bezier(.2,.75,.25,1)";
-    c.style.transform = `rotateX(${fx + 720 - 18}deg) rotateY(${fy + 1080 + 24}deg) rotateZ(360deg)`; }
+    c.style.transform = `rotateX(-18deg) rotateY(24deg) rotateX(${fx + 720}deg) rotateY(${fy + 1080}deg) rotateZ(360deg)`; }
   const wait = new Promise(res => setTimeout(res, 1750));
   if (preview()) { await wait; WF.rolls.unshift(r); storeSet(pKey(), WF.rolls.slice(0, 600)); }
   else {
