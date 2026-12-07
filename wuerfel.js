@@ -28,7 +28,7 @@ window.LDA_WUERFEL = {
     { k:"qa", n:"Q&A-Runde", s:"Nutz die Q&A-Funktion im Live: Zuschauer stellen Fragen, du beantwortest die besten." },
     { k:"regel", n:"Regel des Abends", s:"Der Chat wählt eine Regel, die das ganze Live gilt (zum Beispiel: jeder Satz endet mit „… oder?“)." },
     { k:"pause", n:"Ritual alle 20 Minuten", s:"Alle 20 Minuten passiert dieselbe kleine Aktion. Neue Zuschauer warten darauf." },
-    { k:"clip", n:"Clip-Moment", s:"Markier den besten Moment und mach daraus nach dem Live ein Video." },
+    { k:"clip", n:"Clip-Moment", s:"Lass deine Zuschauer die besten Momente deines Lives selbst clippen und dir schicken. Aus den Clips machst du nach dem Live ein Video." },
     { k:"rueckwaerts", n:"Erst das Ende", s:"Zeig zuerst das Ergebnis, dann wie es dazu kam." },
     { k:"tausch", n:"Rollentausch", s:"Ein Zuschauer darf eine Frage stellen, die du beantworten musst, oder eine Rolle vorgeben." }
   ],
@@ -134,7 +134,8 @@ window.LDA_WUERFEL = {
 ["gaming","Spielen mit einer verrückten Regel (nur links laufen, nur eine Waffe)",["regel","abstimmung","ankuendigen"]],
 ["gaming","Zuschauer spielen mit: Community-Runde",["gast","beschuetzer","duell"]],
 ["gaming","Rang hoch: Ziel für den Abend festlegen",["liveziel","etappen","fortsetzung"]],
-["gaming","Highlight-Jagd: Wer im Chat zuerst „Clip“ schreibt, merkt den Moment",["clip","pause","countdown"]],
+["gaming","Highlight-Jagd: Deine Zuschauer clippen die besten Momente und schicken sie dir, du suchst die Top 3 für ein Video aus",["clip","pause","countdown"]],
+["alle","Fan-Clip-Seite: Gib einem treuen Zuschauer die Erlaubnis, Clips aus deinem Live auf einer Fanseite zu posten",["clip","ankuendigen","beschuetzer"]],
 ["gaming","Retro-Abend: ein altes Spiel aus deiner Kindheit",["frage","ranking","schaetzen"]],
 ["gaming","Spielen ohne Spielton, der Chat sagt dir, was er hört",["regel","stumm","countdown"]],
 ["gaming","Schätzfrage: Wie viele Runden schaffe ich heute?",["schaetzen","liveziel","etappen"]],
