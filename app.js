@@ -2033,6 +2033,7 @@ function mgrNews(){
   return out.sort((a,b)=>new Date(b.at)-new Date(a.at)).slice(0,12);
 }
 function mgrStart(){
+  vpopCheck();
   const me=S.me, people=myPeople(), pend=myPending(), mine=new Set(myCreators().map(c=>c.email)), T=x=>`data-tab="${x}"`;
   const open=S.subs.filter(x=>x.points==null && mine.has(x.creator_email)).length, bk=S.noUpd14?0:upBk().filter(b=>b.owner_email===me.email).length;
   const untouched=S.noUpd13?0:people.filter(c=>guideCount(c.email)[0]===0).length, news=mgrNews();
@@ -5267,6 +5268,7 @@ function anForm(){
     <div class="seg" role="group" aria-label="Rhythmus">${Object.keys(AP).map(p=>`<button data-anp="${p}" aria-pressed="${N.period===p}">${AP[p][0]} · ${AP[p][1]} EP</button>`).join("")}</div>
     <div class="seg" role="group" aria-label="Ab wann">${["jetzt","next"].map(w=>`<button data-anw="${w}" aria-pressed="${N.when===w}">${AP[N.period][w==="jetzt"?2:3]}</button>`).join("")}</div>
     <div class="f"><span>Vorlage für eine App-Aktion (optional)</span><div class="chips agotos">${AGOTO.map(g=>`<button class="chip ${N.goto===g[0]?"on":""}" data-ango="${g[0]}">${ic(g[1])} ${esc(g[2])}</button>`).join("")}</div></div>
+    ${(window.LDA_VORLAGEN||[]).some(v=>v.p===N.period)?`<button class="btn ghost small" data-anvl="1">${ic("i-list")} Vorlage wählen (${AP[N.period][0]})</button>`:""}
     <label class="f" for="an-body">Was sollen sie tun?<textarea id="an-body" maxlength="400" rows="3" placeholder="z. B. Poste ein Video mit Text-Hook und schick den Link als Nachweis.">${esc(N.body)}</textarea></label>
     ${N.goto?`<small class="muted">${ic(agoto(N.goto)[1])} Die Creator bekommen einen Knopf, der sie direkt zu „${esc(agoto(N.goto)[2])}“ bringt.</small>`:""}
     <div class="f"><span>An wen?</span><div class="seg" role="group" aria-label="Empfänger">
@@ -5340,6 +5342,40 @@ async function anAdd(){
   const n=N.target==="auswahl"?N.sel.length:anPool().length;
   S.anew={ period:N.period, when:"jetzt", target:N.target, sel:[], q:"", goto:"", body:"" };
   await refresh(); render(true); toast(`${AP[row.period][0]} ist bei ${n} ${n===1?"Creator":"Creatorn"}.`);
+}
+/* Aufgaben-Vorlagen (vorlagen.js, Zofy 7.12.): Auswahl beim Stellen + tägliches Vorschlags-Fenster für Manager */
+const vlText = v => `${v.t}\nNachweis: ${v.n}`;
+function vlSheet(period){
+  const V=(window.LDA_VORLAGEN||[]).map((v,i)=>[v,i]).filter(([v])=>v.p===period);
+  sheet(`<div class="sh"><span class="eyebrow">${esc(AP[period][0])}</span><h2>Vorlage <em>wählen</em></h2></div>
+    <p class="muted" style="margin:0">Antippen füllt den Text aus. Du kannst ihn danach noch ändern.</p>
+    <div class="stack vlist">${V.map(([v,i])=>`<button class="setcard" data-anvp="${i}"><span><b>${esc(v.t)}</b><small class="muted">Nachweis: ${esc(v.n)}</small></span></button>`).join("")}</div>`);
+}
+function vpopPeriod(){ const d=new Date(berlinDay(new Date())+"T12:00:00Z"); return d.getUTCDate()===1?"monat":d.getUTCDay()===1?"woche":"tag"; }
+function vpopList(p){ const run=new Set((S.af||[]).filter(a=>a.period===p && a.start===aStartOf(p)).map(a=>a.body));
+  if (S.noUpd38) return []; return (window.LDA_VORLAGEN||[]).map((v,i)=>[v,i]).filter(([v])=>v.p===p && !run.has(vlText(v))); }
+function vpopShow(){
+  const P=S.vpop; if (!P) return; const L2=vpopList(P.p); if (!L2.length) return;
+  const [v]=L2[P.k%L2.length];
+  sheet(`<div class="sh"><span class="eyebrow">Vorschlag für ${P.p==="tag"?"heute":P.p==="woche"?"diese Woche":"diesen Monat"}</span><h2>${esc(AP[P.p][0])} für deine <em>Creator</em></h2></div>
+    <div class="panel stack"><b>${esc(v.t)}</b><small class="muted">Nachweis: ${esc(v.n)}</small></div>
+    <p class="muted" style="margin:0">An alle deine Creator geben? Genehmigen und EP laufen wie bei jeder Aufgabe.</p>
+    <button class="btn gold" data-vpop="ok">${ic("i-check")} Aktivieren</button><button class="btn" data-vpop="next">Andere Vorlage</button><button class="btn ghost" data-vpop="no">Heute nicht</button>`, true);
+}
+function vpopCheck(){
+  if (S.me?.role!=="manager" || S.viewAs || !window.LDA_VORLAGEN || !peopleOf(S.me.email).length) return;
+  const k="ldb-vpop-"+S.me.email+"-"+berlinDay(new Date()); if (storeGet(k)) return;
+  setTimeout(()=>{ if (document.querySelector("#sheet.show, .tour, #win.show") || S.openArea || S.qz || storeGet(k)) return;
+    storeSet(k,1); S.vpop={ p:vpopPeriod(), k:Math.floor(Date.now()/864e5) }; vpopShow(); }, 2500);
+}
+async function vpopAct(a){
+  const P=S.vpop; if (!P) return closeSheet();
+  if (a==="no"){ S.vpop=null; return closeSheet(); }
+  if (a==="next"){ P.k++; return vpopShow(); }
+  const L2=vpopList(P.p); if (!L2.length) return closeSheet(); const [v]=L2[P.k%L2.length];
+  const r=await sb.from("auftraege").insert({ period:P.p, start:aStartOf(P.p), body:vlText(v), goto:v.go||null, target:"team", recipients:[], author_email:S.real.email, xp:AP[P.p][1] });
+  if (r.error) return fail(r.error);
+  S.vpop=null; closeSheet(); await refresh(); render(true); toast(`${AP[P.p][0]} ist bei deinen ${peopleOf(S.me.email).length} Creatorn.`);
 }
 async function aReview(id, ok){
   if (S.viewAs) return;
@@ -5833,6 +5869,9 @@ document.addEventListener("click", async e => {
   if (t.dataset.ansel){ const N=anState(); N.body=$("#an-body")?.value??N.body; if (!N.sel.includes(t.dataset.ansel)) N.sel.push(t.dataset.ansel); N.q=""; render(true); $("#an-q")?.focus(); return; }
   if (t.dataset.angrp){ const N=anState(); N.body=$("#an-body")?.value??N.body; peopleOf(t.dataset.angrp).forEach(c=>{ if (!N.sel.includes(c.email)) N.sel.push(c.email); }); return render(true); }
   if (t.dataset.anrm){ const N=anState(); N.body=$("#an-body")?.value??N.body; N.sel=t.dataset.anrm==="*"?[]:N.sel.filter(x=>x!==t.dataset.anrm); return render(true); }
+  if (t.dataset.anvl){ const N=anState(); N.body=$("#an-body")?.value??N.body; return vlSheet(N.period); }
+  if (t.dataset.anvp){ const N=anState(), v=(window.LDA_VORLAGEN||[])[+t.dataset.anvp]; if (!v) return; N.body=vlText(v); N.goto=v.go||""; closeSheet(); return render(true); }
+  if (t.dataset.vpop) return vpopAct(t.dataset.vpop);
   if (t.id==="an-add") return anAdd();
   if (t.dataset.aok) return aReview(t.dataset.aok, true);
   if (t.dataset.ano) return aReview(t.dataset.ano, false);
