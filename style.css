@@ -958,6 +958,15 @@ div.f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;
 .bcpop .bcic{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(160deg,rgba(194,79,224,.35),rgba(150,52,196,.18));border:1px solid rgba(230,168,247,.35);box-shadow:0 0 24px rgba(194,79,224,.35)}
 .bcpop .bcic svg{width:32px;height:32px;color:#fff}
 .bcpop h2,.bcpop p{margin:0}
+.bcexp{display:flex;flex-direction:column;gap:6px;text-align:left;width:100%;box-sizing:border-box}
+.bcpop .bcexp{padding:12px 14px;border-radius:16px;background:var(--panel2);border:1px solid var(--line)}
+.bcexp ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:9px}
+.bcexp li{display:flex;gap:10px;align-items:flex-start}
+.bcexp li>span:last-child{display:flex;flex-direction:column;gap:1px}
+.bcexp li b{font-size:13.5px;line-height:1.25}
+.bcexp li small{color:var(--muted);font-size:12px;line-height:1.35}
+.bcexp .tic{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:rgba(194,79,224,.16);border:1px solid var(--line);color:var(--gold)}
+.bcexp .tic svg{width:16px;height:16px}
 .bcpop .bcwhen{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);width:100%;box-sizing:border-box}
 .bcpop .bcwhen b{color:var(--gold)}
 .bapp .actions{display:flex;gap:8px}

@@ -742,7 +742,8 @@ function bootNews(){
     const u=applyUntil(), days=Math.max(0, Math.ceil((u.getTime()-Date.now())/DAY));
     sheet(`<div class="bcpop"><span class="bcic">${ic("i-learn")}</span>
       <span class="eyebrow">Neu: Bewerbung offen</span><h2>${MONTHS[startDate().getMonth()]}-Bootcamp: <em>bist du dabei?</em></h2>
-      <p>4 Wochen, 8 Themen, dein Manager gibt dir Feedback zu jeder Aufgabe. Wer besteht, bekommt Urkunde, Bootcamp-Rahmen und Überraschungs-Belohnungen.</p>
+      <p>4 Wochen, 8 Themen, dein Manager gibt dir Feedback zu jeder Aufgabe.</p>
+      ${bcExpect()}
       <div class="bcwhen"><span>📅 <b>${esc(roundText())}</b></span><span>⏳ Bewerben bis <b>${esc(fmtLong(u))}</b>${days<=7?` (noch ${days===0?"heute":days===1?"1 Tag":days+" Tage"})`:""}</span></div>
       <p class="muted">Erzähl uns kurz, wo du stehst und warum du mitmachen willst. Wir lesen jede Bewerbung persönlich.</p>
       <div class="frnbtns"><button class="btn gold" data-bcpop="go">Jetzt bewerben</button><button class="btn ghost" data-bcpop="later">Später</button></div></div>`, true);
@@ -977,7 +978,11 @@ function reminderBlock(e){
 }
 /* Bootcamp-Paket: nur Zahlen nennen, nicht aufzählen, was es ist (Zofy 3.12.) */
 const BC_PAKET="Dein Bootcamp-Paket: 11 Overlay-Teile, 15 Sticker und Fotos zum Herunterladen.";
-const BC_PAKET_LOCKED="Deine Urkunde, dein Bootcamp-Rahmen und ein Paket mit 11 Overlay-Teilen, 15 Stickern und Fotos.";
+const BC_PAKET_LOCKED="Deine Urkunde, dein Bootcamp-Rahmen und ein Paket mit 11 Overlay-Teilen, 15 Stickern und Fotos. Die Besten bekommen zusätzlich eine Belohnung von der Agentur.";
+/* „Was dich erwartet“ beim Bestehen (Bewerbungs-Pop-up + Bootcamp-Seite, Zofy 8.12.). Kein TikTok-Merch nennen, nur „Belohnung von der Agentur“ für die Besten. */
+const BC_ERWARTET=[["i-trophy","Urkunde","mit deinem TikTok-Namen, als Bild oder PDF"],["i-gem","Zwei Rahmen","animierter App-Rahmen „Schatzkammer“ und ein Bootcamp-Rahmen in Bronze für dein TikTok-Profilbild"],["i-gift","Download-Paket","11 Overlay-Teile, 15 Sticker und Fotos für deine Lives"],["i-crown","Extra für die Besten","Die Besten bekommen zusätzlich eine Belohnung von der Agentur"]];
+const bcExpect = () => `<div class="bcexp"><span class="eyebrow">Was dich erwartet</span><small class="muted">Ab 10 Punkten hast du bestanden und bekommst:</small>
+  <ul>${BC_ERWARTET.map(([i,t,d])=>`<li><span class="tic">${ic(i)}</span><span><b>${t}</b><small>${d}</small></span></li>`).join("")}</ul></div>`;
 function rewardsBlock(e){
   const rw=S.extras.filter(x=>x.kind==="reward"), ok=passed(e)||S.me.preview;
   if (!ok) return `<div class="panel rewards locked"><b>🎁 Ab 10 Punkten freischalten</b><small class="muted">${BC_PAKET_LOCKED}</small></div>`;
@@ -5599,7 +5604,7 @@ const mayApply = () => S.me?.role==="creator" && !S.me.preview && !S.noUpd21 && 
 const BA_Q = [["ba-stand","Wo stehst du gerade?","z. B. seit wann du live gehst, wie oft, wie viele Zuschauer und Follower du hast, was gut läuft und was nicht"],
               ["ba-grund","Warum willst du ins Bootcamp?","z. B. was du lernen willst und was du in 4 Wochen erreichen möchtest"]];
 function bootApplyView(){
-  const a=bootApp(), rt=roundText(), u=applyUntil(), perks=[["i-play","8 Themen in 4 Wochen","Video, kurzes Quiz und eine Aufgabe pro Thema"],["i-check","Feedback zu jeder Aufgabe","Dein Manager schaut sich jede Abgabe an"],["i-gift","Urkunde und Belohnungen","Ab 10 Punkten: Urkunde und Überraschungs-Belohnungen"],["i-people","Kleine Gruppe","Wir nehmen pro Runde nur ausgewählte Creator auf"]];
+  const a=bootApp(), rt=roundText(), u=applyUntil(), perks=[["i-play","8 Themen in 4 Wochen","Video, kurzes Quiz und eine Aufgabe pro Thema"],["i-check","Feedback zu jeder Aufgabe","Dein Manager schaut sich jede Abgabe an"],["i-gift","Urkunde und Belohnungen","Ab 10 Punkten: Urkunde, Rahmen und Download-Paket"],["i-people","Kleine Gruppe","Wir nehmen pro Runde nur ausgewählte Creator auf"]];
   const d=S.baDraft||{};
   const form = !applyOpen() ? `<div class="panel bastat"><span class="baic">⏳</span><div><b>Die Bewerbung ist gerade geschlossen</b><p class="muted">Für diese Runde ist die Bewerbungsfrist vorbei. Sobald die nächste Runde geplant ist, kannst du dich hier wieder bewerben.</p></div></div>`
     : `<div class="panel stack">${u?`<p class="baby">${ic("i-clock")} <span>Bewerben bis <b>${esc(fmtLong(u))}</b>, 24 Uhr</span></p>`:""}
@@ -5610,7 +5615,8 @@ function bootApplyView(){
   return `<div class="stack"><span class="eyebrow">LIVEdream Bootcamp</span><h1>Bootcamp: <em>intensiv betreut</em></h1>
     ${rt?`<p class="bart">${ic("i-cal")} <span>Nächste Runde: <b>${esc(rt)}</b></span></p>`:""}
     <p class="muted">Das Bootcamp ist unser Programm für Creator, die richtig durchstarten wollen. Wir schauen uns jede Bewerbung persönlich an und entscheiden, wer dabei ist. Erzähl uns deshalb ehrlich, wo du stehst und warum du mitmachen willst.</p></div>
-    <div class="baperks">${perks.map(([i,t,d])=>`<div><span class="tic">${ic(i)}</span><b>${t}</b><small>${d}</small></div>`).join("")}</div>${st}`;
+    <div class="baperks">${perks.map(([i,t,d])=>`<div><span class="tic">${ic(i)}</span><b>${t}</b><small>${d}</small></div>`).join("")}</div>
+    <div class="panel">${bcExpect()}</div>${st}`;
 }
 async function bootApply(){
   const d={}; BA_Q.forEach(([id])=>{ d[id]=($("#"+id)?.value||"").trim(); }); S.baDraft=d;
