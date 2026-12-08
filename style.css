@@ -1426,6 +1426,17 @@ details.faqstd.off summary b{opacity:.55}
 .cma button{background:none;border:0;color:var(--muted);font:500 11px var(--body);cursor:pointer;padding:2px 0}
 .cma button:hover{color:var(--soft)}
 .cma .chip{padding:4px 9px;font-size:10.5px;color:var(--soft)}
+/* Reaktionen (update-54) */
+.cmb{cursor:pointer}
+.cmrx{display:flex;gap:5px;flex-wrap:wrap;margin-top:-2px;padding:0 4px}
+.cmrxp{display:inline-flex;align-items:center;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-size:13px;line-height:1.4;cursor:pointer;color:var(--soft)}
+.cmrxp b{font:600 11px var(--body)}
+.cmrxp.on{border-color:var(--gold,#e9c27a);background:rgba(233,194,122,.14)}
+.cmrxbar{display:flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 6px;box-shadow:0 6px 18px rgba(0,0,0,.35);animation:cmrxIn .15s ease-out}
+.cmrxbar button{background:none;border:0;font-size:22px;line-height:1;padding:4px 5px;border-radius:50%;cursor:pointer;transition:transform .12s}
+.cmrxbar button:active{transform:scale(1.25)}
+.cmrxbar button.on{background:rgba(233,194,122,.22)}
+@keyframes cmrxIn{from{opacity:0;transform:translateY(-4px) scale(.96)}to{opacity:1;transform:none}}
 .cmcnt{color:var(--err)}
 .chatbar{position:relative;display:flex;gap:8px;align-items:flex-end;padding:8px;border-radius:22px;background:var(--panel);border:1px solid var(--line2);z-index:3}
 .chatbar textarea{flex:1;resize:none;min-height:40px;max-height:120px;border-radius:16px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:14.5px var(--body);padding:9px 12px}
@@ -2129,7 +2140,7 @@ html[data-look="mn"] .ldr .ll{display:block}
 .bt-ic{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:rgba(160,80,220,.18);color:#e9d5ff}
 .bt-ic svg{width:16px;height:16px}
 .bt-task.done .bt-ic{background:rgba(241,199,90,.18);color:#f1c75a;font-weight:700}
-.bt-t{flex:1;font-size:14px;line-height:1.35}
+.bt-t{flex:1;min-width:0;overflow-wrap:break-word;font-size:14px;line-height:1.35}
 .bt-bt{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .bt-setup{display:flex;align-items:center;gap:12px;text-align:left;width:100%;cursor:pointer;color:inherit;font:inherit}
 .bt-setup>span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:2px}
@@ -2139,7 +2150,10 @@ html[data-look="mn"] .ldr .ll{display:block}
 .bt-row>span:first-child{display:flex;flex-direction:column;gap:4px}
 .bt-ord{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid rgba(255,255,255,.06)}
 .bt-row>.bt-bt,.bt-row>button{margin-left:auto;flex:none}
-.bt-task>.bt-bt{margin-left:auto;flex:none}
+.bt-task>.bt-bt{margin-left:auto;flex:none;flex-direction:column;align-items:stretch;max-width:46%}
+.bt-task>.bt-bt .btn{white-space:normal}
+/* Sicherheitsnetz (Zofy 8.12.: Seite war auf dem Handy seitlich verschoben): nie seitlich scrollen */
+html,body{overflow-x:clip}
 .bt-intro{gap:10px;margin-bottom:16px}
 .bt-form{gap:18px;margin-top:4px}
 .bt-q{display:flex;flex-direction:column;gap:10px}
