@@ -2173,3 +2173,6 @@ html[data-look="mn"] .ldr .ll{display:block}
 .bt-chance{display:flex;flex-direction:column;gap:6px;margin-top:6px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
 .bt-crow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:8px 0;cursor:pointer}
 .bt-crow .bt-t{flex:1}
+.upd .updlist{display:flex;flex-direction:column;gap:12px;text-align:left;max-height:52vh;overflow:auto;padding-right:4px}
+.upd .updrow{display:flex;gap:12px;align-items:flex-start}
+.upd .updrow p{margin:2px 0 0;font-size:14px;line-height:1.45;opacity:.85}

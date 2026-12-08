@@ -612,7 +612,7 @@ function render(keepScroll){
   afterRender(); watchAni(); fab(); useTrackView();
   hydrate().catch(console.error);
   window.tourAuto?.(); pwAsk();
-  autoDraw(); frameNews(); bootNews(); rpNews(); lookNews(); frameVids(); window.adventIntro?.(); fitNames();
+  autoDraw(); frameNews(); bootNews(); rpNews(); lookNews(); window.updNews?.(); frameVids(); window.adventIntro?.(); fitNames();
 }
 /* Stufen-Titel (Newcomer, Rising Star …) neben dem Profilbild: Schrift so groß wie möglich, aber immer ganz lesbar (Zofy 2.12.) */
 function fitNames(){
