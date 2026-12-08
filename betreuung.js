@@ -135,13 +135,26 @@ async function markDone(k){
 }
 function tpCard(){
   if (S.viewAs && S.real?.role !== "lead") return "";
-  const xs = todayTasks(); if (!xs.length) return "";
+  const xs = todayTasks(), ch = chances(xs); if (!xs.length && !ch.length) return "";
   xs.filter(x => x.done && !x.self).forEach(x => { if (!BT.tp.some(y => y.manager_email === me().email && y.day === today() && y.k === x.k)) setTimeout(() => markDone(x.k), 0); });
   const n = xs.filter(x => x.done).length;
   return `<div class="panel stack bt-tp"><div class="bt-head"><div><span class="eyebrow">Dein Tagesplan</span><h2>${n === xs.length ? "Alles erledigt für heute" : "Heute für dich"}</h2></div><span class="bt-cnt">${n}/${xs.length}</span></div>
     ${xs.map(x => `<div class="bt-task ${x.done ? "done" : ""}"><span class="bt-ic">${x.done ? "✓" : ic(x.ic)}</span><span class="bt-t">${esc(x.t)}</span>
       ${x.done ? `<small class="muted">+${PTS.aufgabe}</small>` : `<span class="bt-bt"><button class="btn small" ${x.go}>${esc(x.btn)}</button>${x.self ? `<button class="btn ghost small" data-btself="${esc(x.k)}">Angeschrieben</button>` : ""}</span>`}</div>`).join("")}
-    <small class="muted">Jede erledigte Aufgabe bringt ${PTS.aufgabe} Punkte, höchstens ${PTS.maxTag} am Tag.</small></div>`;
+    ${xs.length ? `<small class="muted">Jede erledigte Aufgabe bringt ${PTS.aufgabe} Punkte, höchstens ${PTS.maxTag} am Tag.</small>` : ""}
+    ${ch.length ? `<div class="bt-chance"><span class="eyebrow">Heute noch möglich</span>${ch.map(c => `<button class="bt-crow" ${c.go}><span class="bt-ic">${ic(c.ic)}</span><span class="bt-t">${esc(c.t)}</span><span class="bt-pts">${esc(c.pts)}</span></button>`).join("")}</div>` : ""}</div>`;
+}
+
+/* „Heute noch möglich“: alles, was gerade offen ist und Punkte bringt (ohne das, was schon im Tagesplan steht) */
+function chances(xs){
+  const out = [], inPlan = new Set(xs.map(x => x.k));
+  const due = dueToday().filter(({ p, s }) => !inPlan.has(`lek:${p.creator_email}:${s.next}`)).length;
+  if (due) out.push({ ic: "i-cal", t: `${due} weitere ${due === 1 ? "Lektion" : "Lektionen"} fällig`, pts: `+${PTS.lektion} je Lektion`, go: `data-btgo="1"` });
+  try { out.push(...(L.mgrChances?.(me().email) || [])); } catch (e) { console.warn(e); }
+  const without = myCreators().filter(c => !planOf(c.email)).length;
+  if (without) out.push({ ic: "i-list", t: `Betreuungsplan für ${without} ${without === 1 ? "Creator" : "Creator"} einrichten`, pts: `+${PTS.lektion} je Lektion`, go: `data-btgo="1"` });
+  if (window.fvView) out.push({ ic: "i-chat", t: "Häufige Frage für den Fragen-Bot eintragen", pts: "+20 nach Freigabe", go: `data-tab="fv"` });
+  return out;
 }
 
 /* ---------- Start-Karten (Manager) ---------- */

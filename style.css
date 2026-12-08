@@ -2170,3 +2170,6 @@ html[data-look="mn"] .ldr .ll{display:block}
 .fv-row{display:flex;flex-direction:column;gap:10px}
 .fv-row textarea,.fv-row input{width:100%;font:inherit;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.25);color:inherit;border:1px solid rgba(255,255,255,.12);box-sizing:border-box}
 .fv-row .actions{justify-content:flex-end}
+.bt-chance{display:flex;flex-direction:column;gap:6px;margin-top:6px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
+.bt-crow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:8px 0;cursor:pointer}
+.bt-crow .bt-t{flex:1}

@@ -5084,6 +5084,15 @@ function inactiveList(mgr){
 }
 const keyBtn = (k, extra) => `<button class="chip" ${k.startsWith("h:")?`data-pend="${esc(k.slice(2))}"`:`data-creator="${esc(k)}"`}>${esc(keyLabel(k))}${extra?` · ${extra}`:""}</button>`;
 
+/* „Heute noch möglich“ im Manager-Tagesplan (betreuung.js): nur was gerade offen ist, mit Punkten und Link */
+function mgrChances(mgr){
+  const out=[];
+  const rv=S.noUpd38?0:aToReview().length; if (rv) out.push({ ic:"i-check", t:`${rv} ${rv===1?"Nachweis":"Nachweise"} prüfen`, pts:`+${MXP.done} je Nachweis`, go:'data-tab="auftraege"' });
+  if (!S.noUpd19){ const team=teamKeys(mgr), talked=talkedSet(mgr), open=team.filter(k=>!talked.has(k)).length;
+    if (team.length && open) out.push({ ic:"i-chat", t:`Gespräche im ${MONTHS[new Date().getMonth()]}: ${team.length-open} von ${team.length} (alle geschafft: +${MXP.goal})`, pts:`+${MXP.talk} je Gespräch`, go:'data-tab="creator"' }); }
+  if (!S.noUpd16 && !wallOf(true).some(w=>w.author_email===mgr && isoDay(new Date(w.created_at))===todayKey())) out.push({ ic:"i-trophy", t:"Beitrag auf der Manager-Wand", pts:`+${MXP.wand}`, go:'data-tab="mwand"' });
+  return out;
+}
 function mgrBlock(mgr){
   if (S.noUpd19) return "";
   const xp=mxpOf(mgr), L=mLevel(xp), team=teamKeys(mgr), talked=talkedSet(mgr), done=team.filter(k=>talked.has(k)).length;
@@ -5976,7 +5985,7 @@ document.addEventListener("keydown", e => {
 window.LDA_APP = { S, goHome:()=>{ if (!S.me) return; closeSheet(); S.openArea=null; S.creator=null; S.pend=null; S.qz=null; S.tab=S.me.role==="creator"?"start":"uebersicht"; render(); }, render:(...x)=>render(...x), closeSheet:()=>closeSheet(), storeGet, storeSet, inBootcamp };
 /* Hilfen für lounge.js (Lounge-Chat + Traumwand) */
 window.LDA_LIB = { S, get sb(){ return sb; }, $, esc, ic, sheet, closeSheet, toast, fail, storeGet, storeSet, berlinDay, member, fullLabel, nickOf, cleanH, followBtn,
-  avaInner, xpToast, checkLevelUp, confetti, render:(...x)=>render(...x), pickFrame:k=>pickFrame(k), faqData:()=>faqData(), botList:()=>botList(),
+  avaInner, xpToast, checkLevelUp, confetti, render:(...x)=>render(...x), pickFrame:k=>pickFrame(k), faqData:()=>faqData(), botList:()=>botList(), mgrChances:m=>mgrChances(m),
   frameOf:e=>frameOf(e), rankAva:(...x)=>rankAva(...x), addPeers:ps=>addPeers(ps), frameVids:()=>frameVids(),
   xpOf:e=>xpOf(e), levelOf:x=>levelOf(x), allBadges:e=>allBadges(e), lvColors:i=>LV_STYLE[i]?.c, openProfile:(e,h)=>openProfile(e,h),
   cheerItems:()=>cheerItems(), staleList:m=>staleList(m), lastContact:k=>lastContact(k), pendingOf:m=>pendingOf(m), guideStat:(e,id)=>gStat(e,id) };
