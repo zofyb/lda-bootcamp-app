@@ -1622,6 +1622,7 @@ function startView(){
   const hk=hookToday(), im=impulsNow(), hkDone=S.xp.some(x=>x.creator_email===e&&x.kind==="hook"&&x.ref===todayKey()), imDone=S.xp.some(x=>x.creator_email===e&&x.kind==="impuls"&&x.ref===weekKey());
   return `<div class="hi"><h1>${hello}, <em>${esc(firstName(me))}</em></h1><div class="hirow">${mt?`<button class="title" data-qzshow="${main.quiz}" data-who="${esc(e)}"><i>${ic(TYPE_IC[mt.key]||"i-star")}</i>${esc(mt.name)}</button>`:""}</div></div>
   ${startCard(e)}
+  ${window.silvesterCard?.()||""}
   ${remindRows(myReminders())}
   ${cheerInCards(e)}
   ${window.btCreatorStart?.()||""}
@@ -3154,10 +3155,11 @@ function myFramesCalc(email){
     if (x && isFrame(x.path) && FRAMES[x.path.slice(6)]) out.push({ k:x.path.slice(6), lv:d.level, from:`Stufe ${d.level} · ${LEVELS[d.level-1]?.[1]||""}` }); });
   allBadges(email).filter(b=>b.on && b.fr && FRAMES[b.fr]).forEach(b=>{ if (!out.some(o=>o.k===b.fr)) out.push({ k:b.fr, from:"Abzeichen "+b.t }); });
   (window.adventFrames?.(email)||[]).forEach(a=>{ if (FRAMES[a.k] && !out.some(o=>o.k===a.k)) out.push(a); });
+  (window.silvesterFrames?.(email)||[]).forEach(a=>{ if (!out.some(o=>o.k===a.k)) out.push(a); });
   { const m=member(email)||(S.me?.email===email?S.me:null); if (FRAMES[START_FRAME] && startOn(m)) out.push({ k:START_FRAME, from:`Startliste · noch ${Math.max(1,Math.ceil((+new Date(m.start_done)+START_DAYS*DAY-Date.now())/DAY))} Tage` }); }
   /* Creator-Vorschau der Leitung: alle Rookie-Rahmen zum Ausprobieren im Rucksack, Wahl gilt nur lokal */
   /* Leitung: in der Creator-Vorschau ALLE Rahmen, die es gibt (Zofy 2.12.) */
-  if (email==="__preview") Object.entries(FRAMES).forEach(([k,F])=>{ if (F.wear!==false && !(F.lv && !F.file) && !out.some(o=>o.k===k)) out.push({ k, lv:F.lv, from:"Vorschau · "+(F.lv?"Stufe "+F.lv:/^typ-/.test(k)?"Streamer-Typ":/^advent/.test(k)?"Adventskalender":k==="bootcamp-ruine"?"Bootcamp bestanden":k===START_FRAME?"Startliste":"Abzeichen") }); });
+  if (email==="__preview") Object.entries(FRAMES).forEach(([k,F])=>{ if (F.wear!==false && !(F.lv && !F.file) && !out.some(o=>o.k===k)) out.push({ k, lv:F.lv, from:"Vorschau · "+(F.lv?"Stufe "+F.lv:/^typ-/.test(k)?"Streamer-Typ":/^advent/.test(k)?"Adventskalender":k==="silvester"?"Silvester-Aufgabe":k==="bootcamp-ruine"?"Bootcamp bestanden":k===START_FRAME?"Startliste":"Abzeichen") }); });
   return out;
 }
 function frameOf(email){
@@ -6075,7 +6077,7 @@ window.LDA_LIB = { S, get sb(){ return sb; }, $, esc, linkText, ic, sheet, close
   avaInner, xpToast, checkLevelUp, confetti, render:(...x)=>render(...x), pickFrame:k=>pickFrame(k), faqData:()=>faqData(), botList:()=>botList(), mgrChances:m=>mgrChances(m),
   frameOf:e=>frameOf(e), rankAva:(...x)=>rankAva(...x), addPeers:ps=>addPeers(ps), frameVids:()=>frameVids(),
   xpOf:e=>xpOf(e), levelOf:x=>levelOf(x), allBadges:e=>allBadges(e), lvColors:i=>LV_STYLE[i]?.c, openProfile:(e,h)=>openProfile(e,h),
-  cheerItems:()=>cheerItems(), staleList:m=>staleList(m), lastContact:k=>lastContact(k), pendingOf:m=>pendingOf(m), guideStat:(e,id)=>gStat(e,id) };
+  cheerItems:()=>cheerItems(), staleList:m=>staleList(m), lastContact:k=>lastContact(k), pendingOf:m=>pendingOf(m), guideStat:(e,id)=>gStat(e,id), shrinkShot:f=>shrinkShot(f), refresh:()=>refresh() };
 window.MF_clear = () => MF.clear();
 showLegal();
 boot();

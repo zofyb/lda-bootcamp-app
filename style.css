@@ -2229,3 +2229,32 @@ html,body{overflow-x:clip}
 
 /* Silvester-Feuerwerk: in „Dunkel“ Zeichenfläche nur dafür einblenden */
 html[data-look="mn"][data-fw] canvas.sparkles{display:block}
+
+/* Silvester-Aufgabe (silvester.js, Zofy 8.12.): Karte auf der Startseite, Formular, Ziele 2027 in der Lounge */
+.silcard{border-radius:20px;background:radial-gradient(120% 90% at 85% 0%,rgba(255,200,110,.16),transparent 60%),linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid rgba(255,200,110,.4);padding:16px;display:flex;flex-direction:column;gap:12px}
+.silcard.done{flex-direction:row;align-items:center;gap:14px}
+.silcard.done b,.silhead b{display:block;font:700 17px var(--head)}
+.silcard small{display:block;color:var(--muted);font-size:12.5px;margin-top:3px;line-height:1.4}
+.silhead{display:flex;gap:14px;align-items:center}
+.silhead .eyebrow{display:block;margin-bottom:2px}
+.silprev{width:76px;height:76px}
+.silprev .lava{width:52px;height:52px;border-radius:50%;overflow:hidden;display:block;box-shadow:0 0 0 2px rgba(255,200,110,.7)}
+.silq{position:absolute;right:-2px;top:-2px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#ffc86e;color:#2a1405;font:800 14px var(--head)}
+.silsteps{display:flex;flex-direction:column;gap:8px}
+.silstep{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:inherit}
+.silstep b{display:block;font-size:14.5px}.silstep small{margin-top:1px}
+.silstep>span:nth-child(2){flex:1}
+.silstep .sln{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:rgba(255,200,110,.16);color:#ffc86e;border:1px solid rgba(255,200,110,.5)}
+.silstep.ok{opacity:.75}.silstep.ok .sln{background:#ffc86e;color:#2a1405}
+.silstep .sln svg{width:16px;height:16px}
+.silcount{text-align:center}
+.silform{border-radius:16px;padding:14px;background:rgba(255,200,110,.06);border:1px solid rgba(255,200,110,.3);display:flex;flex-direction:column;gap:8px;font-size:15px}
+.silform p{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.silform select,.silform input{width:auto;min-width:0;padding:7px 10px;border-radius:10px;font:inherit}
+.silform #sil-n{width:110px}.silform #sil-s{width:100%}
+.silgoals{margin:4px 0 6px}
+.silgrow{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x mandatory}
+.silgoal{flex:none;width:230px;scroll-snap-align:start;text-align:left;border-radius:16px;padding:12px 14px;color:inherit;background:linear-gradient(160deg,rgba(255,200,110,.12),rgba(120,50,170,.12));border:1px solid rgba(255,200,110,.35)}
+.silgoal.me{border-color:#ffc86e}.silgoal.add{border-style:dashed;cursor:pointer}
+.silgoal .silgw{display:block;font:700 13px var(--head);color:#ffc86e;margin-bottom:4px}.silgoal .silgw small{color:var(--muted);font-weight:500}
+.silgoal p{margin:0;font-size:13.5px;line-height:1.45}

@@ -148,6 +148,7 @@ window.loungeView = () => {
     <button class="chip" id="ch-rules-ok">Verstanden 💜</button></details>
   ${lead()?leadBox():""}
   ${wallCard()}
+  ${window.silvesterGoals?.()||""}
   ${window.adventWishes?.()||""}
   <div class="chat" id="chatlist">${LG.full?chatList():`<p class="muted">Lädt …</p>`}</div>
   ${muted?`<p class="err">Du bist gerade für den Chat gesperrt. Bei Fragen meld dich bei der Agenturleitung.</p>`

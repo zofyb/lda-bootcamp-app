@@ -207,6 +207,7 @@ db.members.forEach(m=>{ if(m.role==="creator" && m.bootcamp===undefined) m.bootc
   db.chat_reactions=[{ msg_id:"cm1", email:"c2@demo", emoji:"💜" },{ msg_id:"cm1", email:"c3@demo", emoji:"💜" },{ msg_id:"cm1", email:"lena@demo", emoji:"🔥" },{ msg_id:"cm5", email:"c1@demo", emoji:"😂" },{ msg_id:"cm7", email:"c1@demo", emoji:"🙏" },{ msg_id:"cm7", email:"c4@demo", emoji:"👏" }];
   db.advent_wishes=[{ email:"c2@demo", name:"Kev", handle:"gamer_kevin", goals:"500 neue Follower bis Silvester\nJede Woche 3 Lives\nEin Match mit Luna", updated_at:hAgo(2) },
     { email:"c4@demo", name:"@tim.talks", handle:"tim.talks", goals:"Live Pro erreichen\nZu Weihnachten 2 Stunden live", updated_at:hAgo(6) }];
+  db.ziele_2027=[{ email:"c2@demo", name:"Kev", handle:"gamer_kevin", ziel:"Bis Ende März 2027 will ich 3.000 Follower erreichen. Dafür gehe ich 5 Tage pro Woche je 2 Stunden live. Mein erster Schritt im Januar: jeden Sonntag meinen Live-Plan in die Story posten", updated_at:hAgo(3) }];
 }
 window.__DEMO_DB = db;
 const keys = { roster:["handle"], progress:["creator_email","area"], activity:["creator_email","day"], settings:["key"], snapshots:["creator_email","kind"], quiz_results:["creator_email","quiz"], goals:["creator_email","month"], referrals:["recruit_handle"], guide_checks:["creator_email","item"], guide_notes:["creator_email","chapter"], rw_sent:["month","handle"] };
@@ -244,6 +245,8 @@ window.supabase = { createClient(){ return {
   rpc:async(n,a)=>{
     if (n==="answer_talk"){ const t=(db.talks||[]).find(x=>x.id===a.tid); if (t&&t.status==="offen") t.status=a.ok?"ok":"nein"; return { data:"ok", error:null }; }
     if (n==="top5") return { data:top5(), error:null };
+    if (n==="finish_silvester") return { data:new Date().toISOString(), error:null };
+    if (n==="set_ziel2027") return { data:null, error:null };
     if (n==="set_frame"){ const me=window.LDA_APP?.S?.me?.email, m=db.members.find(x=>x.email===me); if (m) m.frame=a.k; return { data:null, error:null }; }
     if (n==="draw_level_reward"){ const me=window.LDA_APP?.S?.me?.email; db.level_draws=db.level_draws||[]; let d=db.level_draws.find(x=>x.creator_email===me&&x.level===a.lv);
       if (!d){ let vs=db.extras.filter(x=>x.variant&&x.level===a.lv); if (!vs.length) return { data:null, error:null };
