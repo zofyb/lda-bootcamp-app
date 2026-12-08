@@ -206,7 +206,8 @@ async function poll(){
   if (S.tab!=="lounge" || document.hidden || LG.noUpd || !LG.full || !S.real) return;
   const lastAt=LG.msgs.length?LG.msgs[LG.msgs.length-1].created_at:new Date(Date.now()-7*864e5).toISOString();
   const r=await L.sb.from("chat_msgs").select("*").gt("created_at", lastAt).order("created_at",{ ascending:true }).limit(100);
-  pollRx().catch(console.warn);
+  /* Reaktionen nur jedes 4. Mal (≈ alle 32 s) neu holen: lädt jedes Mal alle Reaktionen (Datenverbrauch, 8.12.) */
+  LG.rxTick=(LG.rxTick||0)+1; if (LG.rxTick%4===1) pollRx().catch(console.warn);
   if (r.error || !r.data?.length) return;
   const have=new Set(LG.msgs.map(m=>m.id)); const add=r.data.filter(m=>!have.has(m.id));
   if (add.length){ await loadPeople(add); LG.msgs.push(...add); add.forEach(m=>LG.heads.unshift({ id:m.id, email:m.email, created_at:m.created_at })); paintChat(); }

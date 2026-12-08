@@ -333,7 +333,28 @@ async function load(){
     render();
   } catch(e){ if (isNet(e)) { console.warn(e); return offView(); } fail(e); }
 }
-async function refresh(){
+/* Datenverbrauch (8.12., Supabase-Egress über 5 GB): refresh() läuft nach fast jeder Aktion.
+   1) Laufen mehrere refresh()-Aufrufe gleichzeitig, wird nur einmal geladen (plus einmal danach, falls inzwischen neu verlangt).
+   2) xp_events (wächst täglich, jede Person jeden Tag) wird nur alle 10 Minuten komplett geladen, dazwischen nur neue Einträge. */
+let refreshRun=null, refreshAgain=false;
+function refresh(){
+  if (refreshRun){ refreshAgain=true; return refreshRun; }
+  refreshRun=(async()=>{ try { do { refreshAgain=false; await refreshNow(); } while (refreshAgain); } finally { refreshRun=null; } })();
+  return refreshRun;
+}
+let xpFullAt=0, xpWho="";
+async function xpLoad(){
+  const who=S.real?.email||"", full=window.__DEMO || who!==xpWho || Date.now()-xpFullAt>10*6e4 || !S.xp?.length;
+  if (full){ const r=await sb.from("xp_events").select("*"); if (!r.error){ xpFullAt=Date.now(); xpWho=who; } return r; }
+  /* 5 Minuten Puffer: lokal eingetragene XP haben die Handy-Uhrzeit, nicht die der Datenbank */
+  const since=new Date(S.xp.reduce((a,x)=>Math.max(a, +new Date(x.created_at)||0), 0)-5*6e4).toISOString();
+  const r=await sb.from("xp_events").select("*").gte("created_at", since);
+  if (r.error) return r;
+  const k=x=>x.creator_email+"|"+x.kind+"|"+x.ref, have=new Map(S.xp.map(x=>[k(x),x]));
+  (r.data||[]).forEach(x=>have.set(k(x),x));
+  return { data:[...have.values()], error:null };
+}
+async function refreshNow(){
   const [a,m,s] = await Promise.all([
     sb.from("areas").select("*").order("n"),
     sb.from("members").select("*").order("name"),
@@ -347,7 +368,7 @@ async function refresh(){
   S.noUpd5 = !!(sn.error || qu.error || sv.error);
   if (S.real?.role==="lead" || S.me?.role==="lead" || S.real?.role==="manager"){ const ro=await sb.from("roster").select("*").order("handle"); S.noRoster=!!ro.error; S.roster=ro.data||[]; }
   const qr=await sb.from("quiz_results").select("*"); S.noUpd8=!!qr.error; S.qres=qr.data||[];
-  const [xe,bs,gl,bt,rf]=await Promise.all([ sb.from("xp_events").select("*"), sb.from("backstage").select("*"), sb.from("goals").select("*"), sb.rpc("backstage_top",{ m:null }), sb.from("referrals").select("*").order("created_at",{ ascending:false }) ]);
+  const [xe,bs,gl,bt,rf]=await Promise.all([ xpLoad(),sb.from("backstage").select("*"), sb.from("goals").select("*"), sb.rpc("backstage_top",{ m:null }), sb.from("referrals").select("*").order("created_at",{ ascending:false }) ]);
   if (S.me?.role!=="creator"){ const [gc,gn]=await Promise.all([ sb.from("guide_checks").select("*"), sb.from("guide_notes").select("*") ]); S.noUpd13=!!(gc.error||gn.error); S.gchk=gc.data||[]; S.gnote=gn.data||[]; }
   S.noUpd11=!!rf.error; S.refs=rf.data||[];
   S.noUpd9=!!(xe.error||bs.error||gl.error); S.xp=xe.data||[]; S.bs=bs.data||[]; S.goals=gl.data||[]; S.bsTop=bt.error?[]:(bt.data||[]);
@@ -959,6 +980,7 @@ async function setVideoCover(path, f){
     c.width=Math.round(img.naturalWidth*sc); c.height=Math.round(img.naturalHeight*sc); c.getContext("2d").drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url);
     const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.85));
     const u=await sb.storage.from("unterlagen").upload(posterOf(path), blob, { contentType:"image/jpeg", upsert:true }); if (u.error) throw u.error;
+    navigator.serviceWorker?.controller?.postMessage({ type:"lda-media-drop", paths:["unterlagen/"+posterOf(path)] });
     render(true); toast("Vorschaubild gespeichert ✓ (kann ein paar Minuten zwischengespeichert sein)");
   } catch(e){ fail(e); }
 }
@@ -1030,10 +1052,11 @@ function snapBlock(e){
 }
 async function uploadSnap(kind, f){
   if (!f) return; if (f.size>MAX_FILE) return toast("Das Bild ist größer als 50 MB.");
-  const e=S.me.email, safe=f.name.normalize("NFKD").replace(/[^\w.\-]+/g,"_").slice(-60), path=`${e}/snap/${kind}-${Date.now()}-${safe}`;
   try{
     toast("Wird hochgeladen …");
-    let r=await sb.storage.from("nachweise").upload(path,f,{contentType:f.type||undefined}); if(r.error) throw r.error;
+    const s=await slimUpload(f);
+    const e=S.me.email, safe=s.name.normalize("NFKD").replace(/[^\w.\-]+/g,"_").slice(-60), path=`${e}/snap/${kind}-${Date.now()}-${safe}`;
+    let r=await sb.storage.from("nachweise").upload(path,s.blob,{contentType:s.type||undefined}); if(r.error) throw r.error;
     r=await sb.from("snapshots").upsert({ creator_email:e, kind, path, created_at:new Date().toISOString() },{ onConflict:"creator_email,kind" }); if(r.error) throw r.error;
     await refresh(); render(true); toast(kind==="vorher"?"Vorher-Bild gespeichert.":"Nachher-Bild gespeichert. 📸");
   } catch(err){ fail(err); }
@@ -1191,12 +1214,13 @@ async function submitArea(n){
   S.busy=true; S._draft=note; render(true); const nb=$("#note"); if(nb) nb.value=note;
   try{
     const up=[];
-    for (const f of files){
-      const safe = f.name.normalize("NFKD").replace(/[^\w.\-]+/g,"_").slice(-80);
+    for (const f0 of files){
+      const s=await slimUpload(f0);
+      const safe = s.name.normalize("NFKD").replace(/[^\w.\-]+/g,"_").slice(-80);
       const path = `${e}/${n}/${Date.now()}-${safe}`;
-      const { error } = await sb.storage.from("nachweise").upload(path, f, { contentType:f.type||undefined });
+      const { error } = await sb.storage.from("nachweise").upload(path, s.blob, { contentType:s.type||undefined });
       if (error) throw error;
-      up.push({ path, name:f.name, type:f.type, size:f.size });
+      up.push({ path, name:s.name, type:s.type, size:s.blob.size });
     }
     const res = existing
       ? await sb.from("submissions").update({ files:[...list(existing.files), ...up], note:note||null }).eq("id", existing.id)
@@ -4431,6 +4455,14 @@ function winComments(w){
   return `<div class="wcom pub">${cs.map(row).join("")}
     <div class="wcin"><input id="wc-${esc(w.id)}" type="text" maxlength="300" placeholder="${myWin?"Antworten …":"Gratulieren oder nachfragen …"}" aria-label="Kommentar" enterkeyhint="send"><button class="chip" data-wcsend="${esc(w.id)}">Senden</button></div></div>`;
 }
+/* Nachweis-Bilder vor dem Hochladen verkleinern (8.12., Datenverbrauch): Handy-Screenshots haben oft 2–5 MB,
+   werden aber von Managern und Leitung immer wieder angesehen. Bilder über 600 KB werden zu JPG mit max. 1080 px.
+   Videos, PDFs, GIFs und kleine Bilder bleiben unverändert. Klappt das Verkleinern nicht, geht das Original hoch. */
+async function slimUpload(f){
+  if (!/^image\/(jpe?g|png|webp|heic|heif)$/i.test(f?.type||"") || f.size<=600000) return { blob:f, name:f.name, type:f.type };
+  try { const b=await shrinkShot(f); return { blob:b, name:f.name.replace(/\.[^.]+$/,"")+".jpg", type:"image/jpeg" }; }
+  catch(e){ console.warn(e); return { blob:f, name:f.name, type:f.type }; }
+}
 async function shrinkShot(file){
   const url=URL.createObjectURL(file);
   try{
@@ -5384,10 +5416,11 @@ async function sendProof(id){
   S.apBusy=true; const b=$("#ap-send"); if (b){ b.disabled=true; b.textContent="Wird hochgeladen …"; }
   try{
     const up=[];
-    for (const f of fs){
-      const safe=f.name.normalize("NFKD").replace(/[^\w.\-]+/g,"_").slice(-80), path=`${em}/aufgabe/${id}/${Date.now()}-${safe}`;
-      const { error } = await sb.storage.from("nachweise").upload(path, f, { contentType:f.type||undefined }); if (error) throw error;
-      up.push({ path, name:f.name, type:f.type, size:f.size });
+    for (const f0 of fs){
+      const s=await slimUpload(f0);
+      const safe=s.name.normalize("NFKD").replace(/[^\w.\-]+/g,"_").slice(-80), path=`${em}/aufgabe/${id}/${Date.now()}-${safe}`;
+      const { error } = await sb.storage.from("nachweise").upload(path, s.blob, { contentType:s.type||undefined }); if (error) throw error;
+      up.push({ path, name:s.name, type:s.type, size:s.blob.size });
     }
     const row={ note:note||null, link:link||null, files:[...list(p?.files), ...up], status:"offen" };
     const r = p ? await sb.from("auftrag_nachweise").update(row).eq("id",p.id) : await sb.from("auftrag_nachweise").insert({ task_id:id, creator_email:em, ...row });
