@@ -1420,6 +1420,8 @@ details.faqstd.off summary b{opacity:.55}
 .cm.me .cmb{background:linear-gradient(135deg,rgba(150,52,196,.45),rgba(155,47,201,.45));border-color:transparent;border-radius:16px 16px 4px 16px}
 .cm.rep .cmb{border:1.5px solid var(--err)}
 .cmb p{margin:0;white-space:pre-wrap;word-break:break-word;font-size:14.5px}
+a.ulink{color:var(--gold,#e8c46a);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere;word-break:normal}
+a.ulink:hover{opacity:.85}
 .cmimg{padding:0;border:0;background:none;cursor:zoom-in}
 .cmimg img{display:block;width:180px;max-width:100%;aspect-ratio:1;border-radius:10px}
 .cma{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:11px;color:var(--muted);padding:0 4px}

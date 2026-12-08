@@ -3,7 +3,7 @@
    Wortfilter: feste Liste (auch in der Datenbank) + eigene Wörter der Leitung (settings 'chatfilter'). */
 (() => {
 const L = window.LDA_LIB;
-const { S, $, esc, ic, sheet, closeSheet, toast, fail, storeGet, storeSet, berlinDay, member, fullLabel, nickOf, cleanH, followBtn, avaInner } = L;
+const { S, $, esc, linkText, ic, sheet, closeSheet, toast, fail, storeGet, storeSet, berlinDay, member, fullLabel, nickOf, cleanH, followBtn, avaInner } = L;
 const LG = window.LG = { msgs:[], heads:[], reps:[], muted:[], noUpd:false, full:false, wall:{}, wk:0, wallLoading:false, poll:null, rx:[], rxOpen:null, noRx:false };
 const me = () => S.me?.email;
 const lead = () => S.real?.role==="lead" && !S.viewAs;
@@ -116,6 +116,9 @@ window.chatDot = () => {
   const seen=+(storeGet(seenKey())||0);
   return LG.heads.filter(m=>m.email!==S.real?.email && +new Date(m.created_at)>seen).length;
 };
+/* Nur echte Meldungen (für „gemeldete Chat-Nachrichten“ bei der Leitung). chatDot fällt ohne Meldungen auf
+   ungelesene Nachrichten zurück, das darf dort nicht mitzählen (Zofy 8.12.: 13 neue Nachrichten standen als „gemeldet“ da). */
+window.chatRepDot = () => LG.noUpd ? 0 : new Set((LG.reps||[]).map(r=>r.msg_id)).size;
 window.chatReady = () => !LG.noUpd;
 window.chatSaid = e => (LG.heads||[]).some(m=>m.email===e) || (LG.msgs||[]).some(m=>m.email===e);
 
@@ -178,7 +181,7 @@ function chatList(){
     const muted=LG.muted.some(x=>x.email===m.email);
     out+=`<div class="cm${mine?" me":""}${m.deco==="winter"?" deco-winter":""}${same?" cont":""}${lead()&&cnt?" rep":""}" id="cm-${esc(m.id)}">
       ${same?"":`<div class="cmh">${chatAva(m, m.id===newestId || (LG.msgs[LG.msgs.length-1]?.email===m.email && !LG.msgs.slice(LG.msgs.indexOf(m)+1).some(x=>x.email!==m.email)))}${mine?`<b>Du</b>`:`<b class="pflink" data-prof="${esc(m.email)}">${who(m)}</b>`}${!mine&&m.handle&&m.name!=="@"+m.handle?`<button class="pflink cmh-h" data-prof="${esc(m.email)}">@${esc(m.handle)}</button>`:""}${m.role&&m.role!=="creator"?`<span class="cmteam">Team</span>`:""}</div>`}
-      <div class="cmb">${m.body?`<p>${esc(m.body)}</p>`:""}${m.img?`<button class="cmimg" data-cmimg="${esc(m.id)}" aria-label="Bild groß ansehen"><img src="${esc(m.img)}" alt="Gemaltes Bild"></button>`:""}</div>
+      <div class="cmb">${m.body?`<p>${linkText(m.body)}</p>`:""}${m.img?`<button class="cmimg" data-cmimg="${esc(m.id)}" aria-label="Bild groß ansehen"><img src="${esc(m.img)}" alt="Gemaltes Bild"></button>`:""}</div>
       ${LG.noRx?"":rxRow(m)}
       <div class="cma"><time>${tm(m.created_at)}</time>
         ${!LG.noRx&&rxOk()?`<button data-cmrxopen="${esc(m.id)}" aria-label="Reagieren">${LG.rxOpen===m.id?"Schließen":"Reagieren"}</button>`:""}
