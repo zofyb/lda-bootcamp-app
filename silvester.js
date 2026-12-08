@@ -32,46 +32,42 @@ async function loadGoals(){
 }
 const myGoal = () => (GL.list||[]).find(g => g.email === S.real?.email);
 
-const UNITS = [
-  ["follower", "Follower"],
-  ["diamanten", "Diamanten im Monat"],
-  ["stunden", "Live-Stunden im Monat"],
-  ["tage", "gültige Live-Tage im Monat"],
-  ["matches", "Matches pro Woche"]
+/* Zofy 8.12.: kein Live-Plan, sondern Ziele fürs ganze Jahr 2027. 1 bis 3 Kriterien auswählen, jedes mit einer festen Zahl. */
+const CRIT = [
+  ["follower",  "Follower",            "Follower"],
+  ["diamanten", "Diamanten im Monat",       "Diamanten in einem Monat"],
+  ["zuschauer", "Zuschauer im Live", "Zuschauer gleichzeitig im Live"],
+  ["fanclub",   "Fanclub-Mitglieder",     "Mitglieder im Fanclub"],
+  ["matches",   "Match-Siege im Monat", "gewonnene Matches in einem Monat"],
+  ["stufe",     "Stufe in der App",         ""]
 ];
-const MONTHS = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
-const HOURS = ["1","1,5","2","3","4"];
+const LEVEL_NAMES = ["Newcomer","Rookie","Rising Star","Performer","Pro","Elite","Legend"];
 const fmtN = n => Number(n).toLocaleString("de-DE");
-function goalText(v){
-  const u = UNITS.find(x => x[0] === v.u)?.[1] || "";
-  return `Bis Ende ${v.m} 2027 will ich ${fmtN(v.n)} ${u} erreichen. Dafür gehe ich ${v.d} ${v.d==="1"?"Tag":"Tage"} pro Woche je ${v.h} ${v.h==="1"?"Stunde":"Stunden"} live. Mein erster Schritt im Januar: ${v.s}`;
-}
+const critLine = r => { const c = CRIT.find(x => x[0] === r.c); if (!c) return "";
+  return r.c === "stufe" ? `Stufe ${r.n} (${LEVEL_NAMES[r.n-1]||""}) in der App` : `${fmtN(r.n)} ${c[2]}`; };
+const goalText = rows => rows.map(r => "• " + critLine(r)).join("\n");
 function goalSheet(){
-  const v = storeGet("ldb-sil-draft") || {};
-  const sel = (id, opts, cur) => `<select id="${id}">${opts.map(([k,t]) => `<option value="${esc(k)}" ${k===cur?"selected":""}>${esc(t)}</option>`).join("")}</select>`;
-  sheet(`<div class="stack silsheet"><span class="eyebrow">Silvester-Aufgabe 1 von 3</span><h2>Dein <em>Live-Ziel 2027</em></h2>
-    <p class="soft">Füll die Lücken aus. So wird dein Ziel richtig konkret. Es hängt danach in der Lounge, alle können es sehen und dich anfeuern.</p>
-    <div class="silform">
-      <p>Bis Ende ${sel("sil-m", MONTHS.map(m=>[m,m]), v.m||"Juni")} 2027</p>
-      <p>will ich <input id="sil-n" type="number" inputmode="numeric" min="1" max="10000000" placeholder="Zahl" value="${esc(v.n||"")}"> ${sel("sil-u", [["","bitte wählen …"],...UNITS], v.u||"")}</p>
-      <p>erreichen. Dafür gehe ich ${sel("sil-d", [1,2,3,4,5,6,7].map(n=>[String(n),String(n)]), v.d||"4")} Tage pro Woche</p>
-      <p>je ${sel("sil-h", HOURS.map(h=>[h,h]), v.h||"2")} Stunden live.</p>
-      <p>Mein erster Schritt im Januar:</p>
-      <input id="sil-s" type="text" maxlength="90" placeholder="z. B. jeden Sonntag meinen Live-Plan in die Story posten" value="${esc(v.s||"")}">
-    </div>
+  const v = (storeGet("ldb-sil-draft2") || []).concat([{},{},{}]).slice(0,3);
+  const row = (r,i) => `<div class="silrow"><span class="silnr">${i+1}</span><select data-silc="${i}"><option value="">${i?"(optional) Kriterium …":"Kriterium wählen …"}</option>${CRIT.map(c=>`<option value="${c[0]}" ${c[0]===r.c?"selected":""}>${esc(c[1])}</option>`).join("")}</select>
+    <input data-siln="${i}" type="number" inputmode="numeric" min="1" max="100000000" placeholder="Zahl" value="${esc(r.n||"")}"></div>`;
+  sheet(`<div class="stack silsheet"><span class="eyebrow">Silvester-Aufgabe 1 von 3</span><h2>Deine <em>Ziele für 2027</em></h2>
+    <p class="soft">Was willst du nächstes Jahr erreichen? Wähl 1 bis 3 Kriterien und schreib zu jedem eine genaue Zahl. Nicht „mehr Follower“, sondern zum Beispiel „5.000 Follower“. Deine Ziele hängen danach in der Lounge, alle können dich anfeuern.</p>
+    <div class="silform">${v.map(row).join("")}</div>
     <button class="btn gold" data-silsave="1">In der Lounge aufhängen</button>
-    ${myGoal()?`<button class="btn ghost" data-sildel="1">Ziel abnehmen</button>`:""}</div>`, true);
+    ${myGoal()?`<button class="btn ghost" data-sildel="1">Ziele abnehmen</button>`:""}</div>`, true);
 }
 async function goalSave(del){
   let z = "";
   if (!del){
-    const v = { m:$("#sil-m").value, n:String(parseInt($("#sil-n").value,10)||""), u:$("#sil-u").value, d:$("#sil-d").value, h:$("#sil-h").value, s:$("#sil-s").value.trim() };
-    try { localStorage.setItem("ldb-sil-draft", JSON.stringify(v)); } catch(e){}
-    if (!v.n || +v.n < 1) return toast("Trag eine Zahl ein, die du erreichen willst.");
-    if (!v.u) return toast("Wähl aus, was du erreichen willst.");
-    if (v.s.length < 8) return toast("Schreib deinen ersten Schritt auf, ganz konkret.");
-    z = goalText(v);
-    if (window.loungeIsBad?.(z)) return toast("Da steht ein Wort drin, das in der Lounge nicht erlaubt ist.");
+    const rows = [0,1,2].map(i => ({ c:document.querySelector(`[data-silc="${i}"]`).value, n:parseInt(document.querySelector(`[data-siln="${i}"]`).value,10)||0 }));
+    try { localStorage.setItem("ldb-sil-draft2", JSON.stringify(rows)); } catch(e){}
+    const used = rows.filter(r => r.c);
+    if (!used.length) return toast("Wähl mindestens ein Kriterium aus.");
+    if (used.some(r => r.n < 1)) return toast("Schreib zu jedem Kriterium eine genaue Zahl.");
+    if (rows.some(r => !r.c && r.n)) return toast("Wähl zu jeder Zahl aus, was sie bedeutet.");
+    if (new Set(used.map(r => r.c)).size < used.length) return toast("Jedes Kriterium bitte nur einmal.");
+    if (used.some(r => r.c === "stufe" && (r.n < 2 || r.n > 7))) return toast("Bei der Stufe geht nur 2 bis 7.");
+    z = goalText(used);
   }
   if (readOnly() || window.__DEMO){
     GL.list = (GL.list||[]).filter(g => g.email !== S.real?.email);
@@ -87,10 +83,10 @@ window.silvesterGoals = () => {
   if (!GL.list){ setTimeout(loadGoals); return ""; }
   const my = myGoal(), others = GL.list.filter(g => g !== my), canAdd = isCreator() && inTask() && !my;
   if (!others.length && !my && !canAdd) return "";
-  const who = g => g === my ? "Mein Ziel" : esc(g.name || (g.handle ? "@"+g.handle : "Jemand")) + (g.handle && g.name ? ` <small>@${esc(g.handle)}</small>` : "");
-  const card = g => `<div class="silgoal ${g===my?"me":""}"><span class="silgw">${who(g)}</span><p>${esc(g.ziel)}</p>${g===my&&isCreator()?`<button class="lnk" data-silgoal="1">Bearbeiten</button>`:""}</div>`;
-  return `<div class="silgoals"><div class="sec"><span>🎆 Live-Ziele 2027</span><small>bis Ende Januar</small></div>
-    <div class="silgrow">${canAdd?`<button class="silgoal add" data-silgoal="1"><span class="silgw">Dein Ziel 2027</span><p>Tipp hier und füll die Lücken aus ✍️</p></button>`:""}${[my, ...others].filter(Boolean).map(card).join("")}</div></div>`;
+  const who = g => g === my ? "Meine Ziele" : esc(g.name || (g.handle ? "@"+g.handle : "Jemand")) + (g.handle && g.name ? ` <small>@${esc(g.handle)}</small>` : "");
+  const card = g => `<div class="silgoal ${g===my?"me":""}"><span class="silgw">${who(g)}</span><p>${esc(g.ziel).replace(/\n/g,"<br>")}</p>${g===my&&isCreator()?`<button class="lnk" data-silgoal="1">Bearbeiten</button>`:""}</div>`;
+  return `<div class="silgoals"><div class="sec"><span>🎆 Unsere Ziele für 2027</span><small>bis Ende Januar</small></div>
+    <div class="silgrow">${canAdd?`<button class="silgoal add" data-silgoal="1"><span class="silgw">Deine Ziele 2027</span><p>Tipp hier: Was willst du 2027 erreichen? ✍️</p></button>`:""}${[my, ...others].filter(Boolean).map(card).join("")}</div></div>`;
 };
 
 /* ---------- Bester Live-Moment 2026 (Erfolge-Wand) ---------- */
@@ -124,7 +120,7 @@ const giftsSent = () => (S.gifts||[]).filter(g => g.from_email === me()?.email &
 function steps(){
   const n = giftsSent();
   return [
-    { k:"goal", t:"Live-Ziel 2027 in die Lounge", s:"Mit fester Formel, ganz konkret", ok:!!myGoal(), go:"data-silgoal=\"1\"" },
+    { k:"goal", t:"Deine Ziele für 2027 in die Lounge", s:"1 bis 3 Ziele, jedes mit genauer Zahl", ok:!!myGoal(), go:"data-silgoal=\"1\"" },
     { k:"moment", t:"Besten Live-Moment 2026 teilen", s:"Auf der Erfolge-Wand", ok:!!myMoment(), go:"data-silmoment=\"1\"" },
     { k:"gifts", t:`${GIFTS_NEED} Geschenke verschicken`, s:n>=GIFTS_NEED?"Geschafft":`${Math.min(n,GIFTS_NEED)} von ${GIFTS_NEED} seit dem 27.12.`, ok:n>=GIFTS_NEED, go:"data-tab=\"geschenke\"" }
   ];

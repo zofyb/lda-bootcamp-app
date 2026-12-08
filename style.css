@@ -2258,3 +2258,7 @@ html[data-look="mn"][data-fw] canvas.sparkles{display:block}
 .silgoal.me{border-color:#ffc86e}.silgoal.add{border-style:dashed;cursor:pointer}
 .silgoal .silgw{display:block;font:700 13px var(--head);color:#ffc86e;margin-bottom:4px}.silgoal .silgw small{color:var(--muted);font-weight:500}
 .silgoal p{margin:0;font-size:13.5px;line-height:1.45}
+.silrow{display:flex;align-items:center;gap:8px}
+.silrow select{flex:1;min-width:0}.silrow input{width:86px!important;flex:none}
+.silnr{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--head);background:rgba(255,200,110,.18);color:#ffc86e}
+.silrow select{font-size:14px;padding-left:8px;padding-right:4px}
