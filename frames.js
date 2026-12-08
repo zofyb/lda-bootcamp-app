@@ -464,6 +464,10 @@
     /* Advent Türchen 24 (Heiligabend): Santa hebt das gestickte Banner "Frohe Weihnachten" hoch, Rentier links (Zofy 2.12.), Bluescreen, nur App.
        Standbild bei 5 s = Banner lesbar hochgehalten */
     "advent-santa":     { name:"Frohe Weihnachten", advent:24, st:5 },
+    /* Silvester-Aufgabe (Zofy 8.12.): Art-déco-Tresorring „Mitternacht“, Great-Gatsby-Party (Fächer, Sektpyramide, Flaschen),
+       Grammophon, Shaker, Karten, Mikrofon. Kling 15 s, Loch bei y 0,575 -> oy:20. clock:true = goldene Uhrzeiger
+       (frames/silvester-zeiger-h/-m.webp) laufen in der App über dem Bild auf 12, passend zum Clip (app.js frameClock) */
+    "silvester":        { name:"Mitternacht", st:7.5, oy:20, clock:true },
     /* flat: runder Rahmen ohne Tier, in der App <key>.webp (640 px) und <key>-s.webp (360 px), verkleinert aus tiktok-<tt>.png */
     "bootcamp":        { name:"Bootcamp-Absolvent", tt:"bootcamp", flat:true, video:false, wear:false }   /* NUR Download bei Urkunde/Belohnungen, nicht in der App tragbar (Zofy 2.12.) */
   };
@@ -489,7 +493,7 @@
       if (round) return F.tt ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="${size}" height="${size}" aria-hidden="true"><image href="frames/tiktok-${F.tt}.png" x="0" y="0" width="200" height="200"/></svg>` : "";
       if (F.flat) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 260 260" width="${size}" height="${size}" aria-hidden="true"><image href="frames/${key}${size>=120?"":"-s"}.webp" x="-20" y="-20" width="240" height="240"/></svg>`;
       const vid=!still && (size>=120 || once || anim) && F.video!==false, img=`frames/${key}${size>=100?"":"-s"}.webp`;
-      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 260 260" width="${size}" height="${size}" aria-hidden="true" style="overflow:visible"${vid?` data-frvid="frames/${key}.mp4#t=${F.st||0}"${F.oy?` data-froy="${F.oy}"`:""}${once?` data-fronce="1"`:""}`:""}><image href="${img}" x="-100" y="${-150+(F.oy||0)}" width="400" height="400"/></svg>${F.snow && vid && !once && size>=120 ? snowSvg(size) : ""}`; }
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 260 260" width="${size}" height="${size}" aria-hidden="true" style="overflow:visible"${vid?` data-frvid="frames/${key}.mp4#t=${F.st||0}"${F.oy?` data-froy="${F.oy}"`:""}${F.clock?` data-frclock="1"`:""}${once?` data-fronce="1"`:""}`:""}><image href="${img}" x="-100" y="${-150+(F.oy||0)}" width="400" height="400"/></svg>${F.snow && vid && !once && size>=120 ? snowSvg(size) : ""}`; }
     let s=F.svg("fr"+(uid++)+"_", !!round);
     if (still) s=s.replace(/<animate[^>]*\/>/g,"");
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${round?"0 0 200 200":"-30 -30 260 260"}" width="${size}" height="${size}" aria-hidden="true">${s}</svg>`;

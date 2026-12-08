@@ -1421,6 +1421,7 @@ details.faqstd.off summary b{opacity:.55}
 .frprev.big .lava{width:90px;height:90px;font-size:32px}
 .lframe .frvcv,.frprev .frvcv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .lframe svg[data-frvid]~.frvcv,.frprev svg[data-frvid]~.frvcv{inset:auto;left:-26.923%;top:-46.154%;width:153.846%;height:153.846%}
+.frclk{opacity:0}.frclk img{position:absolute;display:block;will-change:transform}
 /* Tier-Rahmen ragen weit nach oben: große Karten bekommen oben mehr Platz */
 .lvhero:has(.lframe svg image){padding-top:46px}
 .prof:has(.lframe svg image){padding-top:40px}

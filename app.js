@@ -666,10 +666,34 @@ function frameVids(){
     if (document.querySelectorAll("canvas.frvcv").length>=2) return;
     const c=document.createElement("canvas"); c.className="frvcv"; c.setAttribute("aria-hidden","true"); s.after(c);
     if (s.dataset.froy) c.style.top=((-150+ +s.dataset.froy+30)/260*100).toFixed(3)+"%";   /* Rahmen mit oy sitzt tiefer (frames.js) */
-    const back=()=>{ s.style.visibility=""; c.remove(); };
+    let ck=null;
+    const back=()=>{ s.style.visibility=""; c.remove(); ck?.remove(); };
     const pl=playAlphaVideo(c, s.dataset.frvid, back, ()=>{ s.style.visibility="hidden"; }, true); if (!pl) return back();
+    if (s.dataset.frclock) ck=frameClock(c, pl.v);
     /* data-fronce: genau eine Runde (10 s), dann steht wieder das Standbild an derselben Stelle */
     if (s.dataset.fronce) setTimeout(()=>{ pl.stop(); back(); }, 10000); });
+}
+/* Silvesterrahmen (Zofy 8.12.): goldene Art-déco-Uhrzeiger in der Mitte über dem Profilbild. Sie hängen an der Zeit des
+   Rahmen-Videos: kurz vor 12 einblenden, der Minutenzeiger tickt in 5 Schritten auf 12, während im Clip die Stundenstriche
+   aufleuchten, kurz halten, dann ausblenden, bevor die Party losgeht. Die Spitze des Minutenzeigers liegt am äußeren Rand
+   des schwarzen Rings. Maße in % der Videofläche (Loch-Mitte 50 % / 57,5 %), Drehpunkt = Mitte der runden Kappe. */
+function frameClock(cv, v){
+  const el=document.createElement("div"); el.className="frvcv frclk"; el.setAttribute("aria-hidden","true");
+  if (cv.style.top) el.style.top=cv.style.top;
+  el.innerHTML=`<img src="frames/silvester-zeiger-h.webp" alt="" style="left:46.918%;top:39.846%;width:6.163%;height:19.786%;transform-origin:50% 89.23%">`+
+    `<img src="frames/silvester-zeiger-m.webp" alt="" style="left:47.955%;top:31.926%;width:4.118%;height:27.648%;transform-origin:49.65% 92.5%">`;
+  cv.after(el);
+  const [h,m]=el.children, ease=x=>x<0?0:x>1?1:1-Math.pow(1-x,3);
+  const tick=()=>{ if (!el.isConnected) return;
+    const t=v.currentTime||0;
+    const op=t<1||t>4.4?0:t<1.5?(t-1)/.5:t>3.7?(4.4-t)/.7:1;
+    /* Minutenzeiger: von -30° (fünf Minuten vor) in 5 Ticks zu je 6°, jeder Tick schnappt kurz weiter */
+    let mDeg=-30; if (t>1.5){ const k=Math.min(5,(t-1.5)/.16); const n=Math.floor(k), f=k-n; mDeg=-30+6*n+(n<5?6*ease(f*1.6):0); if (n>=5) mDeg=0; }
+    const hDeg=t<1.5?-2.5:t>2.3?0:-2.5+2.5*ease((t-1.5)/.8);
+    el.style.opacity=op.toFixed(3);
+    h.style.transform=`rotate(${hDeg.toFixed(2)}deg)`; m.style.transform=`rotate(${mDeg.toFixed(2)}deg)`;
+    requestAnimationFrame(tick); };
+  tick(); return el;
 }
 /* Einmaliger Hinweis beim Öffnen: neuer Rahmen (Stufe, Abzeichen, Quiz, Bootcamp, Advent …). Neue Rahmen haben immer Vorrang
    und werden sofort getragen (Zofy 2.12.), zurückwechseln geht jederzeit im Rucksack. Gemerkt pro Gerät; auf einem neuen Gerät
@@ -5021,7 +5045,7 @@ function playAlphaVideo(cv, src, onEnd, onFirst, loop){
   v.play().then(()=>{ draw(); }).catch(()=>{ if (!alive) return; free(); onEnd&&onEnd(true); });
   /* App im Hintergrund: Video anhalten, beim Zurückkommen weiter */
   document.addEventListener("visibilitychange", vis);
-  return { stop(){ if (alive) free(); } };
+  return { stop(){ if (alive) free(); }, v };
 }
 function giftShow(kind, title, text, box){
   document.querySelector(".gshow")?.remove();
