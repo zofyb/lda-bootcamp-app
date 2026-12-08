@@ -87,7 +87,9 @@
   function draw(now){
     const dt = Math.min(3, (now - last) / 16.7); last = now;
     cx.clearRect(0, 0, W, H);
-    if (document.documentElement.dataset.look === "mn") return; // Optik „Dunkel“: ruhiger Hintergrund ohne Funkeln
+    if (document.documentElement.dataset.look === "mn"){ // Optik „Dunkel“: ruhiger Hintergrund ohne Funkeln (nur Silvester-Feuerwerk)
+      if (FW.on()){ cx.globalCompositeOperation = "lighter"; FW.draw(now, dt, true); cx.globalAlpha = 1; cx.globalCompositeOperation = "source-over"; }
+      return; }
     cx.globalCompositeOperation = "lighter";
     // Leuchtfleck an Maus oder Finger: folgt weich, verblasst nach dem Loslassen
     const want = mouse.on && (mouse.touch ? now - mouse.t < 700 : true) ? 1 : 0;
@@ -107,6 +109,7 @@
       p.x += (p.vx + p.ox) * dt; p.y += (p.vy + p.oy) * dt;
       if (p.y < -20){ p.y = H + 20; p.x = rnd(0, W); } if (p.y > H + 20) p.y = -20;
       if (p.x < -20) p.x = W + 20; if (p.x > W + 20) p.x = -20;
+      if (p.fw) continue;
       const tw = reduce ? .7 : .45 + .55 * Math.abs(Math.sin(now / 1000 * p.sp + p.ph)), s = p.s * (.75 + tw * .4);
       cx.globalAlpha = tw * .6 * dim; cx.drawImage(sprites[p.ci], p.x - s / 2, p.y - s / 2, s, s);
     }
@@ -115,8 +118,100 @@
       t.x += t.vx * dt; t.y += t.vy * dt; t.vy += .01 * dt;
       const s = t.s * (.5 + t.l * .9); cx.globalAlpha = Math.min(1, t.l * 1.1); cx.drawImage(sprites[t.ci], t.x - s / 2, t.y - s / 2, s, s);
     }
+    if (FW.on()) FW.draw(now, dt, false);
     cx.globalAlpha = 1; cx.globalCompositeOperation = "source-over";
   }
+
+  /* Silvester-Feuerwerk (Zofy 8.12.): 27.12. bis 1.1. steigen ab und zu einzelne Hintergrund-Lichter als kleine Rakete
+     auf und explodieren oben. Dezent: alle paar Sekunden eine, nur kurz vor/nach Mitternacht am 31.12. etwas öfter.
+     Testen außerhalb der Zeit: Adresse mit ?feuerwerk öffnen (bleibt auf dem Gerät an, ?feuerwerk=aus schaltet ab). */
+  const FW = (() => {
+    const q = new URLSearchParams(location.search);
+    if (q.has("feuerwerk")) { try { localStorage.setItem("lda_fw_test", q.get("feuerwerk") === "aus" ? "0" : "1"); } catch(e){} }
+    const test = () => { try { return localStorage.getItem("lda_fw_test") === "1"; } catch(e){ return false; } };
+    const inTime = () => { const d = new Date(), m = d.getMonth(), t = d.getDate(); return (m === 11 && t >= 27) || (m === 0 && t === 1); };
+    const peak = () => { const d = new Date(), m = d.getMonth(), t = d.getDate(), h = d.getHours(), mi = d.getMinutes();
+      return (m === 11 && t === 31 && h === 23 && mi >= 55) || (m === 0 && t === 1 && h === 0 && mi < 20); };
+    let active = false, chk = -1e9;
+    const on = () => { const n = performance.now(); if (n - chk > 30000){ chk = n; active = !reduce && (inTime() || test());
+      document.documentElement.toggleAttribute("data-fw", active); } return active; };
+    // Farben der App: Gold, Lila, Flieder, Weiß, ein kühles Silberblau (kein Pink-Übermaß)
+    const PAL = { gold: [255, 200, 110], lila: [190, 90, 235], flieder: [220, 170, 255], weiss: [255, 244, 250], silber: [175, 195, 255], rosa: [240, 120, 200] };
+    const SETS = [["gold"], ["lila", "flieder"], ["weiss", "silber"], ["gold", "lila"], ["flieder"], ["silber", "lila"], ["gold", "weiss"], ["rosa", "flieder"]];
+    const dot = {}; Object.entries(PAL).forEach(([k, c]) => { const s = document.createElement("canvas"); s.width = s.height = 32; const g = s.getContext("2d");
+      const r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(.25, `rgba(${c},1)`);
+      r.addColorStop(.6, `rgba(${c},.25)`); r.addColorStop(1, `rgba(${c},0)`); g.fillStyle = r; g.fillRect(0, 0, 32, 32); dot[k] = s; });
+    let rockets = [], sparks = [], flashes = [], nextT = performance.now() + 1500;
+    const G = .045;
+    function launch(dark){
+      // Startpunkt: ein vorhandenes Hintergrund-Licht in der unteren Hälfte (in „Dunkel“ vom unteren Rand)
+      let p = null;
+      if (!dark){ const cand = parts.filter(q => !q.fw && q.y > H * .5 && q.y < H - 10 && q.x > W * .08 && q.x < W * .92); if (cand.length) p = cand[Math.floor(Math.random() * cand.length)]; }
+      const x = p ? p.x : rnd(W * .12, W * .88), y = p ? p.y : H + 5;
+      if (p) p.fw = true;
+      const ty = rnd(H * .1, H * .38), dist = Math.max(80, y - ty), vy = -Math.sqrt(2 * G * dist);
+      rockets.push({ x, y, vx: rnd(-.25, .25), vy, p, wob: rnd(0, 6.28), col: SETS[Math.floor(Math.random() * SETS.length)] });
+    }
+    function burst(r){
+      const sc = Math.max(.8, Math.min(1.35, Math.min(W, H) / 420)), roll = Math.random();
+      const type = roll < .42 ? "kugel" : roll < .6 ? "weide" : roll < .75 ? "ring" : roll < .9 ? "doppel" : "glitzer";
+      const n = Math.round((type === "ring" ? 40 : type === "weide" ? 55 : 70) * (W < 500 ? .8 : 1));
+      const tilt = rnd(0, 6.28), tc = Math.cos(tilt), ts = Math.sin(tilt);
+      for (let i = 0; i < n; i++){
+        let dx, dy;
+        if (type === "ring"){ const a = i / n * 6.283; dx = Math.cos(a); dy = Math.sin(a) * .45; const ex = dx * tc - dy * ts, ey = dx * ts + dy * tc; dx = ex; dy = ey; }
+        else { // Punkt auf einer Kugel, flach projiziert: dichter Rand wie bei echten Kugelbomben
+          const z = rnd(-1, 1), a = rnd(0, 6.283), k = Math.sqrt(1 - z * z); dx = Math.cos(a) * k; dy = Math.sin(a) * k; }
+        const weide = type === "weide", sp = (weide ? 3.6 : type === "ring" ? 4.6 : 5) * sc * rnd(.9, 1.04);
+        const col = weide ? "gold" : type === "doppel" ? (i % 2 ? r.col[0] : r.col[r.col.length - 1] === r.col[0] ? "weiss" : r.col[r.col.length - 1]) : r.col[i % r.col.length];
+        sparks.push({ x: r.x, y: r.y, vx: dx * sp + r.vx * .5, vy: dy * sp + r.vy * .3, col, hist: [],
+          life: weide ? rnd(130, 170) : rnd(75, 100), age: 0, drag: weide ? .965 : .958, g: weide ? .02 : .028,
+          glitz: type === "glitzer" || (type === "kugel" && Math.random() < .25), len: weide ? 14 : 10, s: weide ? 2.2 : 2.6 });
+      }
+      // innerer Kern in anderer Farbe (wie bei echten Bomben)
+      if (type === "doppel" || type === "kugel"){ const k = r.col.includes("weiss") ? "gold" : "weiss";
+        for (let i = 0; i < 16; i++){ const a = rnd(0, 6.283), sp = rnd(1.2, 2.2) * sc;
+          sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, col: k, hist: [], life: rnd(40, 55), age: 0, drag: .93, g: .02, glitz: true, len: 3, s: 2.2 }); } }
+      flashes.push({ x: r.x, y: r.y, a: 1, R: 70 * sc });
+    }
+    function draw(now, dt, dark){
+      if (now > nextT && !document.hidden){
+        launch(dark); if (Math.random() < .22) setTimeout(() => launch(dark), rnd(250, 700));
+        nextT = now + (peak() ? rnd(700, 1800) : rnd(4000, 9000));
+      }
+      const D = dark ? 1 : dim;
+      cx.lineCap = "round";
+      // Raketen: helle Spitze, Funkenschweif, leichtes Schlingern
+      for (let i = rockets.length - 1; i >= 0; i--){ const r = rockets[i];
+        r.wob += .25 * dt; r.x += (r.vx + Math.sin(r.wob) * .12) * dt; r.y += r.vy * dt; r.vy += G * dt;
+        if (Math.random() < .9) sparks.push({ x: r.x + rnd(-1, 1), y: r.y + 2, vx: rnd(-.25, .25), vy: rnd(.2, .8), col: "gold", hist: [], life: rnd(14, 26), age: 0, drag: .9, g: .02, glitz: false, len: 2, s: 1.6, tail: true });
+        cx.globalAlpha = .9 * D; cx.drawImage(dot.weiss, r.x - 4, r.y - 4, 8, 8);
+        if (r.vy > -.35){ rockets.splice(i, 1); burst(r); if (r.p){ r.p.fw = false; r.p.y = H + 20; r.p.x = rnd(0, W); } }
+      }
+      // Lichtblitz beim Zerplatzen
+      for (let i = flashes.length - 1; i >= 0; i--){ const f = flashes[i]; f.a -= .09 * dt; if (f.a <= 0){ flashes.splice(i, 1); continue; }
+        const gr = cx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.R); gr.addColorStop(0, `rgba(255,235,215,${.32 * f.a * D})`); gr.addColorStop(1, "rgba(255,235,215,0)");
+        cx.globalAlpha = 1; cx.fillStyle = gr; cx.fillRect(f.x - f.R, f.y - f.R, f.R * 2, f.R * 2); }
+      // Sterne: Schweif als Linie, Kopf als Leuchtpunkt, Schwerkraft + Luftwiderstand, am Ende Glitzern
+      for (let i = sparks.length - 1; i >= 0; i--){ const s = sparks[i];
+        s.age += dt; if (s.age >= s.life){ sparks.splice(i, 1); continue; }
+        s.hist.push(s.x, s.y); if (s.hist.length > s.len * 2) s.hist.splice(0, 2);
+        const fd = Math.pow(s.drag, dt); s.vx *= fd; s.vy = s.vy * fd + s.g * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+        const t = s.age / s.life; let a = t < .65 ? 1 : 1 - (t - .65) / .35;
+        if (s.glitz && t > .45) a *= Math.random() < .5 ? 1 : .15;
+        a *= (s.tail ? .55 : .85) * D; if (a <= .01) continue;
+        const c = PAL[s.col], h = s.hist;
+        if (h.length >= 4){ cx.lineWidth = s.tail ? 1 : 1.5;
+          for (let j = 2; j < h.length; j += 2){ cx.globalAlpha = a * (j / h.length) * .7; cx.strokeStyle = `rgb(${c})`;
+            cx.beginPath(); cx.moveTo(h[j - 2], h[j - 1]); cx.lineTo(h[j], h[j + 1] ?? s.y); cx.stroke(); } }
+        const z = s.s * (t < .1 ? 2.2 : 1.6) * (1 - t * .4);
+        cx.globalAlpha = a; cx.drawImage(dot[s.col], s.x - z * 2, s.y - z * 2, z * 4, z * 4);
+      }
+      if (sparks.length > 900) sparks.splice(0, sparks.length - 900);
+    }
+    window.LDA_FW = { fire: () => launch(document.documentElement.dataset.look === "mn"), count: () => sparks.length + rockets.length };
+    return { on, draw };
+  })();
   looping = true; requestAnimationFrame(frame);
 
   // Funken sprühen beim Tippen auf einen Knopf der Navigationsleiste nach oben, oberhalb der Leiste
