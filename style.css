@@ -2163,3 +2163,4 @@ html[data-look="mn"] .ldr .ll{display:block}
 .bt-pts{font-size:12px;font-weight:700;color:#ffcf5a;border:1px solid rgba(255,207,90,.4);border-radius:999px;padding:3px 10px;white-space:nowrap}
 .bt-or{display:flex;align-items:center;gap:10px;color:rgba(255,255,255,.5);font-size:13px}
 .bt-or::before,.bt-or::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.12)}
+.bt-info{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:rgba(255,207,90,.07);border:1px solid rgba(255,207,90,.25);line-height:1.45}

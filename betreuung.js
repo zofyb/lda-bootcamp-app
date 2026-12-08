@@ -8,7 +8,7 @@
 const L = window.LDA_LIB;
 const { S, $, esc, ic, toast, fail, storeGet, storeSet, berlinDay } = L;
 const BT = window.BT = { v:"", plans:[], lek:[], tp:[], posts:[], noUpd:true, noPost:true, f:null, busy:new Set(), open:new Set() };
-const PTS = { lektion:15, fertig:100, aufgabe:10, maxTag:3, app:10, app1:20 };
+const PTS = { lektion:15, fertig:100, aufgabe:10, maxTag:3, app:10 };
 const WD = ["Mo","Di","Mi","Do","Fr","Sa","So"];
 const IV = [["tag","am Tag",3],["woche","pro Woche",7],["monat","im Monat",4]];
 /* Rhythmus "N/intervall", z. B. "2/tag", "3/woche", "1/monat" (alte Werte taeglich/2x/1x werden mitgelesen) */
@@ -87,11 +87,8 @@ window.btPoints = mgr => {
   const lek = Object.entries(cnt).reduce((a, [k, n]) => { const p = planOf(k.slice(0, k.lastIndexOf("|"))); return a + Math.min(n, p ? lekMax(p) : 1); }, 0) * PTS.lektion;
   const fertig = BT.plans.filter(p => p.manager_email === mgr && planState(p).fertig && planState(p).okN > 0).length * PTS.fertig;
   const perDay = {}; BT.tp.filter(x => x.manager_email === mgr).forEach(x => { perDay[x.day] = Math.min(PTS.maxTag, (perDay[x.day] || 0) + 1); });
-  /* Pro Creator und Lektion zählt nur ein Weg: 1:1 über die App (gebucht) = 20, sonst Lektion in der App mit Antwort = 10 */
-  const best = {}; BT.posts.filter(x => x.manager_email === mgr).forEach(x => { const k = x.creator_email + "|" + x.chapter;
-    const v = x.kind === "einladung" ? (invBooked(x) ? PTS.app1 : 0) : (x.status === "antwort" || x.status === "gelesen") ? PTS.app : 0;
-    best[k] = Math.max(best[k] || 0, v); });
-  const app = Object.values(best).reduce((a, b) => a + b, 0);
+  /* 1:1-Gespräch bringt nur die normalen Gesprächspunkte (mxpParts), hier nichts extra. Lektion in der App mit Antwort = 10 */
+  const app = BT.posts.filter(x => x.manager_email === mgr && x.kind === "lektion" && (x.status === "antwort" || x.status === "gelesen")).length * PTS.app;
   return lek + fertig + app + Object.values(perDay).reduce((a, b) => a + b, 0) * PTS.aufgabe;
 };
 
@@ -222,7 +219,7 @@ function waBox(id, e){
   const t = (window.LDA_LEKTION_WA || {})[id]; if (!t) return "";
   const gaps = /\[[^\]]+\]/.test(t), nm = esc(hOf(e));
   const inv = postOf(e, id, "einladung"), lp = postOf(e, id, "lektion");
-  const invState = !inv ? "" : invBooked(inv) ? `<small class="bt-ok">${ic("i-check")} ${nm} hat einen Termin gebucht. +${PTS.app1}</small>`
+  const invState = !inv ? "" : invBooked(inv) ? `<small class="bt-ok">${ic("i-check")} ${nm} hat einen Termin gebucht.</small>`
     : `<small class="bt-ok">${ic("i-check")} In der App eingeladen am ${dShort(L.berlinDay(new Date(inv.at)))} Wartet, bis ${nm} einen Termin bucht.</small>`;
   const lekState = !lp ? "" : lp.status === "offen" ? `<small class="bt-ok">${ic("i-check")} In der App geschickt. Wartet auf die Antwort von ${nm}.</small>`
     : `<div class="bt-ans"><small class="muted">Antwort von ${nm}:</small><p>${esc(lp.antwort || "")}</p>${lp.status === "antwort" ? `<button class="btn small ghost" data-btread="${esc(lp.id)}">Gelesen</button>` : ""}</div>`;
@@ -231,9 +228,10 @@ function waBox(id, e){
     <p class="muted" style="margin:0">Entweder ein 1:1-Gespräch oder du schickst die Lektion direkt. Alles, was über die App läuft, bringt mehr Punkte.</p>
     <div class="panel stack bt-wa"><div class="bt-weg"><b>Weg 1: 1:1-Gespräch</b><span class="bt-pts">meiste Punkte</span></div>
       <small class="muted">Du erklärst das Thema per Anruf oder Video-Call. So merkst du, ob alles verstanden ist und welche Fragen es gibt.</small>
-      ${invState || (app ? `<button class="btn gold" data-btpost="einladung" data-btid="${esc(id)}" data-bte="${esc(e)}">${ic("i-clock")} In der App einladen · +${PTS.app1}</button>
-      <small class="muted">${nm} bekommt die Einladung auf die Startseite und bucht einen Termin bei dir. Sobald gebucht ist, bekommst du die Punkte.</small>` : "")}
-      <button class="btn ghost" data-btinvite="${esc(id)}">${ic("i-chat")} Per WhatsApp vereinbaren</button></div>
+      ${invState || (app ? `<button class="btn gold" data-btpost="einladung" data-btid="${esc(id)}" data-bte="${esc(e)}">${ic("i-clock")} In der App einladen</button>
+      <small class="muted">${nm} bekommt die Einladung auf die Startseite und bucht einen Termin bei dir.</small>` : "")}
+      <button class="btn ghost" data-btinvite="${esc(id)}">${ic("i-chat")} Per WhatsApp vereinbaren</button>
+      <small class="bt-info">${ic("i-star")}<span>Für das Gespräch gibt es die normalen Gesprächspunkte, keine Extrapunkte. Trag es wie immer als Gespräch ein: <b>50</b>, wenn ${nm} es in der App bestätigt, sonst <b>20</b> (einmal pro Creator und Monat).</span></small></div>
     <div class="bt-or"><span>oder</span></div>
     <div class="panel stack bt-wa"><div class="bt-weg"><b>Weg 2: Lektion direkt schicken</b></div>
       <small class="muted">Die wichtigsten Punkte zum Lesen. Du kannst den Text hier noch ändern.${gaps ? " <b>Ergänze vorher die Stellen in [eckigen Klammern].</b>" : ""}</small>
