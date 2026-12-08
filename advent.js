@@ -209,7 +209,8 @@ function contentSheet(d, pts, picked){
   } else if (x.t==="profil"){
     body=`<div class="advprof" id="advprof"><p class="muted">Bild wird erstellt …</p></div><p class="soft">${esc(x.p)}</p><button class="btn" data-advprofdl="1">${ic("i-share")} Bild speichern</button>`;
   } else body=`<p class="soft">${esc(x.p)}</p>`;
-  const canShare = creator() && isOpen(d) && (x.t!=="quiz" || picked!=null);
+  /* Zofy 8.12.: Teilen nur am Tag des Türchens (Tür 1 auch beim Nachholen am 2.12.) */
+  const canShare = creator() && isOpen(d) && (todayN()===d || lateOk(d)) && (x.t!=="quiz" || picked!=null);
   const shared = storeGet(shareKey(d));
   const share = canShare ? `<button class="btn ghost advshare" data-advshare="${d}"${shared?" disabled":""}>${ic("i-trophy")} ${shared?"Auf der Erfolge-Wand geteilt ✓":"Auf der Erfolge-Wand teilen"}</button>` : "";
   sheet(`<div class="stack advsheet"><span class="eyebrow">${d}. Dezember${SUN[d]?" · "+SUN[d]:""}</span><h2>${esc(x.h)}</h2>${ep}${body}${share}</div>`, true);
@@ -266,6 +267,7 @@ async function shareBlob(d){
 async function shareWin(d){
   if (preview()) return toast("In der Vorschau wird nichts gespeichert.");
   if (storeGet(shareKey(d))) return toast("Schon auf der Erfolge-Wand geteilt.");
+  if (todayN()!==d && !lateOk(d)) return toast("Teilen geht nur am Tag des Türchens.");
   const b=document.querySelector(`[data-advshare="${d}"]`); if (b) b.disabled=true;
   const who=S.me["em"+"ail"]; let path=null;
   try {
