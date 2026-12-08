@@ -450,6 +450,14 @@
     "rookie-eis":      { name:"Schneeleopard", lv:2, st:5, tt:"rookie" },
     "rookie-schatten": { name:"Schattenrabe",  lv:2, st:7.25, tt:"rookie" },
     "rookie-natur":    { name:"Katta",         lv:2, st:3, tt:"rookie" },
+    /* Rising Star (Stufe 3, Zofy 8.12.): Ring wie beim Rookie, Stein-Amulett unten, aus dem zwei Flügel wachsen, Rookie-Tier oben
+       eine Stufe mächtiger. Kling 15 s Dauer-Action ohne Ruhebild. Schatten mit Faktor 0,955 und Natur (Bluescreen) mit 0,93
+       freigestellt (Amulett ragte unten raus). Standbilder: Eis 5 s, Feuer 5 s, Schatten 3 s (Rabe krächzt), Natur 7 s (Hände an
+       der Scheibe, Speichelperlen im Standbild entfernt). Kein TikTok-Rahmen. */
+    "rising-feuer":    { name:"Glutschwinge",   lv:3, st:5 },
+    "rising-eis":      { name:"Frostschwinge",  lv:3, st:5 },
+    "rising-schatten": { name:"Silberschwinge", lv:3, st:3 },
+    "rising-natur":    { name:"Waldschwinge",   lv:3, st:7 },
     /* Bootcamp bestanden (Abzeichen): Schatzkammer-Ruine mit Torbogen, Kristall, Pangolin (Zofy 2.12.), nur App */
     "bootcamp-ruine":  { name:"Schatzkammer", st:1.7 },
     /* Abzeichen Wunderkammer (4 verschiedene Geschenke bekommen): schwebende Regale, Baku auf der Wolke, nur App (Zofy 2.12.).

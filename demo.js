@@ -48,9 +48,10 @@ const db = {
     {id:"v22", title:"Profilrahmen Schneeleopard", path:"frame:rookie-eis", audience:"all", category:"Freischaltungen", kind:"extra", level:2, variant:true},
     {id:"v23", title:"Profilrahmen Schattenrabe", path:"frame:rookie-schatten", audience:"all", category:"Freischaltungen", kind:"extra", level:2, variant:true},
     {id:"v24", title:"Profilrahmen Katta", path:"frame:rookie-natur", audience:"all", category:"Freischaltungen", kind:"extra", level:2, variant:true},
-    {id:"v31", title:"Overlay Mondnacht", path:"demo-v31.png", audience:"all", category:"Freischaltungen", kind:"extra", level:3, variant:true},
-    {id:"v32", title:"Overlay Lila Glow", path:"demo-v32.png", audience:"all", category:"Freischaltungen", kind:"extra", level:3, variant:true},
-    {id:"v33", title:"Overlay Sternenstaub", path:"demo-v33.png", audience:"all", category:"Freischaltungen", kind:"extra", level:3, variant:true},
+    {id:"v31", title:"Profilrahmen Glutschwinge", path:"frame:rising-feuer", audience:"all", category:"Freischaltungen", kind:"extra", level:3, variant:true},
+    {id:"v32", title:"Profilrahmen Frostschwinge", path:"frame:rising-eis", audience:"all", category:"Freischaltungen", kind:"extra", level:3, variant:true},
+    {id:"v33", title:"Profilrahmen Silberschwinge", path:"frame:rising-schatten", audience:"all", category:"Freischaltungen", kind:"extra", level:3, variant:true},
+    {id:"v34", title:"Profilrahmen Waldschwinge", path:"frame:rising-natur", audience:"all", category:"Freischaltungen", kind:"extra", level:3, variant:true},
     {id:"t1", title:"3 Fehler beim ersten Live", path:"demo-tt-1", link:"https://www.tiktok.com/@zofyb", kind:"tiktok", audience:"all", category:"TikTok-Tipps", created_at:iso(now-D)},
     {id:"t2", title:"So bekommst du mehr Geschenke", path:"demo-tt-2", link:"https://www.tiktok.com/@zofyb", kind:"tiktok", audience:"all", category:"TikTok-Tipps", created_at:iso(now-3*D)},
     {id:"t3", title:"Hook-Regel in 30 Sekunden", path:"demo-tt-3", link:"https://www.tiktok.com/@zofyb", kind:"tiktok", audience:"all", category:"TikTok-Tipps", created_at:iso(now-6*D)}
