@@ -170,7 +170,11 @@ db.members.forEach(m=>{ if(m.role==="creator" && m.bootcamp===undefined) m.bootc
     {id:"g2",from_email:"c4@demo",to_email:"c1@demo",kind:"traumglas",msg:"Starkes Match gestern!",created_at:hAgo(3),opened_at:null},
     {id:"g3",from_email:"lena@demo",to_email:"c1@demo",kind:"mondschaukel",msg:null,created_at:hAgo(50),opened_at:hAgo(40)},
     {id:"g4",from_email:"max@demo",to_email:"demo@demo",kind:"baku",msg:"Für die beste Chefin",created_at:hAgo(60),opened_at:hAgo(55)}];
-  db.win_comments=[{id:"wc1", win_id:"w4", email:"max@demo", name:"Max", body:"Wahnsinn, Glückwunsch an euch beide! 🔥", created_at:hAgo(1)},{id:"wc2", win_id:"w5", email:"demo@demo", name:"Demo-Leitung", body:"Super Tipp, nehmen wir in die Akademie auf.", created_at:hAgo(5)}];
+  db.win_comments=[{id:"wc1", win_id:"w4", email:"max@demo", name:"Max", body:"Wahnsinn, Glückwunsch an euch beide! 🔥", created_at:hAgo(1)},{id:"wc2", win_id:"w5", email:"demo@demo", name:"Demo-Leitung", body:"Super Tipp, nehmen wir in die Akademie auf.", created_at:hAgo(5)},
+    {id:"wc3", win_id:"w1", email:"c4@demo", handle:"tim.talks", name:"Tim", body:"Mega, Glückwunsch! 🔥 Wie lange warst du live?", created_at:hAgo(2)},
+    {id:"wc4", win_id:"w1", email:"c1@demo", handle:"luna.live", name:"Luna", body:"Danke dir! Knapp 3 Stunden 😅", created_at:hAgo(1.5)},
+    {id:"wc5", win_id:"w3", email:"c1@demo", handle:"luna.live", name:"Luna", body:"Starkes Video, welcher Sound war das?", created_at:hAgo(30)}];
+  db.win_comment_reports=[{ comment_id:"wc5", email:"c2@demo", created_at:hAgo(1) }];
   db.win_reacts=[{win_id:"w4",email:"max@demo",emoji:"🔥"},{win_id:"w4",email:"demo@demo",emoji:"👏"},{win_id:"w5",email:"lena@demo",emoji:"💪"},{win_id:"w1",email:"c2@demo",emoji:"🔥"},{win_id:"w1",email:"c3@demo",emoji:"🔥"},{win_id:"w1",email:"c4@demo",emoji:"🎉"},{win_id:"w2",email:"c1@demo",emoji:"💪"},{win_id:"w3",email:"c1@demo",emoji:"😍"}];
 }
 /* Lounge-Chat + Traumwand (Beispiele) */
