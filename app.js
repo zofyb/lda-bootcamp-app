@@ -642,21 +642,21 @@ function autoDraw(){
   autoDrawT=setTimeout(()=>{ autoDrawT=null;
     if (document.querySelector("#sheet.show, .tour, #win.show") || S.openArea || S.qz) return autoDraw();
     autoDrawDone=true;
-    if (needsQz(lv)){ const due=qzDue(); if (due>Date.now()){ const dk=myKey("ldb-rkqz-day"), t=isoDay(new Date()); if (storeGet(dk)!==t){ storeSet(dk,t); rookieQzSheet(lv); } return; } }
+    if (needsQz(lv)) return rookieQzSheet(lv);
     drawReward(lv).catch(console.error); }, 3200);
 }
 /* Rookie-Aufstieg ohne Streamer-Typ-Quiz (Zofy 8.12.): erst zum Quiz auffordern, weil das Quiz den Rahmen-Weg festlegt.
-   Fenster höchstens einmal am Tag. Ohne Quiz wird nach 3 Tagen (ab dem ersten Hinweis, pro Gerät gemerkt) zufällig gezogen. */
-const QZ_WAIT=3;
+   Das Fenster geht erst weg, wenn sich die Person entscheidet: Quiz starten oder zufällig ziehen lassen.
+   Bricht sie das Quiz ab, kommt das Fenster sofort wieder. */
 const needsQz = lv => !S.noUpd8 && lvVariants(lv).some(v=>isFrame(v.path)) && !qzRes(S.me.email,"streamer");
-function qzDue(){ return seenTs(myKey("ldb-rkqz"))+QZ_WAIT*DAY; }
 function rookieQzSheet(lv){
-  const name=esc(LEVELS[lv-1]?.[1]||""), left=Math.max(1,Math.ceil((qzDue()-Date.now())/DAY));
+  const name=esc(LEVELS[lv-1]?.[1]||"");
   sheet(`<div class="drawsheet rkqz" style="${lvVars(lv-1)}"><span class="eyebrow">Stufe ${lv} erreicht 🎉</span><h2>Du bist jetzt <em>${name}</em>!</h2>
     <div class="drawbox"><div class="rkqz-els"><span>Feuer</span><span>Eis</span><span>Schatten</span><span>Natur</span></div><b>Welcher Weg ist deiner?</b></div>
     <p>Dein Profilrahmen und dein Weg durch die nächsten Stufen richten sich nach deinem <b>Streamer-Typ</b>. Mach jetzt das Quiz, dann passt alles zu dir. Dauert ca. 3 Minuten.</p>
     <button class="btn gold" data-rkqz-go="${lv}">Streamer-Typ-Quiz starten</button>
-    <p class="muted rkqz-note">Ohne Quiz wird dein Weg ${left===1?"morgen":`in ${left} Tagen`} zufällig gezogen und bleibt dann fest. <button class="linkbtn" data-lvdraw-now="${lv}">Lieber gleich überraschen lassen</button></p></div>`, true);
+    <button class="btn ghost" data-lvdraw-now="${lv}">Ohne Quiz: zufällig ziehen lassen</button>
+    <p class="muted rkqz-note">Ohne Quiz wird dein Weg zufällig gezogen und bleibt dann fest.</p></div>`, true, true);
 }
 /* Kling-Rahmen in großen Ansichten: eine Endlosschleife (leerer Ring -> Tier -> leerer Ring) als gestapeltes Alpha-Video.
    Sie startet an der Stelle des Standbilds (#t=…), deshalb springt nichts. Höchstens 2 Rahmen-Videos gleichzeitig. */
@@ -3260,7 +3260,7 @@ function variantSlot(email, lv, reached, own){
   if (!own) return `<div class="doc"><span class="lockic">🎲</span><span><b>Belohnung noch nicht gezogen</b><small class="muted">Stufe ${lv} · ${name} · eine von ${n} Varianten</small></span></div>`;
   /* Rahmen-Stufen: das Thema kommt aus dem Streamer-Typ-Quiz. Ohne Quiz erst darauf hinweisen, sonst wird zufällig gezogen */
   const frLv=lvVariants(lv).some(v=>isFrame(v.path)), noQz=frLv && !qzRes(email,"streamer");
-  return `<button class="doc drawdoc" data-lvdraw="${lv}" style="${lvVars(lv-1)}"><span class="drawic">🎁</span><span><b>Belohnung ziehen</b><small>Stufe ${lv} · ${name}: ${frLv?"dein Rahmen passend zu deinem Streamer-Typ wartet auf dich":`eine von ${n} Varianten wartet auf dich`}</small></span></button>${noQz?`<p class="muted drawqz">Tipp: Mach vorher das <button class="linkbtn" data-qz="streamer">Streamer-Typ-Quiz</button>. Dann bekommst du den Rahmen, der zu dir passt: Feuer, Eis, Schatten oder Natur. Ohne Quiz wird dein Weg nach 3 Tagen zufällig gezogen.</p>`:""}`;
+  return `<button class="doc drawdoc" data-lvdraw="${lv}" style="${lvVars(lv-1)}"><span class="drawic">🎁</span><span><b>Belohnung ziehen</b><small>Stufe ${lv} · ${name}: ${frLv?"dein Rahmen passend zu deinem Streamer-Typ wartet auf dich":`eine von ${n} Varianten wartet auf dich`}</small></span></button>${noQz?`<p class="muted drawqz">Tipp: Mach vorher das <button class="linkbtn" data-qz="streamer">Streamer-Typ-Quiz</button>. Dann bekommst du den Rahmen, der zu dir passt: Feuer, Eis, Schatten oder Natur. Ohne Quiz wird einer zufällig gezogen.</p>`:""}`;
 }
 async function drawReward(lv){
   if (S.viewAs || S.me.preview || readOnly()) return toast("In der Vorschau wird nichts gezogen.");
@@ -3738,15 +3738,17 @@ function faqSave(){
 }
 function faqDraftSet(d){ S.faqDraft=d; render(true); $("#faq-form")?.scrollIntoView({ behavior:"smooth", block:"start" }); }
 /* ---------- Fenster (Sheet) ---------- */
-function sheet(html, center){
+function sheet(html, center, locked){
   let w=$("#sheet");
   if (!w){ w=document.createElement("div"); w.id="sheet"; w.className="sheetwrap"; document.body.appendChild(w); }
   w.classList.toggle("center", !!center);
-  w.innerHTML=`<div class="sheet panel stack" role="dialog" aria-modal="true"><button class="x" id="sheet-x" aria-label="Schließen">✕</button>${html}</div>`;
+  /* locked: Fenster lässt sich nicht wegklicken, nur über die Knöpfe darin (z. B. Rookie-Quiz-Pop-up, Zofy 8.12.) */
+  if (locked) w.dataset.lock="1"; else delete w.dataset.lock;
+  w.innerHTML=`<div class="sheet panel stack" role="dialog" aria-modal="true">${locked?"":`<button class="x" id="sheet-x" aria-label="Schließen">✕</button>`}${html}</div>`;
   requestAnimationFrame(()=>w.classList.add("show")); document.body.classList.add("noscroll");
   hydrate().catch(console.error); frameVids();
 }
-function closeSheet(){ const w=$("#sheet"); if (w){ w.classList.remove("show"); document.body.classList.remove("noscroll"); } }
+function closeSheet(force){ const w=$("#sheet"); if (w && w.dataset.lock && force!==true) return; if (w){ delete w.dataset.lock; w.classList.remove("show"); document.body.classList.remove("noscroll"); } }
 
 /* ---------- Kalender ---------- */
 const MONTHS = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
@@ -5888,7 +5890,9 @@ document.addEventListener("click", async e => {
   if (t.id==="rw-open" && !S.viewAs) storeSet(myKey("ldb-rwseen"),1);
   if (t.id==="rw-open") return sheet(`<div class="stack">${rewardsBlock(S.me.email)}</div>`);
   if (t.dataset.qza) return quizAnswer(+t.dataset.qza);
-  if (t.id==="qz-quit"){ S.qz=null; return render(); }
+  if (t.id==="qz-quit"){ const wasStreamer=S.qz?.id==="streamer"; S.qz=null;
+    if (wasStreamer && S.me.role==="creator"){ autoDrawDone=false; autoDraw(); }   /* Quiz abgebrochen: Rookie-Pop-up kommt wieder */
+    return render(); }
   if (t.dataset.streak) return openStreak(t.dataset.streak);
   if (t.dataset.sl) return startGo(t.dataset.sl);
   if (t.id==="hook-open") return openHook();
@@ -5993,8 +5997,8 @@ document.addEventListener("click", async e => {
   if (t.id==="ak-add") return addExtra("ak");
   if (t.dataset.varadd) return addVariant(+t.dataset.varadd);
   if (t.dataset.lvdraw){ const lv=+t.dataset.lvdraw; if (S.me.role==="creator" && !S.viewAs && !S.me.preview && needsQz(lv)) return rookieQzSheet(lv); return drawReward(lv); }
-  if (t.dataset.lvdrawNow){ closeSheet(); return drawReward(+t.dataset.lvdrawNow); }
-  if (t.dataset.rkqzGo){ closeSheet(); S.tab="lernen"; S.learn="quiz"; return quizStart("streamer"); }
+  if (t.dataset.lvdrawNow){ closeSheet(true); return drawReward(+t.dataset.lvdrawNow); }
+  if (t.dataset.rkqzGo){ closeSheet(true); S.tab="lernen"; S.learn="quiz"; return quizStart("streamer"); }
   if (t.dataset.frdl) return frameDownload(t.dataset.frdl, t.dataset.frmode);
   if (t.dataset.frpick) return pickFrame(t.dataset.frpick);
   if (t.dataset.ovround){ S.ovRound=t.dataset.ovround; render(true); return; }
