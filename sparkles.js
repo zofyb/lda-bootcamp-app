@@ -133,6 +133,7 @@
     const peak = () => { const d = new Date(), m = d.getMonth(), t = d.getDate(), h = d.getHours(), mi = d.getMinutes();
       return (m === 11 && t === 31 && h === 23 && mi >= 55) || (m === 0 && t === 1 && h === 0 && mi < 20); };
     let active = false, chk = -1e9;
+    window.ldaFwRecheck = () => { chk = -1e9; };
     const on = () => { const n = performance.now(); if (n - chk > 30000){ chk = n; active = !reduce && (inTime() || test());
       document.documentElement.toggleAttribute("data-fw", active); } return active; };
     // Farben der App: Gold, Lila, Flieder, Weiß, ein kühles Silberblau (kein Pink-Übermaß)

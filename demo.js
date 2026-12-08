@@ -52,6 +52,8 @@ const db = {
     {id:"v32", title:"Profilrahmen Frostschwinge", path:"frame:rising-eis", audience:"all", category:"Freischaltungen", kind:"extra", level:3, variant:true},
     {id:"v33", title:"Profilrahmen Silberschwinge", path:"frame:rising-schatten", audience:"all", category:"Freischaltungen", kind:"extra", level:3, variant:true},
     {id:"v34", title:"Profilrahmen Waldschwinge", path:"frame:rising-natur", audience:"all", category:"Freischaltungen", kind:"extra", level:3, variant:true},
+    {id:"d3p", title:"Stream-Overlay Göttlich (Greenscreen-Loop)", path:"demo-3.mp4", audience:"all", category:"Freischaltungen", kind:"extra", level:3, device:"pc"},
+    {id:"d3h", title:"Stream-Overlay Göttlich (Foto)", path:"demo-2.pdf", audience:"all", category:"Freischaltungen", kind:"extra", level:3, device:"handy"},
     {id:"t1", title:"3 Fehler beim ersten Live", path:"demo-tt-1", link:"https://www.tiktok.com/@zofyb", kind:"tiktok", audience:"all", category:"TikTok-Tipps", created_at:iso(now-D)},
     {id:"t2", title:"So bekommst du mehr Geschenke", path:"demo-tt-2", link:"https://www.tiktok.com/@zofyb", kind:"tiktok", audience:"all", category:"TikTok-Tipps", created_at:iso(now-3*D)},
     {id:"t3", title:"Hook-Regel in 30 Sekunden", path:"demo-tt-3", link:"https://www.tiktok.com/@zofyb", kind:"tiktok", audience:"all", category:"TikTok-Tipps", created_at:iso(now-6*D)}

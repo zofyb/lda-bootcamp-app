@@ -3181,12 +3181,14 @@ async function goalProgress(){
    und sieht danach nur die passenden Downloads. Gesperrte Downloads einer Stufe = EINE Karte "Überraschungs-Belohnung"
    (verrät weder Art noch Anzahl). Leitung sieht alles mit Kennzeichnung. */
 const DEV_TXT = { pc:"PC-Streamer", handy:"Handy-Streamer" };
-const myDevice = () => (S.members.find(m=>m.email===S.me.email)||S.me).stream_device || null;
+const myDevice = () => S.me.preview ? (S.previewDev||null) : (S.members.find(m=>m.email===S.me.email)||S.me).stream_device || null;
 function unlocksBlock(email){
   const plainX=S.extras.filter(x=>x.level!=null && !x.variant), plainLv=[...new Set(plainX.map(x=>x.level))];
   const vl=S.noUpd28?[]:[...new Set(S.extras.filter(x=>x.variant && x.level!=null).map(x=>x.level))].map(lv=>({ lv, v:true }));
   const items=[...vl, ...plainLv.map(lv=>({ lv, xs:plainX.filter(x=>x.level===lv) }))].sort((a,b)=>a.lv-b.lv || (a.v?-1:1)); if (!items.length) return "";
-  const L=levelOf(xpOf(email)).n, own=email===S.me.email, lead=S.real?.role==="lead"&&!S.viewAs, dev=own?myDevice():null;
+  /* Creator-Vorschau der Leitung (Zofy 9.12.): alle Stufen offen, Handy/PC-Wahl nur lokal und jederzeit wechselbar */
+  const pv=!!S.me.preview && email===S.me.email;
+  const L=pv?LEVELS.length:levelOf(xpOf(email)).n, own=email===S.me.email, lead=S.real?.role==="lead"&&!S.viewAs, dev=own?myDevice():null;
   const locked=it=>`<div class="doc locked"><span class="lockic">${ic("i-lock")}</span><span><b>${lead?esc(it.xs.map(x=>x.title+(x.device?" ("+DEV_TXT[x.device]+")":"")).join(", ")):"Überraschungs-Belohnung"}</b><small class="muted">ab Stufe ${it.lv} · ${esc(LEVELS[it.lv-1]?.[1]||"")}</small></span></div>`;
   const plainOpen=it=>{
     if (lead) return it.xs.map(x=>extraCard(Object.assign({}, x, { note:[x.device?"nur "+DEV_TXT[x.device]:"", x.note||""].filter(Boolean).join(" · ")||null }),null)).join("");
@@ -3195,7 +3197,8 @@ function unlocksBlock(email){
       <small class="muted">Danach siehst du die Downloads, die zu dir passen. Am PC bekommst du Animationen mit Greenscreen, am Handy Fotos. Die Wahl gilt fest und lässt sich nicht ändern.</small>
       <span class="cbtns"><button class="btn small" data-devpick="handy">Handy</button><button class="btn small" data-devpick="pc">PC</button></span></div>`;
     const xs=it.xs.filter(x=>!x.device || x.device===dev); if (!xs.length) return "";
-    return xs.map(x=>extraCard(x,null)).join("") + `<small class="muted dlnote">Bitte nicht an andere weitergeben. Diese Belohnung ist nur für dich.</small>`;
+    return xs.map(x=>extraCard(x,null)).join("") + `<small class="muted dlnote">Bitte nicht an andere weitergeben. Diese Belohnung ist nur für dich.</small>`
+      + (pv && needs ? `<small class="muted dlnote">Vorschau als ${DEV_TXT[dev]} · <button class="btn ghost small" data-devpick="${dev==="pc"?"handy":"pc"}">Als ${dev==="pc"?"Handy":"PC"} ansehen</button></small>` : "");
   };
   return `<div class="sec"><span>Freischaltungen</span><small>${items.filter(it=>L>=it.lv).length} von ${items.length}</small></div>
   <div class="extras">${items.map(it=> it.v ? variantSlot(email, it.lv, L>=it.lv, own)
@@ -3204,6 +3207,7 @@ function unlocksBlock(email){
 }
 async function pickDevice(d){
   if (!DEV_TXT[d]) return;
+  if (S.me.preview){ S.previewDev=d; render(true); return toast(`Vorschau als ${DEV_TXT[d]} (wird nicht gespeichert).`); }
   if (S.devAsk!==d){ S.devAsk=d; return toast(`Sicher ${DEV_TXT[d]}? Tipp nochmal auf „${d==="pc"?"PC":"Handy"}“. Die Wahl gilt fest.`); }
   S.devAsk=null; const r=await sb.rpc("set_stream_device",{ d }); if (r.error) return fail(r.error);
   const m=S.members.find(x=>x.email===S.me.email); if (m) m.stream_device=d; S.me.stream_device=d; render(true); toast(`Gespeichert: ${DEV_TXT[d]}.`);
@@ -3647,6 +3651,9 @@ function rpSettings(){
   out.push(`<div class="setrow" style="flex-direction:column;align-items:stretch"><span class="dt"><b>Optik</b><small class="muted">Wie die App für dich aussieht. Gilt auf diesem Gerät.</small></span><div class="lookpick">${lb("classic","Klassisch","Mit Funkeln",["#060208","#9b2fc9","#FFB017"])}${lb("mn","Dunkel","Edel und ruhig",["#0d0a0e","#553170","#c9a45c"])}</div></div>`);
   const snow=window.adventSnowBtn?.()||"";
   if (snow) out.push(row("❄️","Schneefall","Der Schnee aus dem Adventskalender, bis Ende Januar.",snow));
+  /* Zofy 9.12.: Leitung kann Feuerwerk + Silvester-Aufgabe schon vor dem 27.12. ansehen (nur auf diesem Gerät) */
+  if (real.role==="lead" && own){ const fw=(()=>{ try { return localStorage.getItem("lda_fw_test")==="1"; } catch(e){ return false; } })();
+    out.push(row("🎆","Silvester-Vorschau","Feuerwerk im Hintergrund und die Silvester-Aufgabe (unter Ansicht „Creator: Vorschau“) schon jetzt ansehen. Nur bei dir.",`<button class="btn ghost small" data-fwprev="1">${fw?"Aus":"An"}</button>`)); }
   if (me.role==="creator" && window.FRAMES && myFrames(me.email).length)
     out.push(`<div class="setrow"><span class="kic">${ic("i-star")}</span><span class="dt"><label class="setchk"><input type="checkbox" id="ring-front" ${ringFront()?"checked":""}><b>Fortschrittsbalken vor dem Rahmen</b></label><small class="muted">Zeigt deinen Stufen-Fortschritt halb durchsichtig über deinem Profilrahmen.</small></span></div>`);
   if (out.length===1+(rpLead()&&!S.noUpd40?1:0)) out.pop();
@@ -6099,7 +6106,11 @@ document.addEventListener("click", async e => {
   if (t.dataset.rkqzGo){ closeSheet(true); S.tab="lernen"; S.learn="quiz"; return quizStart("streamer"); }
   if (t.dataset.frdl) return frameDownload(t.dataset.frdl, t.dataset.frmode);
   if (t.dataset.frpick) return pickFrame(t.dataset.frpick);
-  if (t.dataset.devpick){ if (S.viewAs || S.me.preview) return toast("In der Vorschau wird nichts gespeichert."); return pickDevice(t.dataset.devpick); }
+  if (t.dataset.devpick){ if (S.me.preview) return pickDevice(t.dataset.devpick); if (S.viewAs) return toast("In der Vorschau wird nichts gespeichert."); return pickDevice(t.dataset.devpick); }
+  if (t.dataset.fwprev){ const on=(()=>{ try { return localStorage.getItem("lda_fw_test")==="1"; } catch(e){ return false; } })();
+    try { localStorage.setItem("lda_fw_test", on?"0":"1"); } catch(e){}
+    window.ldaFwRecheck?.(); MF.clear(); render(true); t.textContent=on?"An":"Aus";
+    return toast(on?"Silvester-Vorschau aus.":"Silvester-Vorschau an 🎆 Feuerwerk startet gleich. Die Aufgabe siehst du unter Ansicht „Creator: Vorschau“."); }
   if (t.dataset.ovround){ S.ovRound=t.dataset.ovround; render(true); return; }
   if (t.dataset.bcpop){ closeSheet(); if (t.dataset.bcpop==="go"){ S.tab="lernen"; S.learn="bootcamp"; render(); } return; }
   if (t.dataset.frnews){ closeSheet(); if (t.dataset.frnews==="bag"){ S.tab="profil"; render(); setTimeout(()=>$(".bag")?.scrollIntoView({ behavior:"smooth", block:"center" }), 150); } return; }
