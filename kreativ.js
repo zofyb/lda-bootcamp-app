@@ -297,13 +297,18 @@ function fbView(){
     ${list.length ? `<div class="sec"><span>Deine Videos</span></div>${list.map(f => `<div class="panel stack kr-fb"><a href="${esc(f.link)}" target="_blank" rel="noopener">${esc(f.link)}</a>${f.note ? `<small class="muted">Deine Frage: ${esc(f.note)}</small>` : ""}
       ${f.feedback ? `<div class="kr-fbt"><b>Feedback:</b> ${esc(f.feedback)}</div>` : `<small class="muted">⏳ Wartet auf Feedback</small>`}</div>`).join("")}` : ""}`;
 }
+/* Leitung sieht alle Videos, zuständig ist sie aber nur für eigene Creator und Creator ohne (aktiven) Manager */
+const fbMine = f => { if (!isLead()) return true; const mg = L.member(f.email)?.manager_email;
+  return !mg || mg === S.real?.email || !["manager", "lead"].includes(L.member(mg)?.role); };
+const mgrOfName = e => { const m = L.member(L.member(e)?.manager_email); return m ? (L.nickOf?.(m.email) || "Manager") : "Manager"; };
 function mfbView(){
-  const open = KR.fb.filter(f => !f.feedback), done = KR.fb.filter(f => f.feedback).slice(0, 20);
+  const allOpen = KR.fb.filter(f => !f.feedback), open = allOpen.filter(fbMine), other = allOpen.filter(f => !fbMine(f)), done = KR.fb.filter(f => f.feedback).slice(0, 20);
   const row = f => `<div class="panel stack kr-fb"><b>${esc(hOf(f.email))}</b><a href="${esc(f.link)}" target="_blank" rel="noopener">${esc(f.link)}</a>${f.note ? `<small class="muted">Frage: ${esc(f.note)}</small>` : ""}
     ${f.feedback ? `<div class="kr-fbt">${esc(f.feedback)}</div>` : `<textarea data-krfbt="${f.id}" rows="3" maxlength="1000" placeholder="Was ist gut? Was kann besser werden? (Hook, Länge, Licht, Ton …)"></textarea>
     <label class="kr-same"><input type="checkbox" data-krshare="${f.id}"> Auch in der Lounge teilen (mit @Name und Feedback)</label><button class="btn small" data-krfbsend="${f.id}">Feedback senden</button>`}</div>`;
   return `<div class="stack"><span class="eyebrow">Deine Creator</span><h1>Video-<em>Feedback</em></h1><p class="muted" style="margin:0">Kurz und ehrlich: eine Sache, die gut ist, und eine, die besser werden kann.</p></div>
     ${open.length ? open.map(row).join("") : `<p class="muted">Gerade wartet niemand auf Feedback.</p>`}
+    ${other.length ? `<details class="panel"><summary class="muted">Bei anderen Managern offen (${other.length}): nur zur Info, das beantwortet ihr Manager</summary><div class="stack" style="margin-top:10px">${other.map(f => row(f).replace(`<b>${esc(hOf(f.email))}</b>`, `<b>${esc(hOf(f.email))} <small class="muted">· bei ${esc(mgrOfName(f.email))}</small></b>`)).join("")}</div></details>` : ""}
     ${done.length ? `<div class="sec"><span>Schon beantwortet</span></div>${done.map(row).join("")}` : ""}`;
 }
 
@@ -330,7 +335,7 @@ window.krLeadCard = () => {
   const n = KR.abg.filter(a => a.status === "offen").length, tr = trendNow() || (trend() && trend().wk > today() ? trend() : null);
   return `<button class="drow panel" data-tab="kr" data-krv="lead"><b>${n || "🎬"}</b><span>Videos &amp; Trends${n ? ": Videoideen prüfen" : ""}<small class="muted" style="display:block">${tr ? "Trend der Woche steht ✓" : "Trend der Woche fehlt noch"}</small></span>${ic("i-chev")}</button>`;
 };
-window.krMgrOpen = () => KR.noUpd ? 0 : KR.fb.filter(f => !f.feedback).length;
+window.krMgrOpen = () => KR.noUpd ? 0 : KR.fb.filter(f => !f.feedback && fbMine(f)).length;
 
 /* ---------- Karten auf dem Creator-Start ---------- */
 window.krStart = () => {
@@ -464,6 +469,6 @@ document.addEventListener("input", e => { const el = e.target, d = el.dataset ||
 })();
 /* Zeilen für „Zu erledigen“ bei Manager und Leitung */
 window.krTodo = () => { const K = window.KR; if (!K || K.noUpd) return [];
-  const out = [['data-tab="kr" data-krv="mfb"', "Video-Feedback geben", K.fb.filter(f => !f.feedback).length]];
+  const out = [['data-tab="kr" data-krv="mfb"', "Video-Feedback geben", window.krMgrOpen()]];
   if (window.LDA_LIB.S.real?.role === "lead" && !window.LDA_LIB.S.viewAs) out.push(['data-tab="kr" data-krv="lead"', "Videoideen prüfen", K.abg.filter(a => a.status === "offen").length]);
   return out; };
