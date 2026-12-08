@@ -315,7 +315,7 @@ async function claim(d, ans){
   if (ans!=null) storeSet("ldb-adv-q-"+mine()+"-"+d, ans);
   window.MF_clear?.();
   if (d===24 || D[d].t==="frame") L.confetti?.();
-  if (D[d].t==="snow") storeSet(snowKey(), null);
+  if (D[d].t==="snow" && !isLeadReal() && !preview()) storeSet(snowKey(), null);
   L.render(true);
   contentSheet(d, pts, D[d].t==="quiz" ? ans : null);
 }
@@ -350,11 +350,15 @@ function snowDots(g, W, H, n){ let r=7; const rnd=()=>{ r=(r*9301+49297)%233280;
 async function drawLogo(g, cx, y, h){ try { const im=await loadImg("logos/LIVEdream-Logo.png"); const w=h*im.naturalWidth/im.naturalHeight; g.drawImage(im, cx-w/2, y, w, h); } catch {} }
 
 /* ---------- Türchen 8: Schneefall in der App (bis Ende Januar, nur wer das Türchen geöffnet hat) ---------- */
-const snowKey = () => "ldb-snow-off-"+(S.me?.["em"+"ail"]||"");
+/* Zofy 8.12.: Aus muss aus bleiben. Schlüssel hängt an der ECHTEN Person (S.real), nicht an der gerade gewählten Ansicht.
+   Die Leitung hat nur ihren Test-Schalter, egal welche Ansicht sie gerade anschaut. */
+const snowKey = () => "ldb-snow-off-"+(S.real?.["em"+"ail"]||"");
+const isLeadReal = () => S.real?.role==="lead";
 /* Leitung: kann den Schnee zum Testen für sich einschalten (Kalender-Vorschau unter Mehr) */
-const leadTest = () => S.real?.role==="lead" && !!storeGet("ldb-snow-test");
-const snowHas = () => !!S.me && today()<=SNOW_END && ((S.me.role==="creator" && isOpen(8)) || leadTest());
-const snowOn = () => snowHas() && (leadTest() || !storeGet(snowKey())) && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+const leadTest = () => isLeadReal() && !!storeGet("ldb-snow-test");
+const snowHas = () => !!S.me && today()<=SNOW_END && (isLeadReal() || (S.me.role==="creator" && isOpen(8)));
+const snowOff = () => isLeadReal() ? !leadTest() : !!storeGet(snowKey());
+const snowOn = () => snowHas() && !snowOff() && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 let SN=null;
 function snowSync(){ const on=snowOn(); if (on && !SN) snowStart(); else if (!on && SN) snowStop(); }
 function snowStart(){
@@ -371,11 +375,13 @@ function snowStart(){
   SN={ c, fit, raf:requestAnimationFrame(tick) };
 }
 function snowStop(){ cancelAnimationFrame(SN.raf); removeEventListener("resize", SN.fit); SN.c.remove(); SN=null; }
-function snowBtn(){ const off=!!storeGet(snowKey()); return `<button class="btn${off?"":" ghost"}" data-advsnow="1">❄️ Schneefall ${off?"einschalten":"ausschalten"}</button>`; }
+function snowBtn(){ const off=snowOff(); return `<button class="btn${off?"":" ghost"}" data-advsnow="1">❄️ Schneefall ${off?"einschalten":"ausschalten"}</button>`; }
 /* Für das Profil (app.js): Schalter, solange der Schnee freigeschaltet ist */
-window.adventSnowBtn = () => S.real?.role==="lead" && !S.viewAs && today()<=SNOW_END ? `<button class="btn ghost small" data-advsnowtest="1">❄️ Schnee ${leadTest()?"aus":"an"} (Test)</button>`
-  : snowHas() ? `<button class="btn ghost small" data-advsnow="1">❄️ Schnee ${storeGet(snowKey())?"an":"aus"}</button>` : "";
+window.adventSnowBtn = () => isLeadReal() && today()<=SNOW_END ? `<button class="btn ghost small" data-advsnowtest="1">❄️ Schnee ${leadTest()?"aus":"an"} (Test)</button>`
+  : snowHas() ? `<button class="btn ghost small" data-advsnow="1">❄️ Schnee ${snowOff()?"an":"aus"}</button>` : "";
 window.adventSnowSync = snowSync;
+/* Beim App-Start kommen die Daten erst nach dem ersten Zeichnen: regelmäßig abgleichen, damit der Schnee zum gespeicherten Schalter passt */
+setInterval(()=>{ try { snowSync(); } catch(e){} }, 2000);
 
 /* ---------- Türchen 10: Wunschzettel in der Lounge (alle sehen ihn, bis Silvester) ---------- */
 const WL = { list:null, loading:false, noUpd:false };
@@ -538,7 +544,7 @@ document.addEventListener("click", e => {
   const t=e.target.closest("[data-adv],[data-advans],[data-advwear],[data-tab-adv],[data-advtt],[data-advnudge],[data-advclose],[data-advshare],[data-advcopy],[data-advwa],[data-advdl],[data-advsnowtest],[data-advsnow],[data-advwish],[data-advwishsave],[data-advwishdel],[data-advplanmk],[data-advprofdl]"); if (!t) return;
   if (t.dataset.advdl){ dlStatic(+t.dataset.advdl, t.dataset.advv==="vid" ? "vid" : t.dataset.advv==="hoch"); return; }
   if (t.dataset.advsnowtest){ storeSet("ldb-snow-test", leadTest()?null:1); snowSync(); if (t.closest("#sheet")) t.outerHTML=window.adventSnowBtn(); else L.render(true); toast(leadTest()?"Es schneit! ❄️ (nur bei dir)":"Schneefall aus."); return; }
-  if (t.dataset.advsnow){ storeGet(snowKey()) ? storeSet(snowKey(), null) : storeSet(snowKey(), 1); snowSync(); const off=!!storeGet(snowKey());
+  if (t.dataset.advsnow){ if (isLeadReal()) storeSet("ldb-snow-test", leadTest()?null:1); else storeGet(snowKey()) ? storeSet(snowKey(), null) : storeSet(snowKey(), 1); snowSync(); const off=snowOff();
     if (t.closest(".advsheet")) t.outerHTML=snowBtn(); else L.render(true); toast(off?"Schneefall aus.":"Es schneit! ❄️"); return; }
   if (t.dataset.advwishsave){ wishSave(false); return; }
   if (t.dataset.advwishdel){ wishSave(true); return; }
