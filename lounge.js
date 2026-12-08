@@ -247,7 +247,7 @@ function filterSheet(){
 }
 
 /* ---------- Malen (Chat-Bild und Traumwand) ---------- */
-const COLS=["#e6c19c","#111111","#e6a8f7","#c24fe0","#9b2fc9","#d6409f","#ff5a5a","#ff9f40","#FFB017","#ffe066","#5fe3a8","#3fb8ff","#2d5bff","#8b5a2b"];
+const COLS=["#ffffff","#e6c19c","#111111","#e6a8f7","#c24fe0","#9b2fc9","#d6409f","#ff5a5a","#ff9f40","#FFB017","#ffe066","#5fe3a8","#1f6b3f","#3fb8ff","#2d5bff","#8b5a2b"];
 const P = { col:"#c24fe0", size:10, tool:"pen", stamp:"💜", brand:"stern-gold", bg:"#ffffff", undo:[], ctx:null, cv:null, onSave:null };
 /* LIVEdream-Stempel: unsere Wolke und die Funkel-Sterne aus dem Logo */
 const BRAND=[["wolke","Wolke"],["stern-gold","Stern gold"],["stern-weiss","Stern beige"],["stern-lila","Stern lila"],["funkeln","Funkeln"]];
