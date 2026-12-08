@@ -200,6 +200,7 @@ db.members.forEach(m=>{ if(m.role==="creator" && m.bootcamp===undefined) m.bootc
     { id:"cm7", email:"c2@demo", name:"Kev", handle:"gamer_kevin", role:"creator", body:"Danke für die Rosen gestern im Live, ihr seid die Besten", created_at:hAgo(.5), deco:"winter" }
   ];
   db.chat_reports=[{ msg_id:"cm7", email:"c3@demo", created_at:hAgo(.2) }]; db.chat_muted=[];
+  db.chat_reactions=[{ msg_id:"cm1", email:"c2@demo", emoji:"💜" },{ msg_id:"cm1", email:"c3@demo", emoji:"💜" },{ msg_id:"cm1", email:"lena@demo", emoji:"🔥" },{ msg_id:"cm5", email:"c1@demo", emoji:"😂" },{ msg_id:"cm7", email:"c1@demo", emoji:"🙏" },{ msg_id:"cm7", email:"c4@demo", emoji:"👏" }];
   db.advent_wishes=[{ email:"c2@demo", name:"Kev", handle:"gamer_kevin", goals:"500 neue Follower bis Silvester\nJede Woche 3 Lives\nEin Match mit Luna", updated_at:hAgo(2) },
     { email:"c4@demo", name:"@tim.talks", handle:"tim.talks", goals:"Live Pro erreichen\nZu Weihnachten 2 Stunden live", updated_at:hAgo(6) }];
 }

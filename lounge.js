@@ -4,7 +4,7 @@
 (() => {
 const L = window.LDA_LIB;
 const { S, $, esc, ic, sheet, closeSheet, toast, fail, storeGet, storeSet, berlinDay, member, fullLabel, nickOf, cleanH, followBtn, avaInner } = L;
-const LG = window.LG = { msgs:[], heads:[], reps:[], muted:[], noUpd:false, full:false, wall:{}, wk:0, wallLoading:false, poll:null };
+const LG = window.LG = { msgs:[], heads:[], reps:[], muted:[], noUpd:false, full:false, wall:{}, wk:0, wallLoading:false, poll:null, rx:[], rxOpen:null, noRx:false };
 const me = () => S.me?.email;
 const lead = () => S.real?.role==="lead" && !S.viewAs;
 const preview = () => !!(S.viewAs || S.me?.preview);
@@ -41,8 +41,40 @@ async function loadChat(){
   const r=await L.sb.from("chat_msgs").select("*").order("created_at",{ ascending:true }).limit(400);
   if (r.error){ LG.noUpd=true; return; }
   LG.msgs=r.data||[]; LG.full=true;
+  await loadRx();
   { const ok=new Set(LG.msgs.map(m=>m.id)); if (LG.msgs.length<400) LG.reps=LG.reps.filter(x=>ok.has(x.msg_id)); }
   await loadPeople(LG.msgs);
+}
+/* ---------- Reaktionen (update-54): 6 feste Emojis, eine pro Person und Nachricht ---------- */
+const RX = ["💜","😂","🔥","👏","😮","🙏"];
+const rxOk = () => !preview() || !!window.__DEMO;   /* Demo: ausprobieren erlaubt, wird nicht gespeichert */
+async function loadRx(){
+  if (window.__DEMO){ LG.rx=window.__DEMO_DB?.chat_reactions||[]; return; }
+  const r=await L.sb.from("chat_reactions").select("msg_id,email,emoji").limit(5000);
+  LG.noRx=!!r.error; if (!r.error) LG.rx=r.data||[];
+}
+const rxSig = () => LG.rx.map(x=>x.msg_id+x.email+x.emoji).sort().join("|");
+function rxRow(m){
+  const mine=LG.rx.find(x=>x.msg_id===m.id && x.email===(window.__DEMO?S.me?.email:S.real?.email))?.emoji;
+  const cnt={}; LG.rx.forEach(x=>{ if (x.msg_id===m.id) cnt[x.emoji]=(cnt[x.emoji]||0)+1; });
+  const have=RX.filter(e=>cnt[e]);
+  const pills=have.length?`<div class="cmrx">${have.map(e=>`<button class="cmrxp${mine===e?" on":""}" data-cmrx="${esc(m.id)}" data-e="${e}" aria-label="${e} ${cnt[e]}, ${mine===e?"deine Reaktion entfernen":"auch so reagieren"}">${e}<b>${cnt[e]}</b></button>`).join("")}</div>`:"";
+  const bar=LG.rxOpen===m.id?`<div class="cmrxbar" role="group" aria-label="Reagieren">${RX.map(e=>`<button class="${mine===e?"on":""}" data-cmrx="${esc(m.id)}" data-e="${e}" aria-label="Mit ${e} reagieren">${e}</button>`).join("")}</div>`:"";
+  return bar+pills;
+}
+async function react(id, e){
+  if (!rxOk()) return toast("In der Vorschau wird nichts gespeichert.");
+  if (LG.muted.some(x=>x.email===S.real?.email) && !lead()) return toast("Du bist gerade für den Chat gesperrt.");
+  const me=window.__DEMO?S.me.email:S.real.email, old=LG.rx.find(x=>x.msg_id===id && x.email===me);
+  const before=LG.rx.slice();
+  LG.rx=LG.rx.filter(x=>!(x.msg_id===id && x.email===me));
+  if (!old || old.emoji!==e) LG.rx.push({ msg_id:id, email:me, emoji:e });
+  LG.rxOpen=null; paintChat();
+  if (window.__DEMO){ window.__DEMO_DB.chat_reactions=LG.rx; return; }
+  const r=old && old.emoji===e
+    ? await L.sb.from("chat_reactions").delete().eq("msg_id", id).eq("email", me)
+    : await L.sb.from("chat_reactions").upsert({ msg_id:id, email:me, emoji:e }, { onConflict:"msg_id,email" });
+  if (r.error){ LG.rx=before; paintChat(); return toast(/Pause|gesperrt/.test(r.error.message)?r.error.message:"Reaktion ging nicht: "+r.error.message); }
 }
 /* Profilbild + Rahmen der Schreibenden: wer noch nicht bekannt ist, wird per peer_people nachgeladen */
 async function loadPeople(ms){
@@ -147,7 +179,9 @@ function chatList(){
     out+=`<div class="cm${mine?" me":""}${m.deco==="winter"?" deco-winter":""}${same?" cont":""}${lead()&&cnt?" rep":""}" id="cm-${esc(m.id)}">
       ${same?"":`<div class="cmh">${chatAva(m, m.id===newestId || (LG.msgs[LG.msgs.length-1]?.email===m.email && !LG.msgs.slice(LG.msgs.indexOf(m)+1).some(x=>x.email!==m.email)))}${mine?`<b>Du</b>`:`<b class="pflink" data-prof="${esc(m.email)}">${who(m)}</b>`}${!mine&&m.handle&&m.name!=="@"+m.handle?`<button class="pflink cmh-h" data-prof="${esc(m.email)}">@${esc(m.handle)}</button>`:""}${m.role&&m.role!=="creator"?`<span class="cmteam">Team</span>`:""}</div>`}
       <div class="cmb">${m.body?`<p>${esc(m.body)}</p>`:""}${m.img?`<button class="cmimg" data-cmimg="${esc(m.id)}" aria-label="Bild groß ansehen"><img src="${esc(m.img)}" alt="Gemaltes Bild"></button>`:""}</div>
+      ${LG.noRx?"":rxRow(m)}
       <div class="cma"><time>${tm(m.created_at)}</time>
+        ${!LG.noRx&&rxOk()?`<button data-cmrxopen="${esc(m.id)}" aria-label="Reagieren">${LG.rxOpen===m.id?"Schließen":"Reagieren"}</button>`:""}
         ${!mine&&!preview()?(iRep?`<span>Gemeldet ✓</span>`:`<button data-cmrep="${esc(m.id)}">Melden</button>`):""}
         ${mine||lead()?`<button data-cmdel="${esc(m.id)}">Löschen</button>`:""}
         ${!mine?followBtn(m.email):""}
@@ -168,9 +202,15 @@ async function poll(){
   if (S.tab!=="lounge" || document.hidden || LG.noUpd || !LG.full || !S.real) return;
   const lastAt=LG.msgs.length?LG.msgs[LG.msgs.length-1].created_at:new Date(Date.now()-7*864e5).toISOString();
   const r=await L.sb.from("chat_msgs").select("*").gt("created_at", lastAt).order("created_at",{ ascending:true }).limit(100);
+  pollRx().catch(console.warn);
   if (r.error || !r.data?.length) return;
   const have=new Set(LG.msgs.map(m=>m.id)); const add=r.data.filter(m=>!have.has(m.id));
   if (add.length){ await loadPeople(add); LG.msgs.push(...add); add.forEach(m=>LG.heads.unshift({ id:m.id, email:m.email, created_at:m.created_at })); paintChat(); }
+}
+/* Reaktionen der anderen alle 8 s nachladen, nur neu zeichnen wenn sich etwas geändert hat */
+async function pollRx(){
+  if (S.tab!=="lounge" || document.hidden || LG.noUpd || LG.noRx || !LG.full || !S.real || window.__DEMO) return;
+  const sig=rxSig(); await loadRx(); if (rxSig()!==sig) paintChat();
 }
 setInterval(()=>poll().catch(console.warn), 8000);
 
@@ -386,6 +426,12 @@ async function wallArchive(){
 window.wallArchive = () => wallArchive().catch(console.warn);
 
 /* ---------- Klicks ---------- */
+/* Nachricht (Text) antippen = Emoji-Leiste auf/zu */
+document.addEventListener("click", e => {
+  if (e.target.closest("button,a")) return;
+  const b=e.target.closest(".cm .cmb"); if (!b || LG.noRx || !rxOk()) return;
+  const id=b.closest(".cm").id.slice(3); LG.rxOpen=LG.rxOpen===id?null:id; paintChat();
+});
 document.addEventListener("click", async e => {
   const t=e.target.closest("button"); if (!t) return;
   try {
@@ -394,6 +440,8 @@ document.addEventListener("click", async e => {
     if (t.id==="ch-rules-ok"){ storeSet("ldb-chatrules-"+S.real.email, 1); t.closest("details").open=false; return; }
     if (t.id==="ch-draw"){ if (preview()) return toast("In der Vorschau wird nichts gespeichert.");
       return openPainter({ title:"Bild für den Chat", sub:"Lounge-Chat", btn:"In den Chat schicken", onSave:img=>{ closeSheet(); return send(img); } }); }
+    if (t.dataset.cmrx) return react(t.dataset.cmrx, t.dataset.e);
+    if (t.dataset.cmrxopen){ LG.rxOpen=LG.rxOpen===t.dataset.cmrxopen?null:t.dataset.cmrxopen; return paintChat(); }
     if (t.dataset.cmrep) return reportSheet(t.dataset.cmrep);
     if (t.dataset.cmrepok){ const r=await L.sb.from("chat_reports").insert({ msg_id:t.dataset.cmrepok, email:S.real.email }); if (r.error && !/duplicate/i.test(r.error.message)) return fail(r.error);
       if (window.__DEMO) LG.reps.push({ msg_id:t.dataset.cmrepok, email:S.real.email });

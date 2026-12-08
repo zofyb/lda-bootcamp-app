@@ -1432,7 +1432,7 @@ details.faqstd.off summary b{opacity:.55}
 .cmrxp{display:inline-flex;align-items:center;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-size:13px;line-height:1.4;cursor:pointer;color:var(--soft)}
 .cmrxp b{font:600 11px var(--body)}
 .cmrxp.on{border-color:var(--gold,#e9c27a);background:rgba(233,194,122,.14)}
-.cmrxbar{display:flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 6px;box-shadow:0 6px 18px rgba(0,0,0,.35);animation:cmrxIn .15s ease-out}
+.cmrxbar{display:flex;gap:2px;align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 6px;box-shadow:0 6px 18px rgba(0,0,0,.35);animation:cmrxIn .15s ease-out}
 .cmrxbar button{background:none;border:0;font-size:22px;line-height:1;padding:4px 5px;border-radius:50%;cursor:pointer;transition:transform .12s}
 .cmrxbar button:active{transform:scale(1.25)}
 .cmrxbar button.on{background:rgba(233,194,122,.22)}
@@ -2190,3 +2190,4 @@ html,body{overflow-x:clip}
 .upd .updlist{display:flex;flex-direction:column;gap:12px;text-align:left;max-height:52vh;overflow:auto;padding-right:4px}
 .upd .updrow{display:flex;gap:12px;align-items:flex-start}
 .upd .updrow p{margin:2px 0 0;font-size:14px;line-height:1.45;opacity:.85}
+.cm.me .cmrxbar,.cm.me .cmrx{align-self:flex-end;justify-content:flex-end}
