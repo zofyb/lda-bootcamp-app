@@ -248,6 +248,7 @@ window.supabase = { createClient(){ return {
     if (n==="top5") return { data:top5(), error:null };
     if (n==="finish_silvester") return { data:new Date().toISOString(), error:null };
     if (n==="set_ziel2027") return { data:null, error:null };
+    if (n==="set_stream_device"){ const me=window.LDA_APP?.S?.me?.email, m=db.members.find(x=>x.email===me); if (m && !m.stream_device) m.stream_device=a.d; return { data:null, error:null }; }
     if (n==="set_frame"){ const me=window.LDA_APP?.S?.me?.email, m=db.members.find(x=>x.email===me); if (m) m.frame=a.k; return { data:null, error:null }; }
     if (n==="draw_level_reward"){ const me=window.LDA_APP?.S?.me?.email; db.level_draws=db.level_draws||[]; let d=db.level_draws.find(x=>x.creator_email===me&&x.level===a.lv);
       if (!d){ let vs=db.extras.filter(x=>x.variant&&x.level===a.lv); if (!vs.length) return { data:null, error:null };

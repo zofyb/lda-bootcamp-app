@@ -1428,7 +1428,8 @@ function academyView(){
     <label class="f" for="ak-cat">Rubrik<input id="ak-cat" type="text" list="ak-cats" placeholder="z. B. Schulungen"><datalist id="ak-cats">${[...new Set(S.extras.map(x=>x.category).filter(Boolean).concat(["Schulungen","Infos","Videos",LG_CAT]))].map(c=>`<option value="${esc(c)}">`).join("")}</datalist></label>
     <label class="f" for="ak-note">Kurzbeschreibung (optional)<input id="ak-note" type="text"></label>
     <label class="f" for="ak-aud">Wer sieht es?<select id="ak-aud"><option value="all">Alle Creator der Agentur</option><option value="team">Nur Manager und Leitung</option></select></label>
-    <label class="f" for="ak-level">Freischaltung (Overlay, Animation …)<select id="ak-level"><option value="">Nein, normaler Inhalt</option>${LEVELS.slice(1).map(([,n],i)=>`<option value="${i+2}">Ab Stufe ${i+2} · ${n}</option>`).join("")}</select></label></div>
+    <label class="f" for="ak-level">Freischaltung (Overlay, Animation …)<select id="ak-level"><option value="">Nein, normaler Inhalt</option>${LEVELS.slice(1).map(([,n],i)=>`<option value="${i+2}">Ab Stufe ${i+2} · ${n}</option>`).join("")}</select></label>
+    <label class="f" for="ak-dev">Nur bei Freischaltung: für wen?<select id="ak-dev"><option value="">Für alle</option><option value="pc">Nur PC-Streamer (Animation)</option><option value="handy">Nur Handy-Streamer (Foto)</option></select></label></div>
     <label class="f" for="ak-yt">YouTube-Link (optional, Video auf „Nicht gelistet“ stellen)<input id="ak-yt" type="url" placeholder="https://youtu.be/…"></label>
     <label class="f" for="ak-file">Datei, z. B. Präsentation als PDF (max. 50 MB, optional, wenn ein YouTube-Link da ist)<input id="ak-file" type="file"></label>
     <button class="btn small" id="ak-add">Hinzufügen</button></div>`;
@@ -3175,16 +3176,37 @@ async function goalProgress(){
   const g=goalOf(S.me.email); if (g) g.current=v; render(true); toast("Stand gespeichert.");
 }
 
-/* Freischaltungen (feste Inhalte ab einer Stufe) + Stufen-Belohnungen (Varianten, eine wird zufällig gezogen) */
+/* Freischaltungen (feste Inhalte ab einer Stufe) + Stufen-Belohnungen (Varianten, eine wird zufällig gezogen).
+   Downloads mit device "pc"/"handy" (update-59, Zofy 2.12.): der Creator wählt EINMAL, ob er am Handy oder am PC streamt,
+   und sieht danach nur die passenden Downloads. Gesperrte Downloads einer Stufe = EINE Karte "Überraschungs-Belohnung"
+   (verrät weder Art noch Anzahl). Leitung sieht alles mit Kennzeichnung. */
+const DEV_TXT = { pc:"PC-Streamer", handy:"Handy-Streamer" };
+const myDevice = () => (S.members.find(m=>m.email===S.me.email)||S.me).stream_device || null;
 function unlocksBlock(email){
-  const plain=S.extras.filter(x=>x.level!=null && !x.variant).map(x=>({ lv:x.level, x }));
+  const plainX=S.extras.filter(x=>x.level!=null && !x.variant), plainLv=[...new Set(plainX.map(x=>x.level))];
   const vl=S.noUpd28?[]:[...new Set(S.extras.filter(x=>x.variant && x.level!=null).map(x=>x.level))].map(lv=>({ lv, v:true }));
-  const items=[...vl, ...plain].sort((a,b)=>a.lv-b.lv || (a.v?-1:1)); if (!items.length) return "";
-  const L=levelOf(xpOf(email)).n, own=email===S.me.email;
+  const items=[...vl, ...plainLv.map(lv=>({ lv, xs:plainX.filter(x=>x.level===lv) }))].sort((a,b)=>a.lv-b.lv || (a.v?-1:1)); if (!items.length) return "";
+  const L=levelOf(xpOf(email)).n, own=email===S.me.email, lead=S.real?.role==="lead"&&!S.viewAs, dev=own?myDevice():null;
+  const locked=it=>`<div class="doc locked"><span class="lockic">${ic("i-lock")}</span><span><b>${lead?esc(it.xs.map(x=>x.title+(x.device?" ("+DEV_TXT[x.device]+")":"")).join(", ")):"Überraschungs-Belohnung"}</b><small class="muted">ab Stufe ${it.lv} · ${esc(LEVELS[it.lv-1]?.[1]||"")}</small></span></div>`;
+  const plainOpen=it=>{
+    if (lead) return it.xs.map(x=>extraCard(Object.assign({}, x, { note:[x.device?"nur "+DEV_TXT[x.device]:"", x.note||""].filter(Boolean).join(" · ")||null }),null)).join("");
+    const needs=it.xs.some(x=>x.device);
+    if (needs && !dev) return `<div class="devpick panel stack"><b>Streamst du am Handy oder am PC?</b>
+      <small class="muted">Danach siehst du die Downloads, die zu dir passen. Am PC bekommst du Animationen mit Greenscreen, am Handy Fotos. Die Wahl gilt fest und lässt sich nicht ändern.</small>
+      <span class="cbtns"><button class="btn small" data-devpick="handy">Handy</button><button class="btn small" data-devpick="pc">PC</button></span></div>`;
+    const xs=it.xs.filter(x=>!x.device || x.device===dev); if (!xs.length) return "";
+    return xs.map(x=>extraCard(x,null)).join("") + `<small class="muted dlnote">Bitte nicht an andere weitergeben. Diese Belohnung ist nur für dich.</small>`;
+  };
   return `<div class="sec"><span>Freischaltungen</span><small>${items.filter(it=>L>=it.lv).length} von ${items.length}</small></div>
   <div class="extras">${items.map(it=> it.v ? variantSlot(email, it.lv, L>=it.lv, own)
-    : L>=it.lv && own ? extraCard(it.x,null)
-    : `<div class="doc locked"><span class="lockic">${ic("i-lock")}</span><span><b>${esc(S.real?.role==="lead"&&!S.viewAs?it.x.title:"Überraschungs-Belohnung")}</b><small class="muted">ab Stufe ${it.lv} · ${esc(LEVELS[it.lv-1]?.[1]||"")}</small></span></div>`).join("")}</div>`;
+    : (L>=it.lv && own) || lead ? plainOpen(it)
+    : locked(it)).join("")}</div>`;
+}
+async function pickDevice(d){
+  if (!DEV_TXT[d]) return;
+  if (S.devAsk!==d){ S.devAsk=d; return toast(`Sicher ${DEV_TXT[d]}? Tipp nochmal auf „${d==="pc"?"PC":"Handy"}“. Die Wahl gilt fest.`); }
+  S.devAsk=null; const r=await sb.rpc("set_stream_device",{ d }); if (r.error) return fail(r.error);
+  const m=S.members.find(x=>x.email===S.me.email); if (m) m.stream_device=d; S.me.stream_device=d; render(true); toast(`Gespeichert: ${DEV_TXT[d]}.`);
 }
 const lvVariants = lv => S.extras.filter(x=>x.variant && x.level===lv);
 const myDraw = (email, lv) => (S.draws||[]).find(d=>d.creator_email===email && d.level===lv);
@@ -4188,7 +4210,8 @@ async function addExtra(pre="ex"){
     q("add").disabled=true; q("add").textContent="Wird hochgeladen …";
     const path=`extra-${Date.now()}.${ext}`; let r=await sb.storage.from("unterlagen").upload(path,f,{contentType:f.type||"application/octet-stream"}); if(r.error) throw r.error;
     if (vid){ q("add").textContent="Vorschaubild …"; const ou=URL.createObjectURL(f); await savePoster(path, ou); URL.revokeObjectURL(ou); }
-    r=await sb.from("extras").insert(Object.assign({ title, note, path, area, sort:S.extras.length }, ytRaw?{ link:ytRaw }:{}, kind==="reward"?{kind}:{}, audience?{audience, category}:{}, level?{level, category:"Freischaltungen"}:{})); if(r.error) throw r.error;
+    const device=level ? (q("dev")?.value||null) : null;
+    r=await sb.from("extras").insert(Object.assign({ title, note, path, area, sort:S.extras.length }, ytRaw?{ link:ytRaw }:{}, kind==="reward"?{kind}:{}, audience?{audience, category}:{}, level?{level, category:"Freischaltungen"}:{}, device?{device}:{})); if(r.error) throw r.error;
     await refresh(); render(true); toast("Extra hinzugefügt.");
   } catch(e){ fail(e); render(true); }
 }
@@ -6076,6 +6099,7 @@ document.addEventListener("click", async e => {
   if (t.dataset.rkqzGo){ closeSheet(true); S.tab="lernen"; S.learn="quiz"; return quizStart("streamer"); }
   if (t.dataset.frdl) return frameDownload(t.dataset.frdl, t.dataset.frmode);
   if (t.dataset.frpick) return pickFrame(t.dataset.frpick);
+  if (t.dataset.devpick){ if (S.viewAs || S.me.preview) return toast("In der Vorschau wird nichts gespeichert."); return pickDevice(t.dataset.devpick); }
   if (t.dataset.ovround){ S.ovRound=t.dataset.ovround; render(true); return; }
   if (t.dataset.bcpop){ closeSheet(); if (t.dataset.bcpop==="go"){ S.tab="lernen"; S.learn="bootcamp"; render(); } return; }
   if (t.dataset.frnews){ closeSheet(); if (t.dataset.frnews==="bag"){ S.tab="profil"; render(); setTimeout(()=>$(".bag")?.scrollIntoView({ behavior:"smooth", block:"center" }), 150); } return; }
