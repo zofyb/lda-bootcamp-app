@@ -354,6 +354,10 @@ async function refresh(){
   const [av,ao,bk]=await Promise.all([ sb.from("avail").select("*").order("weekday"), sb.from("avail_off").select("*"), sb.from("bookings").select("*").gte("starts_at", new Date(Date.now()-DAY).toISOString()).order("starts_at") ]);
   const [mp,ml,wi,wr]=await Promise.all([ sb.from("match_posts").select("*").gte("until", new Date().toISOString()).order("live_at"), sb.from("match_likes").select("*").gte("created_at", new Date(Date.now()-16*DAY).toISOString()), sb.from("wins").select("*").order("created_at",{ ascending:false }).limit(120), sb.from("win_reacts").select("*") ]);
   S.noUpd16=!!(mp.error||ml.error||wi.error||wr.error); S.mp=mp.data||[]; S.ml=ml.data||[]; S.wins=wi.data||[]; S.wr=wr.data||[];
+  /* Kommentare: Manager-Wand für Staff, Erfolge-Wand für alle (update-55: Wortfilter, Sperre, Melden) */
+  { const [wc,wcr]=await Promise.all([ sb.from("win_comments").select("*").order("created_at"), sb.from("win_comment_reports").select("*") ]);
+    S.wc=wc.error?[]:(wc.data||[]); S.noUpd55=!!wcr.error; S.wcr=wcr.data||[];
+    if (S.noUpd55 && S.me?.role==="creator") S.wc=[]; }
   { const ld=await sb.from("level_draws").select("*"); S.noUpd28=!!ld.error; S.draws=ld.data||[]; }
   if (S.real?.role==="lead"){ const qc=await sb.from("questions").select("cat").limit(1); S.noUpd29=!!qc.error; }
   if (S.real?.role==="lead"){ const us=await sb.rpc("usage_info"); S.usage=us.error?null:us.data; }
@@ -362,7 +366,7 @@ async function refresh(){
     if (!S.noUpd24){ const al=await sb.rpc("my_album"); S.album=al.error?[]:(al.data||[]);
       /* Creator sehen in members nur sich und ihren Manager: Namen der übrigen Kontakte per RPC nachladen */
       const want=new Set(); S.follows.forEach(f=>{ want.add(f.follower); want.add(f.followee); }); S.gifts.forEach(g=>{ want.add(g.from_email); want.add(g.to_email); });
-      (S.wins||[]).forEach(w=>want.add(w.author_email)); (S.mp||[]).forEach(x=>want.add(x.author_email));
+      (S.wins||[]).forEach(w=>want.add(w.author_email)); (S.mp||[]).forEach(x=>want.add(x.author_email)); (S.wc||[]).forEach(c=>want.add(c.email));
       const miss=[...want].filter(e=>e && !S.members.some(m=>m.email===e)); S.peers=[];
       if (miss.length){ const pp=await sb.rpc("peer_people",{ emails:miss }); if (!pp.error) addPeers(pp.data); }
       addPeers(S.album);
@@ -370,7 +374,6 @@ async function refresh(){
       try { const hs=[...new Set([...lvRankTop().map(r=>r.h), eowPick()?.h].filter(h=>h && !personByH(h)))];
         if (hs.length){ const ph=await sb.rpc("peer_people_h",{ handles:hs }); if (!ph.error) addPeers(ph.data); } } catch(e){ console.warn(e); } } }
   if (S.real?.role==="lead"){ const rs=await sb.from("rw_sent").select("*"); S.noUpd37=!!rs.error; S.rwSent=rs.data||[]; } else S.rwSent=[];
-  if (S.me?.role!=="creator"){ const wc=await sb.from("win_comments").select("*").order("created_at"); S.wc=wc.error?[]:(wc.data||[]); } else S.wc=[];
   const [tk,mt,md]=await Promise.all([ sb.from("talks").select("*").order("day",{ ascending:false }), sb.from("mtasks").select("*").order("week",{ ascending:false }), sb.from("mtask_done").select("*") ]);
   S.noUpd19=!!(tk.error||mt.error||md.error); S.talks=tk.data||[]; S.mt=mt.data||[]; S.md=md.data||[];
   { const [af,an]=await Promise.all([ sb.from("auftraege").select("*").order("start",{ ascending:false }), sb.from("auftrag_nachweise").select("*") ]);
@@ -4185,7 +4188,7 @@ datenschutz: `<h1>Datenschutz&shy;erklärung</h1>
 <li><b>Umfrage:</b> deine Antworten. Sie sieht nur die Agenturleitung.</li>
 <li><b>Ranglisten:</b> In den Top 5 (Bootcamp, Diamanten, Fleißigste) erscheint nur dein TikTok-Name mit Platz, ohne Zahlen.</li>
 <li><b>Lounge-Chat und Traumwand (freiwillig):</b> Wenn du im Chat schreibst oder ein Bild malst, speichern wir die Nachricht bzw. das Bild mit deinem Rufnamen, TikTok-Namen und Zeitpunkt. Fotos können nicht hochgeladen werden, nur in der App gemalte Bilder. Ein Wortfilter verhindert Beleidigungen. Meldest du eine Nachricht, speichern wir, wer welche Nachricht gemeldet hat. Das sieht nur die Agenturleitung. Chat-Nachrichten und Meldungen werden nach 7 Tagen automatisch gelöscht. Deine Traumwand-Kachel kannst du in der laufenden Woche selbst löschen. Danach bleibt die fertige Wochenwand als Gesamtbild sichtbar, auch auf der Erfolge-Wand mit den Rufnamen und TikTok-Namen aller Beteiligten. Auf Wunsch entfernen wir deine Kachel.</li>
-<li><b>Match-Börse und Erfolge-Wand (freiwillig):</b> Wenn du ein Inserat erstellst, „Bin dabei“ tippst, einen Erfolg teilst oder mit einem Emoji reagierst, speichern wir das mit deinem TikTok-Namen und Namen. Inserate verschwinden nach Ablauf aus der Liste. Du kannst deine Beiträge jederzeit löschen.</li>
+<li><b>Match-Börse und Erfolge-Wand (freiwillig):</b> Wenn du ein Inserat erstellst, „Bin dabei“ tippst, einen Erfolg teilst, kommentierst oder mit einem Emoji reagierst, speichern wir das mit deinem TikTok-Namen und Rufnamen. Kommentare prüft derselbe Wortfilter wie im Lounge-Chat. Meldest du einen Kommentar, speichern wir, wer ihn gemeldet hat. Das sieht nur die Agenturleitung. Inserate verschwinden nach Ablauf aus der Liste. Du kannst deine Beiträge und Kommentare jederzeit löschen, unter deinem eigenen Erfolg auch Kommentare anderer.</li>
 </ul>
 <h2>4. Wer sieht was?</h2>
 <p>Du siehst deine eigenen Daten. Dein Manager sieht die Daten seiner Creator. Die Agenturleitung sieht alle Daten. Andere Creator sehen deine Daten nicht, nur deinen TikTok-Namen mit Platz, wenn du in einer Top-5-Liste stehst. Was du selbst in der Match-Börse, auf der Erfolge-Wand, im Lounge-Chat oder auf der Traumwand teilst, sehen alle in der App mit deinem Rufnamen und TikTok-Namen, nie mit deinem echten Namen.</p>
@@ -4242,7 +4245,13 @@ function matchDot(){
        + S.ml.filter(l=>l.email!==S.me.email && +new Date(l.created_at)>seen && open.some(p=>p.id===l.post_id && p.author_email===S.me.email)).length;
 }
 const wallOf = staff => S.wins.filter(w=>staff ? w.audience==="staff" : w.audience!=="staff");
-function winDot(){ if (S.noUpd16) return 0; const seen=storeGet("ldb-wseen-"+S.me.email)||0; return wallOf(false).filter(w=>w.author_email!==S.me.email && +new Date(w.created_at)>seen).length; }
+function winDot(){ if (S.noUpd16) return 0; const seen=storeGet("ldb-wseen-"+S.me.email)||0, wall=wallOf(false);
+  /* neue Erfolge anderer + neue Kommentare anderer unter meinen Erfolgen + (Leitung) gemeldete Kommentare */
+  const mine=new Set(wall.filter(w=>w.author_email===S.me.email).map(w=>w.id));
+  return wall.filter(w=>w.author_email!==S.me.email && +new Date(w.created_at)>seen).length
+    + (S.noUpd55?0:(S.wc||[]).filter(c=>mine.has(c.win_id) && c.email!==S.me.email && +new Date(c.created_at)>seen).length)
+    + (S.me.role==="lead"?wcReported().length:0); }
+const wcReported = () => { if (S.noUpd55) return []; const pub=new Set(wallOf(false).map(w=>w.id)); return (S.wc||[]).filter(c=>pub.has(c.win_id) && (S.wcr||[]).some(r=>r.comment_id===c.id)); };
 function mwDot(){ if (S.noUpd16 || S.noUpd24) return 0; const seen=storeGet("ldb-mwseen-"+S.me.email)||0; return wallOf(true).filter(w=>w.author_email!==S.me.email && +new Date(w.created_at)>seen).length; }
 const soonUpd16 = (a,b) => `<div class="stack"><span class="eyebrow">LIVEdream</span><h1>${a} <em>${b}</em></h1><p class="muted">Kommt mit dem nächsten Update.</p></div>`;
 
@@ -4342,8 +4351,28 @@ function winCard(w, staff=false){
       ${staff?"":followBtn(w.author_email)}
       ${canDel?`<button class="chip wdel" data-wdel="${esc(w.id)}">${S.confirmDelete==="wi"+w.id?"Wirklich löschen?":"Löschen"}</button>`:""}</div>
     ${staff?`<div class="wcom">${cs.map(c=>`<p><b>${esc(firstName(member(c.email))||c.name||"")}</b> ${linkText(c.body)}${c.email===S.me.email||S.me.role==="lead"?` <button class="lnk" data-wcdel="${esc(c.id)}" aria-label="Kommentar löschen">×</button>`:""}</p>`).join("")}
-      <div class="wcin"><input id="wc-${esc(w.id)}" type="text" maxlength="300" placeholder="Kommentieren …" aria-label="Kommentar"><button class="chip" data-wcsend="${esc(w.id)}">Senden</button></div></div>`:""}
+      <div class="wcin"><input id="wc-${esc(w.id)}" type="text" maxlength="300" placeholder="Kommentieren …" aria-label="Kommentar"><button class="chip" data-wcsend="${esc(w.id)}">Senden</button></div></div>`:winComments(w)}
   </div>`;
+}
+/* Kommentare auf der Erfolge-Wand (Zofy 8.12., Variante B): aufklappbar, Profilbild + @Name, Wortfilter, Melden, Leitung prüft */
+function winComments(w){
+  if (S.noUpd55) return "";
+  const cs=(S.wc||[]).filter(c=>c.win_id===w.id), open=S.wcOpen?.has(w.id), lead=S.me.role==="lead" && !S.viewAs;
+  const rep=cs.filter(c=>(S.wcr||[]).some(r=>r.comment_id===c.id)).length;
+  const btn=`<button class="wctog ${open?"on":""}" data-wctog="${esc(w.id)}" aria-expanded="${open?"true":"false"}">${ic("i-chat")} ${cs.length?`${cs.length} ${cs.length===1?"Kommentar":"Kommentare"}`:"Kommentieren"}${lead&&rep?` <span class="wcflag">${rep} gemeldet</span>`:""}</button>`;
+  if (!open) return `<div class="wcbar">${btn}</div>`;
+  const myWin=w.author_email===S.me.email;
+  const row=c=>{ const p=member(c.email)||personByH(c.handle), mine=c.email===S.me.email, reps=(S.wcr||[]).filter(r=>r.comment_id===c.id), iRep=reps.some(r=>r.email===S.me.email);
+    const canDel=mine||lead||myWin, cf=S.confirmDelete==="wc"+c.id;
+    return `<div class="wcrow ${lead&&reps.length?"rep":""}">
+      ${p?`<span data-prof="${esc(c.email)}">${rankAva(p,0,26)}</span>`:`<span><span class="wcava"></span></span>`}
+      <div class="wcbody"><div class="wchead">${whoLink(c.handle,c.email,"mwho")}<small>${agoTxt(c.created_at)}</small></div>
+        <p>${linkText(c.body)}</p>
+        <div class="wcact">${!mine&&!lead?`<button class="lnk" data-wcrep="${esc(c.id)}" ${iRep?"disabled":""}>${iRep?"Gemeldet":"Melden"}</button>`:""}
+          ${lead&&reps.length?`<span class="wcflag">${reps.length}× gemeldet</span><button class="lnk" data-wcok="${esc(c.id)}">Behalten</button><button class="lnk" data-wcmute="${esc(c.email)}">Sperren</button>`:""}
+          ${canDel?`<button class="lnk" data-wcdel="${esc(c.id)}">${cf?"Wirklich löschen?":"Löschen"}</button>`:""}</div></div></div>`; };
+  return `<div class="wcbar">${btn}</div><div class="wcom pub">${cs.map(row).join("")||`<p class="muted">Noch keine Kommentare. Gratulier als Erstes!</p>`}
+    <div class="wcin"><input id="wc-${esc(w.id)}" type="text" maxlength="300" placeholder="${myWin?"Antworten …":"Gratulieren oder nachfragen …"}" aria-label="Kommentar" enterkeyhint="send"><button class="chip" data-wcsend="${esc(w.id)}">Senden</button></div></div>`;
 }
 async function shrinkShot(file){
   const url=URL.createObjectURL(file);
@@ -4390,13 +4419,32 @@ async function wDel(id){
 async function wcSend(id){
   if (S.viewAs) return toast("In der Vorschau wird nichts gespeichert.");
   const inp=$("#wc-"+CSS.escape(id)), body=(inp?.value||"").trim(); if (!body) return;
-  const r=await sb.from("win_comments").insert({ win_id:id, email:S.me.email, handle:S.me.handle||null, name:S.me.name, body }); if (r.error) return fail(r.error);
+  if (window.loungeIsBad?.(body)) return toast("Dein Kommentar enthält ein Wort, das hier nicht erlaubt ist.");
+  const r=await sb.from("win_comments").insert({ win_id:id, email:S.me.email, handle:S.me.handle||null, name:S.me.name, body });
+  if (r.error){ const m=r.error.message||"";
+    return /gesperrt für/i.test(m)?toast("Du bist gerade für Chat und Kommentare gesperrt."):/gesperrtes Wort/i.test(m)?toast("Dein Kommentar enthält ein Wort, das hier nicht erlaubt ist."):/Pause/i.test(m)?toast("Bitte kurz Pause, zu viele Kommentare."):fail(r.error); }
   await refresh(); render(true);
 }
 async function wcDel(id){
   if (S.viewAs) return toast("In der Vorschau wird nichts gespeichert.");
+  if (S.tab!=="mwand" && S.confirmDelete!=="wc"+id){ S.confirmDelete="wc"+id; return render(true); }
+  S.confirmDelete=null;
   const r=await sb.from("win_comments").delete().eq("id",id); if (r.error) return fail(r.error);
   await refresh(); render(true);
+}
+async function wcRep(id){
+  if (S.viewAs) return toast("In der Vorschau wird nichts gespeichert.");
+  const r=await sb.from("win_comment_reports").insert({ comment_id:id, email:S.me.email });
+  if (r.error && !/duplicate/i.test(r.error.message||"")) return fail(r.error);
+  await refresh(); render(true); toast("Danke! Die Agenturleitung schaut sich den Kommentar an.");
+}
+async function wcOk(id){
+  const r=await sb.from("win_comment_reports").delete().eq("comment_id",id); if (r.error) return fail(r.error);
+  await refresh(); render(true); toast("Kommentar bleibt stehen.");
+}
+async function wcMute(email){
+  const r=await sb.from("chat_muted").insert({ email }); if (r.error && !/duplicate/i.test(r.error.message||"")) return fail(r.error);
+  toast("Gesperrt für Lounge-Chat und Kommentare. Entsperren kannst du im Lounge-Chat.");
 }
 /* Level-Aufstiege der eigenen Creator: Nachricht auf der Startseite, mit einem Tipp auf der Manager-Wand teilen */
 function lvUps(){
@@ -5801,6 +5849,10 @@ document.addEventListener("click", async e => {
   if (t.dataset.wkind){ S.wKind=t.dataset.wkind; const v=$("#w-text")?.value; render(true); if (v && $("#w-text")) $("#w-text").value=v; return; }
   if (t.dataset.wcsend) return wcSend(t.dataset.wcsend);
   if (t.dataset.wcdel) return wcDel(t.dataset.wcdel);
+  if (t.dataset.wctog){ S.wcOpen=S.wcOpen||new Set(); const id=t.dataset.wctog; S.wcOpen.has(id)?S.wcOpen.delete(id):S.wcOpen.add(id); return render(true); }
+  if (t.dataset.wcrep) return wcRep(t.dataset.wcrep);
+  if (t.dataset.wcok) return wcOk(t.dataset.wcok);
+  if (t.dataset.wcmute) return wcMute(t.dataset.wcmute);
   if (t.dataset.lvshare) return lvShare(t.dataset.lvshare);
   if (t.dataset.recapshare) return recapShare(t.dataset.recapshare);
   if (t.dataset.recapx){ storeSet(t.dataset.recapx,1); return render(true); }
@@ -5987,6 +6039,7 @@ document.addEventListener("keydown", e => {
   if (e.target.id==="email" && !$("#pw")) (S._loginMode==="register" ? register() : sendLink());
   if (e.target.id==="code") verifyCode();
   if (e.target.id==="an-wa") aniWaSave();
+  if (e.target.id?.startsWith("wc-")){ e.preventDefault(); wcSend(e.target.id.slice(3)); }
   if (e.target.id==="botq") botAsk(e.target.value);
 });
 
