@@ -2217,3 +2217,6 @@ html,body{overflow-x:clip}
 .upd .updrow{display:flex;gap:12px;align-items:flex-start}
 .upd .updrow p{margin:2px 0 0;font-size:14px;line-height:1.45;opacity:.85}
 .cm.me .cmrxbar,.cm.me .cmrx{align-self:flex-end;justify-content:flex-end}
+
+/* Silvester-Feuerwerk: in „Dunkel“ Zeichenfläche nur dafür einblenden */
+html[data-look="mn"][data-fw] canvas.sparkles{display:block}
