@@ -6,6 +6,15 @@ const MAX_FILE = 50 * 1024 * 1024;
 const DAY = 864e5;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* Text sicher anzeigen, Links (http/https/www.) werden anklickbar und öffnen in neuem Tab (Zofy 8.12.) */
+const linkText = s => { const t=String(s ?? ""); let out="", i=0;
+  for (const m of t.matchAll(/\b(?:https?:\/\/|www\.)[^\s<>"'`]+/gi)){
+    let u=m[0]; const tr=u.match(/[.,;:!?)\]}»“”]+$/); if (tr) u=u.slice(0,-tr[0].length);
+    if (u.length<5) continue;
+    const href=/^www\./i.test(u)?"https://"+u:u;
+    if (!/^https?:\/\/[^\s]+\.[^\s]+/i.test(href)) continue;
+    out+=esc(t.slice(i,m.index))+`<a class="ulink" href="${esc(href)}" target="_blank" rel="noopener noreferrer nofollow">${esc(u)}</a>`; i=m.index+u.length; }
+  return out+esc(t.slice(i)); };
 const view = $("#view"), who = $("#who"), bnav = $("#bnav");
 
 let sb = null;
@@ -1808,7 +1817,7 @@ function leadDash(){
     ${dCat("todo","i-check","Zu erledigen",[[T("bewerten"),"Abgaben bewerten",c.open],[T("fragen"),"Nachrichten bei Sag's uns",c.qn],[T("recruit"),"Recruiting bestätigen",c.rf],[T("bapps"),"Bootcamp-Bewerbungen",c.bapps],[T("kalender"),"Kampagnen freigeben",c.drafts],[T("auftraege"),"Aufgaben-Nachweise prüfen",aToReview().length],...(window.krTodo?.()||[]),[T("meldungen"),"Neue App-Meldungen",lead&&!S.noUpd40?(S.rep||[]).filter(r=>r.status==="neu").length:0],[T("fuehrung"),"Aufgaben fällig",c.tasks]],"Alles erledigt",true)}
     ${(()=>{ const nb=bkNew(), up=calNew(leadCalUp()), nl=up.filter(x=>x.starts<=c.t).length;
       return dCat("cal","i-cal","Termine & Kampagnen",[[T("termine"),pl(c.bk,"Termin steht an","Termine stehen an"),c.bk,false,nb],[T("kalender"),pl(c.live,"Kampagne läuft gerade","Kampagnen laufen gerade"),c.live,false,nl],[T("kalender"),pl(c.soon,"Kampagne kommt bald","Kampagnen kommen bald"),c.soon,false,up.length-nl]],"Gerade nichts geplant",false,nb+up.length); })()}
-    ${dCat("cr","i-people","Creator",[[T("personen"),"Creator registriert",c.regs,false],[T("personen"),"auf der Liste, noch nicht in der App",Math.max(0,c.list-c.regs),false],[T("match"),"neue Match-Anfragen",matchDot()],[T("erfolge"),"neue Erfolge",winDot()],[T("mwand"),"neu auf der Manager-Wand",mwDot()],...(S.real?.role==="lead"&&window.chatReady?.()?[[T("lounge"),"gemeldete Chat-Nachrichten",window.chatDot()]]:[])],"Noch keine Creator")}
+    ${dCat("cr","i-people","Creator",[[T("personen"),"Creator registriert",c.regs,false],[T("personen"),"auf der Liste, noch nicht in der App",Math.max(0,c.list-c.regs),false],[T("match"),"neue Match-Anfragen",matchDot()],[T("erfolge"),"neue Erfolge",winDot()],[T("mwand"),"neu auf der Manager-Wand",mwDot()],...(S.real?.role==="lead"&&window.chatReady?.()?[[T("lounge"),"gemeldete Chat-Nachrichten",window.chatRepDot?.()||0]]:[])],"Noch keine Creator")}
     </div>`;
 }
 /* ---------- 1:1-Termine: feste Wochenzeiten (Leitung + Manager), Creator buchen im Kalender beim eigenen Manager ---------- */
@@ -4335,13 +4344,13 @@ function winCard(w, staff=false){
   const cs=staff?(S.wc||[]).filter(c=>c.win_id===w.id):[];
   return `<div class="wcard ${staff?"staff k-"+esc(w.kind||"erfolg"):""}">
     <div class="wtop">${staff?`<span class="wkind">${k[0]} ${k[1]}</span><b class="mwho">${esc(member(w.author_email)?.name||w.name||"")}</b>`:`<span class="wwho">${(wp=>wp?`<span data-prof="${esc(w.author_email)}">${rankAva(wp,0,36)}</span>`:"")(member(w.author_email)||personByH(w.handle))}${whoLink(w.handle,w.author_email,"mwho")}</span>`}<small>${agoTxt(w.created_at)}</small></div>
-    <p class="wtext">${esc(w.body)}</p>
+    <p class="wtext">${linkText(w.body)}</p>
     ${w.path?`<img class="wimg" data-win="${esc(w.path)}" alt="Screenshot von ${esc(whoOf(w.handle,w.author_email))}">`:""}
     <div class="wre">${EMOJIS.map(e=>{ const n=rs.filter(r=>r.emoji===e).length, me=rs.some(r=>r.emoji===e && r.email===S.me.email);
       return `<button class="wemo ${me?"on":""}" data-wreact="${esc(w.id)}" data-emo="${e}" aria-label="${e} ${n}">${e}${n?`<b>${n}</b>`:""}</button>`; }).join("")}
       ${staff?"":followBtn(w.author_email)}
       ${canDel?`<button class="chip wdel" data-wdel="${esc(w.id)}">${S.confirmDelete==="wi"+w.id?"Wirklich löschen?":"Löschen"}</button>`:""}</div>
-    ${staff?`<div class="wcom">${cs.map(c=>`<p><b>${esc(firstName(member(c.email))||c.name||"")}</b> ${esc(c.body)}${c.email===S.me.email||S.me.role==="lead"?` <button class="lnk" data-wcdel="${esc(c.id)}" aria-label="Kommentar löschen">×</button>`:""}</p>`).join("")}
+    ${staff?`<div class="wcom">${cs.map(c=>`<p><b>${esc(firstName(member(c.email))||c.name||"")}</b> ${linkText(c.body)}${c.email===S.me.email||S.me.role==="lead"?` <button class="lnk" data-wcdel="${esc(c.id)}" aria-label="Kommentar löschen">×</button>`:""}</p>`).join("")}
       <div class="wcin"><input id="wc-${esc(w.id)}" type="text" maxlength="300" placeholder="Kommentieren …" aria-label="Kommentar"><button class="chip" data-wcsend="${esc(w.id)}">Senden</button></div></div>`:winComments(w)}
   </div>`;
 }
@@ -4356,7 +4365,7 @@ function winComments(w){
     return `<div class="wcrow ${lead&&reps.length?"rep":""}">
       ${p?`<span data-prof="${esc(c.email)}">${rankAva(p,0,26)}</span>`:`<span><span class="wcava"></span></span>`}
       <div class="wcbody"><div class="wchead">${whoLink(c.handle,c.email,"mwho")}<small>${agoTxt(c.created_at)}</small></div>
-        <p>${esc(c.body)}</p>
+        <p>${linkText(c.body)}</p>
         <div class="wcact">${!mine&&!lead?`<button class="lnk" data-wcrep="${esc(c.id)}" ${iRep?"disabled":""}>${iRep?"Gemeldet":"Melden"}</button>`:""}
           ${lead&&reps.length?`<span class="wcflag">${reps.length}× gemeldet</span><button class="lnk" data-wcok="${esc(c.id)}">Behalten</button><button class="lnk" data-wcmute="${esc(c.email)}">Sperren</button>`:""}
           ${canDel?`<button class="lnk" data-wcdel="${esc(c.id)}">${cf?"Wirklich löschen?":"Löschen"}</button>`:""}</div></div></div>`; };
@@ -5165,7 +5174,7 @@ function mgrBlock(mgr){
     </div>
     ${!S.noUpd38?aTile(mgr):`<div class="panel stack mtask">
       <div class="sh"><span class="eyebrow">Wochenaufgabe für deine Creator</span>${t?`<h2>${doneOf(t.id).length} von ${peopleOf(mgr).length} erledigt</h2>`:`<h2>Noch keine Aufgabe diese Woche</h2>`}</div>
-      ${t?`<p class="mtbody">${esc(t.body)}</p><div class="btns"><button class="chip" data-mtdel="${esc(t.id)}">${S.confirmDelete==="mt"+t.id?"Wirklich löschen?":"Löschen"}</button></div>`
+      ${t?`<p class="mtbody">${linkText(t.body)}</p><div class="btns"><button class="chip" data-mtdel="${esc(t.id)}">${S.confirmDelete==="mt"+t.id?"Wirklich löschen?":"Löschen"}</button></div>`
         :`<label class="f" for="mt-body">Etwas Entspanntes für diese Woche<textarea id="mt-body" maxlength="300" rows="2" placeholder="z. B. Poste diese Woche ein Video mit Text-Hook und schick mir den Link."></textarea></label>
           <button class="btn small" id="mt-add">An alle meine Creator schicken</button>
           <small class="muted">Deine Creator sehen sie auf ihrer Startseite und bekommen ${MXP.cdone} Punkte fürs Erledigen. Du bekommst ${MXP.task} Punkte plus ${MXP.done} für jeden, der sie erledigt.</small>`}
@@ -5207,7 +5216,7 @@ function creatorMgrCards(e){
       <p class="mtbody">${esc(x.tips)}</p>
       <div class="btns"><button class="btn small" data-tkok="${esc(x.id)}">Ja, hatten wir</button><button class="btn ghost small" data-tkno="${esc(x.id)}">Nein</button></div></div>`).join("")
     + (t?`<div class="panel stack mtask ${done?"done":""}"><span class="eyebrow">Wochenaufgabe von ${esc(firstName(mg))}</span>
-      <p class="mtbody">${esc(t.body)}</p>
+      <p class="mtbody">${linkText(t.body)}</p>
       <button class="btn ${done?"ghost":"gold"} small" data-mtdone="${esc(t.id)}">${done?"✓ Erledigt":`Erledigt · +${MXP.cdone} EP`}</button></div>`:"");
 }
 
@@ -6034,7 +6043,7 @@ document.addEventListener("keydown", e => {
 /* Brücke für tour.js */
 window.LDA_APP = { S, goHome:()=>{ if (!S.me) return; closeSheet(); S.openArea=null; S.creator=null; S.pend=null; S.qz=null; S.tab=S.me.role==="creator"?"start":"uebersicht"; render(); }, render:(...x)=>render(...x), closeSheet:()=>closeSheet(), storeGet, storeSet, inBootcamp };
 /* Hilfen für lounge.js (Lounge-Chat + Traumwand) */
-window.LDA_LIB = { S, get sb(){ return sb; }, $, esc, ic, sheet, closeSheet, toast, fail, storeGet, storeSet, berlinDay, member, fullLabel, nickOf, cleanH, followBtn,
+window.LDA_LIB = { S, get sb(){ return sb; }, $, esc, linkText, ic, sheet, closeSheet, toast, fail, storeGet, storeSet, berlinDay, member, fullLabel, nickOf, cleanH, followBtn,
   avaInner, xpToast, checkLevelUp, confetti, render:(...x)=>render(...x), pickFrame:k=>pickFrame(k), faqData:()=>faqData(), botList:()=>botList(), mgrChances:m=>mgrChances(m),
   frameOf:e=>frameOf(e), rankAva:(...x)=>rankAva(...x), addPeers:ps=>addPeers(ps), frameVids:()=>frameVids(),
   xpOf:e=>xpOf(e), levelOf:x=>levelOf(x), allBadges:e=>allBadges(e), lvColors:i=>LV_STYLE[i]?.c, openProfile:(e,h)=>openProfile(e,h),
