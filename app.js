@@ -4345,13 +4345,11 @@ function winCard(w, staff=false){
       <div class="wcin"><input id="wc-${esc(w.id)}" type="text" maxlength="300" placeholder="Kommentieren …" aria-label="Kommentar"><button class="chip" data-wcsend="${esc(w.id)}">Senden</button></div></div>`:winComments(w)}
   </div>`;
 }
-/* Kommentare auf der Erfolge-Wand (Zofy 8.12., Variante B): aufklappbar, Profilbild + @Name, Wortfilter, Melden, Leitung prüft */
+/* Kommentare auf der Erfolge-Wand (Zofy 8.12., Variante A): immer offen, Profilbild + @Name, Wortfilter, Melden, Leitung prüft */
 function winComments(w){
   if (S.noUpd55) return "";
-  const cs=(S.wc||[]).filter(c=>c.win_id===w.id), open=S.wcOpen?.has(w.id), lead=S.me.role==="lead" && !S.viewAs;
-  const rep=cs.filter(c=>(S.wcr||[]).some(r=>r.comment_id===c.id)).length;
-  const btn=`<button class="wctog ${open?"on":""}" data-wctog="${esc(w.id)}" aria-expanded="${open?"true":"false"}">${ic("i-chat")} ${cs.length?`${cs.length} ${cs.length===1?"Kommentar":"Kommentare"}`:"Kommentieren"}${lead&&rep?` <span class="wcflag">${rep} gemeldet</span>`:""}</button>`;
-  if (!open) return `<div class="wcbar">${btn}</div>`;
+  /* Zofy 8.12.: Variante A, Kommentare immer offen wie auf der Manager-Wand */
+  const cs=(S.wc||[]).filter(c=>c.win_id===w.id), lead=S.me.role==="lead" && !S.viewAs;
   const myWin=w.author_email===S.me.email;
   const row=c=>{ const p=member(c.email)||personByH(c.handle), mine=c.email===S.me.email, reps=(S.wcr||[]).filter(r=>r.comment_id===c.id), iRep=reps.some(r=>r.email===S.me.email);
     const canDel=mine||lead||myWin, cf=S.confirmDelete==="wc"+c.id;
@@ -4362,7 +4360,7 @@ function winComments(w){
         <div class="wcact">${!mine&&!lead?`<button class="lnk" data-wcrep="${esc(c.id)}" ${iRep?"disabled":""}>${iRep?"Gemeldet":"Melden"}</button>`:""}
           ${lead&&reps.length?`<span class="wcflag">${reps.length}× gemeldet</span><button class="lnk" data-wcok="${esc(c.id)}">Behalten</button><button class="lnk" data-wcmute="${esc(c.email)}">Sperren</button>`:""}
           ${canDel?`<button class="lnk" data-wcdel="${esc(c.id)}">${cf?"Wirklich löschen?":"Löschen"}</button>`:""}</div></div></div>`; };
-  return `<div class="wcbar">${btn}</div><div class="wcom pub">${cs.map(row).join("")||`<p class="muted">Noch keine Kommentare. Gratulier als Erstes!</p>`}
+  return `<div class="wcom pub">${cs.map(row).join("")}
     <div class="wcin"><input id="wc-${esc(w.id)}" type="text" maxlength="300" placeholder="${myWin?"Antworten …":"Gratulieren oder nachfragen …"}" aria-label="Kommentar" enterkeyhint="send"><button class="chip" data-wcsend="${esc(w.id)}">Senden</button></div></div>`;
 }
 async function shrinkShot(file){
@@ -5840,7 +5838,6 @@ document.addEventListener("click", async e => {
   if (t.dataset.wkind){ S.wKind=t.dataset.wkind; const v=$("#w-text")?.value; render(true); if (v && $("#w-text")) $("#w-text").value=v; return; }
   if (t.dataset.wcsend) return wcSend(t.dataset.wcsend);
   if (t.dataset.wcdel) return wcDel(t.dataset.wcdel);
-  if (t.dataset.wctog){ S.wcOpen=S.wcOpen||new Set(); const id=t.dataset.wctog; S.wcOpen.has(id)?S.wcOpen.delete(id):S.wcOpen.add(id); return render(true); }
   if (t.dataset.wcrep) return wcRep(t.dataset.wcrep);
   if (t.dataset.wcok) return wcOk(t.dataset.wcok);
   if (t.dataset.wcmute) return wcMute(t.dataset.wcmute);
