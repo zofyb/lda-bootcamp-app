@@ -3149,6 +3149,12 @@ function myFrames(email){
   const c=MF.get(email); if (c && Date.now()-c.t<800) return c.v;
   const v=myFramesCalc(email); MF.set(email,{ t:Date.now(), v }); return v;
 }
+const keptFrom = k => FRAMES[k]?.lv ? `Stufe ${FRAMES[k].lv} · ${LEVELS[FRAMES[k].lv-1]?.[1]||""}` : /^typ-/.test(k)?"Streamer-Typ":/^advent/.test(k)?"Adventskalender":k==="silvester"?"Silvester-Aufgabe":k==="bootcamp-ruine"?"Bootcamp bestanden":"Abzeichen";
+const KEEP_SENT=new Set();
+function keepFrames(m, ks){
+  ks=ks.filter(k=>!KEEP_SENT.has(k)); if (!ks.length) return; ks.forEach(k=>KEEP_SENT.add(k));
+  sb.rpc("keep_frames",{ ks }).then(r=>{ if (r.error) return; [S.me,S.real,m].forEach(x=>{ if (x && x.email===m.email && Array.isArray(x.frames_kept)) x.frames_kept=[...new Set([...x.frames_kept,...ks])]; }); }, ()=>{});
+}
 function myFramesCalc(email){
   const out=[];
   (S.draws||[]).filter(d=>d.creator_email===email).sort((a,b)=>a.level-b.level).forEach(d=>{ const x=S.extras.find(e=>e.id===d.extra_id);
@@ -3156,6 +3162,10 @@ function myFramesCalc(email){
   allBadges(email).filter(b=>b.on && b.fr && FRAMES[b.fr]).forEach(b=>{ if (!out.some(o=>o.k===b.fr)) out.push({ k:b.fr, from:"Abzeichen "+b.t }); });
   (window.adventFrames?.(email)||[]).forEach(a=>{ if (FRAMES[a.k] && !out.some(o=>o.k===a.k)) out.push(a); });
   (window.silvesterFrames?.(email)||[]).forEach(a=>{ if (!out.some(o=>o.k===a.k)) out.push(a); });
+  /* Alle Rahmen bleiben für immer (Zofy 8.12.), nur „Neu dabei“ nicht: jeder einmal verdiente Rahmen wird in members.frames_kept gemerkt (update-57) */
+  { const m=member(email)||(S.me?.email===email?S.me:null), kept=Array.isArray(m?.frames_kept)?m.frames_kept:null;
+    if (kept){ kept.forEach(k=>{ if (k!==START_FRAME && FRAMES[k] && FRAMES[k].wear!==false && !out.some(o=>o.k===k)) out.push({ k, lv:FRAMES[k].lv, from:keptFrom(k) }); });
+      if (email===S.me?.email && S.me.role==="creator" && !S.me.preview && !S.viewAs && !window.__DEMO){ const nw=out.map(o=>o.k).filter(k=>k!==START_FRAME && !kept.includes(k)); if (nw.length) keepFrames(m, nw); } } }
   { const m=member(email)||(S.me?.email===email?S.me:null); if (FRAMES[START_FRAME] && startOn(m)) out.push({ k:START_FRAME, from:`Startliste · noch ${Math.max(1,Math.ceil((+new Date(m.start_done)+START_DAYS*DAY-Date.now())/DAY))} Tage` }); }
   /* Creator-Vorschau der Leitung: alle Rookie-Rahmen zum Ausprobieren im Rucksack, Wahl gilt nur lokal */
   /* Leitung: in der Creator-Vorschau ALLE Rahmen, die es gibt (Zofy 2.12.) */
@@ -3167,7 +3177,7 @@ function frameOf(email){
   const p=member(email) || (S.me?.email===email ? S.me : null), ch=p?.frame;
   if (ch==="none") return null;
   if (ch && FRAMES[ch] && FRAMES[ch].wear!==false && (ch!==START_FRAME || startOn(p) || p?.preview || email==="__preview")) return ch;
-  const own=myFrames(email), lv=own.filter(f=>f.lv); return lv.length ? lv[lv.length-1].k : own.length ? own[0].k : null;
+  const own=myFrames(email), lv=own.filter(f=>f.lv).sort((a,b)=>a.lv-b.lv); return lv.length ? lv[lv.length-1].k : own.length ? own[0].k : null;
 }
 function bagBlock(email){
   if (!window.FRAMES || S.me.role!=="creator" || email!==S.me.email) return "";
