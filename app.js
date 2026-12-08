@@ -3009,11 +3009,11 @@ function berichtView(){
   if (!D || D.ym!==ym){ setTimeout(()=>rbLoad(ym),0); return head+`<p class="muted">Lädt …</p></div>`; }
   if (D.err) return head+`<p class="err">${/month_report|function|schema/i.test(D.err.message||"")?"Zuerst update-47-monatsbericht.sql in Supabase ausführen.":"Fehler: "+esc(D.err.message||D.err)}</p></div>`;
   const M=rbModel(ym, D);
-  const st=(v,l)=>`<div class="panel stat"><b>${v}</b><small>${l}</small></div>`;
+  const st=(v,l)=>`<div class="panel stat" style="min-width:0;overflow:hidden"><b style="font-size:clamp(15px,4.6vw,26px);white-space:nowrap">${v}</b><small>${l}</small></div>`;
   return head+`${M.hasBs?"":`<p class="muted" style="margin:0">Für ${esc(M.label)} ist noch keine Backstage-Liste hochgeladen. Diamanten und LIVE-Stunden fehlen dann im Bericht.</p>`}
       <label class="f" for="rb-notes">Ausblick und eigene Notizen (optional, kommen auf Seite 2)<textarea id="rb-notes" rows="4" maxlength="800" placeholder="z. B. Januar-Bootcamp startet am 4.1., neue Funktionen in der App …">${esc(S.rbNotes||"")}</textarea></label>
       <button class="btn gold" id="rb-pdf">${ic("i-down")} PDF erstellen</button></div>
-    <div class="score">${st(`${M.active}<small class="of">/${M.registered}</small>`,"Creator aktiv in der App")}${st(M.hasBs?fmtN(M.dia):"–","Diamanten")}${st(M.tasks,"Aufgaben erledigt")}${st(M.levels,"Stufen-Aufstiege")}</div>`;
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">${st(`${M.active}<small class="of">/${M.registered}</small>`,"Creator aktiv in der App")}${st(M.hasBs?fmtN(M.dia):"–","Diamanten")}${st(M.tasks,"Aufgaben erledigt")}${st(M.levels,"Stufen-Aufstiege")}</div>`;
 }
 async function berichtPdf(){
   const D=S.rbData, ym=rbMonth(); if (!D || D.ym!==ym || D.err) return;
