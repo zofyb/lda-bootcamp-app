@@ -641,7 +641,22 @@ function autoDraw(){
   if (!lv){ autoDrawDone=true; return; }
   autoDrawT=setTimeout(()=>{ autoDrawT=null;
     if (document.querySelector("#sheet.show, .tour, #win.show") || S.openArea || S.qz) return autoDraw();
-    autoDrawDone=true; drawReward(lv).catch(console.error); }, 3200);
+    autoDrawDone=true;
+    if (needsQz(lv)){ const due=qzDue(); if (due>Date.now()){ const dk=myKey("ldb-rkqz-day"), t=isoDay(new Date()); if (storeGet(dk)!==t){ storeSet(dk,t); rookieQzSheet(lv); } return; } }
+    drawReward(lv).catch(console.error); }, 3200);
+}
+/* Rookie-Aufstieg ohne Streamer-Typ-Quiz (Zofy 8.12.): erst zum Quiz auffordern, weil das Quiz den Rahmen-Weg festlegt.
+   Fenster höchstens einmal am Tag. Ohne Quiz wird nach 3 Tagen (ab dem ersten Hinweis, pro Gerät gemerkt) zufällig gezogen. */
+const QZ_WAIT=3;
+const needsQz = lv => !S.noUpd8 && lvVariants(lv).some(v=>isFrame(v.path)) && !qzRes(S.me.email,"streamer");
+function qzDue(){ return seenTs(myKey("ldb-rkqz"))+QZ_WAIT*DAY; }
+function rookieQzSheet(lv){
+  const name=esc(LEVELS[lv-1]?.[1]||""), left=Math.max(1,Math.ceil((qzDue()-Date.now())/DAY));
+  sheet(`<div class="drawsheet rkqz" style="${lvVars(lv-1)}"><span class="eyebrow">Stufe ${lv} erreicht 🎉</span><h2>Du bist jetzt <em>${name}</em>!</h2>
+    <div class="drawbox"><div class="rkqz-els"><span>Feuer</span><span>Eis</span><span>Schatten</span><span>Natur</span></div><b>Welcher Weg ist deiner?</b></div>
+    <p>Dein Profilrahmen und dein Weg durch die nächsten Stufen richten sich nach deinem <b>Streamer-Typ</b>. Mach jetzt das Quiz, dann passt alles zu dir. Dauert ca. 3 Minuten.</p>
+    <button class="btn gold" data-rkqz-go="${lv}">Streamer-Typ-Quiz starten</button>
+    <p class="muted rkqz-note">Ohne Quiz wird dein Weg ${left===1?"morgen":`in ${left} Tagen`} zufällig gezogen und bleibt dann fest. <button class="linkbtn" data-lvdraw-now="${lv}">Lieber gleich überraschen lassen</button></p></div>`, true);
 }
 /* Kling-Rahmen in großen Ansichten: eine Endlosschleife (leerer Ring -> Tier -> leerer Ring) als gestapeltes Alpha-Video.
    Sie startet an der Stelle des Standbilds (#t=…), deshalb springt nichts. Höchstens 2 Rahmen-Videos gleichzeitig. */
@@ -1444,6 +1459,7 @@ async function quizAnswer(j){
     if (r.error) console.warn(r.error);
   }
   S.qres=S.qres.filter(x=>!(x.creator_email===row.creator_email&&x.quiz===row.quiz)); S.qres.push(row);
+  if (q.id==="streamer"){ autoDrawDone=false; autoDraw(); }   /* offener Rookie-Rahmen wird jetzt passend zum Typ gezogen, sobald das Ergebnis zu ist */
   render(); setTimeout(confetti, 350);
 }
 function quizBadges(email){
@@ -3244,7 +3260,7 @@ function variantSlot(email, lv, reached, own){
   if (!own) return `<div class="doc"><span class="lockic">🎲</span><span><b>Belohnung noch nicht gezogen</b><small class="muted">Stufe ${lv} · ${name} · eine von ${n} Varianten</small></span></div>`;
   /* Rahmen-Stufen: das Thema kommt aus dem Streamer-Typ-Quiz. Ohne Quiz erst darauf hinweisen, sonst wird zufällig gezogen */
   const frLv=lvVariants(lv).some(v=>isFrame(v.path)), noQz=frLv && !qzRes(email,"streamer");
-  return `<button class="doc drawdoc" data-lvdraw="${lv}" style="${lvVars(lv-1)}"><span class="drawic">🎁</span><span><b>Belohnung ziehen</b><small>Stufe ${lv} · ${name}: ${frLv?"dein Rahmen passend zu deinem Streamer-Typ wartet auf dich":`eine von ${n} Varianten wartet auf dich`}</small></span></button>${noQz?`<p class="muted drawqz">Tipp: Mach vorher das <button class="linkbtn" data-qz="streamer">Streamer-Typ-Quiz</button>. Dann bekommst du den Rahmen, der zu dir passt: Feuer, Eis, Schatten oder Natur. Ohne Quiz wird einer zufällig gezogen.</p>`:""}`;
+  return `<button class="doc drawdoc" data-lvdraw="${lv}" style="${lvVars(lv-1)}"><span class="drawic">🎁</span><span><b>Belohnung ziehen</b><small>Stufe ${lv} · ${name}: ${frLv?"dein Rahmen passend zu deinem Streamer-Typ wartet auf dich":`eine von ${n} Varianten wartet auf dich`}</small></span></button>${noQz?`<p class="muted drawqz">Tipp: Mach vorher das <button class="linkbtn" data-qz="streamer">Streamer-Typ-Quiz</button>. Dann bekommst du den Rahmen, der zu dir passt: Feuer, Eis, Schatten oder Natur. Ohne Quiz wird dein Weg nach 3 Tagen zufällig gezogen.</p>`:""}`;
 }
 async function drawReward(lv){
   if (S.viewAs || S.me.preview || readOnly()) return toast("In der Vorschau wird nichts gezogen.");
@@ -5976,7 +5992,9 @@ document.addEventListener("click", async e => {
   if (t.id==="ex-add") return addExtra("ex");
   if (t.id==="ak-add") return addExtra("ak");
   if (t.dataset.varadd) return addVariant(+t.dataset.varadd);
-  if (t.dataset.lvdraw) return drawReward(+t.dataset.lvdraw);
+  if (t.dataset.lvdraw){ const lv=+t.dataset.lvdraw; if (S.me.role==="creator" && !S.viewAs && !S.me.preview && needsQz(lv)) return rookieQzSheet(lv); return drawReward(lv); }
+  if (t.dataset.lvdrawNow){ closeSheet(); return drawReward(+t.dataset.lvdrawNow); }
+  if (t.dataset.rkqzGo){ closeSheet(); S.tab="lernen"; S.learn="quiz"; return quizStart("streamer"); }
   if (t.dataset.frdl) return frameDownload(t.dataset.frdl, t.dataset.frmode);
   if (t.dataset.frpick) return pickFrame(t.dataset.frpick);
   if (t.dataset.ovround){ S.ovRound=t.dataset.ovround; render(true); return; }
