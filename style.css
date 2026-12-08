@@ -2164,3 +2164,9 @@ html[data-look="mn"] .ldr .ll{display:block}
 .bt-or{display:flex;align-items:center;gap:10px;color:rgba(255,255,255,.5);font-size:13px}
 .bt-or::before,.bt-or::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.12)}
 .bt-info{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:rgba(255,207,90,.07);border:1px solid rgba(255,207,90,.25);line-height:1.45}
+.fv-sim{display:flex;flex-direction:column;gap:8px}
+.fv-simrow{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,207,90,.25)}
+.fv-simrow .tag{align-self:flex-start}
+.fv-row{display:flex;flex-direction:column;gap:10px}
+.fv-row textarea,.fv-row input{width:100%;font:inherit;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.25);color:inherit;border:1px solid rgba(255,255,255,.12);box-sizing:border-box}
+.fv-row .actions{justify-content:flex-end}

@@ -376,7 +376,7 @@ async function refresh(){
   const cl=await sb.from("calendar").select("*").order("starts"); S.noUpd7=!!cl.error; S.cal=cl.data||[];
   if (!S.noUpd7 && S.real?.role==="lead"){ const tk=await sb.from("tasks").select("*").order("created_at"); S.tasks=tk.data||[]; }
   await window.loungeLoad?.().catch(console.warn);
-  await window.krLoad?.().catch(console.warn); await window.wfLoad?.().catch(console.warn); await window.btLoad?.().catch(console.warn);
+  await window.krLoad?.().catch(console.warn); await window.wfLoad?.().catch(console.warn); await window.btLoad?.().catch(console.warn); await window.fvLoad?.().catch(console.warn);
   S.snaps = sn.data||[]; S.questions = qu.data||[]; S.survey = sv.data||[]; S.top = tp.error ? [] : (tp.data||[]);
   S.needsUpdate = !!(p.error || ac.error || st.error);
   S.progress = p.data||[]; S.activity = ac.data||[];
@@ -602,7 +602,7 @@ function render(keepScroll){
   else if (S.tab==="kalender") html = calendarView();
   else if (S.tab==="termine") html = termView();
   else if (S.tab==="fuehrung" && S.real.role==="lead") html = leadView();
-  else html = ({ bewerten:pendingView, auftraege:auftraegeView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:()=>winsView(false), mwand:mwandView, geschenke:giftsView, memory:memoryView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView, nutzung:nutzungView, bericht:berichtView,meldungen:reportsView, faq:faqView, stufen:stufenView, lounge:()=>loungeView(), wand:()=>wallView(), advent:()=>window.adventView?.()||"", kr:()=>window.krView?.()||"", bt:()=>window.btView?.()||"" }[S.tab] || pendingView)();
+  else html = ({ bewerten:pendingView, auftraege:auftraegeView, creator:managerList, uebersicht:leadStart, bootcamp:leadOverview, fragen:feedbackView, personen:peopleView, themenedit:areaEditor, bapps:bappsView, recruit:recruitView, anim:animView, match:matchView, erfolge:()=>winsView(false), mwand:mwandView, geschenke:giftsView, memory:memoryView, mteam:mteamView, rw:rwView, reg:regView, team:teamView, lvrank:lvRankView, nutzung:nutzungView, bericht:berichtView,meldungen:reportsView, faq:faqView, stufen:stufenView, lounge:()=>loungeView(), wand:()=>wallView(), advent:()=>window.adventView?.()||"", kr:()=>window.krView?.()||"", bt:()=>window.btView?.()||"", fv:()=>window.fvView?.()||"" }[S.tab] || pendingView)();
   if (!S.openArea && !S.creator && !S.pend && !S.qz && !navItems().some(x=>x[0]===S.tab))
     html = `<button class="btn ghost small back" data-tab="${me.role==="creator"?"start":"uebersicht"}">← Zurück</button>`+html;
   view.innerHTML = html;
@@ -1665,7 +1665,7 @@ function profileView(email){
 }
 function moreTiles(){
   const qn=S.questions.filter(qNew).length;
-  const it=[...(S.real?.role==="lead"&&!S.noUpd40?[["meldungen","i-tool","App-Meldungen",(S.rep||[]).filter(r=>r.status==="neu").length]]:[]),...(S.noUpd38?[]:[["auftraege","i-list","Aufgaben für Creator",aToReview().length]]),...(S.real?.role==="lead" && window.adventActive?.()?[["advent","i-gift","Adventskalender"]]:[]),...(S.real?.role==="lead"?[["nutzung","i-list","App-Nutzung"],["bericht","i-gem","Monatsbericht"],["faq","i-chat","Fragen-Bot"]]:[]),["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(window.chatReady?.()?[["lounge","i-chat","Lounge-Chat",window.chatDot()],["wand","i-palette","Traumwand"]]:[]),...(S.noUpd24?[]:[["memory","i-game","Memory"]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.real?.role==="lead"&&!S.noUpd9?[["stufen","i-gift","Stufen-Belohnungen"]]:[]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",bkNew()]])];
+  const it=[...(S.real?.role==="lead"&&!S.noUpd40?[["meldungen","i-tool","App-Meldungen",(S.rep||[]).filter(r=>r.status==="neu").length]]:[]),...(S.noUpd38?[]:[["auftraege","i-list","Aufgaben für Creator",aToReview().length]]),...(S.real?.role==="lead" && window.adventActive?.()?[["advent","i-gift","Adventskalender"]]:[]),...(S.real?.role==="lead"?[["nutzung","i-list","App-Nutzung"],["bericht","i-gem","Monatsbericht"],["faq","i-chat","Fragen-Bot",window.fvOpen?.()||0]]:[]),["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(window.chatReady?.()?[["lounge","i-chat","Lounge-Chat",window.chatDot()],["wand","i-palette","Traumwand"]]:[]),...(S.noUpd24?[]:[["memory","i-game","Memory"]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.real?.role==="lead"&&!S.noUpd9?[["stufen","i-gift","Stufen-Belohnungen"]]:[]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",bkNew()]])];
   return `<div class="tiles">${it.map(([k,i,l,n])=>`<button class="tile" data-tab="${k}"><span class="tic">${ic(i)}</span>${l}${n?`<i class="dot">${n}</i>`:""}</button>`).join("")}<a class="tile" href="${esc(MERCH_URL())}" target="_blank" rel="noopener"><span class="tic">${ic("i-heart")}</span>Merch-Shop</a>${waTile()}${partnerTiles()}</div>`;
 }
 function leadStart(){ if (S.me.role==="manager") return mgrStart(); const own=S.me.role==="lead" && !S.viewAs;
@@ -2058,7 +2058,7 @@ function mgrStart(){
     ${riserBlock(me.email)}
     ${mBadgeBlock(me.email)}
     <div class="sec"><span>Bereiche</span></div>
-    <div class="tiles">${tile("creator","i-people","Meine Creator")}${tile("bt\" data-btv=\"","i-cal","Betreuungsplan")}${tile("bewerten","i-check","Bewerten")}${S.noUpd38?"":tile("auftraege","i-list","Aufgaben"+(aToReview().length?` <i class="dot">${aToReview().length}</i>`:""))}${S.noUpd14?"":tile("termine","i-clock","1:1-Termine")}${tile("kalender","i-cal","Kalender")}${tile("akademie","i-learn","Akademie")}${S.noUpd22?"":tile("team","i-team","Unser Team")}${tile("kr\" data-krv=\"mfb","i-play","Video-Feedback"+(window.krMgrOpen?.()?` <i class="dot">${window.krMgrOpen()}</i>`:""))}${S.noUpd16?"":tile("mwand","i-trophy","Manager-Wand"+(mwDot()?` <i class="dot">${mwDot()}</i>`:""))}${S.noUpd24?"":tile("memory","i-game","Memory")}</div>`;
+    <div class="tiles">${tile("creator","i-people","Meine Creator")}${tile("bt\" data-btv=\"","i-cal","Betreuungsplan")}${tile("fv","i-chat","Fragen-Bot")}${tile("bewerten","i-check","Bewerten")}${S.noUpd38?"":tile("auftraege","i-list","Aufgaben"+(aToReview().length?` <i class="dot">${aToReview().length}</i>`:""))}${S.noUpd14?"":tile("termine","i-clock","1:1-Termine")}${tile("kalender","i-cal","Kalender")}${tile("akademie","i-learn","Akademie")}${S.noUpd22?"":tile("team","i-team","Unser Team")}${tile("kr\" data-krv=\"mfb","i-play","Video-Feedback"+(window.krMgrOpen?.()?` <i class="dot">${window.krMgrOpen()}</i>`:""))}${S.noUpd16?"":tile("mwand","i-trophy","Manager-Wand"+(mwDot()?` <i class="dot">${mwDot()}</i>`:""))}${S.noUpd24?"":tile("memory","i-game","Memory")}</div>`;
 }
 
 /* ---------- Unser Team: Manager + Agenturleitung mit Bild, Name, @TikTok (Tippen öffnet das Profil). Leitung pflegt alles. ---------- */
@@ -3684,6 +3684,7 @@ function faqView(){
     <small class="muted" style="margin-top:-6px">Wörter, die Leute benutzen könnten, wenn sie danach fragen. Die Wörter aus der Frage zählen automatisch mit.</small>
     <label class="f" for="faq-who">Wer bekommt die Antwort?<select id="faq-who">${FAQ_WHO.map(([v,l])=>`<option value="${v}" ${(d.who||"alle")===v?"selected":""}>${l}</option>`).join("")}</select></label>
     <div class="actions"><button class="btn small" id="faq-save" ${ro?"disabled":""}>${ed?"Änderung speichern":"Frage hinzufügen"}</button>${ed||d.q?`<button class="btn small ghost" id="faq-cancel">Abbrechen</button>`:""}<button class="btn small ghost" id="faq-test">${ic("i-chat")} Bot testen</button></div></div>
+  ${window.fvLeadBox?.()||""}
   <div class="sec"><span>Eure Fragen</span><small>${D.items.length}</small></div>
   ${D.items.length?`<div class="list">${D.items.map(x=>`<div class="row"><div class="head"><b>${esc(x.q)}</b><span class="tag">${whoL(x.who)}</span></div><p class="feedback">${esc(x.a)}</p>${x.k?`<small class="muted">Stichwörter: ${esc(x.k)}</small>`:""}
     <div class="actions"><button class="btn small ghost" data-faqedit="${esc(x.id)}">Bearbeiten</button><button class="btn small danger" data-faqdel="${esc(x.id)}" ${ro?"disabled":""}>${S.confirmDelete==="faq"+x.id?"Wirklich löschen?":"Löschen"}</button></div></div>`).join("")}</div>`
@@ -5063,6 +5064,7 @@ function mxpParts(mgr){
   const team=teamKeys(mgr); if (team.length){ const months=new Set(S.talks.filter(t=>t.manager_email===mgr).map(t=>ymOf(t.day)));
     months.forEach(m=>{ const s=talkedSet(mgr,m); if (team.every(k=>s.has(k))) p.ziel+=MXP.goal; }); }
   p.plan=window.btPoints?.(mgr)||0;
+  p.bot=window.fvPoints?.(mgr)||0;
   return p;
 }
 const mxpOf = mgr => Object.values(mxpParts(mgr)).reduce((a,b)=>a+b,0);
@@ -5101,6 +5103,7 @@ function mgrBlock(mgr){
         <li>Beitrag auf der Manager-Wand: <b>${MXP.wand}</b> (1× pro Tag)</li>
         <li>Aufgabe aus deinem Tagesplan erledigt: <b>10</b> (höchstens 30 am Tag)</li>
         <li>Lektion aus dem Betreuungsplan erledigt: <b>15</b> (so oft am Tag, wie dein Rhythmus vorsieht), ganzer Plan fertig: <b>100</b></li>
+        <li>Frage + Antwort für den Fragen-Bot vorgeschlagen und von der Leitung freigegeben: <b>20</b></li>
         <li>Lektion in der App geschickt und der Creator hat dir dazu geantwortet: <b>10</b> (per WhatsApp keine Extrapunkte; machst du die Lektion als 1:1-Gespräch, gibt es dafür die normalen Gesprächspunkte)</li>
         <li>Tagesbonus beim Öffnen der App: <b>${DAILY_XP}</b>, am 7. Tag in Folge <b>${WEEK_XP}</b> extra</li></ul>
         <small class="muted">Nur du und die Agenturleitung sehen deine Stufe.</small></details>
@@ -5973,7 +5976,7 @@ document.addEventListener("keydown", e => {
 window.LDA_APP = { S, goHome:()=>{ if (!S.me) return; closeSheet(); S.openArea=null; S.creator=null; S.pend=null; S.qz=null; S.tab=S.me.role==="creator"?"start":"uebersicht"; render(); }, render:(...x)=>render(...x), closeSheet:()=>closeSheet(), storeGet, storeSet, inBootcamp };
 /* Hilfen für lounge.js (Lounge-Chat + Traumwand) */
 window.LDA_LIB = { S, get sb(){ return sb; }, $, esc, ic, sheet, closeSheet, toast, fail, storeGet, storeSet, berlinDay, member, fullLabel, nickOf, cleanH, followBtn,
-  avaInner, xpToast, checkLevelUp, confetti, render:(...x)=>render(...x), pickFrame:k=>pickFrame(k),
+  avaInner, xpToast, checkLevelUp, confetti, render:(...x)=>render(...x), pickFrame:k=>pickFrame(k), faqData:()=>faqData(), botList:()=>botList(),
   frameOf:e=>frameOf(e), rankAva:(...x)=>rankAva(...x), addPeers:ps=>addPeers(ps), frameVids:()=>frameVids(),
   xpOf:e=>xpOf(e), levelOf:x=>levelOf(x), allBadges:e=>allBadges(e), lvColors:i=>LV_STYLE[i]?.c, openProfile:(e,h)=>openProfile(e,h),
   cheerItems:()=>cheerItems(), staleList:m=>staleList(m), lastContact:k=>lastContact(k), pendingOf:m=>pendingOf(m), guideStat:(e,id)=>gStat(e,id) };
