@@ -2151,3 +2151,10 @@ html[data-look="mn"] .ldr .ll{display:block}
 .bt-pick .f{margin:0}
 .bt-pick select{width:100%}
 .bt-wa textarea{width:100%;min-height:220px;resize:vertical;font:inherit;font-size:14px;line-height:1.45;padding:12px;border-radius:12px;background:rgba(0,0,0,.25);color:inherit;border:1px solid rgba(255,255,255,.12);box-sizing:border-box}
+.bt-ok{display:flex;align-items:center;gap:6px;color:#9be3b0}
+.bt-ans{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.bt-ans p{margin:0;line-height:1.45}
+.bt-ans>.btn{align-self:flex-end}
+.bt-cpost{gap:10px}
+.bt-cpost .bt-body{font-size:14.5px;line-height:1.5;padding:12px;border-radius:12px;background:rgba(0,0,0,.2);max-height:340px;overflow:auto}
+.bt-cpost textarea{width:100%;font:inherit;padding:10px;border-radius:12px;background:rgba(0,0,0,.25);color:inherit;border:1px solid rgba(255,255,255,.12);box-sizing:border-box}

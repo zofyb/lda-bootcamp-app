@@ -7,8 +7,8 @@
 (() => {
 const L = window.LDA_LIB;
 const { S, $, esc, ic, toast, fail, storeGet, storeSet, berlinDay } = L;
-const BT = window.BT = { v:"", plans:[], lek:[], tp:[], noUpd:true, f:null, busy:new Set() };
-const PTS = { lektion:15, fertig:100, aufgabe:10, maxTag:3 };
+const BT = window.BT = { v:"", plans:[], lek:[], tp:[], posts:[], noUpd:true, noPost:true, f:null, busy:new Set(), open:new Set() };
+const PTS = { lektion:15, fertig:100, aufgabe:10, maxTag:3, app:10 };
 const WD = ["Mo","Di","Mi","Do","Fr","Sa","So"];
 const IV = [["tag","am Tag",3],["woche","pro Woche",7],["monat","im Monat",4]];
 /* Rhythmus "N/intervall", z. B. "2/tag", "3/woche", "1/monat" (alte Werte taeglich/2x/1x werden mitgelesen) */
@@ -34,8 +34,11 @@ const myCreators = () => S.members.filter(m => m.role === "creator" && m.manager
 
 /* ---------- Daten laden (aus refresh in app.js) ---------- */
 window.btLoad = async () => {
-  if (!S.me || !staff()) return;
-  if (window.__DEMO) { BT.noUpd = false; if (!BT._demo) demoFill(); return; }
+  if (!S.me) return;
+  if (window.__DEMO) { BT.noUpd = false; BT.noPost = false; if (!BT._demo) demoFill(); return; }
+  const po = await L.sb.from("betreuung_post").select("*");
+  BT.noPost = !!po.error; BT.posts = po.data || [];
+  if (!staff()) return;
   const q = t => L.sb.from(t).select("*");
   const [p, l, t] = await Promise.all([ q("betreuungsplan"), q("betreuung_lektion"), q("mgr_tagesplan").gte("day", addDays(today(), -400)) ]);
   BT.noUpd = !!(p.error || l.error || t.error);
@@ -45,7 +48,12 @@ function demoFill(){
   BT._demo = true;
   const c = S.members.filter(m => m.role === "creator" && m.manager_email === "lena@demo");
   if (c[0]) { BT.plans.push({ creator_email: c[0].email, manager_email: "lena@demo", rhythmus: "2/woche", tage: [0, 3], start: addDays(today(), -10), reihenfolge: ["start","app","video","anlauf","licht","zeit"], verschoben_bis: null });
-    BT.lek.push({ creator_email: c[0].email, chapter: "start", status: "ok", day: addDays(today(), -10), by_email: "lena@demo" }, { creator_email: c[0].email, chapter: "app", status: "ok", day: addDays(today(), -7), by_email: "lena@demo" }); }
+    BT.lek.push({ creator_email: c[0].email, chapter: "start", status: "ok", day: addDays(today(), -10), by_email: "lena@demo" }, { creator_email: c[0].email, chapter: "app", status: "ok", day: addDays(today(), -7), by_email: "lena@demo" });
+    BT.posts.push({ id: "dp1", creator_email: c[0].email, manager_email: "lena@demo", chapter: "app", kind: "lektion", body: (window.LDA_LEKTION_WA || {}).app || "", status: "antwort", antwort: "Hab die 2-Schritt-Verifizierung jetzt an. Wo genau finde ich das LIVE Center?", at: new Date(Date.now() - 6 * 864e5).toISOString(), answered_at: new Date(Date.now() - 864e5).toISOString() }); }
+  /* Demo-Creator bekommt eine Lektion und eine Einladung von seinem Manager */
+  const me0 = S.members.find(m => m.role === "creator" && m.manager_email);
+  if (me0 && me0.email !== c[0]?.email) BT.posts.push({ id: "dp2", creator_email: me0.email, manager_email: me0.manager_email, chapter: "video", kind: "lektion", body: (window.LDA_LEKTION_WA || {}).video || "", status: "offen", at: new Date().toISOString() },
+    { id: "dp3", creator_email: me0.email, manager_email: me0.manager_email, chapter: "video", kind: "einladung", body: "", status: "offen", at: new Date().toISOString() });
 }
 
 /* ---------- Plan-Logik ---------- */
@@ -79,7 +87,8 @@ window.btPoints = mgr => {
   const lek = Object.entries(cnt).reduce((a, [k, n]) => { const p = planOf(k.slice(0, k.lastIndexOf("|"))); return a + Math.min(n, p ? lekMax(p) : 1); }, 0) * PTS.lektion;
   const fertig = BT.plans.filter(p => p.manager_email === mgr && planState(p).fertig && planState(p).okN > 0).length * PTS.fertig;
   const perDay = {}; BT.tp.filter(x => x.manager_email === mgr).forEach(x => { perDay[x.day] = Math.min(PTS.maxTag, (perDay[x.day] || 0) + 1); });
-  return lek + fertig + Object.values(perDay).reduce((a, b) => a + b, 0) * PTS.aufgabe;
+  const app = BT.posts.filter(x => x.manager_email === mgr && x.kind === "lektion" && (x.status === "antwort" || x.status === "gelesen")).length * PTS.app;
+  return lek + fertig + app + Object.values(perDay).reduce((a, b) => a + b, 0) * PTS.aufgabe;
 };
 
 /* ---------- Tagesplan ---------- */
@@ -87,6 +96,8 @@ function candidates(){
   const out = [], mgr = me().email;
   for (const { p, s } of dueToday()) { const c = chap(s.next); if (!c) continue;
     out.push({ k: `lek:${p.creator_email}:${s.next}`, ic: c.icon || "i-list", t: `Lektion ${c.title} mit ${hOf(p.creator_email)}`, go: `data-btlek="${esc(p.creator_email)}"`, btn: "Öffnen" }); }
+  for (const x of BT.posts.filter(x => x.manager_email === mgr && x.status === "antwort").slice(0, 2))
+    out.push({ k: `antw:${x.id}`, ic: "i-chat", t: `${hOf(x.creator_email)} hat dir zur Lektion ${chap(x.chapter)?.title || ""} geantwortet`, go: `data-btgo="1"`, btn: "Lesen" });
   try { for (const x of (L.cheerItems?.() || []).slice(0, 2)) out.push({ k: `cheer:${x.e}|${x.ref}`, ic: "i-star", t: `${hOf(x.e)} ${x.what}`, go: `data-cheer="${esc(x.e + "|" + x.ref)}"`, btn: "Gratulieren" }); } catch (e) { console.warn(e); }
   try { const st = L.staleList?.(mgr) || []; const x = st[0];
     if (x) out.push({ k: `kontakt:${x.k}`, ic: "i-chat", t: `Seit über 14 Tagen kein Kontakt mit ${x.k.startsWith("h:") ? "@" + x.k.slice(2) : hOf(x.k)}`, go: x.k.startsWith("h:") ? `data-pend="${esc(x.k.slice(2))}"` : `data-creator="${esc(x.k)}"`, btn: "Ansehen" }); } catch (e) { console.warn(e); }
@@ -100,6 +111,7 @@ function isDone(k){
   if (type === "lek") { const [e, ch] = [rest.slice(0, rest.lastIndexOf(":")), rest.slice(rest.lastIndexOf(":") + 1)]; return BT.lek.some(x => x.creator_email === e && x.chapter === ch && x.status === "ok" && x.day === today()); }
   if (type === "cheer") { const [e, ref] = [rest.slice(0, rest.indexOf("|")), rest.slice(rest.indexOf("|") + 1)];
     return (S.cheers || []).some(x => x.from_email === myMail() && x.to_email === e && x.ref === ref); }
+  if (type === "antw") return BT.posts.some(x => x.id === rest && x.status === "gelesen");
   if (type === "kontakt") { const at = L.lastContact?.(rest) || 0; return at && berlinDay(new Date(at)) === today(); }
   return false;
 }
@@ -132,7 +144,7 @@ function tpCard(){
 }
 
 /* ---------- Start-Karten (Manager) ---------- */
-const demoChk = () => { if (window.__DEMO && !BT._demo) { BT.noUpd = false; demoFill(); } };
+const demoChk = () => { if (window.__DEMO && !BT._demo) { BT.noUpd = false; BT.noPost = false; demoFill(); } };
 window.btStart = () => {
   if (me().role !== "manager") return "";
   demoChk();
@@ -157,6 +169,7 @@ window.btView = () => {
       <span class="lvbar"><i style="width:${pct}%"></i></span></span><span class="bt-bt">${!s.fertig && s.due <= today() ? `<button class="btn small" data-btlek="${esc(c.email)}">Lektion</button>` : ""}<button class="btn ghost small" data-btedit="${esc(c.email)}">Ändern</button></span></div>`; };
   return `<div class="stack"><span class="eyebrow">Betreuung</span><h1>Dein <em>Betreuungsplan</em></h1>
     <p class="muted" style="margin:0">Für eine feste, strukturierte Betreuung: Du legst Rhythmus und Themen fest, die App sagt dir, wann welche Lektion dran ist. So bringst du jeden Creator Schritt für Schritt voran. Jede Lektion bringt ${PTS.lektion} Punkte, ein fertiger Plan ${PTS.fertig} extra.</p></div>
+    ${answersBox()}
     <div class="panel stack bt-list">${cs.length ? cs.map(row).join("") : `<p class="muted" style="margin:0">Dir sind noch keine Creator zugeordnet.</p>`}</div>`;
 };
 function defOrder(e){
@@ -203,16 +216,75 @@ function lekView(e){
 /* Fertige WhatsApp-Nachricht zur Lektion (lektion-wa.js): bearbeitbar, kopieren oder direkt in WhatsApp öffnen */
 function waBox(id, e){
   const t = (window.LDA_LEKTION_WA || {})[id]; if (!t) return "";
-  const gaps = /\[[^\]]+\]/.test(t);
-  const title = chap(id)?.title || "";
+  const gaps = /\[[^\]]+\]/.test(t), nm = esc(hOf(e));
+  const inv = postOf(e, id, "einladung"), lp = postOf(e, id, "lektion");
+  const invState = inv ? `<small class="bt-ok">${ic("i-check")} In der App eingeladen am ${dShort(L.berlinDay(new Date(inv.at)))}</small>` : "";
+  const lekState = !lp ? "" : lp.status === "offen" ? `<small class="bt-ok">${ic("i-check")} In der App geschickt. Wartet auf die Antwort von ${nm}.</small>`
+    : `<div class="bt-ans"><small class="muted">Antwort von ${nm}:</small><p>${esc(lp.antwort || "")}</p>${lp.status === "antwort" ? `<button class="btn small ghost" data-btread="${esc(lp.id)}">Gelesen</button>` : ""}</div>`;
+  const app = !BT.noPost && (!S.viewAs || !!window.__DEMO);
   return `<div class="panel stack bt-wa"><span class="eyebrow">So bringst du die Lektion rüber</span>
-    <div class="bt-q"><b>1. Lade ${esc(hOf(e))} zum 1:1-Gespräch ein</b><small class="muted">Erklär das Thema im Gespräch, per Anruf oder Video-Call. Nur ein Text reicht nicht: Im Gespräch merkst du, ob alles verstanden ist und welche Fragen es gibt.</small>
-      <button class="btn" data-btinvite="${esc(id)}">${ic("i-clock")} 1:1-Gespräch anbieten</button></div>
-    <div class="bt-q"><b>2. Danach die Zusammenfassung schicken</b>
-    <small class="muted">Die wichtigsten Punkte zum Nachlesen. Du kannst den Text hier noch ändern.${gaps ? " <b>Ergänze vorher die Stellen in [eckigen Klammern].</b>" : ""}</small>
-    <textarea id="bt-wa" rows="9">${esc(t)}</textarea>
-    <div class="bt-two"><button class="btn ghost" data-btwacopy="1">${ic("i-list")} Kopieren</button><button class="btn ghost" data-btwaopen="1">${ic("i-chat")} WhatsApp</button></div></div></div>`;
+    <div class="bt-q"><b>1. Lade ${nm} zum 1:1-Gespräch ein</b><small class="muted">Erklär das Thema im Gespräch, per Anruf oder Video-Call. Nur ein Text reicht nicht: Im Gespräch merkst du, ob alles verstanden ist und welche Fragen es gibt.</small>
+      ${invState || (app ? `<button class="btn" data-btpost="einladung" data-btid="${esc(id)}" data-bte="${esc(e)}">${ic("i-clock")} In der App zum 1:1 einladen</button>` : "")}
+      <button class="btn ghost" data-btinvite="${esc(id)}">${ic("i-chat")} Per WhatsApp einladen</button></div>
+    <div class="bt-q"><b>2. Danach die Lektion zum Nachlesen schicken</b>
+    <small class="muted">Du kannst den Text hier noch ändern.${gaps ? " <b>Ergänze vorher die Stellen in [eckigen Klammern].</b>" : ""}</small>
+    <textarea id="bt-wa" rows="9">${esc(lp?.body || t)}</textarea>
+    ${lekState || (app ? `<button class="btn gold" data-btpost="lektion" data-btid="${esc(id)}" data-bte="${esc(e)}">${ic("i-learn")} In der App schicken</button>
+    <small class="muted">${nm} sieht die Lektion auf der Startseite und muss dir dazu schreiben, was verstanden ist oder welche Frage es noch gibt. Erst mit dieser Antwort bekommst du <b>+${PTS.app} Punkte</b>.</small>` : "")}
+    <div class="bt-two"><button class="btn ghost" data-btwacopy="1">${ic("i-list")} Kopieren</button><button class="btn ghost" data-btwaopen="1">${ic("i-chat")} WhatsApp</button></div>
+    <small class="muted">Per WhatsApp gibt es keine Extrapunkte, weil die App nicht sieht, ob die Lektion angekommen ist.</small></div></div>`;
 }
+const postOf = (e, ch, kind) => BT.posts.find(x => x.creator_email === e && x.chapter === ch && x.kind === kind);
+async function sendPost(kind, ch, e){
+  const k = kind + ch + e; if (BT.busy.has(k) || postOf(e, ch, kind)) return; BT.busy.add(k);
+  const row = { creator_email: e, chapter: ch, kind, body: kind === "lektion" ? ($("#bt-wa")?.value || "").slice(0, 4000) : "" };
+  let saved = { ...row, id: "local" + Date.now(), manager_email: me().email, status: "offen", at: new Date().toISOString() };
+  if (!preview()) { const r = await L.sb.from("betreuung_post").insert(row).select().single(); if (r.error) { BT.busy.delete(k); return fail(r.error); } saved = r.data; }
+  BT.posts.push(saved); BT.busy.delete(k);
+  toast(kind === "lektion" ? `Lektion an ${hOf(e)} geschickt.` : `${hOf(e)} ist zum 1:1 eingeladen.`); L.render(true);
+}
+async function markRead(id){
+  const x = BT.posts.find(p => p.id === id); if (!x) return;
+  if (!preview()) { const r = await L.sb.from("betreuung_post").update({ status: "gelesen" }).eq("id", id); if (r.error) return fail(r.error); }
+  x.status = "gelesen"; L.render(true);
+}
+/* Antworten der Creator (Übersicht im Tab Betreuungsplan) */
+function answersBox(){
+  const xs = BT.posts.filter(x => x.kind === "lektion" && x.status === "antwort" && (x.manager_email === me().email || L.member(x.creator_email)?.manager_email === me().email));
+  if (!xs.length) return "";
+  return `<div class="panel stack bt-list"><span class="eyebrow">Antworten deiner Creator</span>${xs.map(x => `<div class="bt-ans"><small class="muted">${esc(hOf(x.creator_email))} zur Lektion ${esc(chap(x.chapter)?.title || "")}:</small><p>${esc(x.antwort || "")}</p><button class="btn small ghost" data-btread="${esc(x.id)}">Gelesen</button></div>`).join("")}</div>`;
+}
+
+/* ---------- Creator: Lektion und 1:1-Einladung vom Manager auf der Startseite ---------- */
+const waFmt = t => esc(t).replace(/\*([^*\n]+)\*/g, "<b>$1</b>").replace(/(^|\s)_([^_\n]+)_/g, "$1<i>$2</i>").replace(/\n/g, "<br>");
+const TRIVIAL = /^(ok(ay)?|erledigt|verstanden|gelesen|danke|ja|passt|alles klar|super|top|gut)[\s.!👍]*$/i;
+window.btCreatorStart = () => {
+  if (me().role !== "creator" || BT.noPost) return "";
+  if (window.__DEMO && !BT._demo) { BT.noUpd = false; BT.noPost = false; demoFill(); }
+  const mine = BT.posts.filter(x => x.creator_email === me().email && x.status === "offen");
+  const mgrName = x => { const m = L.member(x.manager_email); return esc(m?.nick || (m?.name || "").split(" ")[0] || "Dein Manager"); };
+  const booked = x => (S.bk || []).some(b => b.creator_email === me().email && b.created_at && b.created_at > x.at);
+  const hidden = x => storeGet("ldb-btinv-" + x.id);
+  return mine.filter(x => x.kind === "einladung" && !booked(x) && !hidden(x)).map(x => `<div class="panel stack bt-cpost"><span class="eyebrow">Einladung zum 1:1</span>
+      <b>${mgrName(x)} möchte mit dir über <em>${esc(chap(x.chapter)?.title || "dein nächstes Thema")}</em> sprechen.</b>
+      <small class="muted">Etwa 15 Minuten, per Anruf oder Video-Call. Du kannst alle Fragen stellen.</small>
+      <div class="bt-two"><button class="btn" data-tab="termine">${ic("i-clock")} Termin buchen</button><button class="btn ghost" data-btinvhide="${esc(x.id)}">Schreib ich direkt</button></div></div>`).join("")
+  + mine.filter(x => x.kind === "lektion").map(x => { const op = BT.open.has(x.id);
+    return `<div class="panel stack bt-cpost"><span class="eyebrow">Lektion von ${mgrName(x) === "Dein Manager" ? "deinem Manager" : mgrName(x)}</span><b>${esc(chap(x.chapter)?.title || "")}</b>
+      ${op ? `<div class="bt-body">${waFmt(x.body)}</div>` : `<button class="btn ghost small" data-btopen="${esc(x.id)}">Lektion lesen</button>`}
+      ${op ? `<label class="f"><span>Deine Antwort an ${mgrName(x) === "Dein Manager" ? "deinen Manager" : mgrName(x)}</span><textarea id="bt-ans-${esc(x.id)}" rows="3" placeholder="Was nimmst du mit? Oder welche Frage hast du noch?"></textarea></label>
+      <small class="muted">Schreib ein, zwei Sätze. Nur „ok“ oder „erledigt“ reicht nicht.</small>
+      <button class="btn gold" data-btans="${esc(x.id)}">Antwort senden</button>` : ""}</div>`; }).join("");
+};
+async function sendAnswer(id){
+  const x = BT.posts.find(p => p.id === id); const a = $("#bt-ans-" + id); if (!x || !a) return;
+  const t = a.value.trim();
+  if (t.length < 15 || TRIVIAL.test(t)) return toast("Schreib deinem Manager ein, zwei Sätze: Was hast du verstanden, oder welche Frage hast du?");
+  if (!preview()) { const r = await L.sb.from("betreuung_post").update({ status: "antwort", antwort: t.slice(0, 1000) }).eq("id", id); if (r.error) return fail(r.error); }
+  x.status = "antwort"; x.antwort = t; x.answered_at = new Date().toISOString(); BT.open.delete(id);
+  toast("Danke! Deine Antwort ist bei deinem Manager."); L.render(true);
+}
+
 async function waCopy(){
   const a = $("#bt-wa"); if (!a) return;
   try { await navigator.clipboard.writeText(a.value); toast("Nachricht kopiert. Jetzt in WhatsApp einfügen."); }
@@ -268,7 +340,7 @@ function confirmDel(e){ if (BT._del === e) { BT._del = null; return true; } BT._
 /* ---------- Klicks ---------- */
 document.addEventListener("click", e => { const t = e.target.closest?.("[data-btv]"); if (t) BT.v = t.dataset.btv; }, true);
 document.addEventListener("click", async e => {
-  const t = e.target.closest?.("[data-btgo],[data-btedit],[data-btlek],[data-btback],[data-btwd],[data-btup],[data-btdn],[data-btrm],[data-btadd],[data-btsave],[data-btdel],[data-btok],[data-btskip],[data-btlater],[data-btself],[data-btwacopy],[data-btwaopen],[data-btinvite]");
+  const t = e.target.closest?.("[data-btgo],[data-btedit],[data-btlek],[data-btback],[data-btwd],[data-btup],[data-btdn],[data-btrm],[data-btadd],[data-btsave],[data-btdel],[data-btok],[data-btskip],[data-btlater],[data-btself],[data-btwacopy],[data-btwaopen],[data-btinvite],[data-btpost],[data-btread],[data-btans],[data-btopen],[data-btinvhide]");
   if (!t) return; const d = t.dataset; e.preventDefault();
   if (BT.f && $("#bt-start")) BT.f.start = $("#bt-start").value || BT.f.start;
   if (d.btgo) return go("");
@@ -284,6 +356,11 @@ document.addEventListener("click", async e => {
   if (d.btwacopy) return waCopy();
   if (d.btwaopen) return waOpen();
   if (d.btinvite) return waInvite(d.btinvite);
+  if (d.btpost) return sendPost(d.btpost, d.btid, d.bte);
+  if (d.btread) return markRead(d.btread);
+  if (d.btans) return sendAnswer(d.btans);
+  if (d.btopen) { BT.open.add(d.btopen); return L.render(true); }
+  if (d.btinvhide) { storeSet("ldb-btinv-" + d.btinvhide, 1); return L.render(true); }
   const f = BT.f; if (!f) return;
   if (d.btwd != null) { const i = +d.btwd, need = Math.max(1, needDays(f.n, f.iv)); if (f.tage.has(i)) f.tage.delete(i); else { f.tage.add(i); while (f.tage.size > need) f.tage.delete([...f.tage][0]); } }
   if (d.btup != null) { const i = +d.btup; if (i > 0) [f.order[i - 1], f.order[i]] = [f.order[i], f.order[i - 1]]; }

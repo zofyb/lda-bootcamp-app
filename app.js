@@ -1591,6 +1591,7 @@ function startView(){
   ${startCard(e)}
   ${remindRows(myReminders())}
   ${cheerInCards(e)}
+  ${window.btCreatorStart?.()||""}
   ${myWeekCard(e)}
   ${window.krStart?.()||""}
   ${xpTodayBlock(e)}
@@ -5099,7 +5100,8 @@ function mgrBlock(mgr){
         <li>Dein Creator macht im Bootcamp mit: <b>${MXP.camp}</b>, besteht: <b>${MXP.pass}</b></li>
         <li>Beitrag auf der Manager-Wand: <b>${MXP.wand}</b> (1× pro Tag)</li>
         <li>Aufgabe aus deinem Tagesplan erledigt: <b>10</b> (höchstens 30 am Tag)</li>
-        <li>Lektion aus dem Betreuungsplan erledigt: <b>15</b> (1× pro Creator und Tag), ganzer Plan fertig: <b>100</b></li>
+        <li>Lektion aus dem Betreuungsplan erledigt: <b>15</b> (so oft am Tag, wie dein Rhythmus vorsieht), ganzer Plan fertig: <b>100</b></li>
+        <li>Lektion in der App geschickt und der Creator hat dir dazu geantwortet: <b>10</b> (per WhatsApp keine Extrapunkte)</li>
         <li>Tagesbonus beim Öffnen der App: <b>${DAILY_XP}</b>, am 7. Tag in Folge <b>${WEEK_XP}</b> extra</li></ul>
         <small class="muted">Nur du und die Agenturleitung sehen deine Stufe.</small></details>
     </div>
