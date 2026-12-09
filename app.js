@@ -1898,9 +1898,7 @@ function dCat(id,i,title,rows,emptyTxt,openIt,nw){
 function dCatSeen(d){
   const id=d.dataset.dcat;
   if (id==="cal"){ bkMarkSeen(); calMarkSeen(); }
-  else if (id==="news" && !S.viewAs && S.me) storeSet(myKey("ldb-newsseen"), Date.now());
-  else if (id==="today" && !S.viewAs && S.me) storeSet(myKey("ldb-tdseen"), Date.now());
-  else return;
+  else if (id==="news" && !S.viewAs && S.me) storeSet(myKey("ldb-newsseen"), Date.now());  else return;
   d.classList.remove("hot"); d.querySelector("summary .dn")?.remove(); d.querySelectorAll(".dnew").forEach(x=>x.remove());
 }
 document.addEventListener("toggle", e=>{ const d=e.target; if (d.open && d.matches?.("details.dcat[data-dcat]")) dCatSeen(d); }, true);
@@ -3068,33 +3066,18 @@ function tdModel(){
     const txt=useText(r), p=rows[rows.length-1];
     if (p && p.e===r.email && p.txt===txt){ p.n++; return; }
     rows.push({ e:r.email, m:ppl.get(r.email), at:r.at, txt, n:1, ic:(USE_KIND[r.kind]||["i-spark"])[0] }); });
-  const by={}; rows.slice().reverse().forEach(r=>{ const x=(by[r.e] ||= { m:r.m, e:r.e, rows:[], first:r.at, last:r.at }); x.rows.push(r); x.last=r.at; });
-  const people=Object.values(by).sort((a,b)=>new Date(b.last)-new Date(a.last));
-  return { rows, people, active:active.size, cr:[...active].filter(e=>ppl.get(e)?.role==="creator").length };
+  return { rows, active:active.size };
 }
 function todayCard(){
   if (!tdOn()) return "";
   const A=tdAct();
-  const v=S.tdVar||storeGet("ldb-tdvar")||"a";
-  const head=`<div class="sec"><span>Heute in der App</span>${A&&!A.err?`<small>${tdModel().active} aktiv</small>`:""}</div>`;
-  if (!A) return head+`<div class="panel"><p class="muted" style="margin:0">Wird geladen …</p></div>`;
+  if (!A) return `<div class="sec"><span>Heute in der App</span></div><div class="panel"><p class="muted" style="margin:0">Wird geladen …</p></div>`;
   if (A.err) return "";
   const M=tdModel(), all=S.tdAll, roleTag=m=>m.role==="creator"?"":` <small class="tdrole">${esc(ROLE_NAME[m.role]||"")}</small>`;
+  const head=`<div class="sec"><span>Heute in der App</span><small>${M.active} aktiv</small></div>`;
   const foot=`<button class="lnk" data-tab="nutzung">${ic("i-list")} Ganze App-Nutzung öffnen</button>`;
   if (!M.rows.length) return head+`<div class="panel"><p class="muted" style="margin:0">Heute hat noch niemand etwas in der App gemacht${M.active?` (${M.active} ${M.active===1?"Person hat":"Personen haben"} nur reingeschaut)`:""}.</p></div>`;
-  if (v==="b"){
-    const sh=all?M.people:M.people.slice(0,6);
-    return head+`<div class="tfeed">${sh.map(x=>{ const t=x.rows.slice().reverse().slice(0,4).map(r=>r.txt+(r.n>1?` (${r.n}×)`:"")).join(" · ")+(x.rows.length>4?` · und ${x.rows.length-4} mehr`:"");
-        const span=fmtTime(new Date(x.first))+(x.first!==x.last?"–"+fmtTime(new Date(x.last)):"")+" Uhr";
-        return `<button class="tfrow" data-tab="nutzung"><span class="avabtn hav">${avaInner(x.m)}</span><span><b>${esc(tdWho(x.m))}${roleTag(x.m)}</b><small class="muted">${span}</small><span class="tftx">${t}</span></span>${ic("i-chev")}</button>`; }).join("")}</div>
-      ${M.people.length>6?`<button class="lnk" data-tdall="1">${all?"Weniger zeigen":`Alle ${M.people.length} zeigen`}</button>`:""}${foot}`;
-  }
   const line=r=>`<div class="tdrow"><b>${fmtTime(new Date(r.at))}</b><span><span class="tdwho">${esc(tdWho(r.m))}</span>${roleTag(r.m)} ${r.txt}${r.n>1?` <small class="muted">(${r.n}×)</small>`:""}</span>${ic(r.ic)}</div>`;
-  if (v==="c"){
-    const seen=seenTs(myKey("ldb-tdseen")), nw=M.rows.filter(r=>+new Date(r.at)>seen).length, l=M.rows[0];
-    return `<div class="dcats"><details class="dcat tdcat ${nw?"hot":""}" data-dcat="today"><summary><span class="kic">${ic("i-clock")}</span><span class="dt"><b>Heute in der App</b><small>${M.active} aktiv · ${M.cr} Creator · zuletzt ${fmtTime(new Date(l.at))} ${esc(tdWho(l.m))}</small></span>${nw?`<span class="dn">${nw>9?"9+":nw}</span>`:""}</summary>
-      <div class="drows tdlist">${(all?M.rows:M.rows.slice(0,10)).map(line).join("")}${M.rows.length>10?`<button class="lnk" data-tdall="1">${all?"Weniger zeigen":`Alle ${M.rows.length} zeigen`}</button>`:""}${foot}</div></details></div>`;
-  }
   return head+`<div class="panel tdlist">${(all?M.rows:M.rows.slice(0,8)).map(line).join("")}
     ${M.rows.length>8?`<button class="lnk" data-tdall="1">${all?"Weniger zeigen":`Alle ${M.rows.length} zeigen`}</button>`:""}${foot}</div>`;
 }
