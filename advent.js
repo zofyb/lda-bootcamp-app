@@ -464,7 +464,8 @@ const symSrc = (id, col) => { const sy=document.getElementById(id); if (!sy) ret
   return "data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${sy.getAttribute("viewBox")||"0 0 24 24"}" width="96" height="96" fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${sy.innerHTML}</svg>`); };
 function hexPath(g, cx, cy, r){ g.beginPath(); for (let k=0;k<6;k++){ const a=Math.PI/6+k*Math.PI/3; g[k?"lineTo":"moveTo"](cx+r*Math.cos(a), cy+r*Math.sin(a)); } g.closePath(); }
 /* Zofy 9.12.: große Rahmen (z. B. Silvester) dürfen Logo und Namen nicht verdecken, Fußzeile lesbar, Platz besser nutzen.
-   Layout "a" Kompakt (Logo oben), "b" Logo unten, "c" Infokarte. Inhalt wird senkrecht mittig gesetzt. */
+   Layout "a" Kompakt (Logo oben), "b" Logo unten, "c" Infokarte. Inhalt wird senkrecht mittig gesetzt.
+   Zofy 9.12.: Layout "a" gewählt, Name, Stufe und Abzeichen dabei zusammen auf einer gläsernen Karte (wie bei "c"). */
 const PROF_LAYOUT = () => window.__PROF_LAYOUT || "a";
 async function profCanvas(noAva){
   await fontsReady();
@@ -478,12 +479,11 @@ async function profCanvas(noAva){
   const bs=(L.allBadges?.(em)||[]).filter(b=>b.on).slice(0,8), { name, h }=pubLabel(), hasH=h && name!=="@"+h;
   /* Höhen der Blöcke: Rahmen (Dateirahmen ragen weit nach oben und zur Seite), Text, Abzeichen, Fußzeile */
   const logoH = LY==="a" ? 120 : 0, gap=34, oy=F?.oy||0;
-  const textH = hasH ? 432 : 374;               /* Name, @, Stufe, EP, Balken, "noch … EP" */
-  const badH = 70 + (bs.length ? Math.ceil(bs.length/4)*165+30 : 70);
+  const rows = Math.ceil(bs.length/4), innerH = 386 + (hasH?58:0) + (bs.length ? rows*165+30 : 70);  /* Name, @, Stufe, EP, Balken, "noch … EP", Abzeichen */
   const footH = LY==="a" ? 50 : 180;
-  const cardPad = LY==="c" ? 50 : 0;
+  const cardPad = LY==="b" ? 0 : 44, blockH = innerH + cardPad*2;
   /* Rahmen so groß wie möglich, aber alles passt aufs Bild (oben/unten je 90 px Luft) */
-  const fixed = (logoH?logoH+gap:0) + gap + textH + badH + gap + footH + cardPad*2, ratio = F?.file ? 400/260 : 1.07;
+  const fixed = (logoH?logoH+gap:0) + gap + blockH + gap + footH, ratio = F?.file ? 400/260 : 1.07;
   const fd = Math.round(Math.min(F?.file ? 560 : 600, (H-180-fixed)/ratio)), sc=fd/260;
   const fTop = F?.file ? -fd/2+(-120+oy)*sc : -fd/2-20, fBot = F?.file ? -fd/2+(280+oy)*sc : fd/2+20;
   const total = fixed + (fBot-fTop);
@@ -508,9 +508,12 @@ async function profCanvas(noAva){
   /* Stufenzahl */
   const sx=cx+R*.72, sy=cy+R*.72; g.fillStyle=lg; g.beginPath(); g.arc(sx, sy, 50, 0, 2*Math.PI); g.fill(); g.lineWidth=5; g.strokeStyle="#1c0820"; g.stroke();
   g.fillStyle="#1c0820"; g.textAlign="center"; g.font='800 50px "Unbounded", Arial, sans-serif'; g.fillText(String(lv.n), sx, sy+18);
-  /* Infokarte (Layout c) */
-  if (LY==="c"){ const ch=textH+badH+gap+footH+cardPad*2-70; g.save(); g.shadowColor="rgba(155,47,201,.45)"; g.shadowBlur=40; rr(g,90,y,W-180,ch,40); g.fillStyle="rgba(20,8,26,.82)"; g.fill(); g.restore();
-    rr(g,90,y,W-180,ch,40); g.strokeStyle="rgba(233,194,122,.55)"; g.lineWidth=2.5; g.stroke(); y+=cardPad; }
+  /* Karte für Name, Stufe und Abzeichen: gläsern (Hintergrund verschwommen, heller Schimmer oben, feiner Rand) */
+  const cardTop=y;
+  if (cardPad){ g.save(); rr(g,90,y,W-180,blockH,40); g.clip(); g.filter="blur(22px)"; g.drawImage(c,0,0); g.filter="none";
+    const gl=g.createLinearGradient(0,y,0,y+blockH); gl.addColorStop(0,"rgba(255,255,255,.13)"); gl.addColorStop(.35,"rgba(255,255,255,.06)"); gl.addColorStop(1,"rgba(255,255,255,.03)"); g.fillStyle=gl; g.fillRect(90,y,W-180,blockH); g.restore();
+    rr(g,90,y,W-180,blockH,40); g.strokeStyle="rgba(255,255,255,.28)"; g.lineWidth=2; g.stroke();
+    g.strokeStyle="rgba(255,255,255,.5)"; g.lineWidth=2; g.beginPath(); g.moveTo(150,y+1); g.lineTo(W-150,y+1); g.stroke(); y+=cardPad; }
   /* Name, Stufe, EP */
   y+=60; g.fillStyle="#fff"; g.font='800 68px "Unbounded", Arial, sans-serif'; g.fillText(fitText(g, name, W-240), W/2, y);
   if (hasH){ y+=58; g.fillStyle="rgba(255,255,255,.7)"; g.font='500 40px "Poppins", Arial, sans-serif'; g.fillText("@"+h, W/2, y); }
@@ -526,7 +529,7 @@ async function profCanvas(noAva){
     hexPath(g,x,by,58); g.fillStyle="rgba(155,47,201,.35)"; g.fill(); g.lineWidth=4; g.strokeStyle=bs[i].p?"#ffd76a":"#e6a8f7"; g.stroke();
     const s=symSrc(bs[i].ic, bs[i].p?"#ffd76a":"#f1d6fb"); if (s){ try { g.drawImage(await loadImg(s), x-32, by-32, 64, 64); } catch {} }
     g.fillStyle="#fff"; g.font='500 24px "Poppins", Arial, sans-serif'; g.fillText(fitText(g, bs[i].t, 200), x, by+92); }
-  if (bs.length) y+=Math.ceil(bs.length/4)*165+30;
+  y = cardTop + blockH;
   /* Fußzeile direkt unter dem Inhalt */
   y+=gap+20; const stand=`Stand ${new Date().toLocaleDateString("de-DE")}`;
   if (LY==="a"){ g.fillStyle="rgba(243,212,142,.9)"; g.font='600 32px "Poppins", Arial, sans-serif'; g.fillText(`LIVEdream Agency · ${stand}`, W/2, y+10); }
