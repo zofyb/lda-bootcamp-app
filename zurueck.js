@@ -15,7 +15,7 @@
 
   const homeTab = S => S.me.role === "creator" ? "start" : "uebersicht";
   function overlay(){
-    return $(".tour") || $(".gshow") || $("#win.show") || $("#sheet.show");
+    return $("#viewer.show") || $(".tour") || $(".gshow") || $("#win.show") || $("#sheet.show");
   }
   function pageBack(){
     const b = [...document.querySelectorAll("#view .back")].find(x => x.offsetParent !== null);
@@ -43,6 +43,7 @@
 
   function step(){
     const S = A()?.S;
+    if (window.viewOpen?.()) { window.closeView(); return; }
     const tour = $(".tour");
     if (tour) { (tour.querySelector('[data-tour="back"]') || tour.querySelector('[data-tour="end"]'))?.click(); return; }
     const g = $(".gshow"); if (g) { (g.querySelector(".gx") || g).click(); if (g.isConnected) g.remove(); return; }

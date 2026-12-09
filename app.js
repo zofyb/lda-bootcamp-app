@@ -1022,7 +1022,7 @@ function akSeen(id){
 function extraCard(x, seen){
   const yt=ytId(x.link);
   if (yt) return `<button class="doc ytdoc" data-yt="${esc(yt)}" data-ytx="${esc(x.id)}"><span class="paper vid yt"><img src="https://i.ytimg.com/vi/${esc(yt)}/mqdefault.jpg" alt="" loading="lazy">${ic("i-play")}</span><span><b>${esc(x.title)}${seen && !seen.includes(x.id)?' <span class="tag gold">Neu</span>':""}</b><small class="muted">Video${x.path && x.path!=="youtube"?" + Präsentation":""}${x.note?" · "+esc(x.note):""}</small></span></button>`;
-  return `<a class="doc" data-handout="${esc(x.path)}" data-extra="${esc(x.id)}" target="_blank" rel="noopener"><span class="paper ${isVid(x.path)?"vid":""}">${isVid(x.path)?`<img class="vth" data-vposter="${esc(x.path)}" alt="">`:""}</span><span><b>${esc(x.title)}${seen && !seen.includes(x.id)?' <span class="tag gold">Neu</span>':""}</b><small class="muted">${fileKind(x.path)}${x.note?" · "+esc(x.note):""}</small></span></a>`;
+  return `<button type="button" class="doc" data-view="${esc(x.path)}" data-vt="${esc(x.title)}" data-extra="${esc(x.id)}"><span class="paper ${isVid(x.path)?"vid":""}">${isVid(x.path)?`<img class="vth" data-vposter="${esc(x.path)}" alt="">`:""}</span><span><b>${esc(x.title)}${seen && !seen.includes(x.id)?' <span class="tag gold">Neu</span>':""}</b><small class="muted">${fileKind(x.path)} · ansehen${x.note?" · "+esc(x.note):""}</small></span></button>`;
 }
 function extrasBlock(e){
   const xs=S.extras.filter(x=>x.kind!=="reward" && audOf(x)==="bootcamp"); if (!xs.length) return "";
@@ -1193,7 +1193,7 @@ function topicView(a){
   const l2=!qOk, l2txt=hasQ?"nach dem Quiz":"nach dem Video";
   h += `<section class="panel step ${l2?"locked":""} ${ju==="handout"?"unlocked":""}"><div class="sh"><span class="eyebrow">Schritt ${no++}</span><h2>Handout</h2>${l2?`<span class="lk">🔒 ${l2txt}</span>`:hOk&&a.handout_path?`<span class="lk tag ok">gelesen</span>`:""}</div>
     ${a.handout_path ? (l2 ? `<div class="doc" aria-disabled="true"><span class="paper"></span><span><b>Handout Thema ${a.n}</b><small class="muted">PDF zum Nachlesen</small></span></div>`
-      : `<a class="doc" data-handout="${esc(a.handout_path)}" data-n="${a.n}" target="_blank" rel="noopener"><span class="paper"></span><span><b>Handout Thema ${a.n} öffnen</b><small class="muted">PDF zum Nachlesen${!hOk?", danach ist deine Aufgabe frei":""}</small></span></a>`)
+      : `<button type="button" class="doc" data-view="${esc(a.handout_path)}" data-vt="Handout Thema ${a.n}" data-n="${a.n}"><span class="paper"></span><span><b>Handout Thema ${a.n} öffnen</b><small class="muted">PDF zum Nachlesen in der App${!hOk?", danach ist deine Aufgabe frei":""}</small></span></button>`)
       : `<p class="muted">Für dieses Thema gibt es kein Handout.</p>`}
     ${!l2 && S.extras.some(x=>x.area===a.n&&x.kind!=="reward"&&audOf(x)!=="team") ? `<small class="muted">Zusätzlich zu diesem Thema</small><div class="extras">${S.extras.filter(x=>x.area===a.n&&x.kind!=="reward"&&audOf(x)!=="team").map(x=>extraCard(x,storeGet("ldb-extras-"+e)||[])).join("")}</div>`:""}</section>`;
   const l3=!hOk;
@@ -4186,7 +4186,7 @@ function areaEditor(){
     <div class="actions"><button class="btn small ghost" id="st-apply-save">Bewerbungsschluss speichern</button></div></div>`;
   h += `<div class="panel stack"><h2>Extras & Belohnungen</h2><p class="muted">Extras sind immer offen, geben keine Punkte und erscheinen bei den Creatorn mit „Neu“-Zeichen. Belohnungen (z. B. Streamer-Rahmen, Overlay, Animation) sehen nur Creator ab 10 Punkten, zusammen mit ihrer Urkunde.</p>
     ${S.noExtras ? `<p class="err">Zuerst update-4.sql in Supabase ausführen.</p>` : `
-    ${S.extras.filter(x=>audOf(x)==="bootcamp").length?`<div class="list">${S.extras.filter(x=>audOf(x)==="bootcamp").map(x=>`<div class="row"><div class="head"><b>${x.kind==="reward"?"🎁":isVid(x.path)?"🎬":"📄"} ${esc(x.title)}${x.area?` <span class="muted">· Thema ${x.area}</span>`:""}</b><span class="actions"><a class="chip" data-handout="${esc(x.path)}" target="_blank" rel="noopener" style="text-decoration:none">Öffnen</a>${isVid(x.path)?vCoverBtn(x.path):""}<button class="chip" data-delextra="${esc(x.id)}">${S.confirmDelete===x.id?"Wirklich löschen?":"Löschen"}</button></span></div>${x.note?`<span class="muted">${esc(x.note)}</span>`:""}</div>`).join("")}</div>`:""}
+    ${S.extras.filter(x=>audOf(x)==="bootcamp").length?`<div class="list">${S.extras.filter(x=>audOf(x)==="bootcamp").map(x=>`<div class="row"><div class="head"><b>${x.kind==="reward"?"🎁":isVid(x.path)?"🎬":"📄"} ${esc(x.title)}${x.area?` <span class="muted">· Thema ${x.area}</span>`:""}</b><span class="actions"><button type="button" class="chip" data-view="${esc(x.path)}" data-vt="${esc(x.title)}">Öffnen</button>${isVid(x.path)?vCoverBtn(x.path):""}<button class="chip" data-delextra="${esc(x.id)}">${S.confirmDelete===x.id?"Wirklich löschen?":"Löschen"}</button></span></div>${x.note?`<span class="muted">${esc(x.note)}</span>`:""}</div>`).join("")}</div>`:""}
     <div class="grid2"><label class="f" for="ex-title">Titel<input id="ex-title" type="text" placeholder="z. B. Richtlinien & Tabus"></label>
     <label class="f" for="ex-note">Kurzbeschreibung (optional)<input id="ex-note" type="text" placeholder="z. B. Was im Live erlaubt ist"></label></div>
     <div class="grid2"><label class="f" for="ex-kind">Art<select id="ex-kind"><option value="extra">Extra (für alle, sofort)</option><option value="reward">Belohnung (ab 10 Punkten)</option></select></label>
@@ -6065,11 +6065,13 @@ document.addEventListener("click", async e => {
   if (t.dataset.quiz) return answerQuiz(+t.dataset.quiz, +t.dataset.j);
   if (t.dataset.seen) return markStep(+t.dataset.seen,"video_at");
   if (t.dataset.yt){ const x=S.extras.find(y=>y.id===t.dataset.ytx);
-    sheet(`<h2>${esc(x?.title||"Video")}</h2><div class="yt169"><iframe src="https://www.youtube-nocookie.com/embed/${esc(t.dataset.yt)}?rel=0&modestbranding=1&playsinline=1" title="${esc(x?.title||"Video")}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>${x?.note?`<p class="muted">${esc(x.note)}</p>`:""}${x?.path && x.path!=="youtube"?`<a class="btn ghost" data-handout="${esc(x.path)}" target="_blank" rel="noopener">Präsentation öffnen</a>`:""}`);
+    sheet(`<h2>${esc(x?.title||"Video")}</h2><div class="yt169"><iframe src="https://www.youtube-nocookie.com/embed/${esc(t.dataset.yt)}?rel=0&modestbranding=1&playsinline=1" title="${esc(x?.title||"Video")}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>${x?.note?`<p class="muted">${esc(x.note)}</p>`:""}${x?.path && x.path!=="youtube"?`<button type="button" class="btn ghost" data-view="${esc(x.path)}" data-vt="${esc(x?.title||"Präsentation")}">Präsentation ansehen</button>`:""}`);
     hydrate().catch(console.error); akSeen(t.dataset.ytx); return; }
-  if (t.dataset.extra){ if (!t.href) { e.preventDefault(); toast("Lädt noch, bitte gleich nochmal tippen."); return; }
-    akSeen(t.dataset.extra); return; }
-  if (t.dataset.handout && t.dataset.n){ if (!t.href) { e.preventDefault(); toast("Handout lädt noch, bitte gleich nochmal tippen."); return; } setTimeout(()=>markStep(+t.dataset.n,"handout_at"),300); return; }
+  /* Materialien nur ansehen (ansicht.js, Zofy 9.12.): öffnen im Betrachter in der App, kein Download */
+  if (t.dataset.view){ e.preventDefault(); window.openView?.(t.dataset.view, t.dataset.vt||"");
+    if (t.dataset.extra) akSeen(t.dataset.extra);
+    if (t.dataset.n) setTimeout(()=>markStep(+t.dataset.n,"handout_at"),300);
+    return; }
   if (t.dataset.unpend){ const n=+t.dataset.unpend; (S.pending[n]||[]).splice(+t.dataset.i,1); $("#pend").innerHTML=pendList(n); return; }
   if (t.id==="submit") return submitArea(+t.dataset.n);
   if (t.dataset.creator){ if (t.dataset.pfclose) closeSheet(); S.creator=t.dataset.creator; return render(); }

@@ -2272,3 +2272,22 @@ html[data-look="mn"][data-fw] canvas.sparkles{display:block}
 .sillock svg{width:24px;height:30px}
 .siltx{flex:1;min-width:0}.siltx b{display:block;font:700 14px var(--head);margin-top:2px}.siltx .eyebrow{color:#ffc86e}
 .silchip{flex:none;font:700 11px var(--head);color:#ffc86e;border:1px solid rgba(255,200,110,.5);border-radius:99px;padding:6px 10px;white-space:nowrap}
+/* Betrachter: Materialien nur ansehen (ansicht.js, Zofy 9.12.) */
+.viewer{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;background:rgba(6,2,8,.96);opacity:0;transition:opacity .25s;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.viewer.show{opacity:1}
+.vw-top{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;border-bottom:1px solid var(--line)}
+.vw-t{flex:1;min-width:0}.vw-t b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vw-t small{font-size:12px}
+.vw-zoom{display:flex;gap:6px}
+.vw-zoom button,.vw-x{width:40px;height:40px;border-radius:50%;border:1px solid var(--line2);background:var(--panel);color:var(--fg);font-size:18px;cursor:pointer;flex:none}
+.vw-body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.vw-body.vid{justify-content:center}
+.vw-body video{width:100%;max-width:960px;max-height:100%;border-radius:12px;background:#000}
+.vw-page{width:calc(min(100%,900px) * var(--vwz,1));flex:none;background:#fff;border-radius:6px;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+.vw-page.img{background:transparent;box-shadow:none}
+.vw-page canvas{display:block;width:100%;height:auto;pointer-events:none}
+.vw-load{margin:auto;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;max-width:420px;padding:20px}
+.vw-load .spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--line2);border-top-color:var(--gold);animation:vwspin .8s linear infinite}
+@keyframes vwspin{to{transform:rotate(360deg)}}
+.vw-foot{padding:8px 14px calc(8px + env(safe-area-inset-bottom));font-size:11.5px;text-align:center;border-top:1px solid var(--line)}
+.vw-foot .chip{margin-left:6px}
+@media print{.viewer,.viewer *{display:none!important}}
