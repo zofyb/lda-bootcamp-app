@@ -2265,3 +2265,4 @@ html[data-look="mn"][data-fw] canvas.sparkles{display:block}
 .silrow select{flex:1;min-width:0}.silrow input{width:86px!important;flex:none}
 .silnr{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--head);background:rgba(255,200,110,.18);color:#ffc86e}
 .silrow select{font-size:14px;padding-left:8px;padding-right:4px}
+.advwpx{display:block;width:56%;max-width:240px;margin:0 auto;border-radius:14px;border:1px solid rgba(233,194,122,.45);box-shadow:0 10px 30px rgba(0,0,0,.45)}

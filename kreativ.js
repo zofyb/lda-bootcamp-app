@@ -99,7 +99,7 @@ function wpView(){
   const lk = d.look || "a";
   return `<div class="stack"><span class="eyebrow">Schritt 2 von 2</span><h1>Wähle deinen <em>Look</em></h1></div>
     <div class="panel stack">
-    <div class="kr-looks">${[["a", "App"], ["b", "TikTok"], ["c", "Tickets"]].map(([k, n]) => `<button class="${lk === k ? "on" : ""}" data-krlook="${k}"><canvas width="216" height="384" data-krprev="${k}"></canvas><span>${n}</span></button>`).join("")}</div>
+    <div class="kr-looks">${[["a", "App"], ["b", "TikTok"], ["c", "Tickets"]].concat(window.adventXmasLook?.() ? [["x", "Weihnachten"]] : []).map(([k, n]) => `<button class="${lk === k ? "on" : ""}" data-krlook="${k}"><canvas width="216" height="384" data-krprev="${k}"></canvas><span>${n}</span></button>`).join("")}</div>
     <button class="btn gold" id="kr-wp-save">${ic("i-check")} Speichern und Bild laden</button>
     <p class="kr-tip"><b>Tipp:</b> Poste das Bild als Foto-Beitrag und pinne es an. Schreib dazu: „Wann bist du dabei?“</p>
     <button class="btn ghost" id="kr-wp-only">Ohne Bild fertig</button>
@@ -154,6 +154,23 @@ function drawPlan(c, d){
       if (!x) { g.font = '400 30px "KR-P"'; g.fillText("frei", 294, y); return; }
       g.font = '400 42px "KR-M"'; g.fillStyle = "#FFB017"; g.fillText(x.t || "", 294, y);
       if (x.p) { g.font = '400 30px "KR-P"'; g.fillStyle = "#ece6ef"; const ls = wrap2(g, x.p, 380); ls.forEach((l, j) => g.fillText(l, 509, y + (j - (ls.length - 1) / 2) * 34)); } });
+  } else if (look === "x") {
+    /* Weihnachts-Look aus Adventskalender-Türchen 18 (rot, dunkel, tannengrün, gold, Schnee, cremefarbene Zeilen) */
+    const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, "#6a1424"); bg.addColorStop(.5, "#2a0a12"); bg.addColorStop(1, "#0f3323"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    glow(g, W / 2, H * .3, W * .8, "rgba(255,210,122,.22)");
+    const r = seeded(5); for (let i = 0; i < 90; i++) { const x = r() * W, y = r() * H, s = 1.5 + r() * 3.5; if (x > 140 && x < 940 && y > 560 && y < 1430) continue; g.globalAlpha = .35 + r() * .55; g.fillStyle = "#fff"; g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); }
+    g.globalAlpha = 1; g.strokeStyle = "rgba(233,194,122,.6)"; g.lineWidth = 5; g.strokeRect(30, 30, W - 60, H - 60);
+    logoRow(g, 250, '600 26px "KR-P"', "#f3d48e");
+    g.textAlign = "center"; g.fillStyle = "#f3d48e"; g.font = '800 40px "KR-U"'; g.fillText("MEIN FEIERTAGS-", 540, 345);
+    g.fillStyle = "#fff3d6"; g.font = '800 108px "KR-U"'; g.fillText("Live-Plan", 540, 445);
+    g.fillStyle = "#f3d48e"; g.font = '600 40px "KR-P"'; g.fillText(rng, 540, 525);
+    const top = 580, rh = 120;
+    days.forEach(([s, x], i) => { const y = top + i * rh;
+      g.fillStyle = x ? "rgba(255,243,214,.95)" : "rgba(255,243,214,.14)"; rr(g, 150, y, 780, rh - 22, 30); g.fill(); const m = y + (rh - 22) / 2;
+      g.textAlign = "left"; g.fillStyle = x ? "#6a1424" : "rgba(255,243,214,.7)"; g.font = '800 38px "KR-U"'; g.fillText(s, 186, m + 2);
+      if (!x) { g.textAlign = "right"; g.font = '400 36px "KR-P"'; g.fillStyle = "rgba(255,243,214,.55)"; g.fillText("–", 894, m); return; }
+      g.fillStyle = "#0f3323"; g.font = '700 42px "KR-P"'; g.fillText(x.t || "", 300, m + 2);
+      if (x.p) { g.textAlign = "right"; g.font = '600 30px "KR-P"'; g.fillStyle = "#6a1424"; const ls = wrap2(g, x.p, 380); ls.forEach((l, j) => g.fillText(l, 894, m + (j - (ls.length - 1) / 2) * 34)); } });
   } else if (look === "b") {
     g.fillStyle = "#0b0b10"; g.fillRect(0, 0, W, H);
     g.filter = "blur(90px)"; g.fillStyle = "rgba(37,244,238,.28)"; g.beginPath(); g.arc(50, 430, 310, 0, 7); g.fill();
@@ -210,6 +227,13 @@ async function wpImage(d){
   const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
   toast("Bild gespeichert. Du findest es in deinen Downloads.");
 }
+/* Für Adventskalender-Türchen 18: eigener Plan dieser (oder nächster) Woche im Weihnachts-Look */
+window.krXmas = {
+  row: () => { const a = wpRow(thisMon()), b = wpRow(nextMon()); return a && wpDays(a).length ? a : b && wpDays(b).length ? b : null; },
+  paint: async c => { const r = window.krXmas.row(); if (!r) return false; await loadFonts(); drawPlan(c, { ...r, look: "x" }); return true; },
+  apply: async () => { const r = window.krXmas.row(); if (!r) return false; const row = { ...r, look: "x" }; if (!(await wpSave(row))) return false; await wpImage(row); L.render(true); return true; },
+  create: () => { wpOpen(thisMon()); if (KR.draft) KR.draft.look = "x"; }
+};
 function paintPreviews(){ const d = KR.draft; if (!d) return; loadFonts().then(() => document.querySelectorAll("[data-krprev]").forEach(c => drawPlan(c, { ...d, look: c.dataset.krprev }))); }
 
 /* ---------- Live-Check ---------- */

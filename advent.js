@@ -28,13 +28,13 @@ const D = {
   15:{ t:"ovl", src:"advent/schneefall-overlay.mp4", src2:"advent/schneefall-overlay-hoch.mp4", h:"Weihnachts-Overlay: Schneefall", p:"Für PC-Streamer: ein Schneefall-Loop auf Greenscreen, im Querformat (16:9) und im Hochformat (9:16), Full HD, 12 Sekunden. In OBS oder TikTok LIVE Studio als Medienquelle einfügen, Endlosschleife einschalten und das Grün per Chroma-Key ausblenden." },
   16:{ t:"stamp", ep:0, k:"x-flocke", h:"Stempel: Schneeflocke", p:"Neu in deinem Malwerkzeug. Du findest ihn beim Malen im Lounge-Chat und auf der Traumwand." },
   17:{ t:"tip", ep:0, h:"Hol Neue regelmäßig ab", p:"Viele kommen mitten ins Live. Sag immer wieder kurz in einem Satz, wer du bist und was gerade passiert. So bleiben Neue länger, statt verwirrt weiterzuwischen." },
-  18:{ t:"plan", h:"Dein Feiertags-Live-Plan", p:"Trag für jeden Wochentag ein, wann du live bist, und lade dir das Bild herunter. Perfekt für deine Story, damit deine Community weiß, wann sie dich findet." },
+  18:{ t:"plan", h:"Neues Design für deinen Wochenplan", p:"Dein Wochenplan von der Startseite bekommt einen Weihnachts-Look. Ein Tipp, und dein Plan ist im neuen Design gespeichert, perfekt für TikTok über die Feiertage. Den Look findest du ab jetzt auch beim Wochenplan unter „Look wählen“." },
   19:{ t:"stamp", ep:0, k:"x-komet", h:"Stempel: Stern mit Schweif", p:"Neu in deinem Malwerkzeug. Der Weihnachtsstern für deine Bilder." },
   20:{ t:"tt", ep:0, src:"frames/tiktok-winter.png", nm:"Eiskristall", h:"4. Advent: dein TikTok-Rahmen „Eiskristall“", p:"Zum vierten Advent gibt es einen winterlichen TikTok-Profilrahmen in Eisblau mit Schneeflocken. Lade ihn hier herunter, mit deinem Profilbild drin oder nur den Rahmen, und setz ihn auf TikTok als Profilbild ein. Noch vier Tage bis Weihnachten!" },
   21:{ t:"tip", ep:0, h:"Schneide ein Dankeschön-Video", p:"Schneide aus deinem Live ein kurzes Video: ein Dankeschön an deine Unterstützer oder die schönsten Highlights aus dem Stream. Das freut deine Community und bringt neue Leute in dein nächstes Live." },
   22:{ t:"quiz", h:"Mini-Quiz", q:"Du suchst einen Partner für ein Match. Wo findest du ihn am schnellsten?", a:["Irgendwen zufällig anschreiben","Gar nicht, Matches bringen nichts","In der Match-Börse hier in der App"], why:"In der Match-Börse findest du Creator aus der Agentur, die zur selben Zeit matchen wollen." },
   23:{ t:"profil", h:"Dein Profil als Bild", p:"Dein Profil als Bild: Rahmen, Stufe, Erfahrungspunkte und Abzeichen, genau auf deinem aktuellen Stand. Du darfst es gern auf TikTok posten. Bitte erwähne dabei die App nicht, also keine Werbung für die App." },
-  24:{ t:"frame", ep:0, k:"advent-santa", h:"Frohe Weihnachten! Dein Rahmen „Frohe Weihnachten“", p:"Danke, dass du dieses Jahr Teil der LIVEdream-Familie bist. Zu Heiligabend gibt es deinen zweiten Weihnachtsrahmen. Er bleibt dir für immer im Rucksack." }
+  24:{ t:"frame", ep:0, k:"advent-santa", h:"Frohe Weihnachten! Dein Rahmen „Frohe Weihnachten“", p:"Danke, dass du dieses Jahr Teil von LIVEdream bist. Zu Heiligabend gibt es deinen zweiten Weihnachtsrahmen. Er bleibt dir für immer im Rucksack." }
 };
 const QUIZ_OK = { 5:0, 22:2 };
 const SNOW_END = "2027-01-31";  /* Schnee bleibt bis Ende Januar (Zofy 1.12.) */
@@ -76,6 +76,8 @@ const openedCount = () => { let n=0; for (let d=1;d<=24;d++) if (isOpen(d)) n++;
 window.adventFrames = email => { const out=[]; for (const d of [6,24]){ const has=email===mine() && (preview() ? PV.has(d) : (S.xp||[]).some(x=>x.creator_email===email && x.kind==="advent" && x.ref===dayKey(d))); if (has) out.push({ k:D[d].k, from:`Adventskalender · ${d}. Dezember` }); } return out; };
 window.adventStamps = () => { const out=[]; for (const d of [9,14,16,19]) if (isOpen(d)) out.push(D[d].k); return out; };
 window.adventActive = active;
+/* Zofy 9.12.: Weihnachts-Look für den Wochenplan, sobald Türchen 18 offen ist (Leitung sieht ihn immer) */
+window.adventXmasLook = () => isOpen(18) || S.real?.role==="lead";
 
 /* ---------- kleine Bilder ---------- */
 const GOLD="#FFB017";
@@ -167,7 +169,7 @@ window.adventView = () => {
   return `<div class="hi"><span class="eyebrow">1. bis 24. Dezember</span><h1>Advents<em>kalender</em></h1></div>
   ${pv?`<div class="panel advpv"><b>Vorschau</b><small class="muted">${creator()?"In der Ansicht als Creator wird nichts gespeichert.":"So sehen die Creator den Kalender. Du kannst alle Türchen öffnen, es wird nichts gespeichert."}</small>
     ${S.real?.role==="lead"?`<div class="frbtns"><button class="chip" data-advdl="15">🎬 Overlay quer</button><button class="chip" data-advdl="15" data-advv="hoch">🎬 Overlay hoch</button></div>`:""}</div>`:""}
-  <p class="soft advintro">Jeden Tag ein Türchen. Dahinter: Live-Tipps, Mal-Stempel und Extras für die Lounge, Schnee in der App, Downloads wie Handy-Hintergrund und Live-Plan, zwei Weihnachts-Profilrahmen für deinen Rucksack und zwei TikTok-Profilrahmen. Jedes Türchen geht nur an seinem Tag auf, also schau jeden Tag rein!</p>
+  <p class="soft advintro">Jeden Tag ein Türchen. Dahinter: Live-Tipps, Mal-Stempel und Extras für die Lounge, Schnee in der App, Downloads wie Handy-Hintergrund, ein Weihnachts-Look für deinen Wochenplan, zwei Weihnachts-Profilrahmen für deinen Rucksack und zwei TikTok-Profilrahmen. Jedes Türchen geht nur an seinem Tag auf, also schau jeden Tag rein!</p>
   <div class="advwrap">${GARLAND}<div class="advgrid">${doors}</div></div>
   <p class="muted advfoot">${openedCount()} von 24 geöffnet</p>`;
 };
@@ -203,9 +205,9 @@ function contentSheet(d, pts, picked){
   } else if (x.t==="bubble"){
     body=`<div class="cm me deco-winter advbubprev"><div class="cmb"><p>So sieht deine Nachricht jetzt in der Lounge aus ✨</p></div></div><p class="soft">${esc(x.p)}</p>${window.chatReady?.()?`<button class="btn ghost" data-tab-adv="lounge">Zur Lounge</button>`:""}`;
   } else if (x.t==="plan"){
-    const v=storeGet(planKey())||[];
-    body=`<p class="soft">${esc(x.p)}</p><div class="advplan">${DAYS.map((n,i)=>`<label><b>${n}</b><input data-advplan="${i}" maxlength="24" placeholder="z. B. 19–21 Uhr oder frei" value="${esc(v[i]||"")}"></label>`).join("")}</div>
-      <button class="btn" data-advplanmk="1">${ic("i-share")} Bild erstellen und speichern</button>`;
+    const has=!!window.krXmas?.row();
+    body=`${has?`<canvas class="advwpx" width="540" height="960" id="advwpx"></canvas>`:""}<p class="soft">${esc(x.p)}</p>
+      ${has?`<button class="btn" data-advwpx="1">${ic("i-share")} Für meinen Wochenplan übernehmen</button>`:`<p class="muted">Du hast noch keinen Wochenplan. Leg ihn an, dann bekommst du ihn gleich im Weihnachts-Look.</p><button class="btn" data-advwpnew="1">${ic("i-cal")} Wochenplan anlegen</button>`}`;
   } else if (x.t==="profil"){
     body=`<div class="advprof" id="advprof"><p class="muted">Bild wird erstellt …</p></div><p class="soft">${esc(x.p)}</p><button class="btn" data-advprofdl="1">${ic("i-share")} Bild speichern</button>`;
   } else body=`<p class="soft">${esc(x.p)}</p>`;
@@ -215,6 +217,7 @@ function contentSheet(d, pts, picked){
   const share = canShare ? `<button class="btn ghost advshare" data-advshare="${d}"${shared?" disabled":""}>${ic("i-trophy")} ${shared?"Auf der Erfolge-Wand geteilt ✓":"Auf der Erfolge-Wand teilen"}</button>` : "";
   sheet(`<div class="stack advsheet"><span class="eyebrow">${d}. Dezember${SUN[d]?" · "+SUN[d]:""}</span><h2>${esc(x.h)}</h2>${ep}${body}${share}</div>`, true);
   if (x.t==="profil") profPreview();
+  if (x.t==="plan"){ const cv=document.getElementById("advwpx"); if (cv) window.krXmas?.paint(cv); }
 }
 
 /* ---------- Auf der Erfolge-Wand teilen: Bild (1080 px, festlich) + kurzer Text ---------- */
@@ -227,7 +230,7 @@ function shareText(d){
     : x.t==="quiz" ? (e!=null && e>=15 ? `die Quizfrage richtig beantwortet und ${e} Erfahrungspunkte` : `beim Mini-Quiz mitgemacht${ep}`)
     : x.t==="tip" ? `einen Live-Tipp${ep}`
     : x.t==="wall" ? "einen winterlichen Handy-Hintergrund" : x.t==="snow" ? "Schneefall für meine App ❄️" : x.t==="wish" ? "einen Wunschzettel für meine Live-Ziele"
-    : x.t==="ovl" ? "ein Schneefall-Overlay für meine Lives" : x.t==="bubble" ? "eine festliche Chatblase für die Lounge" : x.t==="plan" ? "meinen Feiertags-Live-Plan"
+    : x.t==="ovl" ? "ein Schneefall-Overlay für meine Lives" : x.t==="bubble" ? "eine festliche Chatblase für die Lounge" : x.t==="plan" ? "ein Weihnachts-Design für meinen Wochenplan"
     : x.t==="profil" ? "mein Profil als Bild" : (e>0?`${e} Erfahrungspunkte`:"eine Überraschung");
   return `🎄 Adventskalender, Türchen ${d}${SUN[d]?" ("+SUN[d]+")":""}: Ich habe ${what} bekommen!`;
 }
@@ -460,54 +463,74 @@ function fitText(g, t, w){ t=String(t); if (g.measureText(t).width<=w) return t;
 const symSrc = (id, col) => { const sy=document.getElementById(id); if (!sy) return null;
   return "data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${sy.getAttribute("viewBox")||"0 0 24 24"}" width="96" height="96" fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${sy.innerHTML}</svg>`); };
 function hexPath(g, cx, cy, r){ g.beginPath(); for (let k=0;k<6;k++){ const a=Math.PI/6+k*Math.PI/3; g[k?"lineTo":"moveTo"](cx+r*Math.cos(a), cy+r*Math.sin(a)); } g.closePath(); }
+/* Zofy 9.12.: große Rahmen (z. B. Silvester) dürfen Logo und Namen nicht verdecken, Fußzeile lesbar, Platz besser nutzen.
+   Layout "a" Kompakt (Logo oben), "b" Logo unten, "c" Infokarte. Inhalt wird senkrecht mittig gesetzt. */
+const PROF_LAYOUT = () => window.__PROF_LAYOUT || "a";
 async function profCanvas(noAva){
   await fontsReady();
-  const W=1080, H=1920, c=document.createElement("canvas"); c.width=W; c.height=H; const g=c.getContext("2d");
+  const W=1080, H=1920, c=document.createElement("canvas"); c.width=W; c.height=H; const g=c.getContext("2d"), LY=PROF_LAYOUT();
   const me=S.me||{}, em=me["em"+"ail"], xp=L.xpOf?.(em)||0, lv=L.levelOf?.(xp)||{ n:1, name:"", pct:0 }, [ca,cb]=L.lvColors?.(lv.i)||["#e6a8f7","#9b2fc9"];
   const bg=g.createLinearGradient(0,0,0,H); bg.addColorStop(0,"#1c0820"); bg.addColorStop(.55,"#2a0c30"); bg.addColorStop(1,"#0d0812"); g.fillStyle=bg; g.fillRect(0,0,W,H);
   [[W*.2,H*.22,"rgba(194,79,224,.30)"],[W*.85,H*.62,"rgba(214,64,159,.22)"]].forEach(([x,y,col])=>{ const r=g.createRadialGradient(x,y,10,x,y,W*.7); r.addColorStop(0,col); r.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle=r; g.fillRect(0,0,W,H); });
   snowDots(g, W, H, 70);
   g.strokeStyle="rgba(233,194,122,.6)"; g.lineWidth=5; g.strokeRect(30,30,W-60,H-60);
-  await drawLogo(g, W/2, 80, 170);
+  const fk=L.frameOf?.(em), F=fk&&window.FRAMES?.[fk];
+  const bs=(L.allBadges?.(em)||[]).filter(b=>b.on).slice(0,8), { name, h }=pubLabel(), hasH=h && name!=="@"+h;
+  /* Höhen der Blöcke: Rahmen (Dateirahmen ragen weit nach oben und zur Seite), Text, Abzeichen, Fußzeile */
+  const logoH = LY==="a" ? 120 : 0, gap=34, oy=F?.oy||0;
+  const textH = hasH ? 432 : 374;               /* Name, @, Stufe, EP, Balken, "noch … EP" */
+  const badH = 70 + (bs.length ? Math.ceil(bs.length/4)*165+30 : 70);
+  const footH = LY==="a" ? 50 : 180;
+  const cardPad = LY==="c" ? 50 : 0;
+  /* Rahmen so groß wie möglich, aber alles passt aufs Bild (oben/unten je 90 px Luft) */
+  const fixed = (logoH?logoH+gap:0) + gap + textH + badH + gap + footH + cardPad*2, ratio = F?.file ? 400/260 : 1.07;
+  const fd = Math.round(Math.min(F?.file ? 560 : 600, (H-180-fixed)/ratio)), sc=fd/260;
+  const fTop = F?.file ? -fd/2+(-120+oy)*sc : -fd/2-20, fBot = F?.file ? -fd/2+(280+oy)*sc : fd/2+20;
+  const total = fixed + (fBot-fTop);
+  let y = Math.max(70, (H-total)/2);
+  if (logoH){ await drawLogo(g, W/2, y, logoH); y+=logoH+gap; }
+  const cx=W/2, cy=y-fTop, R=fd*.53, ar=fk?fd*.3:R-40; y=cy+fBot+gap;
   /* Profilbild mit Fortschrittsring und Rahmen */
-  const cx=W/2, cy=610, R=320, fk=L.frameOf?.(em), F=fk&&window.FRAMES?.[fk];
   g.lineWidth=18; g.strokeStyle="rgba(255,255,255,.1)"; g.beginPath(); g.arc(cx,cy,R,0,2*Math.PI); g.stroke();
   const lg=g.createLinearGradient(cx-R,cy-R,cx+R,cy+R); lg.addColorStop(0,ca); lg.addColorStop(1,cb);
   if (lv.pct>0){ g.strokeStyle=lg; g.lineCap="round"; g.shadowColor=ca; g.shadowBlur=24; g.beginPath(); g.arc(cx,cy,R,-Math.PI/2,-Math.PI/2+2*Math.PI*lv.pct/100); g.stroke(); g.shadowBlur=0; }
-  const fd=600, ar=fk?fd*.3:R-40;
   g.save(); g.beginPath(); g.arc(cx,cy,ar,0,2*Math.PI); g.clip();
   const ag=g.createLinearGradient(cx-ar,cy-ar,cx+ar,cy+ar); ag.addColorStop(0,"#9b2fc9"); ag.addColorStop(1,"#d6409f"); g.fillStyle=ag; g.fillRect(cx-ar,cy-ar,2*ar,2*ar);
   const src=!noAva && (String(L.avaInner?.(me)||"").match(/src="([^"]+)"/)||[])[1];
   let drawn=false;
   if (src){ try { const im=await loadImg(src.replace(/&amp;/g,"&"), true), s=Math.min(im.naturalWidth,im.naturalHeight); g.drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,cx-ar,cy-ar,2*ar,2*ar); drawn=true; } catch {} }
-  if (!drawn){ g.fillStyle="#fff"; g.textAlign="center"; g.font=`800 ${Math.round(ar*.8)}px "Unbounded", Arial, sans-serif`; g.fillText(String(pubLabel().name).replace(/^@/,"").charAt(0).toUpperCase(), cx, cy+ar*.28); }
+  if (!drawn){ g.fillStyle="#fff"; g.textAlign="center"; g.font=`800 ${Math.round(ar*.8)}px "Unbounded", Arial, sans-serif`; g.fillText(String(name).replace(/^@/,"").charAt(0).toUpperCase(), cx, cy+ar*.28); }
   g.restore();
   if (F){ try {
-    if (F.file){ const im=await loadImg(`frames/${fk}.webp`), s=fd/260; g.drawImage(im, cx-fd/2+(-100+30)*s, cy-fd/2+(-150+(F.oy||0)+30)*s, 400*s, 400*s); }
+    if (F.file){ const im=await loadImg(`frames/${fk}.webp`); g.drawImage(im, cx-fd/2+(-100+30)*sc, cy-fd/2+(-150+oy+30)*sc, 400*sc, 400*sc); }
     else { const su=URL.createObjectURL(new Blob([window.frameSvg(fk, fd, true)],{ type:"image/svg+xml" })); try { g.drawImage(await loadImg(su), cx-fd/2, cy-fd/2, fd, fd); } finally { URL.revokeObjectURL(su); } }
   } catch(e){ console.warn(e); } }
   /* Stufenzahl */
-  g.fillStyle=lg; g.beginPath(); g.arc(cx+R*.72, cy+R*.72, 56, 0, 2*Math.PI); g.fill();
-  g.fillStyle="#1c0820"; g.textAlign="center"; g.font='800 56px "Unbounded", Arial, sans-serif'; g.fillText(String(lv.n), cx+R*.72, cy+R*.72+20);
+  const sx=cx+R*.72, sy=cy+R*.72; g.fillStyle=lg; g.beginPath(); g.arc(sx, sy, 50, 0, 2*Math.PI); g.fill(); g.lineWidth=5; g.strokeStyle="#1c0820"; g.stroke();
+  g.fillStyle="#1c0820"; g.textAlign="center"; g.font='800 50px "Unbounded", Arial, sans-serif'; g.fillText(String(lv.n), sx, sy+18);
+  /* Infokarte (Layout c) */
+  if (LY==="c"){ const ch=textH+badH+gap+footH+cardPad*2-70; g.save(); g.shadowColor="rgba(155,47,201,.45)"; g.shadowBlur=40; rr(g,90,y,W-180,ch,40); g.fillStyle="rgba(20,8,26,.82)"; g.fill(); g.restore();
+    rr(g,90,y,W-180,ch,40); g.strokeStyle="rgba(233,194,122,.55)"; g.lineWidth=2.5; g.stroke(); y+=cardPad; }
   /* Name, Stufe, EP */
-  const { name, h }=pubLabel();
-  g.fillStyle="#fff"; g.font='800 70px "Unbounded", Arial, sans-serif'; g.fillText(fitText(g, name, W-200), W/2, 1020);
-  if (h && name!=="@"+h){ g.fillStyle="rgba(255,255,255,.7)"; g.font='500 40px "Poppins", Arial, sans-serif'; g.fillText("@"+h, W/2, 1075); }
-  g.fillStyle="#FFB017"; g.font='700 50px "Unbounded", Arial, sans-serif'; g.fillText(`Stufe ${lv.n} · ${lv.name}`, W/2, 1160);
-  g.fillStyle="#fff"; g.font='600 44px "Poppins", Arial, sans-serif'; g.fillText(`${Number(xp).toLocaleString("de-DE")} Erfahrungspunkte`, W/2, 1225);
-  const bw=720, bx=(W-bw)/2; g.fillStyle="rgba(255,255,255,.12)"; rr(g,bx,1255,bw,22,11); g.fill();
-  if (lv.pct>0){ g.fillStyle=lg; rr(g,bx,1255,Math.max(22,bw*lv.pct/100),22,11); g.fill(); }
-  if (lv.next){ g.fillStyle="rgba(255,255,255,.65)"; g.font='400 32px "Poppins", Arial, sans-serif'; g.fillText(`noch ${Number(lv.next-xp).toLocaleString("de-DE")} EP bis ${lv.nextName}`, W/2, 1322); }
+  y+=60; g.fillStyle="#fff"; g.font='800 68px "Unbounded", Arial, sans-serif'; g.fillText(fitText(g, name, W-240), W/2, y);
+  if (hasH){ y+=58; g.fillStyle="rgba(255,255,255,.7)"; g.font='500 40px "Poppins", Arial, sans-serif'; g.fillText("@"+h, W/2, y); }
+  y+=90; g.fillStyle="#FFB017"; g.font='700 50px "Unbounded", Arial, sans-serif'; g.fillText(`Stufe ${lv.n} · ${lv.name}`, W/2, y);
+  y+=66; g.fillStyle="#fff"; g.font='600 44px "Poppins", Arial, sans-serif'; g.fillText(`${Number(xp).toLocaleString("de-DE")} Erfahrungspunkte`, W/2, y);
+  y+=32; const bw=720, bx=(W-bw)/2; g.fillStyle="rgba(255,255,255,.12)"; rr(g,bx,y,bw,22,11); g.fill();
+  if (lv.pct>0){ g.fillStyle=lg; rr(g,bx,y,Math.max(22,bw*lv.pct/100),22,11); g.fill(); }
+  y+=68; if (lv.next){ g.fillStyle="rgba(255,255,255,.65)"; g.font='400 32px "Poppins", Arial, sans-serif'; g.fillText(`noch ${Number(lv.next-xp).toLocaleString("de-DE")} EP bis ${lv.nextName}`, W/2, y); }
   /* Abzeichen */
-  const bs=(L.allBadges?.(em)||[]).filter(b=>b.on).slice(0,8);
-  g.fillStyle="#f3d48e"; g.font='700 36px "Unbounded", Arial, sans-serif'; g.fillText(bs.length?`ABZEICHEN · ${bs.length}`:"ABZEICHEN", W/2, 1405);
-  if (!bs.length){ g.fillStyle="rgba(255,255,255,.6)"; g.font='400 34px "Poppins", Arial, sans-serif'; g.fillText("Die ersten kommen bestimmt bald!", W/2, 1475); }
-  for (let i=0;i<bs.length;i++){ const row=Math.floor(i/4), inRow=Math.min(4, bs.length-row*4), col=i%4, step=220, x0=W/2-(inRow-1)*step/2, x=x0+col*step, y=1495+row*165;
-    hexPath(g,x,y,58); g.fillStyle="rgba(155,47,201,.35)"; g.fill(); g.lineWidth=4; g.strokeStyle=bs[i].p?"#ffd76a":"#e6a8f7"; g.stroke();
-    const s=symSrc(bs[i].ic, bs[i].p?"#ffd76a":"#f1d6fb"); if (s){ try { g.drawImage(await loadImg(s), x-32, y-32, 64, 64); } catch {} }
-    g.fillStyle="#fff"; g.font='500 24px "Poppins", Arial, sans-serif'; g.fillText(fitText(g, bs[i].t, 200), x, y+92); }
-  g.fillStyle="rgba(243,212,142,.85)"; g.font='600 30px "Poppins", Arial, sans-serif';
-  g.fillText(`LIVEdream Agency · Stand ${new Date().toLocaleDateString("de-DE")}`, W/2, H-80);
+  y+=70; g.fillStyle="#f3d48e"; g.font='700 36px "Unbounded", Arial, sans-serif'; g.fillText(bs.length?`ABZEICHEN · ${bs.length}`:"ABZEICHEN", W/2, y);
+  if (!bs.length){ g.fillStyle="rgba(255,255,255,.6)"; g.font='400 34px "Poppins", Arial, sans-serif'; g.fillText("Die ersten kommen bestimmt bald!", W/2, y+65); y+=70; }
+  for (let i=0;i<bs.length;i++){ const row=Math.floor(i/4), inRow=Math.min(4, bs.length-row*4), col=i%4, step=220, x0=W/2-(inRow-1)*step/2, x=x0+col*step, by=y+90+row*165;
+    hexPath(g,x,by,58); g.fillStyle="rgba(155,47,201,.35)"; g.fill(); g.lineWidth=4; g.strokeStyle=bs[i].p?"#ffd76a":"#e6a8f7"; g.stroke();
+    const s=symSrc(bs[i].ic, bs[i].p?"#ffd76a":"#f1d6fb"); if (s){ try { g.drawImage(await loadImg(s), x-32, by-32, 64, 64); } catch {} }
+    g.fillStyle="#fff"; g.font='500 24px "Poppins", Arial, sans-serif'; g.fillText(fitText(g, bs[i].t, 200), x, by+92); }
+  if (bs.length) y+=Math.ceil(bs.length/4)*165+30;
+  /* Fußzeile direkt unter dem Inhalt */
+  y+=gap+20; const stand=`Stand ${new Date().toLocaleDateString("de-DE")}`;
+  if (LY==="a"){ g.fillStyle="rgba(243,212,142,.9)"; g.font='600 32px "Poppins", Arial, sans-serif'; g.fillText(`LIVEdream Agency · ${stand}`, W/2, y+10); }
+  else { await drawLogo(g, W/2, y-20, 110); g.fillStyle="rgba(243,212,142,.9)"; g.font='600 30px "Poppins", Arial, sans-serif'; g.fillText(stand, W/2, y+130); }
   try { c.toDataURL(); } catch { return profCanvas(true); }  /* Profilbild ohne Freigabe: lieber ohne Foto als kaputt */
   return c;
 }
@@ -543,7 +566,7 @@ async function ttRender(d, file){
 document.addEventListener("change", e => { if (e.target.id==="advtt-file" && e.target.files?.[0]) ttRender(+e.target.dataset.advd, e.target.files[0]); });
 
 document.addEventListener("click", e => {
-  const t=e.target.closest("[data-adv],[data-advans],[data-advwear],[data-tab-adv],[data-advtt],[data-advnudge],[data-advclose],[data-advshare],[data-advcopy],[data-advwa],[data-advdl],[data-advsnowtest],[data-advsnow],[data-advwish],[data-advwishsave],[data-advwishdel],[data-advplanmk],[data-advprofdl]"); if (!t) return;
+  const t=e.target.closest("[data-adv],[data-advans],[data-advwear],[data-tab-adv],[data-advtt],[data-advnudge],[data-advclose],[data-advshare],[data-advcopy],[data-advwa],[data-advdl],[data-advsnowtest],[data-advsnow],[data-advwish],[data-advwishsave],[data-advwishdel],[data-advplanmk],[data-advprofdl],[data-advwpx],[data-advwpnew]"); if (!t) return;
   if (t.dataset.advdl){ dlStatic(+t.dataset.advdl, t.dataset.advv==="vid" ? "vid" : t.dataset.advv==="hoch"); return; }
   if (t.dataset.advsnowtest){ storeSet("ldb-snow-test", leadTest()?null:1); snowSync(); if (t.closest("#sheet")) t.outerHTML=window.adventSnowBtn(); else L.render(true); toast(leadTest()?"Es schneit! ❄️ (nur bei dir)":"Schneefall aus."); return; }
   if (t.dataset.advsnow){ if (isLeadReal()) storeSet("ldb-snow-test", leadTest()?null:1); else storeGet(snowKey()) ? storeSet(snowKey(), null) : storeSet(snowKey(), 1); snowSync(); const off=snowOff();
@@ -552,6 +575,8 @@ document.addEventListener("click", e => {
   if (t.dataset.advwishdel){ wishSave(true); return; }
   if (t.dataset.advwish){ if (!WL.list) loadWishes(); if (!t.closest(".advwishes")){ closeSheet(); S.tab="lounge"; L.render(); } setTimeout(wishSheet, t.closest(".advwishes")?0:400); return; }
   if (t.dataset.advplanmk){ planMake(); return; }
+  if (t.dataset.advwpx){ if (preview()) return toast("In der Vorschau wird nichts gespeichert."); t.disabled=true; window.krXmas?.apply().then(ok=>{ if (ok){ closeSheet(); toast("Dein Wochenplan hat jetzt den Weihnachts-Look. 🎄"); } else t.disabled=false; }); return; }
+  if (t.dataset.advwpnew){ closeSheet(); window.krXmas?.create(); return; }
   if (t.dataset.advprofdl){ profSave(); return; }
   if (t.dataset.adv){ openDoor(+t.dataset.adv); return; }
   if (t.dataset.advans!=null){ claim(+t.dataset.advd, +t.dataset.advans); return; }
