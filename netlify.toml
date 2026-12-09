@@ -35,3 +35,9 @@
   for = "/vendor/*"
   [headers.values]
     Cache-Control = "public, max-age=604800"
+# pdf.js (Betrachter „nur ansehen“) wird als Modul geladen
+[[headers]]
+  for = "/vendor/pdfjs/*.mjs"
+  [headers.values]
+    Content-Type = "text/javascript; charset=utf-8"
+    Cache-Control = "public, max-age=604800"
