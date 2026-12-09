@@ -41,6 +41,7 @@ const db = {
     {id:"e0", title:"Begrüßung zum Bootcamp", note:"So läuft das Bootcamp", path:"demo-0.mp4", audience:"bootcamp", kind:"extra"},
     {id:"e1", title:"Richtlinien & Tabus", note:"Was im Live erlaubt ist", path:"demo-1.pdf", audience:"all", category:"Infos", kind:"extra"},
     {id:"e2", title:"Geschenke mit Extra-Wirkung", note:"Beschützer, Superfan, Schatzkiste", path:"demo-2.pdf", audience:"all", category:"Infos", kind:"extra"},
+    {id:"e9", title:"Neue Geschenke im Dezember", note:"Fotos zum Durchblättern", path:"demo-foto-4.png", images:["demo-foto-4.png","demo-foto-5.png","demo-foto-6.png","demo-foto-7.png"], audience:"all", category:"Infos", kind:"extra"},
     {id:"e3", title:"Schulung Videoproduktion", note:"Aufzeichnung der Agentur-Schulung", path:"demo-3.mp4", audience:"all", category:"Schulungen", kind:"extra"},
     {id:"e4", title:"Leitfaden für Manager", path:"demo-4.pdf", audience:"team", category:"Team", kind:"extra"},
     {id:"e5", title:"Untertitel erstellen", path:"demo-5.mp4", audience:"bootcamp", area:2, kind:"extra"},
@@ -80,7 +81,7 @@ const db = {
   ],
   quiz_results: [{creator_email:"c1@demo", quiz:"streamer", result:"gastgeber"},{creator_email:"c1@demo", quiz:"nische", result:"alltag"},{creator_email:"c2@demo", quiz:"streamer", result:"gamer"}],
   calendar: [
-    {id:"k1", audience:"all", kind:"tiktok", title:"Winter-Glow Challenge", starts:dd(-3), ends:dd(10), body:"Geh in der Zeit mindestens 5x live und sammle Winter-Geschenke.\nDie Top 50 bekommen ein Profil-Abzeichen und Extra-Reichweite.", link:"https://www.tiktok.com"},
+    {id:"k1", audience:"all", kind:"tiktok", title:"Winter-Glow Challenge", image:"demo-foto-1.png", images:["demo-foto-1.png","demo-foto-2.png","demo-foto-3.png"], starts:dd(-3), ends:dd(10), body:"Geh in der Zeit mindestens 5x live und sammle Winter-Geschenke.\nDie Top 50 bekommen ein Profil-Abzeichen und Extra-Reichweite.", link:"https://www.tiktok.com"},
     {id:"k2", audience:"all", kind:"livedream", title:"LIVEdream Adventskalender", starts:dd(4), ends:dd(27), body:"Jeden Tag ein Türchen im Live öffnen. Wer an 10 Tagen dabei ist, bekommt einen Platz im Agentur-Special."},
     {id:"k3", audience:"all", kind:"tiktok", title:"Duett-Battle-Woche", starts:dd(12), ends:dd(18), body:"Matches mit Creatorn aus anderen Agenturen. Gewinner bekommen ein Banner auf der LIVE-Startseite."},
     {id:"k5", audience:"all", kind:"termin", title:"Creator-Meeting: Dezember-Planung", starts:dd(1), ends:dd(1), at_time:"19:00", body:"Wir besprechen die Aktionen im Dezember. Link kommt per WhatsApp.", link:""},
@@ -237,13 +238,19 @@ function top5(){
   return Object.keys(tot).filter(e=>tot[e]>0).sort((a,b)=>tot[b]-tot[a]||last[a]-last[b]).slice(0,5)
     .map((e,i)=>({ place:i+1, handle:db.members.find(m=>m.email===e)?.handle }));
 }
+/* Demo-Fotos für „mehrere Fotos“ (Kampagne, Akademie): echtes PNG, damit der Betrachter sie zeichnen kann */
+const DFOTO_C = {};
+const DFOTO = x => DFOTO_C[x] || (DFOTO_C[x] = (() => { const n = +(x.match(/(\d+)/)||[0,1])[1], c = document.createElement("canvas"); c.width = 900; c.height = 1200; const g = c.getContext("2d");
+  const cs = [["#3a1250","#c24fe0"],["#14061a","#c9a45c"],["#2a0f36","#d6409f"],["#0e0512","#7b2fc9"]][n % 4], gr = g.createLinearGradient(0,0,900,1200); gr.addColorStop(0, cs[0]); gr.addColorStop(1, cs[1]);
+  g.fillStyle = gr; g.fillRect(0,0,900,1200); g.fillStyle = "rgba(255,255,255,.9)"; g.font = "700 90px sans-serif"; g.textAlign = "center"; g.fillText("Foto " + n, 450, 560);
+  g.font = "40px sans-serif"; g.fillText("Beispiel aus der Demo", 450, 640); return c.toDataURL("image/png"); })());
 const TTCOVER = x => "data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 160"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${["#d6409f","#7b2fc9","#c24fe0"][+x.slice(-1)%3]}"/><stop offset="1" stop-color="#14061a"/></linearGradient></defs><rect width="90" height="160" fill="url(#g)"/><circle cx="45" cy="62" r="20" fill="#fff" fill-opacity=".25"/><rect x="18" y="104" width="54" height="7" rx="3" fill="#fff" fill-opacity=".8"/><rect x="26" y="116" width="38" height="5" rx="2" fill="#fff" fill-opacity=".5"/></svg>`);
 window.supabase = { createClient(){ return {
   auth:{ onAuthStateChange(){}, getSession:async()=>({ data:{ session:{ user:{ email:"demo@demo" } } } }), signOut:async()=>{ location.reload(); return {}; } },
   from:q,
   storage:{ from(){ return {
     upload:async()=>({ error:{ message:"In der Demo wird nichts hochgeladen." } }), remove:async()=>({}),
-    createSignedUrls:async p=>({ data:p.map(x=>({ path:x, signedUrl:/^demo-(tt|w)/.test(x)?TTCOVER(x):/^demo-av/.test(x)?"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23"+["f7b2d9","ffd27a","9fd0ff","b6f0c2","ffb3a1","d9b8ff","ffe08a","a8e6ff"][[...x].reduce((a,c)=>a+c.charCodeAt(0),0)%8]+"'/%3E%3Cstop offset='1' stop-color='%236a2a9a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' fill='url(%23g)'/%3E%3Ccircle cx='50' cy='40' r='18' fill='%23fff' fill-opacity='.85'/%3E%3Cpath d='M18 100c4-22 18-32 32-32s28 10 32 32z' fill='%23fff' fill-opacity='.85'/%3E%3C/svg%3E":null })) }), createSignedUrl:async p=>({ data:/\.pdf$/i.test(p||"")?{ signedUrl:"demo-dateien/beispiel.pdf" }:null })
+    createSignedUrls:async p=>({ data:p.map(x=>({ path:x, signedUrl:/^demo-foto/.test(x)?DFOTO(x):/^demo-(tt|w)/.test(x)?TTCOVER(x):/^demo-av/.test(x)?"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23"+["f7b2d9","ffd27a","9fd0ff","b6f0c2","ffb3a1","d9b8ff","ffe08a","a8e6ff"][[...x].reduce((a,c)=>a+c.charCodeAt(0),0)%8]+"'/%3E%3Cstop offset='1' stop-color='%236a2a9a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' fill='url(%23g)'/%3E%3Ccircle cx='50' cy='40' r='18' fill='%23fff' fill-opacity='.85'/%3E%3Cpath d='M18 100c4-22 18-32 32-32s28 10 32 32z' fill='%23fff' fill-opacity='.85'/%3E%3C/svg%3E":null })) }), createSignedUrl:async p=>({ data:/\.pdf$/i.test(p||"")?{ signedUrl:"demo-dateien/beispiel.pdf" }:/^demo-foto/.test(p||"")?{ signedUrl:DFOTO(p) }:null })
   }; } },
   rpc:async(n,a)=>{
     if (n==="answer_talk"){ const t=(db.talks||[]).find(x=>x.id===a.tid); if (t&&t.status==="offen") t.status=a.ok?"ok":"nein"; return { data:"ok", error:null }; }

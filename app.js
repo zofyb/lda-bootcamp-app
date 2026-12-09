@@ -422,6 +422,8 @@ async function refreshNow(){
   S.noUpd14=!!(av.error||ao.error||bk.error); S.av=av.data||[]; S.avOff=ao.data||[]; S.bk=bk.data||[];
   if (!S.noUpd14 && S.real?.role==="creator"){ const bz=await sb.rpc("busy_times"); S.busy=new Set(Array.isArray(bz.data)?bz.data.map(x=>+new Date(x)):[]); }
   const cl=await sb.from("calendar").select("*").order("starts"); S.noUpd7=!!cl.error; S.cal=cl.data||[];
+  /* update-62 (mehrere Fotos bei Kampagnen + Akademie-Inhalten): nur die Leitung prüft einmal, ob die Spalten da sind */
+  if (S.real?.role==="lead" && S.noUpd62===undefined){ const [c62,e62]=await Promise.all([ sb.from("calendar").select("images").limit(1), sb.from("extras").select("images").limit(1) ]); S.noUpd62=!!(c62.error||e62.error); }
   if (!S.noUpd7 && S.real?.role==="lead"){ const tk=await sb.from("tasks").select("*").order("created_at"); S.tasks=tk.data||[]; }
   await window.loungeLoad?.().catch(console.warn);
   await window.krLoad?.().catch(console.warn); await window.wfLoad?.().catch(console.warn); await window.btLoad?.().catch(console.warn); await window.fvLoad?.().catch(console.warn);
@@ -1022,6 +1024,8 @@ function akSeen(id){
 function extraCard(x, seen){
   const yt=ytId(x.link);
   if (yt) return `<button class="doc ytdoc" data-yt="${esc(yt)}" data-ytx="${esc(x.id)}"><span class="paper vid yt"><img src="https://i.ytimg.com/vi/${esc(yt)}/mqdefault.jpg" alt="" loading="lazy">${ic("i-play")}</span><span><b>${esc(x.title)}${seen && !seen.includes(x.id)?' <span class="tag gold">Neu</span>':""}</b><small class="muted">Video${x.path && x.path!=="youtube"?" + Präsentation":""}${x.note?" · "+esc(x.note):""}</small></span></button>`;
+  const ims=list(x.images).filter(Boolean);
+  if (ims.length>1) return `<button type="button" class="doc" data-viewset="${esc(ims.join("\n"))}" data-vi="0" data-vt="${esc(x.title)}" data-extra="${esc(x.id)}"><span class="paper pics"><img class="vth" data-cimg="${esc(ims[0])}" alt=""></span><span><b>${esc(x.title)}${seen && !seen.includes(x.id)?' <span class="tag gold">Neu</span>':""}</b><small class="muted">${ims.length} Fotos · ansehen${x.note?" · "+esc(x.note):""}</small></span></button>`;
   return `<button type="button" class="doc" data-view="${esc(x.path)}" data-vt="${esc(x.title)}" data-extra="${esc(x.id)}"><span class="paper ${isVid(x.path)?"vid":""}">${isVid(x.path)?`<img class="vth" data-vposter="${esc(x.path)}" alt="">`:""}</span><span><b>${esc(x.title)}${seen && !seen.includes(x.id)?' <span class="tag gold">Neu</span>':""}</b><small class="muted">${fileKind(x.path)} · ansehen${x.note?" · "+esc(x.note):""}</small></span></button>`;
 }
 function extrasBlock(e){
@@ -1450,7 +1454,7 @@ function academyView(){
     <label class="f" for="ak-level">Freischaltung (Overlay, Animation …)<select id="ak-level"><option value="">Nein, normaler Inhalt</option>${LEVELS.slice(1).map(([,n],i)=>`<option value="${i+2}">Ab Stufe ${i+2} · ${n}</option>`).join("")}</select></label>
     <label class="f" for="ak-dev">Nur bei Freischaltung: für wen?<select id="ak-dev"><option value="">Für alle</option><option value="pc">Nur PC-Streamer (Animation)</option><option value="handy">Nur Handy-Streamer (Foto)</option></select></label></div>
     <label class="f" for="ak-yt">YouTube-Link (optional, Video auf „Nicht gelistet“ stellen)<input id="ak-yt" type="url" placeholder="https://youtu.be/…"></label>
-    <label class="f" for="ak-file">Datei, z. B. Präsentation als PDF (max. 50 MB, optional, wenn ein YouTube-Link da ist)<input id="ak-file" type="file"></label>
+    <label class="f" for="ak-file">Datei, z. B. Präsentation als PDF (max. 50 MB, optional, wenn ein YouTube-Link da ist). Mehrere Fotos auf einmal = ein Inhalt zum Durchblättern<input id="ak-file" type="file" multiple></label>
     <button class="btn small" id="ak-add">Hinzufügen</button></div>`;
   const cats=Object.keys(groups).sort((a,b)=>a.localeCompare(b));
   if (!cats.length) h += `<div class="panel"><p class="muted">Hier kommen bald Schulungen und Infos rein.</p></div>`;
@@ -3917,9 +3921,18 @@ function calGrid(items){
   }
   return h + `</div>`;
 }
+/* Alle Fotos einer Kampagne (update-62: Spalte images; altes Einzelbild image bleibt als erstes/Vorschau, auch der Lark-Bot setzt nur image) */
+const calImgs = c => { const xs=list(c?.images).filter(Boolean); if (c?.image && !xs.includes(c.image)) xs.unshift(c.image); return xs; };
+/* Fotostreifen für Pop-ups: großes erstes Foto, darunter die weiteren; Tippen öffnet den Betrachter zum Blättern (nur ansehen) */
+function galleryHtml(paths, title){
+  if (!paths.length) return "";
+  const all=paths.join("\n");
+  return `<div class="calgal">${paths.map((p,i)=>`<button type="button" data-viewset="${esc(all)}" data-vi="${i}" data-vt="${esc(title)}" aria-label="Foto ${i+1} von ${paths.length} ansehen"><img data-cimg="${esc(p)}" alt="">${i===0&&paths.length>1?`<span class="more">${paths.length} Fotos</span>`:""}</button>`).join("")}</div>`;
+}
 function calCard(c){
-  return `<button class="doc calitem" data-cal="${esc(c.id)}">${c.image?`<img class="thumb" data-cimg="${esc(c.image)}" alt="">`:`<span class="thumb k-${c.kind}"></span>`}
-    <span><b>${esc(c.title)}</b><small class="muted">${KIND[c.kind]||""} · ${esc(fmtRange(c))}${c.at_time?" · "+esc(c.at_time):""}</small></span></button>`;
+  const im=calImgs(c);
+  return `<button class="doc calitem" data-cal="${esc(c.id)}">${im[0]?`<img class="thumb" data-cimg="${esc(im[0])}" alt="">`:`<span class="thumb k-${c.kind}"></span>`}
+    <span><b>${esc(c.title)}</b><small class="muted">${KIND[c.kind]||""} · ${esc(fmtRange(c))}${c.at_time?" · "+esc(c.at_time):""}${im.length>1?` · ${im.length} Fotos`:""}</small></span></button>`;
 }
 function calLists(items){
   const t=isoDay(new Date()), now=items.filter(c=>c.starts<=t && c.ends>=t), soon=items.filter(c=>c.starts>t).sort((a,b)=>a.starts.localeCompare(b.starts)), past=items.filter(c=>c.ends<t).sort((a,b)=>b.ends.localeCompare(a.ends));
@@ -3941,7 +3954,10 @@ function calForm(scope){
     ${true?`<label class="f" for="cf-time">Uhrzeit (optional)<input id="cf-time" type="text" placeholder="z. B. 14:00" value="${esc(d.at_time||"")}"></label>`:""}
     <label class="f" for="cf-link">Link (optional)<input id="cf-link" type="url" value="${esc(d.link||"")}"></label></div>
     <label class="f" for="cf-body">Infos${termin?"":" für die Creator"}<textarea id="cf-body" maxlength="8000">${esc(d.body||"")}</textarea></label>
-    <label class="f" for="cf-img">Bild (optional)${e?.image?" · ein Bild ist schon da":""}<input id="cf-img" type="file" accept="image/*"></label>
+    ${(()=>{ const keep=e?(S.calKeep?.id===e.id?S.calKeep.list:calImgs(e)):[];
+      return keep.length?`<div class="stack" style="gap:6px"><small class="muted">Fotos dieser Kampagne (× nimmt eins raus, wird beim Speichern übernommen)</small><div class="imgedit" id="cf-keep">${keep.map((p,i)=>`<span data-kp="${esc(p)}"><img data-cimg="${esc(p)}" alt="">${i===0?"<em>Vorschau</em>":""}<button type="button" data-cfimgx="${esc(p)}" aria-label="Foto entfernen">×</button></span>`).join("")}</div></div>`:""; })()}
+    <label class="f" for="cf-img">${e&&calImgs(e).length?"Weitere Fotos hinzufügen (optional)":"Fotos (optional, du kannst mehrere auswählen)"}<input id="cf-img" type="file" accept="image/*" multiple></label>
+    ${S.noUpd62&&!termin?`<p class="muted" style="margin:0;font-size:12.5px">Mehrere Fotos pro Kampagne gehen, sobald update-62 in Supabase gelaufen ist. Bis dahin wird nur ein Foto gespeichert.</p>`:""}
     <input type="hidden" id="cf-aud" value="${termin?(e?.audience||"lead"):"all"}">
     ${termin?`<label class="qopt" style="font-size:13px;color:var(--soft)"><input type="checkbox" id="cf-public" ${(e?.audience||"lead")==="all"?"checked":""}> Auch für alle Creator im Kalender zeigen</label>`:""}
     <div class="actions">${e&&isDraft(e)?`<button class="btn small gold" id="cf-saveok">Speichern + freigeben</button>`:""}<button class="btn small ${e&&isDraft(e)?"ghost":"gold"}" id="cf-save">Speichern</button><button class="btn small ghost" id="cf-cancel">Abbrechen</button>
@@ -3962,7 +3978,7 @@ function openCal(id){
   const c=S.cal.find(x=>String(x.id)===String(id)) || appCals().find(x=>x.id===id); if (!c) return;
   if (c.audience==="all" && !isDraft(c) && !c.app) award("camp", String(c.id)).then(n=>{ if(n) render(true); });
   const lead=S.me.role==="lead" && !S.viewAs && !c.app;
-  sheet(`${c.image?`<a data-chref="${esc(c.image)}" target="_blank" rel="noopener"><img class="calimg" data-cimg="${esc(c.image)}" alt=""></a>`:""}
+  sheet(`${galleryHtml(calImgs(c), c.title)}
     <div class="sh"><span class="eyebrow">${KIND[c.kind]||""}${c.audience==="lead"?" · nur Führung":""}${isDraft(c)?" · Entwurf aus Lark":""}</span><h2>${esc(c.title)}</h2></div>
     <p class="caldates">📅 ${esc(fmtRange(c))}${c.at_time?` · ${esc(c.at_time)}`:""}</p>
     ${c.body?`<div class="legaltext">${linkify(c.body)}</div>`:""}
@@ -3970,6 +3986,7 @@ function openCal(id){
     ${c.go?`<button class="btn gold" data-tab="${esc(c.go[1])}" data-calgo="1">${esc(c.go[0])}</button>`:""}
     ${lead&&isDraft(c)?`<button class="btn small gold" data-calok="${esc(c.id)}">Freigeben</button>`:""}
     ${lead?`<button class="btn small ghost" data-caledit="${esc(c.id)}">Bearbeiten</button>`:""}`);
+  hydrate().catch(console.error);
 }
 /* Knopf in einem App-Eintrag (z. B. „Zur Startseite“): Fenster schließen, der Tab-Wechsel läuft wie gewohnt über data-tab */
 document.addEventListener("click", e=>{ if (e.target.closest("[data-calgo]")) closeSheet(); }, true);
@@ -4001,28 +4018,41 @@ function calRead(){
     audience: $("#cf-public") ? ($("#cf-public").checked?"all":"lead") : g("cf-aud") };
 }
 async function calSave(approve){
-  const row=calRead(), f=$("#cf-img")?.files?.[0]; if (approve) row.status="live";
+  const row=calRead(), fs=[...($("#cf-img")?.files||[])]; if (approve) row.status="live";
+  const ed=S.calEdit && S.cal.find(c=>c.id===S.calEdit), keep=ed?(S.calKeep?.id===ed.id?S.calKeep.list:calImgs(ed)):[];
   if (!row.title) return toast("Bitte einen Titel eingeben.");
   if (!row.starts) return toast("Bitte das Startdatum eintragen.");
   if (row.ends<row.starts) return toast("„Bis“ liegt vor „Von“.");
   if (row.link && !/^https?:\/\//.test(row.link)) row.link="https://"+row.link;
   try{
     $("#cf-save").disabled=true;
-    if (f){ if (f.size>MAX_FILE) throw new Error("Das Bild ist größer als 50 MB.");
-      const p=`kalender-${Date.now()}-${f.name.normalize("NFKD").replace(/[^\w.\-]+/g,"_").slice(-50)}`;
-      const u=await sb.storage.from("unterlagen").upload(p,f,{ contentType:f.type||undefined }); if (u.error) throw u.error; row.image=p; }
+    if (fs.some(f=>f.size>MAX_FILE)) throw new Error("Ein Bild ist größer als 50 MB.");
+    /* ohne update-62 gibt es nur ein Bild pro Kampagne (ein neues ersetzt das alte) */
+    const todo=S.noUpd62 ? fs.slice(0,1) : fs;
+    if (todo.length<fs.length) toast("Mehrere Fotos gehen erst nach update-62. Ich speichere nur ein Foto.");
+    const added=[];
+    for (const [i,f0] of todo.entries()){
+      if (todo.length>1) $("#cf-save").textContent=`Foto ${i+1} von ${todo.length} …`;
+      const s=await slimUpload(f0);   /* Bilder werden verkleinert (spart Datenvolumen) */
+      const p=`kalender-${Date.now()}-${i}-${s.name.normalize("NFKD").replace(/[^\w.\-]+/g,"_").slice(-50)}`;
+      const u=await sb.storage.from("unterlagen").upload(p,s.blob,{ contentType:s.type||undefined }); if (u.error) throw u.error; added.push(p); }
+    const imgs=S.noUpd62 ? (added.length?added:keep.slice(0,1)) : [...keep, ...added];
+    if (ed || imgs.length) row.image=imgs[0]||null;
+    if (!S.noUpd62) row.images=imgs.length?imgs:null;
     const r = S.calEdit ? await sb.from("calendar").update(row).eq("id",S.calEdit) : await sb.from("calendar").insert({ ...row, created_by:S.real.email });
     if (r.error) throw r.error;
-    S.calEdit=null; S.calOpen=false; S.calDraft=null; S.calMonth=new Date(pd(row.starts).getFullYear(), pd(row.starts).getMonth(), 1);
+    /* herausgenommene Fotos auch im Speicher löschen */
+    const gone=ed?calImgs(ed).filter(p=>!imgs.includes(p)):[]; if (gone.length) sb.storage.from("unterlagen").remove(gone).catch(()=>{});
+    S.calEdit=null; S.calKeep=null; S.calOpen=false; S.calDraft=null; S.calMonth=new Date(pd(row.starts).getFullYear(), pd(row.starts).getMonth(), 1);
     await refresh(); render(true); toast(approve?"Gespeichert und freigegeben.":"Gespeichert.");
-  } catch(err){ const b=$("#cf-save"); if(b) b.disabled=false; fail(err); }
+  } catch(err){ const b=$("#cf-save"); if(b){ b.disabled=false; b.textContent="Speichern"; } fail(err); }
 }
 async function calDelete(){
   const id=S.calEdit, k="cal:"+id; if (S.confirmDelete!==k){ S.calDraft=calRead(); S.confirmDelete=k; return render(true); }
   S.confirmDelete=null; const c=S.cal.find(x=>x.id===id);
   const r=await sb.from("calendar").delete().eq("id",id); if (r.error) return fail(r.error);
-  if (c?.image) sb.storage.from("unterlagen").remove([c.image]).catch(()=>{});
-  S.calEdit=null; S.calDraft=null; await refresh(); render(true); toast("Gelöscht.");
+  if (calImgs(c).length) sb.storage.from("unterlagen").remove(calImgs(c)).catch(()=>{});
+  S.calEdit=null; S.calKeep=null; S.calDraft=null; await refresh(); render(true); toast("Gelöscht.");
 }
 
 /* ---------- Führung: To-dos + Kalender ---------- */
@@ -4197,7 +4227,7 @@ function areaEditor(){
     <div class="grid2"><label class="f" for="ex-title">Titel<input id="ex-title" type="text" placeholder="z. B. Richtlinien & Tabus"></label>
     <label class="f" for="ex-note">Kurzbeschreibung (optional)<input id="ex-note" type="text" placeholder="z. B. Was im Live erlaubt ist"></label></div>
     <div class="grid2"><label class="f" for="ex-kind">Art<select id="ex-kind"><option value="extra">Extra (für alle, sofort)</option><option value="reward">Belohnung (ab 10 Punkten)</option></select></label>
-    <label class="f" for="ex-file">Datei (PDF, Video, Bild oder ZIP, max. 50 MB)<input id="ex-file" type="file"></label>
+    <label class="f" for="ex-file">Datei (PDF, Video, Bild oder ZIP, max. 50 MB; mehrere Fotos = ein Extra zum Durchblättern)<input id="ex-file" type="file" multiple></label>
     <label class="f" for="ex-area">Auch bei Thema zeigen (optional)<select id="ex-area"><option value="">–</option>${S.areas.map(y=>`<option value="${y.n}">${y.n} · ${esc(y.title)}</option>`).join("")}</select></label></div>
     <button class="btn small" id="ex-add">Extra hinzufügen</button>`}</div>`;
   if (!a) return h + `<p class="muted">Keine Themen gefunden.</p>`;
@@ -4237,6 +4267,8 @@ async function addExtra(pre="ex"){
     await refresh(); render(true); return toast("Video hinzugefügt.");
   }
   if (!title || !f) return toast("Bitte Titel und Datei auswählen.");
+  const fsAll=[...q("file").files];
+  if (fsAll.length>1) return addExtraMulti(pre, q, title, note, ytRaw, fsAll);
   const vid=/^video\//.test(f.type)||isVid(f.name), ext=(f.name.match(/\.([a-z0-9]{2,5})$/i)?.[1]||(vid?"mp4":"pdf")).toLowerCase(), area=+(q("area")?.value)||null, kind=q("kind")?.value||"extra", audience=q("aud")?.value||null, category=q("cat")?.value.trim()||null, level=+(q("level")?.value)||null;
   if (f.size>MAX_FILE) return toast("Die Datei ist größer als 50 MB.");
   try{
@@ -4248,11 +4280,39 @@ async function addExtra(pre="ex"){
     await refresh(); render(true); toast("Extra hinzugefügt.");
   } catch(e){ fail(e); render(true); }
 }
+/* Mehrere Dateien auf einmal (Zofy 9.12.): Fotos werden EIN Inhalt mit mehreren Bildern (Betrachter zum Blättern).
+   Bei „Logos & Overlays“, Freischaltungen und Belohnungen wird stattdessen jede Datei ein eigener Download (Original, nicht verkleinert). */
+async function addExtraMulti(pre, q, title, note, ytRaw, fs){
+  const area=+(q("area")?.value)||null, kind=q("kind")?.value||"extra", audience=q("aud")?.value||null, category=q("cat")?.value.trim()||null, level=+(q("level")?.value)||null, device=level?(q("dev")?.value||null):null;
+  const isImg=f=>/^image\//.test(f.type)||/\.(png|jpe?g|webp|gif)$/i.test(f.name);
+  if (fs.some(f=>f.size>MAX_FILE)) return toast("Eine Datei ist größer als 50 MB.");
+  const each=isLgCat(category) || level!=null || kind==="reward";
+  if (!each && !fs.every(isImg)) return toast("Mehrere Dateien gehen hier nur bei Fotos. PDFs oder Videos bitte einzeln hinzufügen.");
+  if (!each && S.noUpd62) return toast("Für mehrere Fotos in einem Inhalt zuerst update-62 in Supabase ausführen. Bis dahin bitte ein Foto pro Inhalt.");
+  const extra=o=>Object.assign(o, { area }, ytRaw?{ link:ytRaw }:{}, kind==="reward"?{kind}:{}, audience?{audience, category}:{}, level?{level, category:"Freischaltungen"}:{}, device?{device}:{});
+  const btn=q("add");
+  try{
+    btn.disabled=true; const paths=[];
+    for (const [i,f0] of fs.entries()){
+      btn.textContent=`Datei ${i+1} von ${fs.length} …`;
+      const s=each ? { blob:f0, name:f0.name, type:f0.type } : await slimUpload(f0);
+      const ext=(s.name.match(/\.([a-z0-9]{2,5})$/i)?.[1]||"jpg").toLowerCase();
+      const path=`extra-${Date.now()}-${i}.${ext}`; const u=await sb.storage.from("unterlagen").upload(path,s.blob,{ contentType:s.type||"application/octet-stream" }); if (u.error) throw u.error;
+      if (each && isVid(path)){ const ou=URL.createObjectURL(f0); await savePoster(path, ou); URL.revokeObjectURL(ou); }
+      paths.push(path);
+    }
+    const r = each
+      ? await sb.from("extras").insert(paths.map((path,i)=>extra({ title:`${title} ${i+1}`, note, path, sort:S.extras.length+i })))
+      : await sb.from("extras").insert(extra({ title, note, path:paths[0], images:paths, sort:S.extras.length }));
+    if (r.error) throw r.error;
+    await refresh(); render(true); toast(each?`${paths.length} Dateien hinzugefügt.`:`Inhalt mit ${paths.length} Fotos hinzugefügt.`);
+  } catch(e){ fail(e); render(true); }
+}
 async function delExtra(id){
   if (S.confirmDelete!==id){ S.confirmDelete=id; return render(true); }
   const x=S.extras.find(y=>y.id===id); S.confirmDelete=null;
   const r=await sb.from("extras").delete().eq("id",id); if(r.error) return fail(r.error);
-  if (x) await sb.storage.from("unterlagen").remove(isVid(x.path)?[x.path,posterOf(x.path)]:[x.path]).catch(()=>{});
+  if (x) await sb.storage.from("unterlagen").remove([...new Set([...(isVid(x.path)?[x.path,posterOf(x.path)]:[x.path]), ...list(x.images)])]).catch(()=>{});
   await refresh(); render(true); toast("Gelöscht.");
 }
 async function saveStart(){
@@ -6042,10 +6102,10 @@ document.addEventListener("click", async e => {
   if (t.dataset.kk){ S.kkDraft=$("#qbox")?.value||""; S.kkKind=t.dataset.kk; return openKK(); }
   if (t.dataset.cal){ return openCal(t.dataset.cal); }
   if (t.dataset.calnav){ const m=calMonth(); S.calMonth=new Date(m.getFullYear(), m.getMonth()+ +t.dataset.calnav, 1); return render(true); }
-  if (t.dataset.caledit){ closeSheet(); S.calEdit=t.dataset.caledit; S.calDraft=null; render(true); $(".calform")?.scrollIntoView({behavior:"smooth",block:"start"}); return; }
+  if (t.dataset.caledit){ closeSheet(); S.calEdit=t.dataset.caledit; S.calKeep=null; S.calDraft=null; render(true); $(".calform")?.scrollIntoView({behavior:"smooth",block:"start"}); return; }
   if (t.dataset.calok){ t.disabled=true; return calApprove(t.dataset.calok); }
   if (t.id==="cal-new"){ S.calOpen=true; S.calEdit=null; S.calDraft=null; return render(true); }
-  if (t.id==="cf-cancel"){ S.calOpen=false; S.calEdit=null; S.calDraft=null; S.confirmDelete=null; return render(true); }
+  if (t.id==="cf-cancel"){ S.calOpen=false; S.calEdit=null; S.calKeep=null; S.calDraft=null; S.confirmDelete=null; return render(true); }
   if (t.id==="cf-parse"){ const p=parseLark($("#cf-paste").value); if (!p.body) return toast("Bitte zuerst die Nachricht einfügen.");
     const keep=calRead(); S.calDraft={ ...keep, ...Object.fromEntries(Object.entries(p).filter(([,v])=>v)) }; if (!p.ends && p.starts) S.calDraft.ends=p.starts; render(true);
     toast(p.starts?"Erkannt. Bitte kurz prüfen und speichern.":"Titel übernommen. Daten bitte selbst eintragen."); return; }
@@ -6075,6 +6135,13 @@ document.addEventListener("click", async e => {
     sheet(`<h2>${esc(x?.title||"Video")}</h2><div class="yt169"><iframe src="https://www.youtube-nocookie.com/embed/${esc(t.dataset.yt)}?rel=0&modestbranding=1&playsinline=1" title="${esc(x?.title||"Video")}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>${x?.note?`<p class="muted">${esc(x.note)}</p>`:""}${x?.path && x.path!=="youtube"?`<button type="button" class="btn ghost" data-view="${esc(x.path)}" data-vt="${esc(x?.title||"Präsentation")}">Präsentation ansehen</button>`:""}`);
     hydrate().catch(console.error); akSeen(t.dataset.ytx); return; }
   /* Materialien nur ansehen (ansicht.js, Zofy 9.12.): öffnen im Betrachter in der App, kein Download */
+  /* mehrere Fotos (Kampagne, Akademie): Betrachter mit Blättern */
+  if (t.dataset.viewset){ e.preventDefault(); window.openView?.(t.dataset.viewset.split("\n").filter(Boolean), t.dataset.vt||"", +t.dataset.vi||0);
+    if (t.dataset.extra) akSeen(t.dataset.extra); return; }
+  if (t.dataset.cfimgx){ const ed=S.calEdit && S.cal.find(c=>c.id===S.calEdit); if (!ed) return;
+    const cur=S.calKeep?.id===ed.id?S.calKeep.list:calImgs(ed); S.calKeep={ id:ed.id, list:cur.filter(p=>p!==t.dataset.cfimgx) };
+    t.closest("span")?.remove(); const first=$("#cf-keep span"); if (first && !first.querySelector("em")) first.insertAdjacentHTML("beforeend","<em>Vorschau</em>");
+    return toast("Foto wird beim Speichern entfernt."); }
   if (t.dataset.view){ e.preventDefault(); window.openView?.(t.dataset.view, t.dataset.vt||"");
     if (t.dataset.extra) akSeen(t.dataset.extra);
     if (t.dataset.n) setTimeout(()=>markStep(+t.dataset.n,"handout_at"),300);

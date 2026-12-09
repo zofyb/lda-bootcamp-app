@@ -74,9 +74,9 @@
     c.redraw = () => { body.style.setProperty("--vwz", c.zoom); pages.forEach(p => { p._z = null; }); c.vis.forEach(draw); };
   }
 
-  async function showImg(c, url){
+  async function showImg(c, url, tok){
     const res = await fetch(url); if (!res.ok) throw new Error("Bild " + res.status);
-    const bmp = await createImageBitmap(await res.blob()); if (cur !== c) return;
+    const bmp = await createImageBitmap(await res.blob()); if (cur !== c || (tok != null && c.tok !== tok)) { bmp.close?.(); return; }
     const cv = document.createElement("canvas"); cv.width = bmp.width; cv.height = bmp.height;
     cv.getContext("2d").drawImage(bmp, 0, 0); bmp.close?.();
     const w = document.createElement("div"); w.className = "vw-page img"; w.appendChild(cv);
@@ -91,28 +91,58 @@
     c.el.querySelector(".vw-zoom").hidden = true;
   }
 
-  window.openView = async function(path, title){
+  /* Mehrere Fotos (z. B. Kampagne mit 3 Bildern, Zofy 9.12.): openView([pfad1, pfad2, …], titel, start).
+     Blättern mit ‹ ›, Pfeiltasten oder Wischen. Alles bleibt „nur ansehen“. */
+  window.openView = async function(path, title, start){
     close();
+    const list = Array.isArray(path) ? path.filter(Boolean) : null;
+    if (list && !list.length) return;
+    if (list && list.length === 1) path = list[0];
+    const gal = list && list.length > 1 ? list : null;
+    let gi = gal ? Math.max(0, Math.min(gal.length - 1, +start || 0)) : 0;
+    if (gal) path = gal[gi];
     const kind = kindOf(path), esc_ = typeof esc === "function" ? esc : (s => String(s ?? "").replace(/[&<>"']/g, ch => "&#" + ch.charCodeAt(0) + ";"));
     const el = document.createElement("div"); el.id = "viewer"; el.className = "viewer"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
     el.innerHTML = `<div class="vw-top"><div class="vw-t"><b>${esc_(title || "Ansehen")}</b><small class="vw-sub muted">${kind === "pdf" ? "PDF" : kind === "img" ? "Bild" : kind === "video" ? "Video" : "Datei"}</small></div>
       <div class="vw-zoom" ${kind === "pdf" || kind === "img" ? "" : "hidden"}><button type="button" data-vz="-1" aria-label="Kleiner">−</button><button type="button" data-vz="1" aria-label="Größer">+</button></div>
       <button type="button" class="vw-x" aria-label="Schließen">✕</button></div>
       <div class="vw-body"><div class="vw-load"><span class="spin"></span><small class="muted">Wird geladen …</small></div></div>
+      ${gal ? `<button type="button" class="vw-nav prev" data-vnav="-1" aria-label="Vorheriges Foto">‹</button><button type="button" class="vw-nav next" data-vnav="1" aria-label="Nächstes Foto">›</button>
+      <div class="vw-dots" aria-hidden="true">${gal.map((_, i) => `<i class="${i === gi ? "on" : ""}"></i>`).join("")}</div>` : ""}
       <div class="vw-foot muted">Nur zum Ansehen in der App. Bitte nicht abfotografieren oder weitergeben.${isLead() ? ` <button type="button" class="chip vw-dl">Original herunterladen (nur Leitung)</button>` : ""}</div>`;
     el.addEventListener("contextmenu", no);
     el.addEventListener("dragstart", no);
     el.addEventListener("click", async e => {
       if (e.target.closest(".vw-x")) return close();
+      const nv = e.target.closest("[data-vnav]"); if (nv && cur?.go) return cur.go(+nv.dataset.vnav);
       const z = e.target.closest("[data-vz]");
       if (z && cur?.redraw){ const steps = [1, 1.5, 2, 3], i = steps.indexOf(cur.zoom); cur.zoom = steps[Math.max(0, Math.min(steps.length - 1, i + +z.dataset.vz))]; cur.redraw(); return; }
       if (e.target.closest(".vw-dl")){
-        try { const { data } = await sb.storage.from("unterlagen").createSignedUrl(path, 300, { download: true }); if (data?.signedUrl) location.href = data.signedUrl; } catch (_) {}
+        try { const { data } = await sb.storage.from("unterlagen").createSignedUrl(cur?.path || path, 300, { download: true }); if (data?.signedUrl) location.href = data.signedUrl; } catch (_) {}
       }
     });
     document.body.appendChild(el); document.body.classList.add("noscroll");
     requestAnimationFrame(() => el.classList.add("show"));
-    const c = cur = { el, path };
+    const c = cur = { el, path, tok: 0 };
+    if (gal){
+      const sub = () => { el.querySelector(".vw-sub").textContent = `Foto ${gi + 1} von ${gal.length}`;
+        el.querySelectorAll(".vw-dots i").forEach((d, i) => d.classList.toggle("on", i === gi));
+        el.querySelector(".prev").disabled = gi === 0; el.querySelector(".next").disabled = gi === gal.length - 1; };
+      c.go = async d => {
+        const ni = gi + d; if (ni < 0 || ni >= gal.length || cur !== c) return;
+        gi = ni; c.path = gal[gi]; const tok = ++c.tok; sub();
+        const body = el.querySelector(".vw-body"); body.style.removeProperty("--vwz");
+        body.innerHTML = `<div class="vw-load"><span class="spin"></span></div>`;
+        try { const url = await signed(c.path, 300); if (cur !== c || c.tok !== tok) return; await showImg(c, url, tok); }
+        catch (er) { console.warn(er); if (cur === c && c.tok === tok) body.innerHTML = `<div class="vw-load"><p class="muted">Dieses Foto lädt gerade nicht. Prüf dein Internet und versuch es gleich nochmal.</p></div>`; }
+      };
+      /* Wischen nach links/rechts (nur ohne Zoom, damit Verschieben beim Vergrößern geht) */
+      let sx = null, sy = 0;
+      el.addEventListener("touchstart", e => { if (e.touches.length === 1 && (c.zoom || 1) === 1){ sx = e.touches[0].clientX; sy = e.touches[0].clientY; } else sx = null; }, { passive: true });
+      el.addEventListener("touchend", e => { if (sx == null) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) c.go(dx < 0 ? 1 : -1); }, { passive: true });
+      sub();
+    }
     try {
       if (kind === "other") throw Object.assign(new Error("typ"), { typ: 1 });
       const url = await signed(path, kind === "video" ? 6 * 3600 : 300);
@@ -136,6 +166,7 @@
   addEventListener("keydown", e => {
     if (!cur) return;
     if (e.key === "Escape") { close(); return; }
+    if (cur.go && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { e.preventDefault(); cur.go(e.key === "ArrowLeft" ? -1 : 1); return; }
     if ((e.ctrlKey || e.metaKey) && /^[sp]$/i.test(e.key)) e.preventDefault();
   }, true);
   /* Drucken zeigt nichts vom Betrachter */

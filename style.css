@@ -2291,3 +2291,32 @@ html[data-look="mn"][data-fw] canvas.sparkles{display:block}
 .vw-foot{padding:8px 14px calc(8px + env(safe-area-inset-bottom));font-size:11.5px;text-align:center;border-top:1px solid var(--line)}
 .vw-foot .chip{margin-left:6px}
 @media print{.viewer,.viewer *{display:none!important}}
+/* Betrachter: mehrere Fotos blättern (Zofy 9.12.) */
+.vw-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:1px solid var(--line2);background:rgba(20,8,26,.82);color:var(--fg);font-size:26px;line-height:1;cursor:pointer;z-index:2;display:grid;place-items:center;padding:0 0 3px}
+.vw-nav.prev{left:10px}.vw-nav.next{right:10px}
+.vw-nav:disabled{opacity:.25;cursor:default}
+.vw-dots{display:flex;justify-content:center;gap:6px;padding:6px 0 0}
+.vw-dots i{width:7px;height:7px;border-radius:50%;background:var(--line2)}
+.vw-dots i.on{background:var(--gold)}
+/* Drag & Drop für alle Upload-Felder (ablegen.js, Zofy 9.12.) */
+body.dragfiles .dz{outline:2px dashed rgba(201,160,90,.55);outline-offset:3px;border-radius:12px}
+body.dragfiles .dz.over{outline-style:solid;outline-color:var(--gold);background:rgba(201,160,90,.08)}
+.dzhint{display:block;font-size:11.5px;color:var(--muted);margin-top:4px;font-weight:400}
+@media (hover:none){.dzhint{display:none}}
+.dzpick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.dzpick span{font-size:12px;padding:3px 8px;border-radius:999px;background:rgba(150,52,196,.12);border:1px solid var(--line2)}
+/* Mehrere Fotos: Kampagne + Akademie */
+.calgal{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;margin-bottom:10px}
+.calgal button{padding:0;border:1px solid var(--line2);border-radius:10px;overflow:hidden;background:var(--panel);cursor:zoom-in;aspect-ratio:1/1;position:relative}
+.calgal button:first-child{grid-column:1/-1;aspect-ratio:auto;max-height:340px}
+.calgal img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.calgal button:first-child img{object-fit:contain;max-height:340px;background:#0b0410}
+.calgal .more{position:absolute;right:8px;bottom:8px;font-size:12px;padding:3px 8px;border-radius:999px;background:rgba(10,4,14,.8);color:var(--fg)}
+.imgedit{display:flex;flex-wrap:wrap;gap:8px}
+.imgedit span{position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden;border:1px solid var(--line2)}
+.imgedit img{width:100%;height:100%;object-fit:cover}
+.imgedit button{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(10,4,14,.85);color:#fff;font-size:13px;line-height:22px;padding:0;cursor:pointer}
+.imgedit em{position:absolute;left:2px;bottom:2px;font-size:9.5px;font-style:normal;padding:1px 5px;border-radius:6px;background:rgba(10,4,14,.85);color:var(--gold)}
+.paper.pics{overflow:hidden}
+.paper.pics .vth{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.paper.pics .vth:not([src]){display:none}
