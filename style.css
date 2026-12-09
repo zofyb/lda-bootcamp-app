@@ -2266,3 +2266,9 @@ html[data-look="mn"][data-fw] canvas.sparkles{display:block}
 .silnr{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--head);background:rgba(255,200,110,.18);color:#ffc86e}
 .silrow select{font-size:14px;padding-left:8px;padding-right:4px}
 .advwpx{display:block;width:56%;max-width:240px;margin:0 auto;border-radius:14px;border:1px solid rgba(233,194,122,.45);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+/* Silvester-Ankündigung ab 25.12. (verschlossen) */
+.silstrip{flex-direction:row;align-items:center;gap:12px;padding:12px 14px;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.sillock{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:rgba(255,200,110,.1);border:1px solid rgba(255,200,110,.4)}
+.sillock svg{width:24px;height:30px}
+.siltx{flex:1;min-width:0}.siltx b{display:block;font:700 14px var(--head);margin-top:2px}.siltx .eyebrow{color:#ffc86e}
+.silchip{flex:none;font:700 11px var(--head);color:#ffc86e;border:1px solid rgba(255,200,110,.5);border-radius:99px;padding:6px 10px;white-space:nowrap}

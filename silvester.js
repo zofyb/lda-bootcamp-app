@@ -127,7 +127,23 @@ function steps(){
 }
 const done = m => !!m?.silvester_done;
 const preview = (sz) => `<span class="frprev silprev"><span class="lava">${L.avaInner(me())}</span>${window.FRAMES?.[FRAME] ? window.frameSvg(FRAME, sz) : `<span class="silq" aria-hidden="true">?</span>`}</span>`;
+/* Ankündigung (Zofy 9.12., Entwurf C): ab 25.12. (2 Tage vorher, Zofy) ein schmaler, verschlossener Streifen mit Schloss, nichts lässt sich öffnen.
+   Tippen zeigt nur, wann es losgeht. Die Leitung sieht den Streifen in der Creator-Vorschau schon vorher. */
+const TEASE = "2026-12-25";
+const LOCK = `<svg viewBox="0 0 74 90" aria-hidden="true"><defs><linearGradient id="sillg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe2a0"/><stop offset=".45" stop-color="#f0a947"/><stop offset="1" stop-color="#9a5a1c"/></linearGradient></defs>
+  <path d="M17 40V26a20 20 0 0 1 40 0v14" fill="none" stroke="url(#sillg)" stroke-width="7"/><rect x="5" y="38" width="64" height="48" rx="7" fill="#140810" stroke="url(#sillg)" stroke-width="3"/>
+  <path d="M37 44 L60 62 L37 80 L14 62Z" fill="none" stroke="url(#sillg)" stroke-width="1.6"/><path d="M37 50 L52 62 L37 74 L22 62Z" fill="#1d0c14" stroke="url(#sillg)" stroke-width="1"/>
+  <circle cx="37" cy="59" r="4.2" fill="url(#sillg)"/><path d="M35 61h4l1.5 8h-7z" fill="url(#sillg)"/><path d="M9 44h8M57 44h8M9 80h8M57 80h8" stroke="url(#sillg)" stroke-width="1.4"/></svg>`;
+function teaser(){
+  const d = Math.max(1, Math.round((Date.parse(FROM) - Date.parse(today())) / 864e5));
+  const lead = !!me()?.preview && today() < TEASE;
+  return `<button class="silcard silstrip" data-silsoon="1" aria-label="Silvester-Aufgabe, verschlossen bis 27.12.">
+    <span class="sillock">${LOCK}</span>
+    <span class="siltx"><span class="eyebrow">${d === 1 ? "Ab morgen" : "Ab 27.12."}</span><b>Silvester-Aufgabe</b><small>Neuer Rahmen zu gewinnen${lead ? " · Vorschau: Creator sehen das ab 25.12." : ""}</small></span>
+    <span class="silchip">noch ${d} ${d === 1 ? "Tag" : "Tage"}</span></button>`;
+}
 window.silvesterCard = () => {
+  if (isCreator() && !inTask() && today() < FROM && (today() >= TEASE || me()?.preview)) return teaser();
   if (!isCreator() || !inTask()) return "";
   if (!GL.list && !GL.noUpd){ setTimeout(loadGoals); }
   if (done(me())) return `<div class="silcard done">${preview(64)}<div><b>Silvesterrahmen geholt 🎆</b><small>Du trägst ihn jetzt. Bis zum 1.1. funkelt außerdem Feuerwerk im Hintergrund der App.</small></div></div>`;
@@ -164,6 +180,7 @@ window.silvesterFrames = email => {
 };
 
 document.addEventListener("click", e => {
+  if (e.target.closest("[data-silsoon]")) return toast("🔒 Noch verschlossen. Die Silvester-Aufgabe öffnet am 27.12. um 0 Uhr.");
   const t = e.target.closest("[data-silgoal],[data-silsave],[data-sildel],[data-silmoment],[data-silmsave]"); if (!t) return;
   if (t.dataset.silgoal) return goalSheet();
   if (t.dataset.silsave) return goalSave(false);
