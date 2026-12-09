@@ -295,7 +295,7 @@ async function openDoor(d){
   if (!leadAll() && d<n && !isOpen(d) && !lateOk(d)){ toast(`Türchen ${d} ist leider verpasst. Jedes Türchen geht nur an seinem Tag auf.`); return; }
   if (!leadAll() && n>24 && !active()){ toast("Der Adventskalender ist vorbei."); return; }
   if (isOpen(d)){ const e=earned(d), pk=storeGet("ldb-adv-q-"+mine()+"-"+d); contentSheet(d, e, x.t==="quiz" ? (pk!=null?pk:(e!=null && e>=15?QUIZ_OK[d]:-1)) : null); return; }
-  if (x.t==="quiz"){ contentSheet(d, null, null); return; }
+  if (x.t==="quiz"){ if (preview()){ PV.add(d); L.render(true); } contentSheet(d, null, null); return; }  /* Vorschau: Quiz-Türchen geht beim Ansehen auf (Zofy 9.12.) */
   await claim(d, null);
 }
 async function claim(d, ans){
