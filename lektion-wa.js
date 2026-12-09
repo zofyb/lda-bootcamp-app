@@ -105,7 +105,7 @@ zeit: `*Livezeit & Aktivität: Regelmäßigkeit baut deine Community auf*
 
 *3. Realistisch bleiben:* Lieber 3 sichere als 5 wacklige Lives.
 
-*4. Zeiten zeigen:* in deiner Bio und in deinem Anlaufvideo. Tipp: In der App kannst du dir einen Wochenplan als Bild für TikTok erstellen.
+*4. Zeiten zeigen:* in deiner Bio und in deinem Anlaufvideo. Tipp: In der App kannst du dir einen Live-Plan als Bild für TikTok erstellen.
 
 *5. Pausen ankündigen:* Fällt ein Live aus, sag es deiner Community und mir vorher.
 

@@ -1,8 +1,8 @@
 /* LIVEdream Academy – Kreativ-Paket (Zofy 7.12.2026)
-   Creator-Start: Wochenplan (Bild für TikTok), Live-Check vor dem Stream (mit Mixer), Videoidee der Woche (Typ + Nische),
+   Creator-Start: Live-Plan, früher Wochenplan (Bild für TikTok), Live-Check vor dem Stream (mit Mixer), Videoidee der Woche (Typ + Nische),
    Trend der Woche, Video-Feedback vom Manager. Leitung: Videoideen prüfen, Video der Woche, Trend der Woche eintragen.
    Datenbank: supabase/update-49-kreativ.sql. Trend der Woche liegt in settings.trend_woche (JSON).
-   Regeln: keine EP für Live-Check und Wochenplan. Nur @handle zeigen, nie Klarnamen. Kein Glücksrad. */
+   Regeln: keine EP für Live-Check und Live-Plan. Nur @handle zeigen, nie Klarnamen. Kein Glücksrad. */
 (() => {
 const L = window.LDA_LIB;
 const { S, $, esc, ic, sheet, closeSheet, toast, fail, storeGet, storeSet, berlinDay } = L;
@@ -36,7 +36,7 @@ window.krLoad = async () => {
   if (!S.me || window.__DEMO) { KR.noUpd = !window.__DEMO; demoFill(); return; }
   const q = t => L.sb.from(t).select("*");
   const [wp, vw, va, vf, vo] = await Promise.all([
-    q("wochenplan").gte("week", addDays(thisMon(), -7)),
+    q("wochenplan").gte("week", addDays(today(), -14)),
     q("vi_wahl").gte("week", addDays(thisMon(), -56)),
     q("vi_abgaben").order("created_at", { ascending: false }).limit(400),
     q("video_feedback").order("created_at", { ascending: false }).limit(200),
@@ -53,45 +53,60 @@ function demoFill(){
 const trend = () => { try { const t = JSON.parse(S.settings?.trend_woche || "null"); return t && t.t ? t : null; } catch { return null; } };
 const trendNow = () => { const t = trend(); return t && t.wk && t.wk <= today() && addDays(t.wk, 7) > today() ? t : null; };
 
-/* ---------- Wochenplan ---------- */
-const wpRow = mon => KR.wp.find(r => r.email === myMail() && r.week === mon) || (preview() ? storeGet("ldb-wp-" + mon) : null);
+/* ---------- Live-Plan (früher „Wochenplan“, Zofy 9.12.: umbenannt; Starttag frei wählbar, der Plan gilt 7 Tage ab Starttag) ----------
+   week = Starttag des Plans (ab update-61 jeder Tag, vorher immer Montag). Tage sind nach Wochentag gespeichert (mo…so), das passt bei 7 Tagen am Stück. */
+const wdIdx = ds => (new Date(ds + "T12:00:00Z").getUTCDay() + 6) % 7;
+const daysFrom = wk => { const s = wdIdx(wk); return DAYS.slice(s).concat(DAYS.slice(0, s)); };
+const dayLabel = ds => `${DAYS[wdIdx(ds)][1]} ${dShort(ds)}`;
 const wpDays = r => DAYS.filter(([k]) => r?.days?.[k]);
-async function wpSave(row){
-  if (preview()) { storeSet("ldb-wp-" + row.week, row); return true; }
-  const r = await L.sb.from("wochenplan").upsert({ email: myMail(), week: row.week, days: row.days, look: row.look || "a", done: row.done || [] }, { onConflict: "email,week" }).select().single();
+const myRows = () => { const out = KR.wp.filter(r => r.email === myMail());
+  if (preview()) for (let i = -14; i <= 8; i++) { const k = addDays(today(), i), x = storeGet("ldb-wp-" + k); if (x && !out.some(r => r.week === k)) out.push(x); }
+  return out; };
+const wpRow = wk => myRows().find(r => r.week === wk) || null;
+const curRow = () => myRows().filter(r => wpDays(r).length && r.week <= today() && addDays(r.week, 6) >= today()).sort((a, b) => b.week.localeCompare(a.week))[0] || null;
+const upRow = () => myRows().filter(r => wpDays(r).length && r.week > today()).sort((a, b) => a.week.localeCompare(b.week))[0] || null;
+async function wpSave(row, from){
+  if (preview()) { if (from && from !== row.week) storeSet("ldb-wp-" + from, null); storeSet("ldb-wp-" + row.week, row); return true; }
+  const data = { email: myMail(), week: row.week, days: row.days, look: row.look || "a", done: row.done || [] };
+  const r = from && from !== row.week
+    ? await L.sb.from("wochenplan").update(data).eq("email", myMail()).eq("week", from).select().single()
+    : await L.sb.from("wochenplan").upsert(data, { onConflict: "email,week" }).select().single();
   if (r.error) { fail(r.error); return false; }
-  KR.wp = KR.wp.filter(x => !(x.email === myMail() && x.week === row.week)).concat(r.data); return true;
+  KR.wp = KR.wp.filter(x => !(x.email === myMail() && (x.week === row.week || x.week === from))).concat(r.data); return true;
 }
 function wpCard(){
-  const mon = thisMon(), r = wpRow(mon), sunday = dayIdx() >= 5, nx = wpRow(nextMon());
-  if (!r || !wpDays(r).length) return `<div class="panel kr-wp"><span class="eyebrow">Mein Wochenplan · ${dShort(mon)}–${dShort(addDays(mon, 6))}</span>
-    <h2>Wann bist du live?</h2><p class="muted" style="margin:0">Plane deine Lives für diese Woche. Du bekommst ein fertiges Bild, das du auf TikTok posten kannst. So wissen deine Zuschauer, wann sie dich finden.</p>
-    <button class="btn gold" data-krwp="${mon}">${ic("i-cal")} Wochenplan einrichten</button></div>`;
-  const ti = dayIdx(), done = new Set(r.done || []), tk = DAYS[ti][0], td = r.days[tk];
-  const cells = DAYS.map(([k, s], i) => { const d = r.days[k], dn = done.has(k);
+  const r = curRow() || upRow();
+  if (!r) return `<div class="panel kr-wp"><span class="eyebrow">Mein Live-Plan</span>
+    <h2>Wann bist du live?</h2><p class="muted" style="margin:0">Plane deine Lives für die nächsten 7 Tage, ab dem Tag, den du wählst. Du bekommst ein fertiges Bild, das du auf TikTok posten kannst. So wissen deine Zuschauer, wann sie dich finden.</p>
+    <button class="btn gold" data-krwp="${today()}">${ic("i-cal")} Live-Plan einrichten</button></div>`;
+  const end = addDays(r.week, 6), active = r.week <= today(), ti = active ? dayIdx() : -1, done = new Set(r.done || []), tk = active ? DAYS[ti][0] : null, td = tk ? r.days[tk] : null;
+  const cells = daysFrom(r.week).map(([k, s]) => { const d = r.days[k], dn = done.has(k), i = DAYS.findIndex(x => x[0] === k);
     return `<div><i class="${dn ? "d" : d ? "p" : ""} ${i === ti ? "tdy" : ""}">${dn ? "✓" : d ? esc(String(d.t || "").slice(0, 2)) : "–"}</i><small>${s}</small></div>`; }).join("");
-  return `<div class="panel kr-wp"><span class="eyebrow">Mein Wochenplan · ${dShort(mon)}–${dShort(addDays(mon, 6))}</span>
+  const nx = myRows().some(x => wpDays(x).length && x.week > r.week), nextStart = addDays(r.week, 7), soon = active && today() >= addDays(r.week, 5);
+  return `<div class="panel kr-wp"><span class="eyebrow">Mein Live-Plan · ${dShort(r.week)}–${dShort(end)}</span>
     <div class="kr-wk">${cells}</div>
-    ${td ? `<div class="kr-today"><b>${esc(td.t)}</b><span>Heute${td.p ? ": " + esc(td.p) : ""}<small>Live-Check vorher nicht vergessen</small></span>${done.has(tk) ? `<span class="kr-ok on">Erledigt ✓</span>` : `<button class="kr-ok" data-krdone="${tk}">Erledigt</button>`}</div>` : `<p class="muted" style="margin:0">Heute ist kein Live geplant.</p>`}
-    <div class="actions"><button class="btn ghost small" data-krwp="${mon}">Plan ändern</button><button class="btn ghost small" data-krimg="${mon}">${ic("i-share")} Bild</button></div>
-    ${sunday ? (nx && wpDays(nx).length ? `<p class="muted" style="margin:0">Nächste Woche ist geplant ✓</p>` : `<div class="kr-next"><b>Nächste Woche planen?</b><div class="actions"><button class="btn small" data-krcopy="1">Wie diese Woche übernehmen</button><button class="btn ghost small" data-krwp="${nextMon()}">Neu planen</button></div></div>`) : ""}
+    ${!active ? `<p class="muted" style="margin:0">Dein Plan startet am ${dayLabel(r.week)}</p>` : td ? `<div class="kr-today"><b>${esc(td.t)}</b><span>Heute${td.p ? ": " + esc(td.p) : ""}<small>Live-Check vorher nicht vergessen</small></span>${done.has(tk) ? `<span class="kr-ok on">Erledigt ✓</span>` : `<button class="kr-ok" data-krdone="${tk}">Erledigt</button>`}</div>` : `<p class="muted" style="margin:0">Heute ist kein Live geplant.</p>`}
+    <div class="actions"><button class="btn ghost small" data-krwp="${r.week}">Plan ändern</button><button class="btn ghost small" data-krimg="${r.week}">${ic("i-share")} Bild</button></div>
+    ${soon ? (nx ? `<p class="muted" style="margin:0">Dein nächster Live-Plan steht ✓</p>` : `<div class="kr-next"><b>Nächsten Live-Plan ab ${dayLabel(nextStart)}?</b><div class="actions"><button class="btn small" data-krcopy="1">Wie bisher übernehmen</button><button class="btn ghost small" data-krwp="${nextStart}">Neu planen</button></div></div>`) : ""}
   </div>`;
 }
 function wpView(){
   const d = KR.draft; if (!d) { KR.v = ""; return window.krStartFallback?.() || ""; }
-  const step = KR.step;
+  const step = KR.step, order = daysFrom(d.week);
   if (step === 1) {
-    const rows = DAYS.filter(([k]) => d.days[k]).map(([k, s]) => { const x = d.days[k], open = KR.open === k;
+    const rows = order.filter(([k]) => d.days[k]).map(([k, s]) => { const x = d.days[k], open = KR.open === k;
       return `<div class="kr-dr ${open ? "open" : ""}"><b>${s}</b><select class="kr-t" data-krtime="${k}">${TIMES.map(t => `<option ${t === (x.t || "20:00") ? "selected" : ""}>${t}</option>`).join("")}</select>
         <button class="kr-w ${x.p ? "" : "e"}" data-kropen="${k}">${esc(x.p || "Plan hinzufügen")}</button>
         ${open ? `<div class="kr-chips">${CHIPS.map(c => `<button class="chip ${x.p === c ? "on" : ""}" data-krchip="${k}" data-v="${esc(c)}">${c}</button>`).join("")}</div>
         <input class="kr-in" maxlength="28" placeholder="Eigener Text (optional)" data-krplan="${k}" value="${esc(x.p || "")}">` : ""}</div>`; }).join("");
-    return `<div class="stack"><span class="eyebrow">Schritt 1 von 2</span><h1>Dein <em>Wochenplan</em></h1></div>
+    const starts = []; for (let i = 0; i <= 7; i++) starts.push(addDays(today(), i)); if (!starts.includes(d.week)) starts.unshift(d.week);
+    return `<div class="stack"><span class="eyebrow">Schritt 1 von 2</span><h1>Dein <em>Live-Plan</em></h1></div>
       <div class="panel stack">
-      <b>Für welche Woche?</b>
-      <div class="seg kr-seg"><button aria-pressed="${d.week === thisMon()}" data-krweek="${thisMon()}">Diese Woche · ${dShort(thisMon())}–${dShort(addDays(thisMon(), 6))}</button><button aria-pressed="${d.week === nextMon()}" data-krweek="${nextMon()}">Nächste Woche</button></div>
+      <b>Ab welchem Tag?</b>
+      <select class="kr-start" data-krstart="1">${starts.map(ds => `<option value="${ds}" ${ds === d.week ? "selected" : ""}>${ds === today() ? "Heute, " : ds === addDays(today(), 1) ? "Morgen, " : ""}${DAYS[wdIdx(ds)][2]} ${dShort(ds)}</option>`).join("")}</select>
+      <p class="muted" style="margin:0">Dein Plan gilt 7 Tage: ${dShort(d.week)} bis ${dShort(addDays(d.week, 6))}</p>
       <b>An welchen Tagen gehst du live?</b>
-      <div class="kr-days">${DAYS.map(([k, s]) => `<button class="${d.days[k] ? "on" : ""}" data-krday="${k}">${s}</button>`).join("")}</div>
+      <div class="kr-days">${order.map(([k, s]) => `<button class="${d.days[k] ? "on" : ""}" data-krday="${k}">${s}</button>`).join("")}</div>
       ${rows ? `<b>Um wie viel Uhr? Und was planst du? <span class="muted" style="font-weight:400">(optional)</span></b>${rows}
       <label class="kr-same"><input type="checkbox" id="kr-same"> Gleiche Uhrzeit an allen Tagen</label>` : `<p class="muted" style="margin:0">Tippe die Tage an, an denen du live gehst.</p>`}
       <button class="btn gold" data-krstep="2" ${rows ? "" : "disabled"}>Weiter: Look wählen</button></div>`;
@@ -105,13 +120,13 @@ function wpView(){
     <button class="btn ghost" id="kr-wp-only">Ohne Bild fertig</button>
     <button class="btn ghost small" data-krstep="1">← Zurück</button></div>`;
 }
-function wpOpen(mon){
-  const r = wpRow(mon);
-  KR.draft = r ? JSON.parse(JSON.stringify({ week: r.week, days: r.days || {}, look: r.look || "a", done: r.done || [] })) : { week: mon, days: {}, look: "a", done: [] };
+function wpOpen(wk){
+  const r = wpRow(wk);
+  KR.draft = r ? JSON.parse(JSON.stringify({ week: r.week, from: r.week, days: r.days || {}, look: r.look || "a", done: r.done || [] })) : { week: wk || today(), days: {}, look: "a", done: [] };
   KR.step = 1; KR.open = null; go("wp");
 }
 
-/* ---------- Wochenplan als Bild (1080 × 1920, TikTok-Ränder: 150 px links/rechts, nichts unter y 1440) ---------- */
+/* ---------- Live-Plan als Bild (1080 × 1920, TikTok-Ränder: 150 px links/rechts, nichts unter y 1440) ---------- */
 let fontsReady = null;
 function loadFonts(){
   if (fontsReady) return fontsReady;
@@ -135,7 +150,7 @@ function logoRow(g, y, font, col){
 }
 function drawPlan(c, d){
   const g = c.getContext("2d"), W = 1080, H = 1920; g.save(); g.scale(c.width / W, c.height / H);
-  const days = DAYS.map(([k, s]) => [s.toUpperCase(), d.days[k]]), rng = rangeTxt(d.week), look = d.look || "a";
+  const days = daysFrom(d.week).map(([k, s]) => [s.toUpperCase(), d.days[k]]), rng = rangeTxt(d.week), look = d.look || "a";
   g.textBaseline = "middle";
   if (look === "a") {
     g.fillStyle = "#060208"; g.fillRect(0, 0, W, H);
@@ -182,10 +197,10 @@ function drawPlan(c, d){
     logoRow(g, 300, '400 26px "KR-M"', "#eef2ff");
     g.textAlign = "center"; g.fillStyle = "#eef2ff"; g.font = '400 56px "KR-M"'; g.fillText("MEINE LIVES", 540, 405); g.fillText("ÜBER DIE FEIERTAGE", 540, 478);
     g.fillStyle = "#ffd27a"; g.font = '600 40px "KR-P"'; g.fillText(rng, 540, 552);
-    const top = 610, rh = 110, ph = rh * 7;
+    const top = 660, rh = 110, ph = rh * 7;  /* Zofy 9.12.: mehr Luft zwischen Datum und Tafel, Ende bei 1430 (TikTok-Grenze 1440) */
     g.save(); g.shadowColor = "rgba(140,170,255,.4)"; g.shadowBlur = 40; rr(g, 150, top, 780, ph, 28); g.fillStyle = "rgba(14,16,44,.92)"; g.fill(); g.restore();
     rr(g, 150, top, 780, ph, 28); g.strokeStyle = "rgba(200,215,255,.5)"; g.lineWidth = 1.5; g.stroke();
-    g.fillStyle = "#f4f7ff"; g.beginPath(); g.moveTo(160, top + 6); for (let x = 160; x <= 920; x += 40) g.quadraticCurveTo(x + 20, top - 26 - ((x / 40) % 3) * 6, x + 40, top + 4); g.lineTo(920, top + 16); g.lineTo(160, top + 16); g.fill();
+    g.fillStyle = "#f4f7ff"; g.beginPath(); g.moveTo(160, top + 6); for (let x = 160; x < 920; x += 40) g.quadraticCurveTo(x + 20, top - 26 - ((x / 40) % 3) * 6, x + 40, top + 4); g.lineTo(920, top + 16); g.lineTo(160, top + 16); g.fill();
     days.forEach(([s, x], i) => { const y = top + i * rh + rh / 2 + 6; if (i) { g.fillStyle = "rgba(255,255,255,.08)"; g.fillRect(150, top + i * rh, 780, 1); }
       g.textAlign = "left"; g.font = '400 34px "KR-M"'; g.fillStyle = x ? "#eef2ff" : "#5c6488"; g.fillText(s, 184, y);
       if (!x) { g.font = '400 30px "KR-P"'; g.fillText("frei", 294, y); return; }
@@ -235,13 +250,13 @@ function drawPlan(c, d){
       if (x.p) { g.font = '600 28px "KR-P"'; const ls = wrap2(g, x.p, 300); ls.forEach((l, j) => g.fillText(l, 540, y0 + th / 2 + (j - (ls.length - 1) / 2) * 32)); }
       for (let b = 0, bx = 862; b < 13; b++) { const bw = [3, 1, 2, 1, 3, 1, 1, 2, 3, 1, 2, 1, 3][b]; g.fillRect(bx, y0 + th / 2 - 42, bw, 84); bx += bw + 2; } });
     if (free.length) { g.textAlign = "center"; g.fillStyle = "#6d6272"; g.font = '400 28px "KR-P"';
-      const names = DAYS.filter(([k]) => !d.days[k]).map(x => x[2]); g.fillText("Frei: " + (names.length > 1 ? names.slice(0, -1).join(", ") + " und " + names.slice(-1) : names[0]), 540, 600 + live.length * (th + gap) + 30); }
+      const names = daysFrom(d.week).filter(([k]) => !d.days[k]).map(x => x[2]); g.fillText("Frei: " + (names.length > 1 ? names.slice(0, -1).join(", ") + " und " + names.slice(-1) : names[0]), 540, 600 + live.length * (th + gap) + 30); }
   }
   g.restore();
 }
 async function wpImage(d){
   await loadFonts(); const c = document.createElement("canvas"); c.width = 1080; c.height = 1920; drawPlan(c, d);
-  const blob = await new Promise(r => c.toBlob(r, "image/png")), name = `Wochenplan-${d.week}.png`;
+  const blob = await new Promise(r => c.toBlob(r, "image/png")), name = `Live-Plan-${d.week}.png`;
   try { const f = new File([blob], name, { type: "image/png" });
     if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e?.name === "AbortError") return; }
   const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
@@ -249,10 +264,10 @@ async function wpImage(d){
 }
 /* Für Adventskalender-Türchen 18 (Weihnachten, "x") und 22 (Winternacht, "w"): eigener Plan dieser (oder nächster) Woche im neuen Look */
 window.krXmas = {
-  row: () => { const a = wpRow(thisMon()), b = wpRow(nextMon()); return a && wpDays(a).length ? a : b && wpDays(b).length ? b : null; },
+  row: () => curRow() || upRow(),
   paint: async (c, look = "x") => { const r = window.krXmas.row(); if (!r) return false; await loadFonts(); drawPlan(c, { ...r, look }); return true; },
   apply: async (look = "x") => { const r = window.krXmas.row(); if (!r) return false; const row = { ...r, look }; if (!(await wpSave(row))) return false; await wpImage(row); L.render(true); return true; },
-  create: (look = "x") => { wpOpen(thisMon()); if (KR.draft) KR.draft.look = look; }
+  create: (look = "x") => { wpOpen(today()); if (KR.draft) KR.draft.look = look; }
 };
 function paintPreviews(){ const d = KR.draft; if (!d) return; loadFonts().then(() => document.querySelectorAll("[data-krprev]").forEach(c => drawPlan(c, { ...d, look: c.dataset.krprev }))); }
 
@@ -439,20 +454,19 @@ document.addEventListener("click", async e => {
   if (d.krwp) return wpOpen(d.krwp);
   if (d.krtrend) return trendSheet();
   if (d.krimg) { const r = wpRow(d.krimg); if (r) wpImage({ week: r.week, days: r.days, look: r.look || "a" }).catch(fail); return; }
-  if (d.krdone) { const r = wpRow(thisMon()); if (!r) return; const done = new Set(r.done || []); done.add(d.krdone);
+  if (d.krdone) { const r = curRow(); if (!r) return; const done = new Set(r.done || []); done.add(d.krdone);
     const row = { ...r, done: [...done] }; if (await wpSave(row)) { L.confetti?.(); toast("Stark! Live abgehakt."); L.render(true); } return; }
-  if (d.krcopy) { const r = wpRow(thisMon()); if (!r) return; const row = { week: nextMon(), days: r.days, look: r.look || "a", done: [] };
-    if (await wpSave(row)) { toast("Nächste Woche ist geplant."); L.render(true); } return; }
+  if (d.krcopy) { const r = curRow(); if (!r) return; const row = { week: addDays(r.week, 7), days: r.days, look: r.look || "a", done: [] };
+    if (await wpSave(row)) { toast("Dein nächster Live-Plan steht."); L.render(true); } return; }
   const D = KR.draft;
-  if (d.krweek && D) { D.week = d.krweek; L.render(true); return; }
   if (d.krday && D) { if (D.days[d.krday]) delete D.days[d.krday]; else { const any = Object.values(D.days)[0]; D.days[d.krday] = { t: any?.t || "20:00" }; } L.render(true); return; }
   if (d.kropen && D) { KR.open = KR.open === d.kropen ? null : d.kropen; L.render(true); return; }
   if (d.krchip && D) { const x = D.days[d.krchip]; if (x) x.p = x.p === d.v ? "" : d.v; L.render(true); return; }
   if (d.krstep && D) { KR.step = +d.krstep; KR.open = null; L.render(); scrollTo(0, 0); return; }
   if (d.krlook && D) { D.look = d.krlook; document.querySelectorAll("[data-krlook]").forEach(b => b.classList.toggle("on", b.dataset.krlook === d.krlook)); return; }
   if (el.id === "kr-wp-save" || el.id === "kr-wp-only") { if (!D) return; el.disabled = true;
-    const ok = await wpSave({ week: D.week, days: D.days, look: D.look, done: D.done || [] }); el.disabled = false; if (!ok) return;
-    if (el.id === "kr-wp-save") await wpImage(D).catch(fail); toast("Wochenplan gespeichert."); KR.draft = null; KR.v = ""; S.tab = "start"; L.render(); scrollTo(0, 0); return; }
+    const ok = await wpSave({ week: D.week, days: D.days, look: D.look, done: D.week === D.from ? D.done || [] : [] }, D.from); el.disabled = false; if (!ok) return;
+    if (el.id === "kr-wp-save") await wpImage(D).catch(fail); toast("Live-Plan gespeichert."); KR.draft = null; KR.v = ""; S.tab = "start"; L.render(); scrollTo(0, 0); return; }
   /* Live-Check */
   if (d.krart) { const s = lcState(); s.sel = s.sel.includes(d.krart) ? s.sel.filter(x => x !== d.krart) : s.sel.concat(d.krart); lcPut(s); L.render(true); return; }
   if (d.krall) { const s = lcState(), all = LC().basis.every((_, i) => s.done["b" + i]); LC().basis.forEach((_, i) => { s.done["b" + i] = !all; }); lcPut(s); L.render(true); return; }
@@ -502,6 +516,7 @@ document.addEventListener("click", async e => {
 });
 document.addEventListener("change", async e => {
   const el = e.target, d = el.dataset || {}, D = KR.draft;
+  if (d.krstart && D) { const ex = wpRow(el.value); if (ex && el.value !== D.from) { toast(`Ab ${dayLabel(el.value)} hast du schon einen Live-Plan. Den kannst du auf der Startseite ändern.`); el.value = D.week; return; } D.week = el.value; L.render(true); return; }
   if (d.krtime && D) { const x = D.days[d.krtime]; if (!x) return; x.t = el.value || "20:00";
     if ($("#kr-same")?.checked) { Object.values(D.days).forEach(v => { v.t = x.t; }); L.render(true); } return; }
   if (el.id === "kr-same" && el.checked && D) { const f = Object.values(D.days)[0]; if (f) Object.values(D.days).forEach(v => { v.t = f.t; }); L.render(true); setTimeout(() => { const c = $("#kr-same"); if (c) c.checked = true; }); return; }

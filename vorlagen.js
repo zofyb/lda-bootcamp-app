@@ -25,12 +25,12 @@ window.LDA_VORLAGEN = [
 { p:"tag", t:"Schau dir einen Inhalt in der Akademie an und schreib einen Satz, was du mitnimmst.", n:"Kurze Nachricht", go:"akademie" },
 { p:"tag", t:"Schick einem anderen Creator ein Geschenk mit einer netten Nachricht.", n:"Kurze Nachricht", go:"geschenke" },
 { p:"tag", t:"Probier heute eine Live-Mechanik aus, die du noch nie benutzt hast.", n:"1 Screenshot und 1 Satz, wie es lief" },
-{ p:"tag", t:"Geh heute zu deiner Uhrzeit aus dem Wochenplan live.", n:"1 Screenshot der Live-Übersicht" },
+{ p:"tag", t:"Geh heute zu deiner Uhrzeit aus dem Live-Plan live.", n:"1 Screenshot der Live-Übersicht" },
 { p:"tag", t:"Lass den Chat heute über etwas in deinem Live abstimmen.", n:"1 Screenshot" },
 /* ---------- Wochenaufgaben ---------- */
 { p:"woche", t:"Poste diese Woche 3 Videos. Schick als Nachweis den Link zu dem, das am besten lief.", n:"1 TikTok-Link" },
 { p:"woche", t:"Sei diese Woche an 4 Tagen live.", n:"1 Screenshot der Live-Übersicht" },
-{ p:"woche", t:"Richte deinen Wochenplan in der App ein und poste das Bild auf TikTok.", n:"1 Screenshot vom Post" },
+{ p:"woche", t:"Richte deinen Live-Plan in der App ein und poste das Bild auf TikTok.", n:"1 Screenshot vom Post" },
 { p:"woche", t:"Dreh die Videoidee der Woche und reich sie in der App ein.", n:"1 TikTok-Link" },
 { p:"woche", t:"Probier eine neue Live-Mechanik aus deinem Streamer-Typ aus.", n:"1 Screenshot und 1 Satz, wie es lief" },
 { p:"woche", t:"Schau dir dein bestes Video der Woche an: Was war anders als sonst?", n:"Kurze Nachricht" },
@@ -51,5 +51,5 @@ window.LDA_VORLAGEN = [
 { p:"monat", t:"Bring einen neuen Streamer in die Agentur.", n:"Kurze Nachricht mit dem @Namen" },
 { p:"monat", t:"Deine 3 wichtigsten Erkenntnisse aus dem letzten Monat.", n:"Kurze Nachricht" },
 { p:"monat", t:"Setz diesen Monat 4 Videoideen der Woche um.", n:"Kurze Nachricht (die Links stehen schon in der App)" },
-{ p:"monat", t:"Halte diesen Monat deinen Wochenplan an mindestens 3 Wochen ein.", n:"1 Screenshot der Live-Übersicht" }
+{ p:"monat", t:"Halte diesen Monat deinen Live-Plan an mindestens 3 Wochen ein.", n:"1 Screenshot der Live-Übersicht" }
 ];

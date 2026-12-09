@@ -7,7 +7,7 @@ const UPD = "2026-12-08";
 const NEWS = {
   creator: [
     ["i-star", "Ideen-Würfel", "Auf deinem Start: Sammle Würfel-Energie mit erledigten Aufgaben, Videos und Lounge-Beiträgen. Ist der Balken voll, würfelst du eine Live-Idee mit passender Mechanik. Alles Gewürfelte landet in deinem Ideenglas im Profil."],
-    ["i-cal", "Mein Wochenplan", "Plan deine Lives der Woche, hak sie ab und speicher den Plan als schönes Bild für TikTok."],
+    ["i-cal", "Mein Live-Plan", "Plan deine Lives der Woche, hak sie ab und speicher den Plan als schönes Bild für TikTok."],
     ["i-check", "Live-Check", "Vor dem Live: Wähl deine Stream-Art und geh die Checkliste durch. So bist du immer gut vorbereitet."],
     ["i-play", "Videoidee der Woche", "Ab Montag, 14.12.: Jede Woche eine neue Videoidee für deinen Video-Typ und deine Nische. Setz sie um, reich den Link ein und hol dir EP. Dein Video kann sogar Video der Woche werden."],
     ["i-chat", "Video-Feedback", "Schick deinem Manager ein TikTok-Video und bekomm eine kurze Rückmeldung."],
@@ -28,7 +28,7 @@ const NEWS = {
     ["i-fire", "Videos & Trends", "Unter „Videos & Trends“: Trend der Woche eintragen, eingereichte Videoideen genehmigen und das Video der Woche wählen. Die Videoidee der Woche startet am Montag, 14.12."],
     ["i-chat", "Fragen-Bot: Vorschläge der Manager", "Manager schlagen Fragen mit Antwort vor. Im Bereich „Fragen-Bot“ gebt ihr sie frei. Die App zeigt euch dabei ähnliche vorhandene Fragen."],
     ["i-cal", "Betreuungsplan & Tagesplan", "Manager haben jetzt einen Tagesplan, einen Betreuungsplan pro Creator und schicken Lektionen in der App. Alles zählt in die Manager-Punkte."],
-    ["i-star", "Für Creator neu", "Ideen-Würfel mit Ideenglas, Wochenplan als Bild, Live-Check, Videoidee der Woche, Video-Feedback und das Quiz „Welcher Video-Typ bist du?“."],
+    ["i-star", "Für Creator neu", "Ideen-Würfel mit Ideenglas, Live-Plan als Bild, Live-Check, Videoidee der Woche, Video-Feedback und das Quiz „Welcher Video-Typ bist du?“."],
     ["i-crown", "Manager-Stufen", "Neu eingeteilt: Coach 2.500, Mentor 8.000, Senior-Coach 18.000, Head-Coach 38.000 Punkte."]
   ]
 };
