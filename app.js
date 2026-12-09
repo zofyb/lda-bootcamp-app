@@ -1609,7 +1609,7 @@ function xpTodayBlock(e){
   myAuftraege(e).filter((a,i,all)=>(!aProof(a.id,e) || aProof(a.id,e).status==="nein") && !aXpHas(e,a) && all.findIndex(b=>aPk(b)===aPk(a) && (!aProof(b.id,e) || aProof(b.id,e).status==="nein"))===i).forEach(a=>rows.push([`data-goto="#at-${esc(a.id)}"`,`${AP[a.period][0]}: Nachweis anhängen`,a.xp]));
   if (inBootcamp(me) && S.areas.length){ const i=S.areas.findIndex(a=>areaState(e,a)==="open"); if (i>=0) rows.push([`data-area="${S.areas[i].n}" data-state="open"`,`Bootcamp: Thema ${S.areas[i].n} abgeben`,50]); }
   const qz=QZ().filter(q=>!qzRes(e,q.id)).length; if (qz) rows.push(['data-tab="lernen" data-learn="quiz"',qz===1?"1 Quiz machen":`${qz} Quizze machen`,qz*50]);
-  const camps=calItems("all").filter(c=>!has("camp",String(c.id))).length; if (camps) rows.push(['data-tab="kalender"',camps===1?"1 Kampagne lesen":`${camps} Kampagnen lesen`,camps*15]);
+  const camps=calItems("all").filter(c=>!c.app && !has("camp",String(c.id))).length; if (camps) rows.push(['data-tab="kalender"',camps===1?"1 Kampagne lesen":`${camps} Kampagnen lesen`,camps*15]);
   const ak=akItems().filter(x=>!has("extra",String(x.id))).length; if (ak) rows.push(['data-tab="lernen" data-learn="akademie"',ak===1?"1 Akademie-Inhalt ansehen":`${ak} Akademie-Inhalte ansehen`,ak*15]);
   rows.push(['id="inv-open"',"Streamer einladen (jederzeit)",REC_XP]);
   const sum=rows.slice(0,-1).reduce((s,r)=>s+r[2],0);
@@ -3871,8 +3871,12 @@ const fmtDate = s => { const d=pd(s); return `${d.getDate()}.${d.getMonth()+1}.$
 const fmtRange = c => c.starts===c.ends ? fmtDate(c.starts) : `${fmtDate(c.starts)} bis ${fmtDate(c.ends)}`;
 const linkify = t => esc(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g,"<br>");
 const isDraft = c => c.status==="draft";
+/* App-eigene Aktionen (Zofy 9.12.): Module tragen sich selbst in den Kalender ein, über window.APP_CAMPAIGNS (Liste von
+   Funktionen, die Einträge liefern: { id:"app-…", kind:"livedream", title, starts, ends, body, go:[Knopftext, Tab] }).
+   Sie stehen nicht in der Datenbank, zählen nicht als „Kampagne lesen“ (keine EP) und sind nicht bearbeitbar. */
+const appCals = () => (window.APP_CAMPAIGNS||[]).flatMap(f=>{ try { return f()||[]; } catch(e){ return []; } }).map(c=>({ audience:"all", status:"live", ...c, app:true }));
 function calItems(scope){
-  const live=S.cal.filter(c=>!isDraft(c));
+  const live=[...S.cal.filter(c=>!isDraft(c)), ...appCals()];
   if (scope==="lead") return live.filter(c=>c.audience==="lead" || (S.calShowCamp!==false && c.audience==="all"));
   return live.filter(c=>c.audience==="all");
 }
@@ -3955,17 +3959,20 @@ function calendarView(){
   return h + calGrid(items) + calLists(items);
 }
 function openCal(id){
-  const c=S.cal.find(x=>x.id===id); if (!c) return;
-  if (c.audience==="all" && !isDraft(c)) award("camp", String(c.id)).then(n=>{ if(n) render(true); });
-  const lead=S.me.role==="lead" && !S.viewAs;
+  const c=S.cal.find(x=>String(x.id)===String(id)) || appCals().find(x=>x.id===id); if (!c) return;
+  if (c.audience==="all" && !isDraft(c) && !c.app) award("camp", String(c.id)).then(n=>{ if(n) render(true); });
+  const lead=S.me.role==="lead" && !S.viewAs && !c.app;
   sheet(`${c.image?`<a data-chref="${esc(c.image)}" target="_blank" rel="noopener"><img class="calimg" data-cimg="${esc(c.image)}" alt=""></a>`:""}
     <div class="sh"><span class="eyebrow">${KIND[c.kind]||""}${c.audience==="lead"?" · nur Führung":""}${isDraft(c)?" · Entwurf aus Lark":""}</span><h2>${esc(c.title)}</h2></div>
     <p class="caldates">📅 ${esc(fmtRange(c))}${c.at_time?` · ${esc(c.at_time)}`:""}</p>
     ${c.body?`<div class="legaltext">${linkify(c.body)}</div>`:""}
     ${c.link?`<a class="btn" href="${esc(c.link)}" target="_blank" rel="noopener">Zur Kampagne</a>`:""}
+    ${c.go?`<button class="btn gold" data-tab="${esc(c.go[1])}" data-calgo="1">${esc(c.go[0])}</button>`:""}
     ${lead&&isDraft(c)?`<button class="btn small gold" data-calok="${esc(c.id)}">Freigeben</button>`:""}
     ${lead?`<button class="btn small ghost" data-caledit="${esc(c.id)}">Bearbeiten</button>`:""}`);
 }
+/* Knopf in einem App-Eintrag (z. B. „Zur Startseite“): Fenster schließen, der Tab-Wechsel läuft wie gewohnt über data-tab */
+document.addEventListener("click", e=>{ if (e.target.closest("[data-calgo]")) closeSheet(); }, true);
 const MONTH_RX = { jan:0, januar:0, feb:1, februar:1, "mär":2, maerz:2, "märz":2, mar:2, march:2, apr:3, april:3, mai:4, may:4, jun:5, juni:5, june:5, jul:6, juli:6, july:6, aug:7, august:7, sep:8, sept:8, september:8, okt:9, oct:9, oktober:9, october:9, nov:10, november:10, dez:11, dec:11, dezember:11, december:11 };
 function parseLark(text){
   const t=String(text||""), out={ body:t.trim() };

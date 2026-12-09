@@ -173,6 +173,18 @@ async function finish(){
 }
 const check = () => setTimeout(() => { if (isCreator() && inTask()) finish(); }, 300);
 
+/* Kalender (Zofy 9.12.): die Silvester-Aufgabe steht als LIVEdream-Kampagne im Kampagnen-Kalender. Vor dem Start nur ein
+   kurzer Hinweis ohne die drei Aufgaben, ab 27.12. mit allen Infos und Knopf zur Startseite. */
+(window.APP_CAMPAIGNS = window.APP_CAMPAIGNS || []).push(() => {
+  const open = today() >= FROM;
+  if (isCreator() && !me()?.preview && today() < TEASE) return [];   /* Creator sehen den Eintrag erst ab der Ankündigung (25.12.) */
+  return [{ id:"app-silvester", kind:"livedream", title:"Silvester-Aufgabe", starts:FROM, ends:TO,
+    body: open
+      ? "Schaff alle drei Aufgaben auf deiner Startseite, dann gehört der Silvesterrahmen „Mitternacht“ für immer dir:\n1. Deine Ziele für 2027 in die Lounge (1 bis 3 Ziele, jedes mit genauer Zahl)\n2. Deinen besten Live-Moment 2026 auf der Erfolge-Wand teilen\n3. 5 Geschenke an andere verschicken\nBis zum 1.1. funkelt außerdem Feuerwerk im Hintergrund der App."
+      : "Vom 27.12. bis 1.1. gibt es eine kleine Silvester-Aufgabe in der App, als Belohnung wartet ein neuer Profilrahmen. Ab dem 25.12. siehst du auf deiner Startseite schon die Ankündigung, am 27.12. um 0 Uhr geht die Aufgabe auf.",
+    go: open && isCreator() ? ["Zur Silvester-Aufgabe", "start"] : null }];
+});
+
 /* Rucksack: Rahmen für alle, die es geschafft haben (für immer) */
 window.silvesterFrames = email => {
   const m = L.member(email) || (S.me?.email === email ? S.me : null);
