@@ -921,7 +921,7 @@ function introPending(){
 }
 function introView(){
   const w=welcomeExtra(), e=S.me.email;
-  const more=S.extras.filter(x=>x.kind!=="reward" && x.id!==w.id && ((audOf(x)==="bootcamp") || (audOf(x)==="all" && x.area==null)));
+  const more=S.extras.filter(x=>x.kind!=="reward" && !x.variant && x.level==null && x.id!==w.id && ((audOf(x)==="bootcamp") || (audOf(x)==="all" && x.area==null)));
   const seen=storeGet("ldb-extras-"+e)||[], ok=S.introOk || S.showIntro || S.me.preview || !!S.viewAs;
   return `<div class="intro">
   <div class="stack"><span class="eyebrow">Willkommen im LIVEdream Creator Bootcamp</span><h1>Schön, dass du da bist, <em>${esc(firstName(S.me))}</em></h1>
@@ -996,6 +996,8 @@ const akItems = () => S.extras.filter(x=>x.kind!=="reward" && !x.variant && x.le
   && !(isLgCat(x.category) && x.path && x.path!=="youtube")
   && (x.kind==="tiktok" ? !!x.link : !!(ytId(x.link) || (x.path && x.path!=="youtube"))));
 function akSeen(id){
+  /* Stufen-Freischaltungen, Rahmen-Varianten und Belohnungen bringen nie EP und zählen nicht als „neu“ (Zofy 9.12.) */
+  const xx=S.extras.find(x=>String(x.id)===String(id)); if (xx && (xx.level!=null || xx.variant || xx.kind==="reward")) return;
   award("extra", String(id)).then(n=>{ if (n) render(true); });
   if (S.viewAs || !S.me) return;
   const k="ldb-extras-"+S.me.email, seen=storeGet(k)||[]; if (!seen.includes(id)){ seen.push(id); storeSet(k,seen); setTimeout(()=>render(true),400); }
