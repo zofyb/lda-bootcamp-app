@@ -1775,7 +1775,7 @@ function moreTiles(){
   return `<div class="tiles">${it.map(([k,i,l,n])=>`<button class="tile" data-tab="${k}"><span class="tic">${ic(i)}</span>${l}${n?`<i class="dot">${n}</i>`:""}</button>`).join("")}<a class="tile" href="${esc(MERCH_URL())}" target="_blank" rel="noopener"><span class="tic">${ic("i-heart")}</span>Merch-Shop</a>${waTile()}${partnerTiles()}</div>`;
 }
 function leadStart(){ if (S.me.role==="manager") return mgrStart(); const own=S.me.role==="lead" && !S.viewAs;
-  return teamNudge() + leadDash() + (own ? riserBlock(S.real.email) : "") + giftCard() + (S.me.role==="lead" ? aTile(S.me.email) + (window.krLeadCard?.()||"") : "") + eowCard() + (own ? mBadgeBlock(S.real.email) : "") + (S.me.role==="lead" ? `<div class="sec"><span>Bereiche</span></div>${moreTiles()}${tourCards()}` : ""); }
+  return teamNudge() + leadDash() + todayCard() +(own ? riserBlock(S.real.email) : "") + giftCard() + (S.me.role==="lead" ? aTile(S.me.email) + (window.krLeadCard?.()||"") : "") + eowCard() + (own ? mBadgeBlock(S.real.email) : "") + (S.me.role==="lead" ? `<div class="sec"><span>Bereiche</span></div>${moreTiles()}${tourCards()}` : ""); }
 function tourCards(){
   if (S.real?.role!=="lead" || S.viewAs) return "";
   const c=(r,t,x)=>`<button class="tcard" data-tourprev="${r}"><span class="tci">${ic("i-compass")}</span><span><b>${t}</b><small>${x}</small></span><span class="tplay">${ic("i-play")}</span></button>`;
@@ -1899,6 +1899,7 @@ function dCatSeen(d){
   const id=d.dataset.dcat;
   if (id==="cal"){ bkMarkSeen(); calMarkSeen(); }
   else if (id==="news" && !S.viewAs && S.me) storeSet(myKey("ldb-newsseen"), Date.now());
+  else if (id==="today" && !S.viewAs && S.me) storeSet(myKey("ldb-tdseen"), Date.now());
   else return;
   d.classList.remove("hot"); d.querySelector("summary .dn")?.remove(); d.querySelectorAll(".dnew").forEach(x=>x.remove());
 }
@@ -3041,6 +3042,61 @@ function nutzungView(){
     ${mgrs.length?`<label class="f" for="u-mgr">Creator von<select id="u-mgr"><option value="">allen Managern</option>${mgrs.map(m=>`<option value="${esc(m.email)}" ${mg===m.email?"selected":""}>${esc(m.name)}</option>`).join("")}</select></label>`:""}
     <div class="dcats">${shown.map(row).join("")||`<div class="panel"><p class="muted">Niemand in dieser Auswahl.</p></div>`}</div>
     <p class="muted" style="font-size:12px">Erst seit diesem Update erfasst: „App geöffnet“, aufgerufene Seiten und gestartete Videos. Alles andere (Tagesbonus, Videos, Abgaben, Geschenke usw.) gibt es auch rückwirkend. Die Kästchen zeigen die letzten 14 Tage. „Sag's uns“ bleibt anonym und taucht hier nicht auf.</p>`;
+}
+/* ---------- Leitung: "Heute in der App" auf dem Start (Zofy 9.12.): was heute wer gemacht hat, ohne App-Nutzung zu öffnen.
+   Gleiche Daten wie App-Nutzung (RPC usage_events, nur ein Tag), höchstens alle 5 Minuten neu geladen. Nur @Handles. ---------- */
+const tdOn = () => !!(S.real?.role==="lead" && S.me?.role==="lead" && !S.viewAs);
+function tdAct(){
+  if (!tdOn()) return null;
+  const t=todayKey(), A=S.tdAct && S.tdAct.key===t ? S.tdAct : null;
+  if ((!A || Date.now()-A.at>5*6e4) && !S.tdBusy && sb){ S.tdBusy=true; setTimeout(()=>tdLoad(t),0); }
+  return A;
+}
+async function tdLoad(t){
+  try { const ev=await sb.rpc("usage_events",{ d1:t, d2:t }); S.tdAct={ key:t, at:Date.now(), err:ev.error||null, ev:list(ev.data) }; }
+  catch(e){ S.tdAct={ key:t, at:Date.now(), err:e, ev:[] }; }
+  S.tdBusy=false; if (S.tab==="uebersicht" && !S.creator) render(true);
+}
+const tdWho = m => m.handle ? "@"+String(m.handle).replace(/^@/,"") : (nickOf(m) || firstName(m));
+const TD_SKIP = new Set(["view","day","open","cheerseen"]);
+function tdModel(){
+  const A=tdAct(); if (!A || A.err) return null;
+  const ppl=new Map(usePeople().filter(m=>m.email!==S.real.email).map(m=>[m.email,m]));
+  const ev=A.ev.filter(r=>ppl.has(r.email));
+  const active=new Set(ev.map(r=>r.email));
+  const rows=[]; ev.filter(r=>!TD_SKIP.has(r.kind) && r.at).sort((a,b)=>new Date(b.at)-new Date(a.at)).forEach(r=>{
+    const txt=useText(r), p=rows[rows.length-1];
+    if (p && p.e===r.email && p.txt===txt){ p.n++; return; }
+    rows.push({ e:r.email, m:ppl.get(r.email), at:r.at, txt, n:1, ic:(USE_KIND[r.kind]||["i-spark"])[0] }); });
+  const by={}; rows.slice().reverse().forEach(r=>{ const x=(by[r.e] ||= { m:r.m, e:r.e, rows:[], first:r.at, last:r.at }); x.rows.push(r); x.last=r.at; });
+  const people=Object.values(by).sort((a,b)=>new Date(b.last)-new Date(a.last));
+  return { rows, people, active:active.size, cr:[...active].filter(e=>ppl.get(e)?.role==="creator").length };
+}
+function todayCard(){
+  if (!tdOn()) return "";
+  const A=tdAct();
+  const v=S.tdVar||storeGet("ldb-tdvar")||"a";
+  const head=`<div class="sec"><span>Heute in der App</span>${A&&!A.err?`<small>${tdModel().active} aktiv</small>`:""}</div>`;
+  if (!A) return head+`<div class="panel"><p class="muted" style="margin:0">Wird geladen …</p></div>`;
+  if (A.err) return "";
+  const M=tdModel(), all=S.tdAll, roleTag=m=>m.role==="creator"?"":` <small class="tdrole">${esc(ROLE_NAME[m.role]||"")}</small>`;
+  const foot=`<button class="lnk" data-tab="nutzung">${ic("i-list")} Ganze App-Nutzung öffnen</button>`;
+  if (!M.rows.length) return head+`<div class="panel"><p class="muted" style="margin:0">Heute hat noch niemand etwas in der App gemacht${M.active?` (${M.active} ${M.active===1?"Person hat":"Personen haben"} nur reingeschaut)`:""}.</p></div>`;
+  if (v==="b"){
+    const sh=all?M.people:M.people.slice(0,6);
+    return head+`<div class="tfeed">${sh.map(x=>{ const t=x.rows.slice().reverse().slice(0,4).map(r=>r.txt+(r.n>1?` (${r.n}×)`:"")).join(" · ")+(x.rows.length>4?` · und ${x.rows.length-4} mehr`:"");
+        const span=fmtTime(new Date(x.first))+(x.first!==x.last?"–"+fmtTime(new Date(x.last)):"")+" Uhr";
+        return `<button class="tfrow" data-tab="nutzung"><span class="avabtn hav">${avaInner(x.m)}</span><span><b>${esc(tdWho(x.m))}${roleTag(x.m)}</b><small class="muted">${span}</small><span class="tftx">${t}</span></span>${ic("i-chev")}</button>`; }).join("")}</div>
+      ${M.people.length>6?`<button class="lnk" data-tdall="1">${all?"Weniger zeigen":`Alle ${M.people.length} zeigen`}</button>`:""}${foot}`;
+  }
+  const line=r=>`<div class="tdrow"><b>${fmtTime(new Date(r.at))}</b><span><span class="tdwho">${esc(tdWho(r.m))}</span>${roleTag(r.m)} ${r.txt}${r.n>1?` <small class="muted">(${r.n}×)</small>`:""}</span>${ic(r.ic)}</div>`;
+  if (v==="c"){
+    const seen=seenTs(myKey("ldb-tdseen")), nw=M.rows.filter(r=>+new Date(r.at)>seen).length, l=M.rows[0];
+    return `<div class="dcats"><details class="dcat tdcat ${nw?"hot":""}" data-dcat="today"><summary><span class="kic">${ic("i-clock")}</span><span class="dt"><b>Heute in der App</b><small>${M.active} aktiv · ${M.cr} Creator · zuletzt ${fmtTime(new Date(l.at))} ${esc(tdWho(l.m))}</small></span>${nw?`<span class="dn">${nw>9?"9+":nw}</span>`:""}</summary>
+      <div class="drows tdlist">${(all?M.rows:M.rows.slice(0,10)).map(line).join("")}${M.rows.length>10?`<button class="lnk" data-tdall="1">${all?"Weniger zeigen":`Alle ${M.rows.length} zeigen`}</button>`:""}${foot}</div></details></div>`;
+  }
+  return head+`<div class="panel tdlist">${(all?M.rows:M.rows.slice(0,8)).map(line).join("")}
+    ${M.rows.length>8?`<button class="lnk" data-tdall="1">${all?"Weniger zeigen":`Alle ${M.rows.length} zeigen`}</button>`:""}${foot}</div>`;
 }
 /* Monatsbericht für die Agentur (Zofy 6.12.): Zahlen eines Monats als PDF, nur @Handles (keine Klarnamen).
    Zahlen aus RPC month_report (update-47) + Backstage-Liste (S.bs). Das PDF zeichnet bericht.js. */
@@ -5937,6 +5993,7 @@ document.addEventListener("click", async e => {
   if (t.dataset.ampf!==undefined){ S.ampF=t.dataset.ampf; return render(true); }
   if (t.dataset.feedw!==undefined){ S.feedW=t.dataset.feedw; S.feedAll=false; return render(true); }
   if (t.dataset.feedall){ S.feedAll=!S.feedAll; return render(true); }
+  if (t.dataset.tdall){ S.tdAll=!S.tdAll; return render(true); }
   if (t.dataset.cheer) return openCheer(t.dataset.cheer);
   if (t.dataset.cheerx){ const k="ldb-cheerx-"+S.me.email, v=t.dataset.cheerx; storeSet(k,[...(storeGet(k)||[]),v].slice(-300)); const m=v.match(/^(.*)\|level:(\d+)$/); if (m) lvDrop(m[1]+"|"+m[2]); return render(true); }
   if (t.dataset.cpick!==undefined){ const x=$("#ch-txt"); if (x) x.value=(S._cheerTxts||[])[+t.dataset.cpick]||x.value; return; }
