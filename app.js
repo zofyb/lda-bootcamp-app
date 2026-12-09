@@ -5464,15 +5464,24 @@ const aProof = (tid, em) => (S.an||[]).find(x=>x.task_id===tid && x.creator_emai
 const aTask = id => (S.af||[]).find(a=>a.id===id);
 const aCanReview = x => { const a=aTask(x.task_id); return S.me.role==="lead" || a?.author_email===S.me.email || member(x.creator_email)?.manager_email===S.me.email; };
 const aToReview = () => S.noUpd38 || S.me?.role==="creator" ? [] : (S.an||[]).filter(x=>x.status==="offen" && aCanReview(x)).sort((a,b)=>new Date(a.updated_at||a.created_at)-new Date(b.updated_at||b.created_at));
-const aWho = a => a.author_email===S.me.email ? "dir" : (member(a.author_email)?.role==="lead" ? "der Leitung" : firstName(member(a.author_email)));
+const aWho = a => a.author_email===S.me.email ? "dir" : (member(a.author_email)?.role==="lead" && S.me.role!=="lead" ? "der Leitung" : firstName(member(a.author_email)));
+/* Wer hat die Aufgabe gestellt, mit Rolle (Zofy 9.12.: auf der Übersicht war unklar, wer die laufende Aufgabe gestellt hat) */
+const aWhoRole = a => { const m=member(a.author_email); return a.author_email===S.me.email ? "dir" : !m ? "jemandem, der nicht mehr im Team ist" : m.role==="lead" ? (S.me.role==="lead" ? `${firstName(m)} (Leitung)` : "der Leitung") : `${firstName(m)} (Manager)`; };
+const aShort = (t, n=70) => { const x=String(t||"").split("\n")[0].trim(); return x.length>n ? x.slice(0,n-1).trimEnd()+"…" : x; };
 const aTargetTxt = a => a.target==="alle" ? "alle Creator" : a.target==="team" ? `alle Creator von ${a.author_email===S.me.email?"dir":firstName(member(a.author_email))}` : `${(a.recipients||[]).length} ausgewählte Creator`;
 
 /* Kasten „Aufgaben für Creator“ auf dem Start: Manager unter ihrer Stufe, Leitung unter „Geschenke schicken“ (Zofy 3.12.) */
 function aTile(who){
   if (S.noUpd38) return "";
-  const lead=S.me.role==="lead", mine=(S.af||[]).filter(a=>(lead || a.author_email===who) && todayKey()<aEndOf(a)), rv=aToReview().length;
+  const lead=S.me.role==="lead", mine=(S.af||[]).filter(a=>(lead || a.author_email===who) && todayKey()<aEndOf(a)).sort((a,b)=>a.start.localeCompare(b.start)), rv=aToReview().length;
+  const run=mine.filter(aRunning), soon=mine.filter(a=>!aRunning(a)), other=lead && mine.some(a=>a.author_email!==S.me.email);
+  const h = run.length ? `${run.length} ${run.length===1?"Aufgabe läuft":"Aufgaben laufen"}` : soon.length ? `${soon.length} ${soon.length===1?"Aufgabe startet":"Aufgaben starten"} bald` : "Noch keine Aufgabe gestellt";
+  const row = a => { const ok=(S.an||[]).filter(x=>x.task_id===a.id && x.status==="ok").length, n=aRecips(a).length;
+    return `<li><small class="eyebrow">${AP[a.period][0]} von ${esc(aWhoRole(a))}${aRunning(a)?"":` · startet ${fmtDayS(pd(a.start))}`}</small><b>${esc(aShort(a.body))}</b><small class="muted">An ${esc(aTargetTxt(a))} · ${ok} von ${n} erledigt</small></li>`; };
   return `<button class="panel stack mtask atile" data-tab="auftraege"><span class="eyebrow">Aufgaben für ${lead?"eure":"deine"} Creator</span>
-    <h2>${mine.length?`${mine.length} ${mine.length===1?"Aufgabe läuft":"Aufgaben laufen"}`:"Noch keine Aufgabe gestellt"}${rv?` · <em>${rv} prüfen</em>`:""}</h2>
+    <h2>${h}${rv?` · <em>${rv} prüfen</em>`:""}</h2>
+    ${mine.length?`<ul class="alist">${mine.slice(0,3).map(row).join("")}</ul>${mine.length>3?`<small class="muted">und ${mine.length-3} weitere</small>`:""}`:""}
+    ${other?`<small class="muted">Ihr seht hier auch die Aufgaben, die eure Manager ihren Creatorn stellen. So könnt ihr mitlesen und Nachweise mit prüfen. Ihr müsst dafür nichts tun.</small>`:""}
     <small class="muted">${lead?"Tages-, Wochen- oder Monatsaufgabe an alle Creator, eine Manager-Gruppe oder einzelne. Erst wenn ihr genehmigt, gibt es EP.":`Tages-, Wochen- oder Monatsaufgabe an alle oder einzelne Creator. Du bekommst ${MXP.task} Punkte pro Aufgabe plus ${MXP.done} für jeden genehmigten Nachweis.`}</small>
     <span class="btn small">${ic("i-list")} Aufgaben öffnen</span></button>`;
 }
@@ -5602,8 +5611,9 @@ function aTaskRow(a, past){
   return `<details class="panel atrow ${past?"past":""}"><summary>
       <span class="atop"><span class="eyebrow">${ic(g?.[1]||"i-list")} ${AP[a.period][0]} · ${esc(aDue(a))}</span>${a.start>todayKey()?`<span class="tag">startet ${fmtDayS(pd(a.start))}</span>`:""}</span>
       <b class="aq">${esc(a.body)}</b>
+      <small class="muted">Gestellt von ${esc(aWhoRole(a))} · an ${esc(aTargetTxt(a))}</small>
       <span class="aprog"><span class="lvbar"><i style="width:${rs.length?Math.round(ok/rs.length*100):0}%"></i></span><small>${ok} von ${rs.length} genehmigt${wait?` · ${wait} zu prüfen`:""}</small></span></summary>
-    <small class="muted">An ${esc(aTargetTxt(a))}, gestellt von ${esc(aWho(a))}${g?` · führt zu „${esc(g[2])}“`:""}</small>
+    ${g?`<small class="muted">Führt zu „${esc(g[2])}“</small>`:""}
     <div class="chips">${rs.map(c=>`<button class="chip ${pr.find(y=>y.creator_email===c.email)?.status==="ok"?"on":""}" data-creator="${esc(c.email)}">${esc(label(c))}${st(c.email)}</button>`).join("")||`<small class="muted">Niemand</small>`}</div>
     ${mine && !S.viewAs?`<div class="btns"><button class="chip" data-adel="${esc(a.id)}">${S.confirmDelete==="af"+a.id?(ok?"Wirklich löschen? Vergebene EP bleiben.":"Wirklich löschen?"):"Aufgabe löschen"}</button></div>`:""}
   </details>`;

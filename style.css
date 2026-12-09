@@ -1790,6 +1790,9 @@ button.wt{cursor:pointer}
 .atrow+.atrow{margin-top:10px}
 .aprog{display:flex;flex-direction:column;gap:4px}
 .aprog small{color:var(--muted);font-size:12px}
+.atile .alist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.atile .alist li{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)}
+.atile .alist b{font-weight:600;font-size:14px}
 .atile{width:100%;text-align:left;cursor:pointer;color:inherit;font:inherit}
 .atile .btn{align-self:flex-start;pointer-events:none;display:inline-flex;align-items:center;gap:6px}
 .atile .btn svg{width:15px;height:15px}
