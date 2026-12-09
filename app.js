@@ -1856,13 +1856,15 @@ function watchAni(){
 }
 
 /* ---------- Leitung: Übersicht mit Monats-Erinnerungen ---------- */
-/* Speicher-Warnung für die Leitung (kostenloser Supabase-Plan: 500 MB Datenbank, 1 GB Dateien) */
+/* Speicher-Warnung für die Leitung. Seit 8.12. Supabase Pro: 8 GB Datenbank, 100 GB Dateien inklusive
+   (vorher kostenlos: 500 MB / 1 GB, daher kam am 9.12. noch die alte 75-%-Warnung). */
 const USAGE_URL="https://supabase.com/dashboard/project/pvdzircodmfojbhwimoc/settings/usage";
+const GB=1073741824, DB_MAX=8*GB, FILES_MAX=100*GB;
 function usageReminders(){
   const u=S.usage; if (!u || S.viewAs) return [];
-  const mb=b=>Math.round(b/1048576), out=[], db=u.db/(500*1048576), fi=u.files/(1024*1048576);
-  if (db>=.7) out.push({ id:"usedb", hot:true, t:`Speicher wird knapp: Datenbank ${Math.round(db*100)} % voll`, s:`${mb(u.db)} von 500 MB belegt. Sag Claude Bescheid, dann räumen wir auf oder du wechselst auf den Pro-Plan.`, go:`data-ext="${USAGE_URL}"` });
-  if (fi>=.7) out.push({ id:"usefiles", hot:true, t:`Speicher wird knapp: Dateien ${Math.round(fi*100)} % voll`, s:`${mb(u.files)} MB von 1 GB belegt, meist durch Videos. Große Videos besser auf YouTube legen und hier löschen.`, go:`data-ext="${USAGE_URL}"` });
+  const sz=b=>b>=GB?`${(b/GB).toFixed(1).replace(".",",")} GB`:`${Math.round(b/1048576)} MB`, out=[], db=u.db/DB_MAX, fi=u.files/FILES_MAX;
+  if (db>=.7) out.push({ id:"usedb", hot:true, t:`Speicher wird knapp: Datenbank ${Math.round(db*100)} % voll`, s:`${sz(u.db)} von 8 GB belegt. Sag Claude Bescheid, dann räumen wir auf.`, go:`data-ext="${USAGE_URL}"` });
+  if (fi>=.7) out.push({ id:"usefiles", hot:true, t:`Speicher wird knapp: Dateien ${Math.round(fi*100)} % voll`, s:`${sz(u.files)} von 100 GB belegt, meist durch Videos. Große Videos besser auf YouTube legen und hier löschen.`, go:`data-ext="${USAGE_URL}"` });
   return out.map(x=>({ ...x, key:"ldb-usage-"+isoDay(new Date()) })).filter(x=>!(storeGet(x.key)||[]).includes(x.id));
 }
 function monthReminders(){
