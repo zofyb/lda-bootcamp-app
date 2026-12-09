@@ -226,6 +226,21 @@ function watchVideos(){
     iv.addEventListener("ended",ok);
     iv.addEventListener("error",ok);
   }
+  /* Begrüßung als YouTube-Video: Fortschritt kommt per postMessage vom YouTube-Player (enablejsapi).
+     Kommt keine Rückmeldung (Blocker o. Ä.), geht der Knopf nach 4 Minuten trotzdem auf. */
+  const yv=$("#intro-yt");
+  if (yv && !yv._w){ yv._w=true;
+    const ok=()=>{ if (S.introOk) return; S.introOk=true; removeEventListener("message", onMsg); const b=$("#intro-go"); if(b){ b.disabled=false; b.classList.add("pulse"); b.textContent="Weiter zum Bootcamp"; } const hnt=$("#intro-hint"); if(hnt) hnt.textContent="Super! Jetzt geht's los."; };
+    let dur=0;
+    const onMsg=e=>{ if (!/youtube(-nocookie)?\.com$/.test(new URL(e.origin||"http://x").hostname)) return;
+      let d; try { d=typeof e.data==="string"?JSON.parse(e.data):e.data; } catch(_){ return; }
+      const i=d?.info; if (!i || typeof i!=="object") return;
+      if (i.duration) dur=i.duration;
+      if (i.playerState===0 || (dur && i.currentTime/dur>=0.9)) ok(); };
+    addEventListener("message", onMsg);
+    yv.addEventListener("load", ()=>{ try { yv.contentWindow.postMessage(JSON.stringify({ event:"listening", id:"intro-yt", channel:"widget" }), "*"); } catch(_){} });
+    setTimeout(ok, 4*6e4);
+  }
   for (const v of document.querySelectorAll("video[data-area]")){
     if (v._w) continue; v._w=true;
     const n=+v.dataset.area;
@@ -905,7 +920,8 @@ function creatorHome(){
 
 /* ---------- Begrüßung beim ersten Öffnen ---------- */
 function welcomeExtra(){
-  const vs=S.extras.filter(x=>x.kind!=="reward" && audOf(x)==="bootcamp" && x.area==null && isVid(x.path));
+  /* hochgeladenes Video ODER YouTube-Link (9.12.: Lehrvideos ziehen nach YouTube um, spart Supabase-Datenvolumen) */
+  const vs=S.extras.filter(x=>x.kind!=="reward" && audOf(x)==="bootcamp" && x.area==null && (isVid(x.path) || (x.path==="youtube" || !x.path) && !!ytId(x.link)));
   return vs.find(x=>/begr/i.test(x.title)) || vs[0];
 }
 function introKey(){ return "ldb-intro-"+S.me.email; }
@@ -926,7 +942,8 @@ function introView(){
   return `<div class="intro">
   <div class="stack"><span class="eyebrow">Willkommen im LIVEdream Creator Bootcamp</span><h1>Schön, dass du da bist, <em>${esc(firstName(S.me))}</em></h1>
     <p class="muted">Bevor dein Weg startet: Schau dir kurz die Begrüßung an. Da erfährst du, wie das Bootcamp abläuft.</p></div>
-  <div class="panel stack"><div class="video"><video data-video="${esc(w.path)}" data-intro="1" controls playsinline preload="metadata"></video></div>
+  <div class="panel stack"><div class="video">${isVid(w.path) ? `<video data-video="${esc(w.path)}" data-intro="1" controls playsinline preload="metadata"></video>`
+    : `<iframe id="intro-yt" data-intro="1" src="https://www.youtube-nocookie.com/embed/${esc(ytId(w.link))}?rel=0&modestbranding=1&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="Begrüßung" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`}</div>
     <ol class="introsteps"><li><b>8 Themen in 4 Wochen</b><small class="muted">Jeden Montag um 0 Uhr öffnen 2 neue Themen.</small></li>
       <li><b>Video, Quiz, Handout, Aufgabe</b><small class="muted">So läuft jedes Thema ab.</small></li>
       <li><b>Bis Sonntag 24 Uhr abgeben</b><small class="muted">Bis zu 2 Punkte pro Thema, ab 10 Punkten bestanden.</small></li></ol></div>
