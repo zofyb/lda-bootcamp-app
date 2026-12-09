@@ -32,11 +32,11 @@ const D = {
   19:{ t:"stamp", ep:0, k:"x-komet", h:"Stempel: Stern mit Schweif", p:"Neu in deinem Malwerkzeug. Der Weihnachtsstern für deine Bilder." },
   20:{ t:"tt", ep:0, src:"frames/tiktok-winter.png", nm:"Eiskristall", h:"4. Advent: dein TikTok-Rahmen „Eiskristall“", p:"Zum vierten Advent gibt es einen winterlichen TikTok-Profilrahmen in Eisblau mit Schneeflocken. Lade ihn hier herunter, mit deinem Profilbild drin oder nur den Rahmen, und setz ihn auf TikTok als Profilbild ein. Noch vier Tage bis Weihnachten!" },
   21:{ t:"tip", ep:0, h:"Schneide ein Dankeschön-Video", p:"Schneide aus deinem Live ein kurzes Video: ein Dankeschön an deine Unterstützer oder die schönsten Highlights aus dem Stream. Das freut deine Community und bringt neue Leute in dein nächstes Live." },
-  22:{ t:"quiz", h:"Mini-Quiz", q:"Du suchst einen Partner für ein Match. Wo findest du ihn am schnellsten?", a:["Irgendwen zufällig anschreiben","Gar nicht, Matches bringen nichts","In der Match-Börse hier in der App"], why:"In der Match-Börse findest du Creator aus der Agentur, die zur selben Zeit matchen wollen." },
+  22:{ t:"plan", look:"w", nm:"Winternacht", h:"Zweites Design für deinen Wochenplan", p:"Noch ein Look für die Feiertage: „Winternacht“ mit Sternenhimmel und Schnee. Ein Tipp, und dein Wochenplan ist im neuen Design gespeichert. Den Look findest du ab jetzt auch beim Wochenplan unter „Look wählen“." },
   23:{ t:"profil", h:"Dein Profil als Bild", p:"Dein Profil als Bild: Rahmen, Stufe, Erfahrungspunkte und Abzeichen, genau auf deinem aktuellen Stand. Du darfst es gern auf TikTok posten. Bitte erwähne dabei die App nicht, also keine Werbung für die App." },
   24:{ t:"frame", ep:0, k:"advent-santa", h:"Frohe Weihnachten! Dein Rahmen „Frohe Weihnachten“", p:"Danke, dass du dieses Jahr Teil von LIVEdream bist. Zu Heiligabend gibt es deinen zweiten Weihnachtsrahmen. Er bleibt dir für immer im Rucksack." }
 };
-const QUIZ_OK = { 5:0, 22:2 };
+const QUIZ_OK = { 5:0 };  /* Tür 22 ist seit 9.12. ein Wochenplan-Look statt Quiz (Zofy) */
 const SNOW_END = "2027-01-31";  /* Schnee bleibt bis Ende Januar (Zofy 1.12.) */
 const XMAS_END = "2026-12-31";  /* Wunschzettel und Chatblase nur bis Silvester (Zofy 1.12.) */
 /* Die Reihenfolge der Türchen im Kalender (wie bei einem echten Adventskalender durcheinander) */
@@ -77,7 +77,7 @@ window.adventFrames = email => { const out=[]; for (const d of [6,24]){ const ha
 window.adventStamps = () => { const out=[]; for (const d of [9,14,16,19]) if (isOpen(d)) out.push(D[d].k); return out; };
 window.adventActive = active;
 /* Zofy 9.12.: Weihnachts-Look für den Wochenplan, sobald Türchen 18 offen ist (Leitung sieht ihn immer) */
-window.adventXmasLook = () => isOpen(18) || S.real?.role==="lead";
+window.adventXmasLooks = () => [[18,"x","Weihnachten"],[22,"w","Winternacht"]].filter(([d])=>isOpen(d) || S.real?.role==="lead").map(([,k,n])=>[k,n]);
 
 /* ---------- kleine Bilder ---------- */
 const GOLD="#FFB017";
@@ -205,9 +205,9 @@ function contentSheet(d, pts, picked){
   } else if (x.t==="bubble"){
     body=`<div class="cm me deco-winter advbubprev"><div class="cmb"><p>So sieht deine Nachricht jetzt in der Lounge aus ✨</p></div></div><p class="soft">${esc(x.p)}</p>${window.chatReady?.()?`<button class="btn ghost" data-tab-adv="lounge">Zur Lounge</button>`:""}`;
   } else if (x.t==="plan"){
-    const has=!!window.krXmas?.row();
+    const has=!!window.krXmas?.row(), lk=x.look||"x";
     body=`${has?`<canvas class="advwpx" width="540" height="960" id="advwpx"></canvas>`:""}<p class="soft">${esc(x.p)}</p>
-      ${has?`<button class="btn" data-advwpx="1">${ic("i-share")} Für meinen Wochenplan übernehmen</button>`:`<p class="muted">Du hast noch keinen Wochenplan. Leg ihn an, dann bekommst du ihn gleich im Weihnachts-Look.</p><button class="btn" data-advwpnew="1">${ic("i-cal")} Wochenplan anlegen</button>`}`;
+      ${has?`<button class="btn" data-advwpx="${lk}">${ic("i-share")} Für meinen Wochenplan übernehmen</button>`:`<p class="muted">Du hast noch keinen Wochenplan. Leg ihn an, dann bekommst du ihn gleich im ${x.nm?"Look „"+x.nm+"“":"Weihnachts-Look"}.</p><button class="btn" data-advwpnew="${lk}">${ic("i-cal")} Wochenplan anlegen</button>`}`;
   } else if (x.t==="profil"){
     body=`<div class="advprof" id="advprof"><p class="muted">Bild wird erstellt …</p></div><p class="soft">${esc(x.p)}</p><button class="btn" data-advprofdl="1">${ic("i-share")} Bild speichern</button>`;
   } else body=`<p class="soft">${esc(x.p)}</p>`;
@@ -217,7 +217,7 @@ function contentSheet(d, pts, picked){
   const share = canShare ? `<button class="btn ghost advshare" data-advshare="${d}"${shared?" disabled":""}>${ic("i-trophy")} ${shared?"Auf der Erfolge-Wand geteilt ✓":"Auf der Erfolge-Wand teilen"}</button>` : "";
   sheet(`<div class="stack advsheet"><span class="eyebrow">${d}. Dezember${SUN[d]?" · "+SUN[d]:""}</span><h2>${esc(x.h)}</h2>${ep}${body}${share}</div>`, true);
   if (x.t==="profil") profPreview();
-  if (x.t==="plan"){ const cv=document.getElementById("advwpx"); if (cv) window.krXmas?.paint(cv); }
+  if (x.t==="plan"){ const cv=document.getElementById("advwpx"); if (cv) window.krXmas?.paint(cv, x.look||"x"); }
 }
 
 /* ---------- Auf der Erfolge-Wand teilen: Bild (1080 px, festlich) + kurzer Text ---------- */
@@ -230,7 +230,7 @@ function shareText(d){
     : x.t==="quiz" ? (e!=null && e>=15 ? `die Quizfrage richtig beantwortet und ${e} Erfahrungspunkte` : `beim Mini-Quiz mitgemacht${ep}`)
     : x.t==="tip" ? `einen Live-Tipp${ep}`
     : x.t==="wall" ? "einen winterlichen Handy-Hintergrund" : x.t==="snow" ? "Schneefall für meine App ❄️" : x.t==="wish" ? "einen Wunschzettel für meine Live-Ziele"
-    : x.t==="ovl" ? "ein Schneefall-Overlay für meine Lives" : x.t==="bubble" ? "eine festliche Chatblase für die Lounge" : x.t==="plan" ? "ein Weihnachts-Design für meinen Wochenplan"
+    : x.t==="ovl" ? "ein Schneefall-Overlay für meine Lives" : x.t==="bubble" ? "eine festliche Chatblase für die Lounge" : x.t==="plan" ? (x.nm ? `das Design „${x.nm}“ für meinen Wochenplan` : "ein Weihnachts-Design für meinen Wochenplan")
     : x.t==="profil" ? "mein Profil als Bild" : (e>0?`${e} Erfahrungspunkte`:"eine Überraschung");
   return `🎄 Adventskalender, Türchen ${d}${SUN[d]?" ("+SUN[d]+")":""}: Ich habe ${what} bekommen!`;
 }
@@ -575,8 +575,8 @@ document.addEventListener("click", e => {
   if (t.dataset.advwishdel){ wishSave(true); return; }
   if (t.dataset.advwish){ if (!WL.list) loadWishes(); if (!t.closest(".advwishes")){ closeSheet(); S.tab="lounge"; L.render(); } setTimeout(wishSheet, t.closest(".advwishes")?0:400); return; }
   if (t.dataset.advplanmk){ planMake(); return; }
-  if (t.dataset.advwpx){ if (preview()) return toast("In der Vorschau wird nichts gespeichert."); t.disabled=true; window.krXmas?.apply().then(ok=>{ if (ok){ closeSheet(); toast("Dein Wochenplan hat jetzt den Weihnachts-Look. 🎄"); } else t.disabled=false; }); return; }
-  if (t.dataset.advwpnew){ closeSheet(); window.krXmas?.create(); return; }
+  if (t.dataset.advwpx){ if (preview()) return toast("In der Vorschau wird nichts gespeichert."); t.disabled=true; window.krXmas?.apply(t.dataset.advwpx).then(ok=>{ if (ok){ closeSheet(); toast(t.dataset.advwpx==="w" ? "Dein Wochenplan hat jetzt den Look „Winternacht“. ❄️" : "Dein Wochenplan hat jetzt den Weihnachts-Look. 🎄"); } else t.disabled=false; }); return; }
+  if (t.dataset.advwpnew){ closeSheet(); window.krXmas?.create(t.dataset.advwpnew); return; }
   if (t.dataset.advprofdl){ profSave(); return; }
   if (t.dataset.adv){ openDoor(+t.dataset.adv); return; }
   if (t.dataset.advans!=null){ claim(+t.dataset.advd, +t.dataset.advans); return; }

@@ -99,7 +99,7 @@ function wpView(){
   const lk = d.look || "a";
   return `<div class="stack"><span class="eyebrow">Schritt 2 von 2</span><h1>Wähle deinen <em>Look</em></h1></div>
     <div class="panel stack">
-    <div class="kr-looks">${[["a", "App"], ["b", "TikTok"], ["c", "Tickets"]].concat(window.adventXmasLook?.() ? [["x", "Weihnachten"]] : []).map(([k, n]) => `<button class="${lk === k ? "on" : ""}" data-krlook="${k}"><canvas width="216" height="384" data-krprev="${k}"></canvas><span>${n}</span></button>`).join("")}</div>
+    <div class="kr-looks">${[["a", "App"], ["b", "TikTok"], ["c", "Tickets"]].concat(window.adventXmasLooks?.() || []).map(([k, n]) => `<button class="${lk === k ? "on" : ""}" data-krlook="${k}"><canvas width="216" height="384" data-krprev="${k}"></canvas><span>${n}</span></button>`).join("")}</div>
     <button class="btn gold" id="kr-wp-save">${ic("i-check")} Speichern und Bild laden</button>
     <p class="kr-tip"><b>Tipp:</b> Poste das Bild als Foto-Beitrag und pinne es an. Schreib dazu: „Wann bist du dabei?“</p>
     <button class="btn ghost" id="kr-wp-only">Ohne Bild fertig</button>
@@ -171,6 +171,26 @@ function drawPlan(c, d){
       if (!x) { g.textAlign = "right"; g.font = '400 36px "KR-P"'; g.fillStyle = "rgba(255,243,214,.55)"; g.fillText("–", 894, m); return; }
       g.fillStyle = "#0f3323"; g.font = '700 42px "KR-P"'; g.fillText(x.t || "", 300, m + 2);
       if (x.p) { g.textAlign = "right"; g.font = '600 30px "KR-P"'; g.fillStyle = "#6a1424"; const ls = wrap2(g, x.p, 380); ls.forEach((l, j) => g.fillText(l, 894, m + (j - (ls.length - 1) / 2) * 34)); } });
+  } else if (look === "w") {
+    /* Winternacht aus Adventskalender-Türchen 22: Nachthimmel, Sterne, Polarlicht, Schneehügel, Schnee auf der Tafel */
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#070a22"); bg.addColorStop(.6, "#141238"); bg.addColorStop(1, "#1d1a44"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    glow(g, 880, 240, 420, "rgba(110,240,190,.12)"); glow(g, 200, 1600, 500, "rgba(120,90,220,.18)");
+    const st = seeded(3); for (let i = 0; i < 120; i++) { const x = st() * W, y = st() * 700, s = .8 + st() * 2; g.globalAlpha = .4 + st() * .6; g.fillStyle = "#fff"; g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); }
+    g.globalAlpha = 1; g.fillStyle = "#dfe6f5"; g.beginPath(); g.moveTo(0, 1720); g.quadraticCurveTo(300, 1630, 600, 1700); g.quadraticCurveTo(860, 1760, 1080, 1660); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+    const sn = seeded(9); for (let i = 0; i < 140; i++) { const x = sn() * W, y = sn() * H, s = 1.5 + sn() * 4; if (x > 140 && x < 940 && y > 230 && y < 1430) continue; g.globalAlpha = .4 + sn() * .5; g.fillStyle = "#fff"; g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); }
+    g.globalAlpha = 1;
+    logoRow(g, 300, '400 26px "KR-M"', "#eef2ff");
+    g.textAlign = "center"; g.fillStyle = "#eef2ff"; g.font = '400 56px "KR-M"'; g.fillText("MEINE LIVES", 540, 405); g.fillText("ÜBER DIE FEIERTAGE", 540, 478);
+    g.fillStyle = "#ffd27a"; g.font = '600 40px "KR-P"'; g.fillText(rng, 540, 552);
+    const top = 610, rh = 110, ph = rh * 7;
+    g.save(); g.shadowColor = "rgba(140,170,255,.4)"; g.shadowBlur = 40; rr(g, 150, top, 780, ph, 28); g.fillStyle = "rgba(14,16,44,.92)"; g.fill(); g.restore();
+    rr(g, 150, top, 780, ph, 28); g.strokeStyle = "rgba(200,215,255,.5)"; g.lineWidth = 1.5; g.stroke();
+    g.fillStyle = "#f4f7ff"; g.beginPath(); g.moveTo(160, top + 6); for (let x = 160; x <= 920; x += 40) g.quadraticCurveTo(x + 20, top - 26 - ((x / 40) % 3) * 6, x + 40, top + 4); g.lineTo(920, top + 16); g.lineTo(160, top + 16); g.fill();
+    days.forEach(([s, x], i) => { const y = top + i * rh + rh / 2 + 6; if (i) { g.fillStyle = "rgba(255,255,255,.08)"; g.fillRect(150, top + i * rh, 780, 1); }
+      g.textAlign = "left"; g.font = '400 34px "KR-M"'; g.fillStyle = x ? "#eef2ff" : "#5c6488"; g.fillText(s, 184, y);
+      if (!x) { g.font = '400 30px "KR-P"'; g.fillText("frei", 294, y); return; }
+      g.font = '400 42px "KR-M"'; g.fillStyle = "#ffd27a"; g.fillText(x.t || "", 294, y);
+      if (x.p) { g.font = '400 30px "KR-P"'; g.fillStyle = "#e6eaff"; const ls = wrap2(g, x.p, 380); ls.forEach((l, j) => g.fillText(l, 509, y + (j - (ls.length - 1) / 2) * 34)); } });
   } else if (look === "b") {
     g.fillStyle = "#0b0b10"; g.fillRect(0, 0, W, H);
     g.filter = "blur(90px)"; g.fillStyle = "rgba(37,244,238,.28)"; g.beginPath(); g.arc(50, 430, 310, 0, 7); g.fill();
@@ -227,12 +247,12 @@ async function wpImage(d){
   const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
   toast("Bild gespeichert. Du findest es in deinen Downloads.");
 }
-/* Für Adventskalender-Türchen 18: eigener Plan dieser (oder nächster) Woche im Weihnachts-Look */
+/* Für Adventskalender-Türchen 18 (Weihnachten, "x") und 22 (Winternacht, "w"): eigener Plan dieser (oder nächster) Woche im neuen Look */
 window.krXmas = {
   row: () => { const a = wpRow(thisMon()), b = wpRow(nextMon()); return a && wpDays(a).length ? a : b && wpDays(b).length ? b : null; },
-  paint: async c => { const r = window.krXmas.row(); if (!r) return false; await loadFonts(); drawPlan(c, { ...r, look: "x" }); return true; },
-  apply: async () => { const r = window.krXmas.row(); if (!r) return false; const row = { ...r, look: "x" }; if (!(await wpSave(row))) return false; await wpImage(row); L.render(true); return true; },
-  create: () => { wpOpen(thisMon()); if (KR.draft) KR.draft.look = "x"; }
+  paint: async (c, look = "x") => { const r = window.krXmas.row(); if (!r) return false; await loadFonts(); drawPlan(c, { ...r, look }); return true; },
+  apply: async (look = "x") => { const r = window.krXmas.row(); if (!r) return false; const row = { ...r, look }; if (!(await wpSave(row))) return false; await wpImage(row); L.render(true); return true; },
+  create: (look = "x") => { wpOpen(thisMon()); if (KR.draft) KR.draft.look = look; }
 };
 function paintPreviews(){ const d = KR.draft; if (!d) return; loadFonts().then(() => document.querySelectorAll("[data-krprev]").forEach(c => drawPlan(c, { ...d, look: c.dataset.krprev }))); }
 
