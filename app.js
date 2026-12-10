@@ -1053,12 +1053,19 @@ const BC_ERWARTET=[["i-trophy","Urkunde","mit deinem TikTok-Namen, als Bild oder
 const bcExpect = () => `<div class="bcexp"><span class="eyebrow">Was dich erwartet</span><small class="muted">Ab 10 Punkten hast du bestanden und bekommst:</small>
   <ul>${BC_ERWARTET.map(([i,t,d])=>`<li><span class="tic">${ic(i)}</span><span><b>${t}</b><small>${d}</small></span></li>`).join("")}</ul></div>`;
 function rewardsBlock(e){
-  const rw=S.extras.filter(x=>x.kind==="reward"), ok=passed(e)||S.me.preview;
+  const all=S.extras.filter(x=>x.kind==="reward"), ok=passed(e)||S.me.preview;
   if (!ok) return `<div class="panel rewards locked"><b>🎁 Ab 10 Punkten freischalten</b><small class="muted">${BC_PAKET_LOCKED}</small></div>`;
+  /* Handy/PC (Zofy 10.12.): Greenscreen-Videos nur für PC, Handy nur freigestellte Bilder. Leitung (ohne Vorschau) sieht alles mit Kennzeichnung. */
+  const lead=S.real?.role==="lead"&&!S.viewAs&&!S.me.preview, needs=all.some(x=>x.device), dev=myDevice();
+  const rw=lead ? all.map(x=>x.device?Object.assign({}, x, { note:["nur "+DEV_TXT[x.device], x.note||""].filter(Boolean).join(" · ") }):x)
+    : all.filter(x=>!x.device || x.device===dev);
+  const pick=!lead && needs && !dev;
   return `<div class="panel rewards stack"><div class="sh"><span class="eyebrow">Bestanden</span><h2>Deine <em>Belohnungen</em></h2></div>
     <p class="muted">${BC_PAKET}</p>
+    ${pick ? devPickHtml() : ""}
     <div class="extras"><button class="doc" id="cert"><span class="paper cert"></span><span><b>Deine Urkunde</b><small class="muted">Als Bild oder PDF herunterladen</small></span></button>
     ${rw.map(x=>extraCard(x,null)).join("")}</div>
+    ${S.me.preview && needs && dev ? devPreviewSwitch(dev) : ""}
     ${window.FRAMES?.bootcamp ? `<div class="bcfr"><span class="frprev"><span class="lava">${avaInner(S.me)}</span>${frameSvg("bootcamp",80)}</span><span><b>Dein Bootcamp-Rahmen für TikTok</b><small class="muted">Zum Herunterladen, mit oder ohne dein Profilbild</small></span></div>
     <div class="frbtns"><button class="chip" data-frdl="bootcamp" data-frmode="pic">${ic("i-cam")} TikTok-Profilbild mit Rahmen</button><button class="chip" data-frdl="bootcamp" data-frmode="frame">Nur TikTok-Rahmen (PNG)</button></div>` : ""}
     ${!rw.length?`<p class="muted">Dein Paket kommt hier bald dazu.</p>`:""}</div>`;
@@ -1452,7 +1459,7 @@ function academyView(){
     <label class="f" for="ak-note">Kurzbeschreibung (optional)<input id="ak-note" type="text"></label>
     <label class="f" for="ak-aud">Wer sieht es?<select id="ak-aud"><option value="all">Alle Creator der Agentur</option><option value="team">Nur Manager und Leitung</option></select></label>
     <label class="f" for="ak-level">Freischaltung (Overlay, Animation …)<select id="ak-level"><option value="">Nein, normaler Inhalt</option>${LEVELS.slice(1).map(([,n],i)=>`<option value="${i+2}">Ab Stufe ${i+2} · ${n}</option>`).join("")}</select></label>
-    <label class="f" for="ak-dev">Nur bei Freischaltung: für wen?<select id="ak-dev"><option value="">Für alle</option><option value="pc">Nur PC-Streamer (Animation)</option><option value="handy">Nur Handy-Streamer (Foto)</option></select></label></div>
+    <label class="f" for="ak-dev">Nur bei Freischaltung: für wen?<select id="ak-dev"><option value="">Für alle</option><option value="pc">Nur PC-Streamer (Animation)</option><option value="handy">Nur Handy-Streamer (freigestelltes Bild, kein Greenscreen)</option></select></label></div>
     <label class="f" for="ak-yt">YouTube-Link (optional, Video auf „Nicht gelistet“ stellen)<input id="ak-yt" type="url" placeholder="https://youtu.be/…"></label>
     <label class="f" for="ak-file">Datei, z. B. Präsentation als PDF (max. 50 MB, optional, wenn ein YouTube-Link da ist). Mehrere Fotos auf einmal = ein Inhalt zum Durchblättern<input id="ak-file" type="file" multiple></label>
     <button class="btn small" id="ak-add">Hinzufügen</button></div>`;
@@ -3246,6 +3253,12 @@ async function goalProgress(){
    (verrät weder Art noch Anzahl). Leitung sieht alles mit Kennzeichnung. */
 const DEV_TXT = { pc:"PC-Streamer", handy:"Handy-Streamer" };
 const myDevice = () => S.me.preview ? (S.previewDev||null) : (S.members.find(m=>m.email===S.me.email)||S.me).stream_device || null;
+/* Handy-Streamer bekommen nie Greenscreen (Zofy 10.12.): am Handy nur freigestellte Bilder, am PC Animationen.
+   Gilt für Stufen-Freischaltungen UND das Bootcamp-Paket (dieselbe einmalige Wahl). */
+const devPickHtml = () => `<div class="devpick panel stack"><b>Streamst du am Handy oder am PC?</b>
+  <small class="muted">Danach siehst du die Downloads, die zu dir passen. Am PC bekommst du Animationen (mit Greenscreen oder transparent), am Handy freigestellte Bilder ohne Greenscreen. Die Wahl gilt fest und lässt sich nicht ändern.</small>
+  <span class="cbtns"><button class="btn small" data-devpick="handy">Handy</button><button class="btn small" data-devpick="pc">PC</button></span></div>`;
+const devPreviewSwitch = dev => `<small class="muted dlnote">Vorschau als ${DEV_TXT[dev]} · <button class="btn ghost small" data-devpick="${dev==="pc"?"handy":"pc"}">Als ${dev==="pc"?"Handy":"PC"} ansehen</button></small>`;
 function unlocksBlock(email){
   const plainX=S.extras.filter(x=>x.level!=null && !x.variant), plainLv=[...new Set(plainX.map(x=>x.level))];
   const vl=S.noUpd28?[]:[...new Set(S.extras.filter(x=>x.variant && x.level!=null).map(x=>x.level))].map(lv=>({ lv, v:true }));
@@ -3257,12 +3270,10 @@ function unlocksBlock(email){
   const plainOpen=it=>{
     if (lead) return it.xs.map(x=>extraCard(Object.assign({}, x, { note:[x.device?"nur "+DEV_TXT[x.device]:"", x.note||""].filter(Boolean).join(" · ")||null }),null)).join("");
     const needs=it.xs.some(x=>x.device);
-    if (needs && !dev) return `<div class="devpick panel stack"><b>Streamst du am Handy oder am PC?</b>
-      <small class="muted">Danach siehst du die Downloads, die zu dir passen. Am PC bekommst du Animationen mit Greenscreen, am Handy Fotos. Die Wahl gilt fest und lässt sich nicht ändern.</small>
-      <span class="cbtns"><button class="btn small" data-devpick="handy">Handy</button><button class="btn small" data-devpick="pc">PC</button></span></div>`;
+    if (needs && !dev) return devPickHtml();
     const xs=it.xs.filter(x=>!x.device || x.device===dev); if (!xs.length) return "";
     return xs.map(x=>extraCard(x,null)).join("") + `<small class="muted dlnote">Bitte nicht an andere weitergeben. Diese Belohnung ist nur für dich.</small>`
-      + (pv && needs ? `<small class="muted dlnote">Vorschau als ${DEV_TXT[dev]} · <button class="btn ghost small" data-devpick="${dev==="pc"?"handy":"pc"}">Als ${dev==="pc"?"Handy":"PC"} ansehen</button></small>` : "");
+      + (pv && needs ? devPreviewSwitch(dev) : "");
   };
   return `<div class="sec"><span>Freischaltungen</span><small>${items.filter(it=>L>=it.lv).length} von ${items.length}</small></div>
   <div class="extras">${items.map(it=> it.v ? variantSlot(email, it.lv, L>=it.lv, own)
@@ -3271,10 +3282,12 @@ function unlocksBlock(email){
 }
 async function pickDevice(d){
   if (!DEV_TXT[d]) return;
-  if (S.me.preview){ S.previewDev=d; render(true); return toast(`Vorschau als ${DEV_TXT[d]} (wird nicht gespeichert).`); }
+  /* Bootcamp-Belohnungen liegen in einem Fenster: das nach der Wahl neu zeichnen */
+  const rwSheet=()=>{ if (document.querySelector("#sheet.show #cert")) sheet(`<div class="stack">${rewardsBlock(S.me.email)}</div>`); };
+  if (S.me.preview){ S.previewDev=d; render(true); rwSheet(); return toast(`Vorschau als ${DEV_TXT[d]} (wird nicht gespeichert).`); }
   if (S.devAsk!==d){ S.devAsk=d; return toast(`Sicher ${DEV_TXT[d]}? Tipp nochmal auf „${d==="pc"?"PC":"Handy"}“. Die Wahl gilt fest.`); }
   S.devAsk=null; const r=await sb.rpc("set_stream_device",{ d }); if (r.error) return fail(r.error);
-  const m=S.members.find(x=>x.email===S.me.email); if (m) m.stream_device=d; S.me.stream_device=d; render(true); toast(`Gespeichert: ${DEV_TXT[d]}.`);
+  const m=S.members.find(x=>x.email===S.me.email); if (m) m.stream_device=d; S.me.stream_device=d; render(true); rwSheet(); toast(`Gespeichert: ${DEV_TXT[d]}.`);
 }
 const lvVariants = lv => S.extras.filter(x=>x.variant && x.level===lv);
 const myDraw = (email, lv) => (S.draws||[]).find(d=>d.creator_email===email && d.level===lv);
@@ -4264,11 +4277,12 @@ function areaEditor(){
     <div class="actions"><button class="btn small ghost" id="st-apply-save">Bewerbungsschluss speichern</button></div></div>`;
   h += `<div class="panel stack"><h2>Extras & Belohnungen</h2><p class="muted">Extras sind immer offen, geben keine Punkte und erscheinen bei den Creatorn mit „Neu“-Zeichen. Belohnungen (z. B. Streamer-Rahmen, Overlay, Animation) sehen nur Creator ab 10 Punkten, zusammen mit ihrer Urkunde.</p>
     ${S.noExtras ? `<p class="err">Zuerst update-4.sql in Supabase ausführen.</p>` : `
-    ${S.extras.filter(x=>audOf(x)==="bootcamp").length?`<div class="list">${S.extras.filter(x=>audOf(x)==="bootcamp").map(x=>`<div class="row"><div class="head"><b>${x.kind==="reward"?"🎁":isVid(x.path)?"🎬":"📄"} ${esc(x.title)}${x.area?` <span class="muted">· Thema ${x.area}</span>`:""}</b><span class="actions"><button type="button" class="chip" data-view="${esc(x.path)}" data-vt="${esc(x.title)}">Öffnen</button>${isVid(x.path)?vCoverBtn(x.path):""}<button class="chip" data-delextra="${esc(x.id)}">${S.confirmDelete===x.id?"Wirklich löschen?":"Löschen"}</button></span></div>${x.note?`<span class="muted">${esc(x.note)}</span>`:""}</div>`).join("")}</div>`:""}
+    ${S.extras.filter(x=>audOf(x)==="bootcamp").length?`<div class="list">${S.extras.filter(x=>audOf(x)==="bootcamp").map(x=>`<div class="row"><div class="head"><b>${x.kind==="reward"?"🎁":isVid(x.path)?"🎬":"📄"} ${esc(x.title)}${x.device?` <span class="muted">· nur ${DEV_TXT[x.device]}</span>`:""}${x.area?` <span class="muted">· Thema ${x.area}</span>`:""}</b><span class="actions"><button type="button" class="chip" data-view="${esc(x.path)}" data-vt="${esc(x.title)}">Öffnen</button>${isVid(x.path)?vCoverBtn(x.path):""}<button class="chip" data-delextra="${esc(x.id)}">${S.confirmDelete===x.id?"Wirklich löschen?":"Löschen"}</button></span></div>${x.note?`<span class="muted">${esc(x.note)}</span>`:""}</div>`).join("")}</div>`:""}
     <div class="grid2"><label class="f" for="ex-title">Titel<input id="ex-title" type="text" placeholder="z. B. Richtlinien & Tabus"></label>
     <label class="f" for="ex-note">Kurzbeschreibung (optional)<input id="ex-note" type="text" placeholder="z. B. Was im Live erlaubt ist"></label></div>
     <div class="grid2"><label class="f" for="ex-kind">Art<select id="ex-kind"><option value="extra">Extra (für alle, sofort)</option><option value="reward">Belohnung (ab 10 Punkten)</option></select></label>
     <label class="f" for="ex-file">Datei (PDF, Video, Bild oder ZIP, max. 50 MB; mehrere Fotos = ein Extra zum Durchblättern)<input id="ex-file" type="file" multiple></label>
+    <label class="f" for="ex-dev">Nur bei Belohnung: für wen?<select id="ex-dev"><option value="">Für alle (z. B. freigestellte Bilder, Sticker)</option><option value="pc">Nur PC-Streamer (Greenscreen, Videos)</option><option value="handy">Nur Handy-Streamer</option></select></label>
     <label class="f" for="ex-area">Auch bei Thema zeigen (optional)<select id="ex-area"><option value="">–</option>${S.areas.map(y=>`<option value="${y.n}">${y.n} · ${esc(y.title)}</option>`).join("")}</select></label></div>
     <button class="btn small" id="ex-add">Extra hinzufügen</button>`}</div>`;
   if (!a) return h + `<p class="muted">Keine Themen gefunden.</p>`;
@@ -4316,7 +4330,7 @@ async function addExtra(pre="ex"){
     q("add").disabled=true; q("add").textContent="Wird hochgeladen …";
     const path=`extra-${Date.now()}.${ext}`; let r=await sb.storage.from("unterlagen").upload(path,f,{contentType:f.type||"application/octet-stream"}); if(r.error) throw r.error;
     if (vid){ q("add").textContent="Vorschaubild …"; const ou=URL.createObjectURL(f); await savePoster(path, ou); URL.revokeObjectURL(ou); }
-    const device=level ? (q("dev")?.value||null) : null;
+    const device=(level || kind==="reward") ? (q("dev")?.value||null) : null;
     r=await sb.from("extras").insert(Object.assign({ title, note, path, area, sort:S.extras.length }, ytRaw?{ link:ytRaw }:{}, kind==="reward"?{kind}:{}, audience?{audience, category}:{}, level?{level, category:"Freischaltungen"}:{}, device?{device}:{})); if(r.error) throw r.error;
     await refresh(); render(true); toast("Extra hinzugefügt.");
   } catch(e){ fail(e); render(true); }
@@ -4324,7 +4338,7 @@ async function addExtra(pre="ex"){
 /* Mehrere Dateien auf einmal (Zofy 9.12.): Fotos werden EIN Inhalt mit mehreren Bildern (Betrachter zum Blättern).
    Bei „Logos & Overlays“, Freischaltungen und Belohnungen wird stattdessen jede Datei ein eigener Download (Original, nicht verkleinert). */
 async function addExtraMulti(pre, q, title, note, ytRaw, fs){
-  const area=+(q("area")?.value)||null, kind=q("kind")?.value||"extra", audience=q("aud")?.value||null, category=q("cat")?.value.trim()||null, level=+(q("level")?.value)||null, device=level?(q("dev")?.value||null):null;
+  const area=+(q("area")?.value)||null, kind=q("kind")?.value||"extra", audience=q("aud")?.value||null, category=q("cat")?.value.trim()||null, level=+(q("level")?.value)||null, device=(level || kind==="reward")?(q("dev")?.value||null):null;
   const isImg=f=>/^image\//.test(f.type)||/\.(png|jpe?g|webp|gif)$/i.test(f.name);
   if (fs.some(f=>f.size>MAX_FILE)) return toast("Eine Datei ist größer als 50 MB.");
   const each=isLgCat(category) || level!=null || kind==="reward";
