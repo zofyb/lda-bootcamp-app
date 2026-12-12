@@ -380,7 +380,7 @@ function leadView(){
     ${a.status === "offen" ? `<input data-krreason="${a.id}" maxlength="300" placeholder="Grund, falls abgelehnt (optional)"><div class="actions"><button class="btn small" data-krok="${a.id}">✓ Genehmigen (15 EP)</button><button class="btn ghost small" data-krno="${a.id}">Ablehnen</button></div>`
       : `<div class="actions">${a.votw ? `<span class="chip gold">🏆 Video der Woche</span>` : `<button class="btn ghost small" data-krvotw="${a.id}">🏆 Zum Video der Woche machen</button>`}</div>`}</div>`;
   return `<div class="stack"><span class="eyebrow">Leitung</span><h1>Videos &amp; <em>Trends</em></h1></div>
-    <div class="panel stack"><b>${ic("i-fire")} Trend der Woche</b><p class="muted" style="margin:0">Erscheint bei allen Creatorn auf dem Start, eine Woche lang ab dem gewählten Montag. Nur Formate oder Sounds mit „Approved for business use“.</p>
+    <div class="panel stack"><b>${ic("i-fire")} Trend der Woche</b><p class="muted" style="margin:0">Erscheint bei allen Creatorn auf dem Start, eine Woche lang ab dem gewählten Montag. Nur Formate oder Songs aus der Commercial Music Library. Der Hinweis auf kommerzielle Musik steht bei den Creatorn automatisch unter dem Trend.</p>
     <label class="f">Ab Montag<input type="date" id="kr-tr-wk" value="${esc(t.wk || (dayIdx() === 0 ? mon : nextMon()))}"></label>
     <label class="f">Titel<input id="kr-tr-t" maxlength="60" value="${esc(t.t || "")}" placeholder="z. B. „Ich als …“-Format"></label>
     <label class="f">So geht's<textarea id="kr-tr-x" rows="4" maxlength="600" placeholder="Was ist der Trend und wie machen Creator ihn nach?">${esc(t.x || "")}</textarea></label>
@@ -413,7 +413,7 @@ function trendSheet(){
   const t = trendNow(); if (!t) return;
   sheet(`<div class="sh"><span class="eyebrow">Trend der Woche</span><h2>${esc(t.t)}</h2></div><p class="soft" style="white-space:pre-line">${esc(t.x || "")}</p>
     ${t.l ? `<a class="btn" href="${esc(t.l)}" target="_blank" rel="noopener">${ic("i-tiktok")} Beispielvideo ansehen</a>` : ""}
-    <p class="muted" style="margin:0;font-size:12.5px">Nutze nur den erlaubten Sound aus dem Beispiel oder deinen eigenen Ton.</p>`);
+    <p class="muted" style="margin:0;font-size:12.5px">Achtung Musik: Nutze nur kommerzielle Musik aus der Commercial Music Library von TikTok oder deinen eigenen Ton. Den Sound aus dem Beispielvideo bitte nicht einfach übernehmen.</p>`);
 }
 
 /* ---------- Video der Woche (Erfolge-Wand) ---------- */
