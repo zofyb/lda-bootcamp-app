@@ -3256,7 +3256,7 @@ const myDevice = () => S.me.preview ? (S.previewDev||null) : (S.members.find(m=>
 /* Handy-Streamer bekommen nie Greenscreen (Zofy 10.12./12.12.): am Handy freigestellte Bilder und Videos, Greenscreen nur am PC.
    Gilt für Stufen-Freischaltungen UND das Bootcamp-Paket (dieselbe einmalige Wahl). */
 const devPickHtml = () => `<div class="devpick panel stack"><b>Streamst du am Handy oder am PC?</b>
-  <small class="muted">Danach siehst du die Downloads, die zu dir passen. Am PC bekommst du zusätzlich Animationen mit Greenscreen, am Handy nur freigestellte Bilder und Videos ohne Greenscreen. Die Wahl gilt fest und lässt sich nicht ändern.</small>
+  <small class="muted">Danach siehst du die Downloads, die zu dir passen. Am PC bekommst du Animationen mit Greenscreen, am Handy freigestellte Bilder. Die Wahl gilt fest und lässt sich nicht ändern.</small>
   <span class="cbtns"><button class="btn small" data-devpick="handy">Handy</button><button class="btn small" data-devpick="pc">PC</button></span></div>`;
 const devPreviewSwitch = dev => `<small class="muted dlnote">Vorschau als ${DEV_TXT[dev]} · <button class="btn ghost small" data-devpick="${dev==="pc"?"handy":"pc"}">Als ${dev==="pc"?"Handy":"PC"} ansehen</button></small>`;
 function unlocksBlock(email){
