@@ -1055,7 +1055,7 @@ const bcExpect = () => `<div class="bcexp"><span class="eyebrow">Was dich erwart
 function rewardsBlock(e){
   const all=S.extras.filter(x=>x.kind==="reward"), ok=passed(e)||S.me.preview;
   if (!ok) return `<div class="panel rewards locked"><b>🎁 Ab 10 Punkten freischalten</b><small class="muted">${BC_PAKET_LOCKED}</small></div>`;
-  /* Handy/PC (Zofy 10.12.): Greenscreen-Videos nur für PC, Handy nur freigestellte Bilder. Leitung (ohne Vorschau) sieht alles mit Kennzeichnung. */
+  /* Handy/PC (Zofy 10.12./12.12.): Greenscreen nur für PC, Handy bekommt freigestellte Bilder und Videos. Leitung (ohne Vorschau) sieht alles mit Kennzeichnung. */
   const lead=S.real?.role==="lead"&&!S.viewAs&&!S.me.preview, needs=all.some(x=>x.device), dev=myDevice();
   const rw=lead ? all.map(x=>x.device?Object.assign({}, x, { note:["nur "+DEV_TXT[x.device], x.note||""].filter(Boolean).join(" · ") }):x)
     : all.filter(x=>!x.device || x.device===dev);
@@ -1459,7 +1459,7 @@ function academyView(){
     <label class="f" for="ak-note">Kurzbeschreibung (optional)<input id="ak-note" type="text"></label>
     <label class="f" for="ak-aud">Wer sieht es?<select id="ak-aud"><option value="all">Alle Creator der Agentur</option><option value="team">Nur Manager und Leitung</option></select></label>
     <label class="f" for="ak-level">Freischaltung (Overlay, Animation …)<select id="ak-level"><option value="">Nein, normaler Inhalt</option>${LEVELS.slice(1).map(([,n],i)=>`<option value="${i+2}">Ab Stufe ${i+2} · ${n}</option>`).join("")}</select></label>
-    <label class="f" for="ak-dev">Nur bei Freischaltung: für wen?<select id="ak-dev"><option value="">Für alle</option><option value="pc">Nur PC-Streamer (Animation)</option><option value="handy">Nur Handy-Streamer (freigestelltes Bild, kein Greenscreen)</option></select></label></div>
+    <label class="f" for="ak-dev">Nur bei Freischaltung: für wen?<select id="ak-dev"><option value="">Für alle</option><option value="pc">Nur PC-Streamer (Greenscreen)</option><option value="handy">Nur Handy-Streamer (freigestellt, kein Greenscreen)</option></select></label></div>
     <label class="f" for="ak-yt">YouTube-Link (optional, Video auf „Nicht gelistet“ stellen)<input id="ak-yt" type="url" placeholder="https://youtu.be/…"></label>
     <label class="f" for="ak-file">Datei, z. B. Präsentation als PDF (max. 50 MB, optional, wenn ein YouTube-Link da ist). Mehrere Fotos auf einmal = ein Inhalt zum Durchblättern<input id="ak-file" type="file" multiple></label>
     <button class="btn small" id="ak-add">Hinzufügen</button></div>`;
@@ -3253,10 +3253,10 @@ async function goalProgress(){
    (verrät weder Art noch Anzahl). Leitung sieht alles mit Kennzeichnung. */
 const DEV_TXT = { pc:"PC-Streamer", handy:"Handy-Streamer" };
 const myDevice = () => S.me.preview ? (S.previewDev||null) : (S.members.find(m=>m.email===S.me.email)||S.me).stream_device || null;
-/* Handy-Streamer bekommen nie Greenscreen (Zofy 10.12.): am Handy nur freigestellte Bilder, am PC Animationen.
+/* Handy-Streamer bekommen nie Greenscreen (Zofy 10.12./12.12.): am Handy freigestellte Bilder und Videos, Greenscreen nur am PC.
    Gilt für Stufen-Freischaltungen UND das Bootcamp-Paket (dieselbe einmalige Wahl). */
 const devPickHtml = () => `<div class="devpick panel stack"><b>Streamst du am Handy oder am PC?</b>
-  <small class="muted">Danach siehst du die Downloads, die zu dir passen. Am PC bekommst du Animationen (mit Greenscreen oder transparent), am Handy freigestellte Bilder ohne Greenscreen. Die Wahl gilt fest und lässt sich nicht ändern.</small>
+  <small class="muted">Danach siehst du die Downloads, die zu dir passen. Am PC bekommst du zusätzlich Animationen mit Greenscreen, am Handy nur freigestellte Bilder und Videos ohne Greenscreen. Die Wahl gilt fest und lässt sich nicht ändern.</small>
   <span class="cbtns"><button class="btn small" data-devpick="handy">Handy</button><button class="btn small" data-devpick="pc">PC</button></span></div>`;
 const devPreviewSwitch = dev => `<small class="muted dlnote">Vorschau als ${DEV_TXT[dev]} · <button class="btn ghost small" data-devpick="${dev==="pc"?"handy":"pc"}">Als ${dev==="pc"?"Handy":"PC"} ansehen</button></small>`;
 function unlocksBlock(email){
@@ -4282,7 +4282,7 @@ function areaEditor(){
     <label class="f" for="ex-note">Kurzbeschreibung (optional)<input id="ex-note" type="text" placeholder="z. B. Was im Live erlaubt ist"></label></div>
     <div class="grid2"><label class="f" for="ex-kind">Art<select id="ex-kind"><option value="extra">Extra (für alle, sofort)</option><option value="reward">Belohnung (ab 10 Punkten)</option></select></label>
     <label class="f" for="ex-file">Datei (PDF, Video, Bild oder ZIP, max. 50 MB; mehrere Fotos = ein Extra zum Durchblättern)<input id="ex-file" type="file" multiple></label>
-    <label class="f" for="ex-dev">Nur bei Belohnung: für wen?<select id="ex-dev"><option value="">Für alle (z. B. freigestellte Bilder, Sticker)</option><option value="pc">Nur PC-Streamer (Greenscreen, Videos)</option><option value="handy">Nur Handy-Streamer</option></select></label>
+    <label class="f" for="ex-dev">Nur bei Belohnung: für wen?<select id="ex-dev"><option value="">Für alle (freigestellte Bilder, Videos, Sticker)</option><option value="pc">Nur PC-Streamer (Greenscreen)</option><option value="handy">Nur Handy-Streamer</option></select></label>
     <label class="f" for="ex-area">Auch bei Thema zeigen (optional)<select id="ex-area"><option value="">–</option>${S.areas.map(y=>`<option value="${y.n}">${y.n} · ${esc(y.title)}</option>`).join("")}</select></label></div>
     <button class="btn small" id="ex-add">Extra hinzufügen</button>`}</div>`;
   if (!a) return h + `<p class="muted">Keine Themen gefunden.</p>`;
