@@ -195,9 +195,9 @@ function contentSheet(d, pts, picked){
     body=`<p class="advq">${esc(x.q)}</p><div class="advans">${x.a.map((a,i)=>`<button class="advan${picked!=null?(i===ok?" ok":i===picked?" no":""):""}" ${picked!=null?"disabled":`data-advans="${i}" data-advd="${d}"`}>${esc(a)}</button>`).join("")}</div>
       ${picked!=null?`<p class="soft">${picked===ok?"<b>Richtig!</b> ":"<b>Fast.</b> "}${esc(x.why)}</p>`:`<small class="muted">Richtig: 15 EP, sonst 5 EP.</small>`}`;
   } else if (x.t==="wall"){
-    body=`<video class="advwall" src="${x.prev}" poster="${x.src}" autoplay muted loop playsinline preload="metadata" aria-label="Handy-Hintergrund"></video><p class="soft">${esc(x.p)}</p><div class="frbtns"><button class="btn" data-advdl="${d}" data-advv="vid">${ic("i-share")} Als Video speichern</button><button class="btn ghost" data-advdl="${d}">${ic("i-share")} Als Bild speichern</button></div><small class="muted">Bewegter Hintergrund: auf Android direkt als Video, auf dem iPhone als Live-Foto (vorher umwandeln, zum Beispiel mit einer App wie „intoLive“).</small>`;
+    body=`<video class="advwall" src="${x.prev}" poster="${x.src}" autoplay muted loop playsinline preload="metadata" aria-label="Handy-Hintergrund"></video><p class="soft">${esc(x.p)}</p><div class="frbtns"><button class="btn" data-advdl="${d}" data-advv="vid">${ic("i-dl")} Als Video speichern</button><button class="btn ghost" data-advdl="${d}">${ic("i-dl")} Als Bild speichern</button></div><small class="muted">Bewegter Hintergrund: auf Android direkt als Video, auf dem iPhone als Live-Foto (vorher umwandeln, zum Beispiel mit einer App wie „intoLive“).</small>`;
   } else if (x.t==="ovl"){
-    body=`<video class="advovl" src="${x.src}" autoplay loop muted playsinline></video><p class="soft">${esc(x.p)}</p><div class="frbtns"><button class="btn" data-advdl="${d}">${ic("i-share")} Querformat 16:9</button><button class="btn" data-advdl="${d}" data-advv="hoch">${ic("i-share")} Hochformat 9:16</button></div>`;
+    body=`<video class="advovl" src="${x.src}" autoplay loop muted playsinline></video><p class="soft">${esc(x.p)}</p><div class="frbtns"><button class="btn" data-advdl="${d}">${ic("i-dl")} Querformat 16:9 laden</button><button class="btn" data-advdl="${d}" data-advv="hoch">${ic("i-dl")} Hochformat 9:16 laden</button></div>`;
   } else if (x.t==="snow"){
     body=`<p class="soft">${esc(x.p)}</p>${snowBtn()}`;
   } else if (x.t==="wish"){
@@ -207,9 +207,9 @@ function contentSheet(d, pts, picked){
   } else if (x.t==="plan"){
     const has=!!window.krXmas?.row(), lk=x.look||"x";
     body=`${has?`<canvas class="advwpx" width="540" height="960" id="advwpx"></canvas>`:""}<p class="soft">${esc(x.p)}</p>
-      ${has?`<button class="btn" data-advwpx="${lk}">${ic("i-share")} Für meinen Live-Plan übernehmen</button>`:`<p class="muted">Du hast noch keinen Live-Plan. Leg ihn an, dann bekommst du ihn gleich im ${x.nm?"Look „"+x.nm+"“":"Weihnachts-Look"}.</p><button class="btn" data-advwpnew="${lk}">${ic("i-cal")} Live-Plan anlegen</button>`}`;
+      ${has?`<button class="btn" data-advwpx="${lk}">${ic("i-check")} Für meinen Live-Plan übernehmen</button>`:`<p class="muted">Du hast noch keinen Live-Plan. Leg ihn an, dann bekommst du ihn gleich im ${x.nm?"Look „"+x.nm+"“":"Weihnachts-Look"}.</p><button class="btn" data-advwpnew="${lk}">${ic("i-cal")} Live-Plan anlegen</button>`}`;
   } else if (x.t==="profil"){
-    body=`<div class="advprof" id="advprof"><p class="muted">Bild wird erstellt …</p></div><p class="soft">${esc(x.p)}</p><button class="btn" data-advprofdl="1">${ic("i-share")} Bild speichern</button>`;
+    body=`<div class="advprof" id="advprof"><p class="muted">Bild wird erstellt …</p></div><p class="soft">${esc(x.p)}</p><button class="btn" data-advprofdl="1">${ic("i-dl")} Bild speichern</button>`;
   } else body=`<p class="soft">${esc(x.p)}</p>`;
   /* Zofy 8.12.: Teilen nur am Tag des Türchens (Tür 1 auch beim Nachholen am 2.12.) */
   const canShare = creator() && isOpen(d) && (todayN()===d || lateOk(d)) && (x.t!=="quiz" || picked!=null);
