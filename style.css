@@ -574,7 +574,7 @@ a.tile{text-decoration:none;color:var(--fg)}
 .invbar:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .invic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#ffd76a,var(--gold));color:#1a0a00}
 .invbar>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column}
-.invbar b{font:700 14.5px var(--head)} .invbar small{color:var(--soft);font-size:12px}
+.invbar b{font:700 15px var(--body)} .invbar small{color:var(--soft);font-size:12px}
 .invgo{flex:none;font-size:12px;font-weight:600;color:#1a0a00;background:var(--gold);padding:7px 11px;border-radius:99px}
 .invlink{padding:12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);overflow-x:auto}
 .invlink code{font-size:13px;color:var(--lilac);white-space:nowrap}
@@ -1111,7 +1111,10 @@ a.tmc:active{transform:scale(.98)}
 .lvup b{display:block;font-size:14.5px}.lvup small{color:var(--muted);font-size:12px}
 @media (max-width:420px){.lvup{grid-template-columns:auto 1fr auto}.lvup .btn{grid-column:2/4;grid-row:2}}
 .riser{display:flex;gap:14px;align-items:center;width:100%;text-align:left;color:#fff;font:inherit;cursor:pointer;border:1px solid rgba(255,176,23,.4)}
-.riser .rt{display:flex;flex-direction:column;gap:2px}
+.riser .rring{flex:none;display:grid;place-items:center}
+/* Aufsteiger der Woche mit Rahmen (Zofy 13.12.): Rahmen-Standbild bekommt eigenen Platz, nichts wird abgeschnitten oder liegt über dem Text */
+.riser .rring .rkava.fr{--g:4px}
+.riser .rt{display:flex;flex-direction:column;gap:2px;min-width:0}
 .riser .rt small{color:var(--gold);font-size:12px;font-weight:600}
 .riser .rt b{font-size:17px}.riser .rt span{color:var(--soft);font-size:13px}
 .recap{border:1px solid rgba(255,176,23,.45);background:linear-gradient(160deg,rgba(255,176,23,.12),var(--panel) 60%);display:flex;flex-direction:column;gap:10px;margin-bottom:8px}
