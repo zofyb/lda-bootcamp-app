@@ -4744,7 +4744,7 @@ function riserBlock(mgr){
   if (!list.length) return "";
   const top=list[0], more=list.slice(1,3);
   return `<div class="sec"><span>Aufsteiger der Woche</span><small>letzte 7 Tage</small></div>
-  <button class="panel riser" data-creator="${esc(top.c.email)}"><span class="rring">${lvRing(top.c.email,58,{ badge:false })}</span><span class="rt"><small>🚀 Die meisten Erfahrungspunkte</small><b>${esc(label(top.c))}</b><span>+${fmtN(top.x)} EP diese Woche · ${esc(levelOf(xpOf(top.c.email)).name)}</span></span></button>
+  <button class="panel riser" data-creator="${esc(top.c.email)}"><span class="rring">${frameOf(top.c.email)?rankAva(member(top.c.email)||top.c,levelOf(xpOf(top.c.email)).i,46):lvRing(top.c.email,58,{ badge:false })}</span><span class="rt"><small>🚀 Die meisten Erfahrungspunkte</small><b>${esc(label(top.c))}</b><span>+${fmtN(top.x)} EP diese Woche · ${esc(levelOf(xpOf(top.c.email)).name)}</span></span></button>
   ${more.length?`<div class="pendl">${more.map((r,i)=>`<button class="chip" data-creator="${esc(r.c.email)}">${i+2}. ${esc(label(r.c))} · +${fmtN(r.x)} EP</button>`).join("")}</div>`:""}`;
 }
 /* Monatsrückblick (letzte 3 Tage des Monats bis 5. des Folgemonats) */
