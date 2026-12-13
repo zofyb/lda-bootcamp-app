@@ -24,7 +24,7 @@ const D = {
   11:{ t:"tip", ep:0, h:"Pinne eine Frage an", p:"Pinne gleich zu Beginn einen Kommentar mit einer Frage an, zum Beispiel „Was wünscht ihr euch zu Weihnachten?“. Wer neu reinkommt, sieht sofort, worum es geht, und schreibt eher mit." },
   12:{ t:"tip", ep:0, h:"Stichwort-Filter für deinen Chat", p:"In den Live-Einstellungen kannst du Wörter festlegen, die im Chat automatisch ausgeblendet werden. So bleibt dein Chat auch angenehm, wenn über die Feiertage viele Neue vorbeikommen." },
   13:{ t:"tt", ep:0, src:"frames/tiktok-rauchglas.png", nm:"Rauchglas", h:"3. Advent: dein TikTok-Rahmen „Rauchglas“", p:"Zum dritten Advent gibt es einen edlen TikTok-Profilrahmen in Rauchglas und Schwarzmetall. Lade ihn hier herunter, mit deinem Profilbild drin oder nur den Rahmen, und setz ihn auf TikTok als Profilbild ein. Du findest ihn hier im Kalender, solange er da ist." },
-  14:{ t:"logo", h:"Deine LIVEdream-Logo-Animation", src:{ handy:"advent/logo-handy.png", pc:"advent/logo-pc.png" }, vid:{ handy:"advent/logo-handy.mp4", pc:"advent/logo-pc.mp4" }, p:"Eine kleine Logo-Animation für deine Lives, einmal für Handy-Streamer und einmal für PC-Streamer, jeweils als Animation und als Bild. Wähl deine Version und lade sie herunter." },
+  14:{ t:"logo", h:"Dein Weihnachts-Logo", src:"advent/logo-weihnachten.png", vid:"advent/logo-weihnachten-loop-greenscreen.mp4", prev:"advent/logo-weihnachten-vorschau.mp4", p:"Das LIVEdream-Logo im Weihnachtslook, mit Mütze und Schnee. Als Animation für PC-Streamer: ein Loop auf Greenscreen, in OBS oder TikTok LIVE Studio als Medienquelle einfügen, Endlosschleife an und das Grün per Chroma-Key ausblenden. Als Bild für alle, auch am Handy: freigestellt, ohne Hintergrund, zum Beispiel als Sticker oder Overlay in deinem Live." },
   15:{ t:"ovl", src:"advent/schneefall-overlay.mp4", src2:"advent/schneefall-overlay-hoch.mp4", h:"Weihnachts-Overlay: Schneefall", p:"Für PC-Streamer: ein Schneefall-Loop auf Greenscreen, im Querformat (16:9) und im Hochformat (9:16), Full HD, 12 Sekunden. In OBS oder TikTok LIVE Studio als Medienquelle einfügen, Endlosschleife einschalten und das Grün per Chroma-Key ausblenden." },
   16:{ t:"stamp", ep:0, k:"x-flocke", h:"Stempel: Schneeflocke", p:"Neu in deinem Malwerkzeug. Du findest ihn beim Malen im Lounge-Chat und auf der Traumwand." },
   17:{ t:"tip", ep:0, h:"Hol Neue regelmäßig ab", p:"Viele kommen mitten ins Live. Sag immer wieder kurz in einem Satz, wer du bist und was gerade passiert. So bleiben Neue länger, statt verwirrt weiterzuwischen." },
@@ -197,11 +197,9 @@ function contentSheet(d, pts, picked){
   } else if (x.t==="wall"){
     body=`<video class="advwall" src="${x.prev}" poster="${x.src}" autoplay muted loop playsinline preload="metadata" aria-label="Handy-Hintergrund"></video><p class="soft">${esc(x.p)}</p><div class="frbtns"><button class="btn" data-advdl="${d}" data-advv="vid">${ic("i-dl")} Als Video speichern</button><button class="btn ghost" data-advdl="${d}">${ic("i-dl")} Als Bild speichern</button></div><small class="muted">Bewegter Hintergrund: auf Android direkt als Video, auf dem iPhone als Live-Foto (vorher umwandeln, zum Beispiel mit einer App wie „intoLive“).</small>`;
   } else if (x.t==="logo"){
-    /* Zofy 13.12.: Logo-Animation, Handy- und PC-Version, je Animation + Bild. Vorauswahl nach „Ich streame am …“ aus dem Profil */
-    const dv=LOGO_DEV();
-    body=`<div class="seg advlogoseg">${["handy","pc"].map(k=>`<button aria-pressed="${k===dv}" data-advlogo="${k}">${k==="handy"?"Handy-Streamer":"PC-Streamer"}</button>`).join("")}</div>
-      <video class="advlogo ${dv}" id="advlogov" src="${x.vid[dv]}" poster="${x.src[dv]}" autoplay muted loop playsinline preload="metadata"></video><p class="soft">${esc(x.p)}</p>
-      <div class="frbtns"><button class="btn" data-advdl="${d}" data-advv="vid">${ic("i-dl")} Animation laden</button><button class="btn ghost" data-advdl="${d}">${ic("i-dl")} Bild laden</button></div>`;
+    /* Zofy 13.12.: Weihnachts-Logo, Animation (Greenscreen, PC) + freigestelltes Bild (für alle, auch Handy) */
+    body=`<video class="advovl advlogo" src="${x.prev}" autoplay loop muted playsinline preload="metadata"></video><p class="soft">${esc(x.p)}</p>
+      <div class="frbtns"><button class="btn" data-advdl="${d}" data-advv="vid">${ic("i-dl")} Animation laden (PC)</button><button class="btn ghost" data-advdl="${d}">${ic("i-dl")} Bild laden (freigestellt)</button></div>`;
   } else if (x.t==="ovl"){
     body=`<video class="advovl" src="${x.src}" autoplay loop muted playsinline></video><p class="soft">${esc(x.p)}</p><div class="frbtns"><button class="btn" data-advdl="${d}">${ic("i-dl")} Querformat 16:9 laden</button><button class="btn" data-advdl="${d}" data-advv="hoch">${ic("i-dl")} Hochformat 9:16 laden</button></div>`;
   } else if (x.t==="snow"){
@@ -236,7 +234,7 @@ function shareText(d){
     : x.t==="quiz" ? (e!=null && e>=15 ? `die Quizfrage richtig beantwortet und ${e} Erfahrungspunkte` : `beim Mini-Quiz mitgemacht${ep}`)
     : x.t==="tip" ? `einen Live-Tipp${ep}`
     : x.t==="wall" ? "einen winterlichen Handy-Hintergrund" : x.t==="snow" ? "Schneefall für meine App ❄️" : x.t==="wish" ? "einen Wunschzettel für meine Live-Ziele"
-    : x.t==="logo" ? "eine LIVEdream-Logo-Animation für meine Lives" : x.t==="ovl" ? "ein Schneefall-Overlay für meine Lives" : x.t==="bubble" ? "eine festliche Chatblase für die Lounge" : x.t==="plan" ? (x.nm ? `das Design „${x.nm}“ für meinen Live-Plan` : "ein Weihnachts-Design für meinen Live-Plan")
+    : x.t==="logo" ? "das LIVEdream-Logo im Weihnachtslook für meine Lives" : x.t==="ovl" ? "ein Schneefall-Overlay für meine Lives" : x.t==="bubble" ? "eine festliche Chatblase für die Lounge" : x.t==="plan" ? (x.nm ? `das Design „${x.nm}“ für meinen Live-Plan` : "ein Weihnachts-Design für meinen Live-Plan")
     : x.t==="profil" ? "mein Profil als Bild" : (e>0?`${e} Erfahrungspunkte`:"eine Überraschung");
   return `🎄 Adventskalender, Türchen ${d}${SUN[d]?" ("+SUN[d]+")":""}: Ich habe ${what} bekommen!`;
 }
@@ -339,12 +337,10 @@ async function saveFile(blob, name, msg){
   const u=URL.createObjectURL(blob), a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u), 4000);
   if (msg) toast(msg);
 }
-let logoDev=null;
-const LOGO_DEV = () => logoDev || (L.member?.(S.me?.["em"+"ail"])||S.me||{}).stream_device || "handy";
 async function dlStatic(d, hoch){
   const x=D[d];
-  if (x.t==="logo"){ const dv=LOGO_DEV(), v=hoch==="vid", u=v?x.vid[dv]:x.src[dv];
-    try { const r=await fetch(u); if (!r.ok) throw new Error("Datei nicht gefunden."); await saveFile(await r.blob(), `LIVEdream-Logo-${dv==="pc"?"PC":"Handy"}${v?"-Animation":""}.${u.split(".").pop()}`, "Gespeichert."); } catch(e){ fail(e); }
+  if (x.t==="logo"){ const v=hoch==="vid";
+    try { const r=await fetch(v?x.vid:x.src); if (!r.ok) throw new Error("Datei nicht gefunden."); await saveFile(await r.blob(), v?"LIVEdream-Weihnachts-Logo-Loop-Greenscreen.mp4":"LIVEdream-Weihnachts-Logo.png", "Gespeichert."); } catch(e){ fail(e); }
     return; }
   const vid = hoch==="vid" && x.vid;
   try { const r=await fetch(vid ? x.vid : hoch && x.src2 ? x.src2 : x.src); if (!r.ok) throw new Error("Datei nicht gefunden.");
@@ -580,8 +576,7 @@ async function ttRender(d, file){
 document.addEventListener("change", e => { if (e.target.id==="advtt-file" && e.target.files?.[0]) ttRender(+e.target.dataset.advd, e.target.files[0]); });
 
 document.addEventListener("click", e => {
-  const t=e.target.closest("[data-adv],[data-advans],[data-advwear],[data-tab-adv],[data-advtt],[data-advnudge],[data-advclose],[data-advshare],[data-advcopy],[data-advwa],[data-advdl],[data-advlogo],[data-advsnowtest],[data-advsnow],[data-advwish],[data-advwishsave],[data-advwishdel],[data-advplanmk],[data-advprofdl],[data-advwpx],[data-advwpnew]"); if (!t) return;
-  if (t.dataset.advlogo){ logoDev=t.dataset.advlogo; const x=D[14], v=$("#advlogov"); document.querySelectorAll("[data-advlogo]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.advlogo===logoDev)); if (v){ v.className="advlogo "+logoDev; v.poster=x.src[logoDev]; v.src=x.vid[logoDev]; v.play?.().catch(()=>{}); } return; }
+  const t=e.target.closest("[data-adv],[data-advans],[data-advwear],[data-tab-adv],[data-advtt],[data-advnudge],[data-advclose],[data-advshare],[data-advcopy],[data-advwa],[data-advdl],[data-advsnowtest],[data-advsnow],[data-advwish],[data-advwishsave],[data-advwishdel],[data-advplanmk],[data-advprofdl],[data-advwpx],[data-advwpnew]"); if (!t) return;
   if (t.dataset.advdl){ dlStatic(+t.dataset.advdl, t.dataset.advv==="vid" ? "vid" : t.dataset.advv==="hoch"); return; }
   if (t.dataset.advsnowtest){ storeSet("ldb-snow-test", leadTest()?null:1); snowSync(); if (t.closest("#sheet")) t.outerHTML=window.adventSnowBtn(); else L.render(true); toast(leadTest()?"Es schneit! ❄️ (nur bei dir)":"Schneefall aus."); return; }
   if (t.dataset.advsnow){ if (isLeadReal()) storeSet("ldb-snow-test", leadTest()?null:1); else storeGet(snowKey()) ? storeSet(snowKey(), null) : storeSet(snowKey(), 1); snowSync(); const off=snowOff();

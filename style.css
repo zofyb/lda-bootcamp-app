@@ -1658,8 +1658,7 @@ button.wt{cursor:pointer}
 .advemobig{font-size:64px;text-align:center;line-height:1.1}
 .advwall{display:block;aspect-ratio:1170/2529;object-fit:cover;background:#0b0820;width:52%;max-width:220px;margin:0 auto;border-radius:18px;border:1px solid rgba(233,194,122,.45);box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .advovl{display:block;width:100%;border-radius:14px;border:1px solid var(--line);background:#00b140}
-.advlogo{display:block;width:100%;max-height:52vh;object-fit:contain;border-radius:14px;border:1px solid var(--line);background:repeating-conic-gradient(#2a1f30 0 25%,#1c1420 0 50%) 0 0/18px 18px}
-.advlogoseg{margin:0 auto}
+.advlogo{max-width:300px;margin:0 auto;aspect-ratio:1}
 .advplan{display:flex;flex-direction:column;gap:6px}
 .advplan label{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:6px 10px}
 .advplan label b{width:100px;flex:none;font-size:13px}
