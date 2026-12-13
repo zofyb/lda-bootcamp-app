@@ -3405,7 +3405,7 @@ async function frameRender(k, pic){
   const file=!!pic;
   const blob=await new Promise(r=>c.toBlob(r,"image/png")), name=FRAMES[k]?.file?`LIVEdream-Agency-TikTok-Rahmen${file?"-Profilbild":""}.png`:`LIVEdream-Rahmen-${FRAMES[k].name}${file?"-Profilbild":""}.png`;
   const f=new File([blob], name, { type:"image/png" });
-  if (navigator.canShare?.({ files:[f] }) && /iP(hone|ad|od)|Android/i.test(navigator.userAgent)){ try{ await navigator.share({ files:[f] }); return; }catch(e){ if (e?.name==="AbortError") return; } }
+  if (navigator.canShare?.({ files:[f] }) && /iP(hone|ad|od)/i.test(navigator.userAgent)){ try{ await navigator.share({ files:[f] }); return; }catch(e){ if (e?.name==="AbortError") return; } }
   const u=URL.createObjectURL(blob); dl(u, name); setTimeout(()=>URL.revokeObjectURL(u), 4000);
   toast(file?"Profilbild mit Rahmen gespeichert.":"Rahmen gespeichert.");
 }

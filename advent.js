@@ -333,7 +333,7 @@ async function claim(d, ans){
 const loadImg = (src, cors) => new Promise((ok,no)=>{ const im=new Image(); if (cors) im.crossOrigin="anonymous"; im.onload=()=>ok(im); im.onerror=()=>no(new Error("Bild konnte nicht gelesen werden.")); im.src=src; });
 async function saveFile(blob, name, msg){
   const f=new File([blob], name, { type:blob.type });
-  if (navigator.canShare?.({ files:[f] }) && /iP(hone|ad|od)|Android/i.test(navigator.userAgent)){ try{ await navigator.share({ files:[f] }); return; }catch(e){ if (e?.name==="AbortError") return; } }
+  if (navigator.canShare?.({ files:[f] }) && /iP(hone|ad|od)/i.test(navigator.userAgent)){ try{ await navigator.share({ files:[f] }); return; }catch(e){ if (e?.name==="AbortError") return; } }
   const u=URL.createObjectURL(blob), a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u), 4000);
   if (msg) toast(msg);
 }
@@ -568,7 +568,7 @@ async function ttRender(d, file){
       } finally { URL.revokeObjectURL(u); } }
     g.drawImage(await load(D[d].src),0,0,N,N);
     const blob=await new Promise(r=>c.toBlob(r,"image/png")), name=`LIVEdream-Agency-TikTok-Rahmen-${D[d].nm}${file?"-Profilbild":""}.png`, f=new File([blob], name, { type:"image/png" });
-    if (navigator.canShare?.({ files:[f] }) && /iP(hone|ad|od)|Android/i.test(navigator.userAgent)){ try{ await navigator.share({ files:[f] }); return; }catch(e){ if (e?.name==="AbortError") return; } }
+    if (navigator.canShare?.({ files:[f] }) && /iP(hone|ad|od)/i.test(navigator.userAgent)){ try{ await navigator.share({ files:[f] }); return; }catch(e){ if (e?.name==="AbortError") return; } }
     const u=URL.createObjectURL(blob), a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u), 4000);
     toast(file?"Profilbild mit Rahmen gespeichert.":"Rahmen gespeichert.");
   } catch(e){ fail(e); }
