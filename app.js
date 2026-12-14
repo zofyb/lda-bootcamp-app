@@ -3158,27 +3158,17 @@ const lpWhen = s => !s ? "höchste Stufe" : s.at ? (s.days<=1 ? "morgen" : "ca. 
 function lpCard(){
   if (!lpOn()) return "";
   const R=lpModel(); if (!R.length) return "";
-  const v=S.lpVar||"B", all=S.lpAll, head=sub=>`<div class="sec"><span>Level-Prognose</span><small>${sub}</small></div>`;
-  const more=n=>R.length>n?`<button class="lnk" data-lpall="1">${all?"Weniger zeigen":`Alle ${R.length} zeigen`}</button>`:"";
-  const foot=`<p class="lpnote">Stand heute. Tempo aus den letzten 14 Tagen App plus letztem Backstage-Monat. Nur für die Leitung sichtbar.</p>`;
-  const bar=r=>`<span class="lvbar"><i style="width:${r.L.pct}%"></i></span>`;
-  if (v==="A"){
-    const rows=(all?R:R.slice(0,10)).map(r=>`<button class="lprow" data-creator="${esc(r.m.email)}"><span class="lpwho">${esc(label(r.m))}</span><span class="lplv">${esc(r.L.name)}</span><span class="lpmiss">${r.next?fmtN(r.miss):"–"}</span><span class="lpwhen">${r.next?`<small>${esc(r.next.name)}</small> ${lpWhen(r.next)}`:"höchste Stufe"}</span></button>`).join("");
-    return head("wer, wie viel fehlt, wann")+`<div class="panel lptab"><div class="lprow lph"><span>Creator</span><span>Level</span><span>fehlen</span><span>nächstes Level</span></div>${rows}${more(10)}${foot}</div>`;
-  }
-  if (v==="B"){
-    const y=new Date().getFullYear(), mo=new Date().getMonth();
-    const grp=[["Diese Woche",r=>r.next?.days!=null && r.next.days<=7],["Bis Monatsende",r=>r.next?.at && r.next.at<=new Date(y,mo+1,0,23,59)],["Nächster Monat",r=>r.next?.at && r.next.at<=new Date(y,mo+2,0,23,59)],["Später",r=>r.next?.at],["Gerade kein Tempo",()=>true]];
-    const left=all?R:R.slice(0,8), used=new Set();
-    const html=grp.map(([t,f])=>{ const g=left.filter(r=>!used.has(r) && f(r)); g.forEach(r=>used.add(r)); if (!g.length) return "";
-      return `<div class="lpg"><b>${t}</b>${g.map(r=>`<button class="lpitem" data-creator="${esc(r.m.email)}"><span class="lpi1"><span class="lpwho">${esc(label(r.m))}</span><span class="lpwhen">${r.next?`${esc(r.next.name)} ${lpWhen(r.next)}`:"höchste Stufe"}</span></span>${bar(r)}<small>${esc(r.L.name)} · ${fmtN(r.xp)} EP${r.next?` · noch ${fmtN(r.miss)} EP`:""}${r.pace>0?` · ~${fmtN(Math.round(r.pace))} EP/Tag`:""}</small></button>`).join("")}</div>`; }).join("");
-    return head("wer als Nächstes aufsteigt")+`<div class="panel lplist">${html}${more(8)}${foot}</div>`;
-  }
-  /* C: nach Stufen */
-  const byL=LEVELS.map(([,name],i)=>({ name, i, rows:R.filter(r=>r.L.i===i) })).filter(x=>x.rows.length).reverse();
+  const all=S.lpAll, y=new Date().getFullYear(), mo=new Date().getMonth();
+  /* Zofy 14.12.: Stufen-Verteilung oben (Entwurf C), darunter gegliedert nach Zeit wie Entwurf B */
+  const grp=[["Diese Woche",r=>r.next?.days!=null && r.next.days<=7],["Diesen Monat",r=>r.next?.at && r.next.at<=new Date(y,mo+1,0,23,59)],["Nächsten Monat",r=>r.next?.at && r.next.at<=new Date(y,mo+2,0,23,59)],["Später",r=>r.next?.at],["Gerade kein Tempo",()=>true]];
   const dist=`<div class="lpdist">${LEVELS.map(([,name],i)=>{ const n=R.filter(r=>r.L.i===i).length; return `<span class="${n?"":"z"}"><b>${n}</b>${esc(name)}</span>`; }).join("")}</div>`;
-  const html=byL.map(x=>`<div class="lpg"><b>${esc(x.name)} <small>${x.rows.length}</small></b>${(all?x.rows:x.rows.slice(0,3)).map(r=>`<button class="lpitem" data-creator="${esc(r.m.email)}"><span class="lpi1"><span class="lpwho">${esc(label(r.m))}</span><span class="lpwhen">${r.next?lpWhen(r.next):"höchste Stufe"}</span></span>${bar(r)}<small>${fmtN(r.xp)} EP${r.next?` · noch ${fmtN(r.miss)} bis ${esc(r.next.name)}`:""}${r.steps[1]?.at?` · ${esc(r.steps[1].name)} ${lpWhen(r.steps[1])}`:""}</small></button>`).join("")}${!all&&x.rows.length>3?`<small class="muted">+ ${x.rows.length-3} weitere</small>`:""}</div>`).join("");
-  return head("Stufen und Prognose")+`<div class="panel lplist">${dist}${html}${R.length>3?`<button class="lnk" data-lpall="1">${all?"Weniger zeigen":"Alle zeigen"}</button>`:""}${foot}</div>`;
+  const left=all?R:R.slice(0,8), used=new Set();
+  const item=r=>`<button class="lpitem" data-creator="${esc(r.m.email)}"><span class="lpi1"><span class="lpwho">${esc(label(r.m))} <small class="lplv">${esc(r.L.name)}</small></span><span class="lpwhen">${r.next?`${esc(r.next.name)} ${lpWhen(r.next)}`:"höchste Stufe"}</span></span><span class="lvbar"><i style="width:${r.L.pct}%"></i></span><small>${fmtN(r.xp)} EP${r.next?` · noch ${fmtN(r.miss)} bis ${esc(r.next.name)}`:""}${r.steps[1]?.at?` · ${esc(r.steps[1].name)} ${lpWhen(r.steps[1])}`:""}</small></button>`;
+  const html=grp.map(([t,f])=>{ const g=left.filter(r=>!used.has(r) && f(r)); g.forEach(r=>used.add(r)); if (!g.length) return "";
+    return `<div class="lpg"><b>${t} <small>${g.length}</small></b>${g.map(item).join("")}</div>`; }).join("");
+  return `<div class="sec"><span>Level-Prognose</span><small>wer wann aufsteigt</small></div><div class="panel lplist">${dist}${html}
+    ${R.length>8?`<button class="lnk" data-lpall="1">${all?"Weniger zeigen":`Alle ${R.length} zeigen`}</button>`:""}
+    <p class="lpnote">Stand heute. Tempo aus den letzten 14 Tagen App plus letztem Backstage-Monat. Nur für die Leitung sichtbar.</p></div>`;
 }
 /* Monatsbericht für die Agentur (Zofy 6.12.): Zahlen eines Monats als PDF, nur @Handles (keine Klarnamen).
    Zahlen aus RPC month_report (update-47) + Backstage-Liste (S.bs). Das PDF zeichnet bericht.js. */
