@@ -1421,6 +1421,7 @@ details.faqstd.off summary b{opacity:.55}
 .frbtns .chip svg{width:14px;height:14px}
 .bag{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
 .bag.panel{display:block}
+.setlist .bag{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}   /* Manager-Rucksack in den Einstellungen: Rahmen brauchen Platz (Zofy 14.12.) */
 .bagit{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px 10px;border-radius:16px;border:1px solid rgba(230,168,247,.16);background:rgba(255,255,255,.03);color:#fff;cursor:pointer;font:inherit;text-align:center}
 .bagit b{font-size:13px}
 .bagit small{font-size:11px;color:var(--mut,#b9a6c2);line-height:1.3}
