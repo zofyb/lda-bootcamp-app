@@ -1849,17 +1849,44 @@ function animView(){
 }
 function openAniForm(){
   if (!waNum()) return toast("Bitte zuerst oben die WhatsApp-Nummer speichern.");
+  AQ={};
   sheet(`<div class="sh"><span class="eyebrow">Animation anfragen</span><h2>Was wünschst du dir?</h2></div>
-    <label class="f" for="an-item">Art der Animation<select id="an-item">${ANI_GROUPS.filter(g=>g[2].some(x=>!x[5])).map(([t,,l])=>`<optgroup label="${t}">${l.filter(x=>!x[5]).map(([k,n,p])=>`<option value="${k}">${n} · ${p} €</option>`).join("")}</optgroup>`).join("")}<option value="offen">Weiß ich noch nicht</option></select></label>
+    <p class="muted" style="margin:0">Tippe auf + bei allem, was du möchtest. Die Anfrage setzt sich daraus von selbst zusammen.</p>
+    ${ANI_GROUPS.map(([t,,l])=>`<div class="aqgrp"><b>${t}</b>${l.map(([k,n,p])=>`<div class="aqrow" data-aqrow="${k}"><span><b>${n}</b><small>${p} €</small></span>
+      <span class="aqstep"><button type="button" class="aqb" data-aq="${k}" data-aqd="-1" aria-label="weniger">−</button><i data-aqn="${k}">0</i><button type="button" class="aqb" data-aq="${k}" data-aqd="1" aria-label="mehr">+</button></span></div>`).join("")}</div>`).join("")}
+    <label class="chk"><input type="checkbox" id="an-sound"> Sound für 15- oder 20-Sek.-Aktions-Animationen (inklusive)</label>
+    <div class="panel aqsum" id="an-sum"></div>
     <label class="f" for="an-wish">Deine Idee (Motiv, Farben, Text, wofür im Live)<textarea id="an-wish" maxlength="1500" placeholder="Zum Beispiel: Ein Drache mit meinem Namen, wenn jemand eine Galaxy schickt"></textarea></label>
-    <label class="f" for="an-texts">Wie viele Textelemente (Wörter oder Textzeilen)? Je +23,80 €<input id="an-texts" type="number" min="0" max="20" step="1" value="0" inputmode="numeric"></label>
-    <label class="chk"><input type="checkbox" id="an-sound"> Mit Sound (nur Aktions-Animationen: bei 15 und 20 Sek. inklusive, ab 30 Sek. +35,70 €)</label>
     <p class="muted" style="margin:0">Deine Anfrage öffnet sich in WhatsApp an Zofy. Dort schickst du sie ab, und dort laufen auch Referenzbild, Freigabe und Rechnung.</p>
     <button class="btn" id="an-send">${ic("i-mail")} Per WhatsApp anfragen</button>`);
+  aqRender();
 }
+/* Anfrage-Auswahl mit Stückzahl (Zofy 14.12.): AQ = { id: Anzahl } */
+let AQ={};
+const aqNum = p => parseFloat(String(p).replace(/[^\d,]/g,"").replace(",","."))||0;
+const aqEur = v => v.toLocaleString("de-DE",{ minimumFractionDigits:2, maximumFractionDigits:2 })+" €";
+const ANI_MAIN = new Set(ANI_GROUPS.slice(0,3).flatMap(g=>g[2].filter(x=>!x[5]).map(x=>x[0])));
+function aqCalc(){
+  const items=ANI_PRICES.filter(x=>AQ[x[0]]>0).map(x=>({ x, n:AQ[x[0]], sum:AQ[x[0]]*aqNum(x[2]) }));
+  const sub=items.reduce((s,i)=>s+i.sum,0), anis=items.filter(i=>ANI_MAIN.has(i.x[0])).reduce((s,i)=>s+i.n,0);
+  const disc=anis>=3 ? Math.round(sub*10)/100 : 0;
+  return { items, sub, disc, total:sub-disc, anis };
+}
+function aqRender(){
+  ANI_PRICES.forEach(([k])=>{ const el=document.querySelector(`[data-aqn="${k}"]`); if (el){ el.textContent=AQ[k]||0; el.closest(".aqrow").classList.toggle("on",(AQ[k]||0)>0); } });
+  const box=$("#an-sum"); if (!box) return; const c=aqCalc();
+  box.innerHTML = c.items.length ? `<b>Deine Auswahl</b>${c.items.map(i=>`<div class="aqline"><span>${i.n}× ${esc(i.x[1])}</span><span>${aqEur(i.sum)}</span></div>`).join("")}
+    ${c.disc?`<div class="aqline"><span>Zwischensumme</span><span>${aqEur(c.sub)}</span></div><div class="aqline"><span>Kombirabatt 10 %</span><span>− ${aqEur(c.disc)}</span></div>`:""}
+    <div class="aqline aqtot"><span>Summe brutto (Agenturpreis)</span><span>${aqEur(c.total)}</span></div>
+    <small>Richtwert laut Preisliste. Den genauen Preis bestätigt dir Zofy.</small>`
+    : `<small>Noch nichts ausgewählt. Du kannst auch ohne Auswahl anfragen und dich beraten lassen.</small>`;
+}
+document.addEventListener("click", e=>{ const b=e.target.closest?.("[data-aq]"); if (!b) return;
+  const k=b.dataset.aq; AQ[k]=Math.max(0,Math.min(20,(AQ[k]||0)+Number(b.dataset.aqd))); aqRender(); });
 function aniSend(){
-  const k=$("#an-item").value, it=ANI_PRICES.find(p=>p[0]===k), wish=$("#an-wish").value.trim(), sound=$("#an-sound").checked, nt=Math.max(0,Math.min(20,parseInt($("#an-texts").value,10)||0)), m=S.me;
-  const txt=[`Hi Zofy, ich möchte eine Animation anfragen (über die LIVEdream Academy).`,``,`Name: ${m.name||""}`,`TikTok: @${String(m.handle||"").replace(/^@/,"")}`,`Animation: ${it?`${it[1]} (${it[2]} €)`:"Weiß ich noch nicht"}`,`Textelemente: ${nt}`,`Sound: ${sound?"ja":"nein"}`,wish?`Idee: ${wish}`:""].filter((x,i)=>x!==""||i===1).join("\n");
+  const wish=$("#an-wish").value.trim(), sound=$("#an-sound").checked, m=S.me, c=aqCalc();
+  const list=c.items.length ? [`Meine Auswahl:`,...c.items.map(i=>`- ${i.n}× ${i.x[1]} (je ${i.x[2].replace(/^\+ /,"")} €)`),...(c.disc?[`Kombirabatt 10 %: − ${aqEur(c.disc)}`]:[]),`Summe laut Preisliste: ${aqEur(c.total)} brutto`] : [`Auswahl: Weiß ich noch nicht, bitte berate mich.`];
+  const txt=[`Hi Zofy, ich möchte eine Animation anfragen (über die LIVEdream Academy).`,``,`Name: ${m.name||""}`,`TikTok: @${String(m.handle||"").replace(/^@/,"")}`,``,...list,...(sound?[`Sound bei 15/20-Sek.-Aktions-Animation: ja`]:[]),...(wish?[``,`Idee: ${wish}`]:[])].join("\n");
   const url=`https://wa.me/${waNum()}?text=${encodeURIComponent(txt)}`;
   closeSheet(); window.open(url,"_blank","noopener") || (location.href=url);
 }

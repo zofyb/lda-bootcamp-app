@@ -651,6 +651,21 @@ a.tile{text-decoration:none;color:var(--fg)}
 .ap{font-family:var(--head);font-size:22px;color:var(--gold);font-variant-numeric:tabular-nums}
 .aprice small{color:var(--muted);font-size:12px}
 .ap .eur{font-family:var(--body);font-style:normal;font-weight:600;font-size:.85em}
+.aqgrp{display:grid;gap:6px}
+.aqgrp>b{font-size:13px;font-weight:700;color:var(--gold);margin-top:4px}
+.aqrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:12px;border:1px solid var(--line2);background:var(--panel2)}
+.aqrow.on{border-color:var(--gold)}
+.aqrow>span:first-child{display:grid;gap:2px;min-width:0}
+.aqrow>span:first-child b{font-size:13.5px;font-weight:600}
+.aqrow small{color:var(--muted);font-size:12px}
+.aqstep{display:flex;align-items:center;gap:6px;flex:none}
+.aqstep i{font-style:normal;min-width:20px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.aqb{width:34px;height:34px;border-radius:50%;border:1px solid var(--line2);background:rgba(255,255,255,.05);color:var(--fg);font:600 18px var(--body);cursor:pointer;display:grid;place-items:center;padding:0}
+.aqrow.on .aqb[data-aqd="1"]{background:linear-gradient(135deg,var(--rose),var(--plum));border-color:transparent;color:#fff}
+.aqsum{display:grid;gap:6px;padding:12px 14px}
+.aqsum small{color:var(--muted);font-size:12px}
+.aqline{display:flex;justify-content:space-between;gap:10px;font-size:13.5px}
+.aqtot{font-weight:700;color:var(--gold);border-top:1px solid var(--line2);padding-top:6px}
 .agroup{display:grid;gap:3px;margin-top:6px}
 .agroup b{font-size:14px;font-weight:700;color:var(--gold)}
 .agroup small{color:var(--muted);font-size:12.5px;line-height:1.4}
