@@ -2356,3 +2356,29 @@ body.dragfiles .dz.over{outline-style:solid;outline-color:var(--gold);background
 .tdwho{font-weight:700;color:var(--fg)}
 .tdrole{display:inline-block!important;width:auto;font-size:10.5px!important;line-height:1.5;color:var(--gold);border:1px solid currentColor;border-radius:99px;padding:0 6px;margin-left:2px;vertical-align:1px}
 .tdlist .lnk{justify-self:start;margin-top:6px}
+/* Leitung-Start: Level-Prognose (14.12.) */
+.lplist,.lptab{display:grid;gap:4px}
+.panel.lplist,.panel.lptab{padding:10px 12px}
+.lpg{display:grid;gap:2px}
+.lpg+.lpg{margin-top:8px}
+.lpg>b{font:700 11px var(--head);letter-spacing:.06em;text-transform:uppercase;color:var(--gold);padding:4px 2px}
+.lpg>b small{color:var(--muted);font-weight:500;margin-left:4px}
+.lpitem{display:grid;gap:5px;text-align:left;background:none;border:0;border-radius:12px;padding:8px 4px;color:var(--soft);font:500 12px/1.35 var(--body);cursor:pointer}
+.lpitem+.lpitem{border-top:1px solid var(--line)}
+.lpi1{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.lpwho{font:700 14px/1.3 var(--body);color:var(--fg)}
+.lpwhen{font:600 12.5px var(--body);color:var(--lilac);white-space:nowrap}
+.lpitem small{color:var(--muted)}
+.lprow{display:grid;grid-template-columns:1.4fr 1fr .7fr 1.3fr;gap:8px;align-items:center;text-align:left;background:none;border:0;padding:9px 4px;color:var(--soft);font:500 12.5px/1.3 var(--body);cursor:pointer}
+.lprow+.lprow{border-top:1px solid var(--line)}
+.lprow.lph{cursor:default;font:700 10.5px var(--head);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding-top:2px}
+.lprow .lpwho{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lpmiss{color:var(--gold);font-weight:700}
+.lprow .lpwhen{white-space:normal;font-size:12px}
+.lprow .lpwhen small{display:block;color:var(--muted);font-weight:500}
+.lpdist{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:6px}
+.lpdist span{display:grid;justify-items:center;gap:2px;padding:6px 2px;border-radius:10px;background:rgba(255,255,255,.04);font:500 9.5px/1.2 var(--body);color:var(--muted);text-align:center}
+.lpdist b{font:700 16px var(--head);color:var(--gold)}
+.lpdist span.z b{color:var(--muted)}
+.lplist .lnk,.lptab .lnk{justify-self:start;margin-top:6px}
+.lpnote{margin:6px 2px 0;font-size:11px;color:var(--muted)}

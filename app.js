@@ -1782,7 +1782,7 @@ function moreTiles(){
   return `<div class="tiles">${it.map(([k,i,l,n])=>`<button class="tile" data-tab="${k}"><span class="tic">${ic(i)}</span>${l}${n?`<i class="dot">${n}</i>`:""}</button>`).join("")}<a class="tile" href="${esc(MERCH_URL())}" target="_blank" rel="noopener"><span class="tic">${ic("i-heart")}</span>Merch-Shop</a>${waTile()}${partnerTiles()}</div>`;
 }
 function leadStart(){ if (S.me.role==="manager") return mgrStart(); const own=S.me.role==="lead" && !S.viewAs;
-  return teamNudge() + leadDash() + todayCard() +(own ? riserBlock(S.real.email) : "") + giftCard() + (S.me.role==="lead" ? aTile(S.me.email) + (window.krLeadCard?.()||"") : "") + eowCard() + (own ? mBadgeBlock(S.real.email) : "") + (S.me.role==="lead" ? `<div class="sec"><span>Bereiche</span></div>${moreTiles()}${tourCards()}` : ""); }
+  return teamNudge() + leadDash() + todayCard() + lpCard() +(own ? riserBlock(S.real.email) : "") + giftCard() + (S.me.role==="lead" ? aTile(S.me.email) + (window.krLeadCard?.()||"") : "") + eowCard() + (own ? mBadgeBlock(S.real.email) : "") + (S.me.role==="lead" ? `<div class="sec"><span>Bereiche</span></div>${moreTiles()}${tourCards()}` : ""); }
 function tourCards(){
   if (S.real?.role!=="lead" || S.viewAs) return "";
   const c=(r,t,x)=>`<button class="tcard" data-tourprev="${r}"><span class="tci">${ic("i-compass")}</span><span><b>${t}</b><small>${x}</small></span><span class="tplay">${ic("i-play")}</span></button>`;
@@ -3135,6 +3135,50 @@ function todayCard(){
   const line=r=>`<div class="tdrow"><b>${fmtTime(new Date(r.at))}</b><span><span class="tdwho">${esc(tdWho(r.m))}</span>${roleTag(r.m)} ${r.txt}${r.n>1?` <small class="muted">(${r.n}×)</small>`:""}</span>${ic(r.ic)}</div>`;
   return head+`<div class="panel tdlist">${(all?M.rows:M.rows.slice(0,8)).map(line).join("")}
     ${M.rows.length>8?`<button class="lnk" data-tdall="1">${all?"Weniger zeigen":`Alle ${M.rows.length} zeigen`}</button>`:""}${foot}</div>`;
+}
+/* Level-Prognose (Zofy 14.12.): nur Leitung, eigene Ansicht. Wer hat welches Level, wie viele EP fehlen,
+   wann wird bei aktuellem Tempo welches Level erreicht. Kein SQL, keine neue Abfrage: rechnet aus den schon geladenen Daten
+   und ist deshalb bei jedem Öffnen tagesaktuell. Tempo = App-EP der letzten 14 Tage / 14 + Live-EP des letzten Backstage-Monats / 30. */
+const lpOn = () => !!(S.real?.role==="lead" && S.me?.role==="lead" && !S.viewAs && !S.noUpd9);
+function lpPace(e){
+  const app=xpSince(e, Date.now()-14*DAY)/14, b=bsRows(e)[0];
+  const live=b ? ((b.days||0)*10 + Math.max(rankBonus(b.rank_d), rankBonus(b.rank_t)))/30 : 0;
+  return app+live;
+}
+const lpDate = d => d.toLocaleDateString("de-DE", d.getFullYear()===new Date().getFullYear() ? { day:"numeric", month:"numeric" } : { day:"numeric", month:"numeric", year:"2-digit" });
+function lpModel(){
+  const now=Date.now();
+  return allCreators().filter(m=>!m.preview && !isBlocked(m)).map(m=>{
+    const xp=xpOf(m.email), L=levelOf(xp), pace=lpPace(m.email);
+    const steps=LEVELS.filter(([min])=>min>xp).map(([min,name])=>{ const d=pace>0 ? Math.ceil((min-xp)/pace) : null; return { name, min, days:d, at:d!=null && d<=730 ? new Date(now+d*DAY) : null }; });
+    return { m, xp, L, pace, miss:L.next ? L.next-xp : 0, next:steps[0]||null, steps };
+  }).sort((a,b)=>(a.next?.days??1e9)-(b.next?.days??1e9) || b.xp-a.xp);
+}
+const lpWhen = s => !s ? "höchste Stufe" : s.at ? (s.days<=1 ? "morgen" : "ca. "+lpDate(s.at)) : s.days==null ? "kein Tempo" : "über 2 Jahre";
+function lpCard(){
+  if (!lpOn()) return "";
+  const R=lpModel(); if (!R.length) return "";
+  const v=S.lpVar||"B", all=S.lpAll, head=sub=>`<div class="sec"><span>Level-Prognose</span><small>${sub}</small></div>`;
+  const more=n=>R.length>n?`<button class="lnk" data-lpall="1">${all?"Weniger zeigen":`Alle ${R.length} zeigen`}</button>`:"";
+  const foot=`<p class="lpnote">Stand heute. Tempo aus den letzten 14 Tagen App plus letztem Backstage-Monat. Nur für die Leitung sichtbar.</p>`;
+  const bar=r=>`<span class="lvbar"><i style="width:${r.L.pct}%"></i></span>`;
+  if (v==="A"){
+    const rows=(all?R:R.slice(0,10)).map(r=>`<button class="lprow" data-creator="${esc(r.m.email)}"><span class="lpwho">${esc(label(r.m))}</span><span class="lplv">${esc(r.L.name)}</span><span class="lpmiss">${r.next?fmtN(r.miss):"–"}</span><span class="lpwhen">${r.next?`<small>${esc(r.next.name)}</small> ${lpWhen(r.next)}`:"höchste Stufe"}</span></button>`).join("");
+    return head("wer, wie viel fehlt, wann")+`<div class="panel lptab"><div class="lprow lph"><span>Creator</span><span>Level</span><span>fehlen</span><span>nächstes Level</span></div>${rows}${more(10)}${foot}</div>`;
+  }
+  if (v==="B"){
+    const y=new Date().getFullYear(), mo=new Date().getMonth();
+    const grp=[["Diese Woche",r=>r.next?.days!=null && r.next.days<=7],["Bis Monatsende",r=>r.next?.at && r.next.at<=new Date(y,mo+1,0,23,59)],["Nächster Monat",r=>r.next?.at && r.next.at<=new Date(y,mo+2,0,23,59)],["Später",r=>r.next?.at],["Gerade kein Tempo",()=>true]];
+    const left=all?R:R.slice(0,8), used=new Set();
+    const html=grp.map(([t,f])=>{ const g=left.filter(r=>!used.has(r) && f(r)); g.forEach(r=>used.add(r)); if (!g.length) return "";
+      return `<div class="lpg"><b>${t}</b>${g.map(r=>`<button class="lpitem" data-creator="${esc(r.m.email)}"><span class="lpi1"><span class="lpwho">${esc(label(r.m))}</span><span class="lpwhen">${r.next?`${esc(r.next.name)} ${lpWhen(r.next)}`:"höchste Stufe"}</span></span>${bar(r)}<small>${esc(r.L.name)} · ${fmtN(r.xp)} EP${r.next?` · noch ${fmtN(r.miss)} EP`:""}${r.pace>0?` · ~${fmtN(Math.round(r.pace))} EP/Tag`:""}</small></button>`).join("")}</div>`; }).join("");
+    return head("wer als Nächstes aufsteigt")+`<div class="panel lplist">${html}${more(8)}${foot}</div>`;
+  }
+  /* C: nach Stufen */
+  const byL=LEVELS.map(([,name],i)=>({ name, i, rows:R.filter(r=>r.L.i===i) })).filter(x=>x.rows.length).reverse();
+  const dist=`<div class="lpdist">${LEVELS.map(([,name],i)=>{ const n=R.filter(r=>r.L.i===i).length; return `<span class="${n?"":"z"}"><b>${n}</b>${esc(name)}</span>`; }).join("")}</div>`;
+  const html=byL.map(x=>`<div class="lpg"><b>${esc(x.name)} <small>${x.rows.length}</small></b>${(all?x.rows:x.rows.slice(0,3)).map(r=>`<button class="lpitem" data-creator="${esc(r.m.email)}"><span class="lpi1"><span class="lpwho">${esc(label(r.m))}</span><span class="lpwhen">${r.next?lpWhen(r.next):"höchste Stufe"}</span></span>${bar(r)}<small>${fmtN(r.xp)} EP${r.next?` · noch ${fmtN(r.miss)} bis ${esc(r.next.name)}`:""}${r.steps[1]?.at?` · ${esc(r.steps[1].name)} ${lpWhen(r.steps[1])}`:""}</small></button>`).join("")}${!all&&x.rows.length>3?`<small class="muted">+ ${x.rows.length-3} weitere</small>`:""}</div>`).join("");
+  return head("Stufen und Prognose")+`<div class="panel lplist">${dist}${html}${R.length>3?`<button class="lnk" data-lpall="1">${all?"Weniger zeigen":"Alle zeigen"}</button>`:""}${foot}</div>`;
 }
 /* Monatsbericht für die Agentur (Zofy 6.12.): Zahlen eines Monats als PDF, nur @Handles (keine Klarnamen).
    Zahlen aus RPC month_report (update-47) + Backstage-Liste (S.bs). Das PDF zeichnet bericht.js. */
@@ -6039,6 +6083,7 @@ document.addEventListener("click", async e => {
   if (t.dataset.feedw!==undefined){ S.feedW=t.dataset.feedw; S.feedAll=false; return render(true); }
   if (t.dataset.feedall){ S.feedAll=!S.feedAll; return render(true); }
   if (t.dataset.tdall){ S.tdAll=!S.tdAll; return render(true); }
+  if (t.dataset.lpall){ S.lpAll=!S.lpAll; return render(true); }
   if (t.dataset.cheer) return openCheer(t.dataset.cheer);
   if (t.dataset.cheerx){ const k="ldb-cheerx-"+S.me.email, v=t.dataset.cheerx; storeSet(k,[...(storeGet(k)||[]),v].slice(-300)); const m=v.match(/^(.*)\|level:(\d+)$/); if (m) lvDrop(m[1]+"|"+m[2]); return render(true); }
   if (t.dataset.cpick!==undefined){ const x=$("#ch-txt"); if (x) x.value=(S._cheerTxts||[])[+t.dataset.cpick]||x.value; return; }
