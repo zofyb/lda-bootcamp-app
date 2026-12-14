@@ -650,6 +650,10 @@ a.tile{text-decoration:none;color:var(--fg)}
 .aprice b{font-size:13px;font-weight:600}
 .ap{font-family:var(--head);font-size:22px;color:var(--gold);font-variant-numeric:tabular-nums}
 .aprice small{color:var(--muted);font-size:12px}
+.ap .eur{font-family:var(--body);font-style:normal;font-weight:600;font-size:.85em}
+.agroup{display:grid;gap:3px;margin-top:6px}
+.agroup b{font-size:14px;font-weight:700;color:var(--gold)}
+.agroup small{color:var(--muted);font-size:12.5px;line-height:1.4}
 .achips{display:flex;flex-wrap:wrap;gap:8px}
 .achips span{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:6px 11px;font-size:12.5px;background:rgba(255,255,255,.03)}
 .achips .ico{width:15px;height:15px;color:var(--gold)}

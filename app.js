@@ -1798,13 +1798,32 @@ const ANI = [
   ["quer-pyramide","Pyramide","q"],["gs-logo","Logo","gs"],["quer-zeus","Zeus","q"],["quer-weltraumkatze","Weltraum-Katze","q"],["quer-gorilla","Gorilla","q"]
 ];
 const ANI_KIND = { gs:"Greenscreen", bg:"Loop", q:"Animation" };
-const ANI_PRICES = [
-  ["gs15","Greenscreen, 15 Sek.","71,40","89,25","1 Korrekturrunde"],
-  ["gs20","Greenscreen / Loop, 20 Sek.","107,10","130,90","1 Korrekturrunde"],
-  ["gs30","Greenscreen / Loop, 30 Sek.","142,80","178,50","1 Korrekturrunde"],
-  ["logo60","Logo-Animation / Loop, ca. 1 Min.","184,45","226,10","keine Korrektur"],
-  ["bg3","Hintergrund-Loop, ca. 3 Min.","583,10","725,90","keine Korrektur"]
+/* Preise aus Zofys Preisliste vom 14.12.2026, brutto inkl. 19 % MwSt.
+   Zeile: [id, Name, Agenturpreis, Normalpreis, Korrektur, nurZusatz (nicht im Anfrage-Menü)] */
+const ANI_GROUPS = [
+  ["Overlay-Animationen (Greenscreen)","Loops auf Greenscreen, die du frei im Bild platzierst, zum Beispiel dein Logo, ein Wort oder ein Objekt. Immer ohne Sound.",[
+    ["logo16","Logo-Animation, ca. 16 Sek.","71,40","89,25","1 Korrekturrunde"],
+    ["logo3","3 Logo-Animationen (Paket)","196,35","249,90","1 Korrekturrunde"],
+    ["gsloop30","Greenscreen-Loop (Objekt oder Wort), ca. 30 Sek.","142,80","178,50","1 Korrekturrunde"]]],
+  ["Aktions-Animationen (Greenscreen)","Werden durch eine Aktion im Live ausgelöst, zum Beispiel Follow, Geschenk, X2 / X3 / X5, Danke oder Level-up. Längere auf Anfrage.",[
+    ["akt15","Aktions-Animation, 15 Sek.","71,40","89,25","1 Korrekturrunde"],
+    ["akt20","Aktions-Animation, 20 Sek.","107,10","130,90","1 Korrekturrunde"],
+    ["akt30","Aktions-Animation, 30 Sek.","142,80","178,50","1 Korrekturrunde"]]],
+  ["Hintergrund-Animationen","Animierte Hintergründe als nahtloser Loop, ohne Sound. Story: eine Handlung mit wechselnden Szenen. Raum: ein hochwertiger Raum mit Atmosphäre und Bewegung. Wir empfehlen mehr als 1 Minute, sonst wirkt der Hintergrund schnell repetitiv.",[
+    ["story60","Story-Animation, 1 Min.","499,80","624,75","keine Korrektur"],
+    ["raum60","Raum-Animation, 1 Min.","392,70","487,90","keine Korrektur"],
+    ["story30plus","Story-Animation, je weitere 30 Sek.","+ 89,25","+ 107,10","",true],
+    ["raum30plus","Raum-Animation, je weitere 30 Sek.","+ 65,45","+ 77,35","",true]]],
+  ["Sticker-Pakete (Live und Chat)","Eigene Sticker für dein Live und den Chat, zum Beispiel Abo, Danke, Like, Booster oder x2. Als PNG mit transparentem Hintergrund.",[
+    ["sticker3","Sticker-Paket, 3 Sticker","59,50","77,35","1 Korrekturrunde"],
+    ["sticker6","Sticker-Paket, 6 Sticker","119,00","148,75","1 Korrekturrunde"],
+    ["stickerplus","Jeder weitere Sticker","17,85","23,80","1 Korrekturrunde",true]]],
+  ["Zusatzleistungen","Alle Preise gelten ohne Text in der Animation. Sound gibt es nur bei Aktions-Animationen auf Anfrage: bei 15 und 20 Sek. inklusive, ab 30 Sek. mit Aufpreis. Diese Preise gelten für alle gleich.",[
+    ["text","Textelement (Wort oder kurze Textzeile)","23,80","","pro Textelement",true],
+    ["sound30","Sound ab 30 Sek. (erste 30 Sek.)","35,70","","nur Aktions-Animationen",true],
+    ["soundplus","Sound, je weitere 30 Sek.","+ 11,90","","mehr Effekte und Übergänge",true]]]
 ];
+const ANI_PRICES = ANI_GROUPS.flatMap(g=>g[2]);
 const waNum = () => { let d=String(S.settings.anim_whatsapp||"").replace(/\D/g,""); if (d.startsWith("00")) d=d.slice(2); else if (d.startsWith("0")) d="49"+d.slice(1); return d.length>=8?d:""; };
 function aniPhone([f,t,k]){
   const live = k==="gs" ? `<div class="aui"><span class="anm"><i></i>deinname</span><span class="alive">LIVE</span></div>` : "";
@@ -1815,30 +1834,32 @@ function animView(){
   const lead=S.real?.role==="lead" && !S.viewAs, has=!!waNum();
   const btn=n=>has||lead?`<button class="btn" id="an-new${n}">${ic("i-spark")} Animation anfragen</button>`:`<p class="muted" style="margin:0">Anfragen sind bald hier möglich.</p>`;
   return `<div class="stack"><span class="eyebrow">Von Zofy für dich</span><h1>Deine eigene <em>Animation</em></h1>
-    <p class="muted">Greenscreen-Einblendungen, Logo-Animationen und Hintergrund-Loops für dein Live. Alles individuell für dich gemacht.</p></div>
+    <p class="muted">Overlays, Aktions-Animationen, Hintergründe und Sticker für dein Live. Alles individuell für dich gemacht.</p></div>
     ${lead?`<div class="panel stack"><b>WhatsApp-Nummer für Anfragen</b><p class="muted" style="margin:0">Nur du als Leitung siehst dieses Feld. Creator landen mit ihrer Anfrage direkt in deinem WhatsApp-Chat.</p>
       <div class="actions"><input id="an-wa" type="tel" inputmode="tel" placeholder="z. B. 0170 1234567" value="${esc(S.settings.anim_whatsapp||"")}" style="flex:1;min-width:0"><button class="btn small" id="an-wa-save">Speichern</button></div></div>`:""}
     ${btn("")}
     <div class="sec"><span>Beispiele</span></div>
     <div class="agrid">${ANI.map(aniPhone).join("")}</div>
     <div class="sec"><span>Preise für Agenturmitglieder</span></div>
-    <div class="aprices">${ANI_PRICES.map(([k,n,p,o,c])=>`<div class="panel aprice"><b>${n}</b><span class="ap">${p} €</span><small><s>${o} €</s> · ${c}</small></div>`).join("")}</div>
-    <p class="muted" style="margin:0">Alle Preise brutto inkl. 19 % MwSt. Der Normalpreis ist durchgestrichen.</p>
-    <div class="achips"><span>${ic("i-palette")} Referenzbild vorab</span><span>${ic("i-play")} erste Version mit Wasserzeichen</span><span>${ic("i-gem")} Bezahlung per Vorkasse</span><span>${ic("i-star")} 10 % Rabatt ab der 3. Animation</span><span>${ic("i-mic")} Sound auf Wunsch (+65,45 € ab 30 Sek.)</span><span>${ic("i-check")} lebenslange Nutzungsrechte</span></div>
+    <p class="muted" style="margin:0">Alle Preise brutto inkl. 19 % MwSt. Der Normalpreis ist durchgestrichen. Konzept und Referenzbild sind immer inklusive.</p>
+    ${ANI_GROUPS.map(([t,x,l])=>`<div class="agroup"><b>${t}</b><small>${x}</small></div>
+    <div class="aprices">${l.map(([k,n,p,o,c])=>`<div class="panel aprice"><b>${n}</b><span class="ap">${p} <i class="eur">€</i></span><small>${[o?`<s>${o} €</s>`:"",c].filter(Boolean).join(" · ")}</small></div>`).join("")}</div>`).join("")}
+    <div class="achips"><span>${ic("i-palette")} Referenzbild vorab</span><span>${ic("i-play")} erste Version mit Wasserzeichen (wenn Korrektur inklusive)</span><span>${ic("i-gem")} Bezahlung per Vorkasse</span><span>${ic("i-star")} 10 % Kombirabatt ab 3 Animationen in einer Bestellung</span><span>${ic("i-mic")} Sound bei Aktions-Animationen auf Anfrage</span><span>${ic("i-check")} lebenslange Nutzungsrechte</span></div>
     ${btn("2")}`;
 }
 function openAniForm(){
   if (!waNum()) return toast("Bitte zuerst oben die WhatsApp-Nummer speichern.");
   sheet(`<div class="sh"><span class="eyebrow">Animation anfragen</span><h2>Was wünschst du dir?</h2></div>
-    <label class="f" for="an-item">Art der Animation<select id="an-item">${ANI_PRICES.map(([k,n,p])=>`<option value="${k}">${n} · ${p} €</option>`).join("")}<option value="offen">Weiß ich noch nicht</option></select></label>
+    <label class="f" for="an-item">Art der Animation<select id="an-item">${ANI_GROUPS.filter(g=>g[2].some(x=>!x[5])).map(([t,,l])=>`<optgroup label="${t}">${l.filter(x=>!x[5]).map(([k,n,p])=>`<option value="${k}">${n} · ${p} €</option>`).join("")}</optgroup>`).join("")}<option value="offen">Weiß ich noch nicht</option></select></label>
     <label class="f" for="an-wish">Deine Idee (Motiv, Farben, Text, wofür im Live)<textarea id="an-wish" maxlength="1500" placeholder="Zum Beispiel: Ein Drache mit meinem Namen, wenn jemand eine Galaxy schickt"></textarea></label>
-    <label class="chk"><input type="checkbox" id="an-sound"> Mit Sound</label>
+    <label class="f" for="an-texts">Wie viele Textelemente (Wörter oder Textzeilen)? Je +23,80 €<input id="an-texts" type="number" min="0" max="20" step="1" value="0" inputmode="numeric"></label>
+    <label class="chk"><input type="checkbox" id="an-sound"> Mit Sound (nur Aktions-Animationen: bei 15 und 20 Sek. inklusive, ab 30 Sek. +35,70 €)</label>
     <p class="muted" style="margin:0">Deine Anfrage öffnet sich in WhatsApp an Zofy. Dort schickst du sie ab, und dort laufen auch Referenzbild, Freigabe und Rechnung.</p>
     <button class="btn" id="an-send">${ic("i-mail")} Per WhatsApp anfragen</button>`);
 }
 function aniSend(){
-  const k=$("#an-item").value, it=ANI_PRICES.find(p=>p[0]===k), wish=$("#an-wish").value.trim(), sound=$("#an-sound").checked, m=S.me;
-  const txt=[`Hi Zofy, ich möchte eine Animation anfragen (über die LIVEdream Academy).`,``,`Name: ${m.name||""}`,`TikTok: @${String(m.handle||"").replace(/^@/,"")}`,`Animation: ${it?`${it[1]} (${it[2]} €)`:"Weiß ich noch nicht"}`,`Sound: ${sound?"ja":"nein"}`,wish?`Idee: ${wish}`:""].filter((x,i)=>x!==""||i===1).join("\n");
+  const k=$("#an-item").value, it=ANI_PRICES.find(p=>p[0]===k), wish=$("#an-wish").value.trim(), sound=$("#an-sound").checked, nt=Math.max(0,Math.min(20,parseInt($("#an-texts").value,10)||0)), m=S.me;
+  const txt=[`Hi Zofy, ich möchte eine Animation anfragen (über die LIVEdream Academy).`,``,`Name: ${m.name||""}`,`TikTok: @${String(m.handle||"").replace(/^@/,"")}`,`Animation: ${it?`${it[1]} (${it[2]} €)`:"Weiß ich noch nicht"}`,`Textelemente: ${nt}`,`Sound: ${sound?"ja":"nein"}`,wish?`Idee: ${wish}`:""].filter((x,i)=>x!==""||i===1).join("\n");
   const url=`https://wa.me/${waNum()}?text=${encodeURIComponent(txt)}`;
   closeSheet(); window.open(url,"_blank","noopener") || (location.href=url);
 }
