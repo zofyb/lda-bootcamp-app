@@ -550,7 +550,17 @@
         g+=`<path d="M${f(x0)} ${y}L${f(x1)} ${y-6+k*1.5}L${f(x1-s*6)} ${y+9}L${f(x0)} ${y+10}Z" fill="url(#${u}mt)" stroke="${G}" stroke-width="1"/>`; } return g; };
     const bolts=[...Array(6)].map((_,k)=>{ const [x,y]=P(98,-90+60*k); return `<circle cx="${f(x)}" cy="${f(y)}" r="3.2" fill="#0b070e" stroke="${G}" stroke-width="1"/><circle cx="${f(x)}" cy="${f(y)}" r="1.5" fill="#FFC94A" opacity=".2"><animate attributeName="opacity" values=".2;1;.2;.2" keyTimes="0;.08;.3;1" dur="4.8s" begin="${(k*.8).toFixed(1)}s" repeatCount="indefinite"/></circle>`; }).join("");
     const ticks=[...Array(36)].map((_,k)=>{ const a=k*10, l=k%3?3:6, [x1,y1]=P(83,a), [x2,y2]=P(83+l,a); return `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${k%9?"#a98bd0":"#FFC94A"}" stroke-opacity="${k%9?.45:.9}" stroke-width="${k%3?.8:1.3}"/>`; }).join("");
-    const stars=[[0,-27,15,.5],[-27,-15,10,0],[27,-15,10,1]].map(([dx,y,sz,b])=>`<path d="${star4(100+dx,y,sz)}" fill="${G}" stroke="#5a3d12" stroke-width=".5" opacity=".7"><animate attributeName="opacity" values=".7;1;1;.7" keyTimes="0;.15;.5;1" dur="3.6s" begin="${b}s" repeatCount="indefinite"/></path>`).join("");
+    /* Stern mit Glanz-Schicht (der Glanz läuft über Sterne, Flügel und Rand, Zofy 14.12.) */
+    const st4=(x,y,sz,b)=>`<path d="${star4(x,y,sz)}" fill="${G}" stroke="#5a3d12" stroke-width=".5" opacity=".75"><animate attributeName="opacity" values=".75;1;1;.75" keyTimes="0;.15;.5;1" dur="3.6s" begin="${b}s" repeatCount="indefinite"/></path><path d="${star4(x,y,sz)}" fill="url(#${u}sg)"/>`;
+    const stars=[[0,-27,15,.5],[-27,-15,10,0],[27,-15,10,1]].map(([dx,y,sz,b])=>st4(100+dx,y,sz,b)).join("");
+    /* Ablauf in 10 s (Zofy 14.12.): erst Sternengruppen an den 4 freien Ecken, die ziehen sich zusammen, dann klappen die Flügel aus, halten, klappen ein, Sterne kommen zurück.
+       Ruhebild (PNG/klein ohne Animation) = Flügel offen, Eck-Sterne weg */
+    const SPL=n=>` calcMode="spline" keySplines="${Array(n).fill(".45 0 .2 1").join(";")}"`;
+    const corner=a=>{ const [x,y]=P(124,a); return `<g transform="translate(${f(x)} ${f(y)}) rotate(${a+90})"><g transform="scale(.01)"><animateTransform attributeName="transform" type="scale" values="1;1;.01;.01;1" keyTimes="0;.3;.38;.92;1" dur="10s"${SPL(4)} repeatCount="indefinite"/>
+        ${st4(0,0,13,0)}${st4(-24,11,8.5,.6)}${st4(24,11,8.5,1.2)}</g></g>`; };
+    const corners=[-30,30,150,210].map(corner).join("");
+    const wingA=sd=>{ const px=100+sd*90; return `<g transform="translate(${px} 100)"><g transform="scale(1 1)"><animateTransform attributeName="transform" type="scale" values=".01 1;.01 1;1 1;1 1;.01 1;.01 1" keyTimes="0;.38;.48;.85;.92;1" dur="10s"${SPL(5)} repeatCount="indefinite"/>
+        <g transform="translate(${-px} -100)">${wing(sd)}<g clip-path="url(#${u}wc)"><rect x="-40" y="55" width="280" height="80" fill="url(#${u}sh)" opacity=".8"/></g></g></g></g>`; };
     let plate; const y=202;
     if (TEAM_PLATE===1){ const x0=33, x1=167, c=9, y0=y-16, y1=y+16;
       const st=s=>[0,1,2].map(k=>{ const x=100+s*(59-k*5); const d=`M${f(x-3)} ${y+8}L${f(x+1)} ${y-8}H${f(x+3.6)}L${f(x-.4)} ${y+8}Z`; return `<path d="${d}" fill="${G}" opacity=".45"/><path d="${d}" fill="#fff3c8" opacity="0"><animate attributeName="opacity" values="0;1;0;0" keyTimes="0;.12;.35;1" dur="2.8s" begin="${(k*.25).toFixed(2)}s" repeatCount="indefinite"/></path>`; }).join("");
@@ -568,17 +578,17 @@
     return `<defs><linearGradient id="${u}gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dc9e"/><stop offset=".5" stop-color="#c9a45c"/><stop offset="1" stop-color="#8a6a2c"/></linearGradient>
        <linearGradient id="${u}mt" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#3a2a44"/><stop offset=".45" stop-color="#1c1222"/><stop offset="1" stop-color="#0b070e"/></linearGradient>
        <linearGradient id="${u}sh" gradientUnits="userSpaceOnUse" x1="-60" y1="0" x2="-20" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/><animateTransform attributeName="gradientTransform" type="translate" values="0 0;300 0;300 0" keyTimes="0;.45;1" dur="5s" repeatCount="indefinite"/></linearGradient>
+       <linearGradient id="${u}sg" gradientUnits="userSpaceOnUse" x1="-60" y1="0" x2="-20" y2="0"><stop offset="0" stop-color="#fff8e0" stop-opacity="0"/><stop offset=".5" stop-color="#fff8e0" stop-opacity=".9"/><stop offset="1" stop-color="#fff8e0" stop-opacity="0"/><animateTransform attributeName="gradientTransform" type="translate" values="0 0;300 0;300 0" keyTimes="0;.45;1" dur="5s" repeatCount="indefinite"/></linearGradient>
        <linearGradient id="${u}ps" gradientUnits="userSpaceOnUse" x1="40" y1="0" x2="62" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff8e0" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/><animateTransform attributeName="gradientTransform" type="translate" values="-30 0;110 0;110 0" keyTimes="0;.4;1" dur="4.2s" begin="1s" repeatCount="indefinite"/></linearGradient>
        <clipPath id="${u}wc">${wing(-1)}${wing(1)}</clipPath></defs>
-     ${wing(-1)}${wing(1)}
-     <g clip-path="url(#${u}wc)"><rect x="-40" y="55" width="280" height="80" fill="url(#${u}sh)" opacity=".8"/></g>
+     ${wingA(-1)}${wingA(1)}
      <path d="${rhex(112,21,100,102)} ${holeC(79)}" fill="#07040a" fill-opacity=".55" fill-rule="evenodd"/>
      <path d="${rhex(109,20)} ${holeC(79)}" fill="url(#${u}mt)" fill-rule="evenodd"/>
      <path d="${rhex(102,17)}" fill="none" stroke="#7b3fc4" stroke-width="1"/>
-     <path d="${rhex(109,20)}" fill="none" stroke="${G}" stroke-width="2.6"/>
+     <path d="${rhex(109,20)}" fill="none" stroke="${G}" stroke-width="2.6"/><path d="${rhex(109,20)}" fill="none" stroke="url(#${u}sg)" stroke-width="2.6"/>
      <path d="${rhex(109,20)}" fill="none" stroke="#fff3c8" stroke-width="2" stroke-linecap="round" stroke-dasharray="30 600" opacity=".9"><animate attributeName="stroke-dashoffset" values="0;-630" dur="6s" repeatCount="indefinite"/></path>
      <g>${ticks}${spin(40)}</g>
      <circle cx="100" cy="100" r="80" fill="none" stroke="${G}" stroke-width="1.6"/>
-     ${bolts}${stars}${plate}`; } };
+     ${bolts}${stars}${corners}${plate}`; } };
   window.FRAMES=FR; window.frameSvg=frameSvg;
 })();
