@@ -3,14 +3,16 @@
 (() => {
 const L = window.LDA_LIB;
 const { S, ic, sheet, closeSheet, storeGet, storeSet } = L;
-const UPD = "2026-12-14";
+const UPD = "2026-12-15";
 const NEWS = {
   creator: [
-    ["i-fire", "Trend der Woche einreichen", "Mach den Trend der Woche nach, poste dein Video und reich den TikTok-Link direkt im Trend ein. Gibt die Leitung es frei, bekommst du 15 EP. Die besten Videos reposten wir auf LIVEdream."]
+    ["i-fire", "Trend der Woche einreichen", "Mach den Trend der Woche nach, poste dein Video und reich den TikTok-Link direkt im Trend ein. Gibt die Leitung es frei, bekommst du 15 EP. Die besten Videos reposten wir auf LIVEdream."],
+    ["i-chat", "Deine Videos in der Lounge", "Beim Einreichen von Trend oder Videoidee kannst du dein Video auch in der Lounge teilen. Schreib kurz etwas dazu, nach der Freigabe sehen es alle."]
   ],
   manager: [],
   lead: [
-    ["i-fire", "Trend-Videos prüfen", "Creator können ihr Trend-der-Woche-Video einreichen. Unter „Videos & Trends“ genehmigt ihr es (15 EP) und markiert die Videos, die ihr repostet habt."]
+    ["i-fire", "Trend-Videos prüfen", "Creator können ihr Trend-der-Woche-Video einreichen. Unter „Videos & Trends“ genehmigt ihr es (15 EP) und markiert die Videos, die ihr repostet habt."],
+    ["i-chat", "Videos in der Lounge", "Creator können eingereichte Trend- und Videoideen-Videos mit kurzem Text in der Lounge teilen. Gepostet wird erst, wenn ihr genehmigt."]
   ]
 };
 /* Liste vom 08.12. (zur Info): Ideen-Würfel, Live-Plan, Live-Check, Videoidee der Woche, Video-Feedback, Video-Typ-Quiz, Lektionen,
