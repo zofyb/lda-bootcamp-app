@@ -750,7 +750,7 @@ function frameNews(){
   const cur=frameOf(S.me.email);
   const why=typ ? `Weil du das <b>Streamer-Typ-Quiz</b> gemacht hast, bekommst du den Rahmen <b>„${esc(FRAMES[f.k].name)}“</b>, passend zu deinem Ergebnis.`
                 : bc ? `Glückwunsch, du hast das <b>Bootcamp bestanden</b>! Dafür bekommst du den Rahmen <b>„Schatzkammer“</b>, nur für Bootcamp-Absolventen. Deinen Bronze-Rahmen für TikTok und deine Urkunde findest du, wenn du auf dein Abzeichen <b>„Bestanden“</b> tippst.`
-                : mgr ? `Als Manager bekommst du den Rahmen <b>„${esc(FRAMES[f.k].name)}“</b>, einfach so.`
+                : mgr ? `Als Manager bekommst du automatisch den Rahmen <b>„${esc(FRAMES[f.k].name)}“</b>.`
                 : `Du hast dir den Rahmen <b>„${esc(FRAMES[f.k].name)}“</b> verdient${f.from?` (${esc(f.from)})`:""}.`;
   const wear=cur===f.k ? (mgr ? `Du trägst ihn ab jetzt automatisch um dein Profilbild. Auch die anderen sehen ihn, zum Beispiel in der Lounge und in den Ranglisten.`
                               : `Du trägst ihn ab jetzt automatisch um dein Profilbild. Auch die anderen sehen ihn, zum Beispiel bei Geschenken, Followern und auf der Erfolge-Wand.`)
