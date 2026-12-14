@@ -633,7 +633,7 @@ function render(keepScroll){
   const st = me.role==="creator" && !me.preview ? streakInfo(me.email).cur : 0;
   who.innerHTML = me.role==="creator"
     ? `<button class="chip invchip" id="inv-open" aria-label="Streamer einladen">${ic("i-rocket")}<span>Einladen</span></button>${waBtn()}${rpBtn()}<button class="hbtn helpbtn" id="bot-open" aria-label="Fragen & Antworten" title="Fragen & Antworten">?</button>${S.noUpd9?`<button class="avabtn" data-tab="profil" aria-label="Mein Profil">${esc(initialOf(me))}</button>`:`<button class="avabtn rg" data-tab="profil" aria-label="Mein Profil">${hdrAva(me)}</button>`}`
-    : `${waBtn()}${rpBtn()}<button class="hbtn helpbtn" id="bot-open" aria-label="Fragen & Antworten" title="Fragen & Antworten">?</button><button class="hbtn share" id="share-app" aria-label="App teilen" title="App teilen">${ic("i-share")}</button>${S.real.role==="manager" && frameOf(S.real.email) ? `<button class="avabtn rg" id="pw-open" aria-label="Mein Konto" title="${esc(S.real.name)} · Passwort">${hdrAva(S.real)}</button>` : `<button class="avabtn hav" id="pw-open" aria-label="Mein Konto" title="${esc(S.real.name)} · Passwort">${avaInner(S.real)}</button>`}<button class="hbtn" id="logout" aria-label="Abmelden" title="Abmelden">${ic("i-power")}</button>`;
+    : `${waBtn()}${rpBtn()}<button class="hbtn helpbtn" id="bot-open" aria-label="Fragen & Antworten" title="Fragen & Antworten">?</button><button class="hbtn share" id="share-app" aria-label="App teilen" title="App teilen">${ic("i-share")}</button>${isTeamRole(S.real.role) && frameOf(S.real.email) ? `<button class="avabtn rg" id="pw-open" aria-label="Mein Konto" title="${esc(S.real.name)} · Passwort">${hdrAva(S.real)}</button>` : `<button class="avabtn hav" id="pw-open" aria-label="Mein Konto" title="${esc(S.real.name)} · Passwort">${avaInner(S.real)}</button>`}<button class="hbtn" id="logout" aria-label="Abmelden" title="Abmelden">${ic("i-power")}</button>`;
   if (me.role==="creator"){
     if (S.tab==="themen"){ S.tab="lernen"; S.learn="bootcamp"; }
     if (S.tab==="akademie"){ S.tab="lernen"; S.learn=S.learn==="quiz"?"quiz":"akademie"; }
@@ -738,19 +738,19 @@ function frameClock(cv, v){
    (noch nichts gemerkt) wird nur getragen, wenn gerade gar kein Rahmen an ist, damit eine bewusste Wahl nicht überschrieben wird. */
 let frNewsDone=false, frNewsWait=null;
 function frameNews(){
-  if (frNewsDone || frNewsWait || !window.FRAMES || !S.me || !["creator","manager"].includes(S.me.role) || S.viewAs || S.me.preview || S.real?.email!==S.me.email) return;
+  if (frNewsDone || frNewsWait || !window.FRAMES || !S.me || !["creator","manager","lead"].includes(S.me.role) || S.viewAs || S.me.preview || S.real?.email!==S.me.email) return;
   const key="ldb-frseen-"+S.me.email, known=Array.isArray(storeGet(key)), seen=storeGet(key)||[], neu=myFrames(S.me.email).filter(f=>!seen.includes(f.k));
   if (!neu.length){ frNewsDone=true; return; }
   if (document.querySelector("#sheet.show, .tour") || S.openArea || S.qz){ frNewsWait=setTimeout(()=>{ frNewsWait=null; frameNews(); }, 1500); return; }
   /* Jeder neu verdiente Rahmen (Quiz, Stufe, Abzeichen, Advent …) bekommt sein eigenes Fenster, einer nach dem anderen. */
   const f=neu[0], typ=/^typ-/.test(f.k);
   storeSet(key, [...seen, f.k]); frNewsDone=neu.length<2;
-  const bc=f.k==="bootcamp-ruine", mgr=S.me.role==="manager";
+  const bc=f.k==="bootcamp-ruine", mgr=isTeamRole(S.me.role);
   if (frameOf(S.me.email)!==f.k && FRAMES[f.k]?.wear!==false && (known || !S.me.frame) && !readOnly()){ [S.me, S.real, member(S.me.email)].forEach(m=>{ if (m && m.email===S.me.email) m.frame=f.k; }); MF.clear(); sb.rpc("set_frame",{ k:f.k }).then(r=>{ if (r.error) console.warn(r.error); }); }
   const cur=frameOf(S.me.email);
   const why=typ ? `Weil du das <b>Streamer-Typ-Quiz</b> gemacht hast, bekommst du den Rahmen <b>„${esc(FRAMES[f.k].name)}“</b>, passend zu deinem Ergebnis.`
                 : bc ? `Glückwunsch, du hast das <b>Bootcamp bestanden</b>! Dafür bekommst du den Rahmen <b>„Schatzkammer“</b>, nur für Bootcamp-Absolventen. Deinen Bronze-Rahmen für TikTok und deine Urkunde findest du, wenn du auf dein Abzeichen <b>„Bestanden“</b> tippst.`
-                : mgr ? `Als Manager bekommst du automatisch den Rahmen <b>„${esc(FRAMES[f.k].name)}“</b>.`
+                : mgr ? `Diesen Rahmen gibt es <b>nur für unser Team</b>, also für Manager und Agenturleitung. Creator können ihn nicht bekommen. Damit sieht jeder sofort, wer zum Team gehört.`
                 : `Du hast dir den Rahmen <b>„${esc(FRAMES[f.k].name)}“</b> verdient${f.from?` (${esc(f.from)})`:""}.`;
   const wear=cur===f.k ? (mgr ? `Du trägst ihn ab jetzt automatisch um dein Profilbild. Auch die anderen sehen ihn, zum Beispiel in der Lounge und in den Ranglisten.`
                               : `Du trägst ihn ab jetzt automatisch um dein Profilbild. Auch die anderen sehen ihn, zum Beispiel bei Geschenken, Followern und auf der Erfolge-Wand.`)
@@ -3381,7 +3381,8 @@ const drawnExtra = (email, lv) => { const d=myDraw(email,lv); return d ? S.extra
 /* Profilrahmen: Varianten mit path "frame:<key>" (Design in frames.js). Der Rahmen der höchsten Stufe erscheint automatisch ums Profilbild. */
 const isFrame = p => /^frame:/.test(p||"");
 /* Rahmen im Rucksack: gezogene Stufen-Rahmen + Abzeichen-Rahmen (BADGE_FRAME / TYPE_FRAME, sobald das Design in frames.js steht) */
-const MGR_FRAMES = ["advent-schneeball"];   /* Rahmen, die jeder Manager automatisch hat (Zofy 14.12.) */
+const TEAM_FRAMES = ["team"];   /* Rahmen, die Manager und Agenturleitung automatisch haben (Zofy 14.12.: nur „Team“, keine Schneeballschlacht) */
+const isTeamRole = r => r==="manager" || r==="lead";
 const MF = new Map();   /* kurzer Zwischenspeicher: lvRing fragt in Listen oft dieselben Personen ab */
 function myFrames(email){
   const c=MF.get(email); if (c && Date.now()-c.t<800) return c.v;
@@ -3400,9 +3401,9 @@ function myFramesCalc(email){
   allBadges(email).filter(b=>b.on && b.fr && FRAMES[b.fr]).forEach(b=>{ if (!out.some(o=>o.k===b.fr)) out.push({ k:b.fr, from:"Abzeichen "+b.t }); });
   (window.adventFrames?.(email)||[]).forEach(a=>{ if (FRAMES[a.k] && !out.some(o=>o.k===a.k)) out.push(a); });
   (window.silvesterFrames?.(email)||[]).forEach(a=>{ if (!out.some(o=>o.k===a.k)) out.push(a); });
-  /* Manager bekommen ihre Rahmen automatisch über die Rolle (Zofy 14.12.): Schneeballschlacht, egal ob Türchen 6 offen war */
+  /* Manager und Leitung bekommen den Team-Rahmen automatisch über die Rolle (Zofy 14.12.) */
   { const m=member(email)||(S.me?.email===email?S.me:null);
-    if (m?.role==="manager") MGR_FRAMES.forEach(k=>{ if (FRAMES[k] && !out.some(o=>o.k===k)) out.push({ k, from:"Für Manager" }); }); }
+    if (isTeamRole(m?.role)) TEAM_FRAMES.forEach(k=>{ if (FRAMES[k] && !out.some(o=>o.k===k)) out.push({ k, from:"Nur fürs Team" }); }); }
   /* Alle Rahmen bleiben für immer (Zofy 8.12.), nur „Neu dabei“ nicht: jeder einmal verdiente Rahmen wird in members.frames_kept gemerkt (update-57) */
   { const m=member(email)||(S.me?.email===email?S.me:null), kept=Array.isArray(m?.frames_kept)?m.frames_kept:null;
     if (kept){ kept.forEach(k=>{ if (k!==START_FRAME && FRAMES[k] && FRAMES[k].wear!==false && !out.some(o=>o.k===k)) out.push({ k, lv:FRAMES[k].lv, from:keptFrom(k) }); });
@@ -3410,7 +3411,7 @@ function myFramesCalc(email){
   { const m=member(email)||(S.me?.email===email?S.me:null); if (FRAMES[START_FRAME] && startOn(m)) out.push({ k:START_FRAME, from:`Startliste · noch ${Math.max(1,Math.ceil((+new Date(m.start_done)+START_DAYS*DAY-Date.now())/DAY))} Tage` }); }
   /* Creator-Vorschau der Leitung: alle Rookie-Rahmen zum Ausprobieren im Rucksack, Wahl gilt nur lokal */
   /* Leitung: in der Creator-Vorschau ALLE Rahmen, die es gibt (Zofy 2.12.) */
-  if (email==="__preview") Object.entries(FRAMES).forEach(([k,F])=>{ if (F.wear!==false && !(F.lv && !F.file) && !out.some(o=>o.k===k)) out.push({ k, lv:F.lv, from:"Vorschau · "+(F.lv?"Stufe "+F.lv:/^typ-/.test(k)?"Streamer-Typ":/^advent/.test(k)?"Adventskalender":k==="silvester"?"Silvester-Aufgabe":k==="bootcamp-ruine"?"Bootcamp bestanden":k===START_FRAME?"Startliste":"Abzeichen") }); });
+  if (email==="__preview") Object.entries(FRAMES).forEach(([k,F])=>{ if (F.wear!==false && !F.team && !(F.lv && !F.file) && !out.some(o=>o.k===k)) out.push({ k, lv:F.lv, from:"Vorschau · "+(F.lv?"Stufe "+F.lv:/^typ-/.test(k)?"Streamer-Typ":/^advent/.test(k)?"Adventskalender":k==="silvester"?"Silvester-Aufgabe":k==="bootcamp-ruine"?"Bootcamp bestanden":k===START_FRAME?"Startliste":"Abzeichen") }); });
   return out;
 }
 function frameOf(email){
@@ -3421,7 +3422,7 @@ function frameOf(email){
   const own=myFrames(email), lv=own.filter(f=>f.lv).sort((a,b)=>a.lv-b.lv); return lv.length ? lv[lv.length-1].k : own.length ? own[0].k : null;
 }
 function bagBlock(email){
-  if (!window.FRAMES || !["creator","manager"].includes(S.me.role) || email!==S.me.email) return "";
+  if (!window.FRAMES || !["creator","manager","lead"].includes(S.me.role) || email!==S.me.email) return "";
   const fs=myFrames(email), cur=frameOf(email);
   if (!fs.length) return `<div class="sec"><span>🎒 Rucksack</span><small>Profilrahmen</small></div><div class="panel bag"><p class="muted" style="margin:0">Noch leer. Ab Stufe 2 (Rookie) bekommst du deinen ersten Profilrahmen, er landet dann hier.</p></div>`;
   const it=(k,t,s)=>`<button class="bagit${(k||"none")===(cur||"none")?" on":""}" data-frpick="${k||"none"}" aria-pressed="${(k||"none")===(cur||"none")}"><span class="frprev"><span class="lava">${avaInner(S.me)}</span>${k?frameSvg(k,80):""}</span><b>${esc(t)}</b><small>${(k||"none")===(cur||"none")?"Trägst du gerade":esc(s)}</small></button>`;
@@ -3434,7 +3435,7 @@ async function pickFrame(k){
   if (S.viewAs || readOnly()) return toast("In der Vorschau wird nichts gespeichert.");
   const r=await sb.rpc("set_frame",{ k }); if (r.error) return fail(r.error); MF.clear();
   [S.me, S.real, member(S.me.email)].forEach(x=>{ if (x && x.email===S.me.email) x.frame=k; });
-  render(true); if (S.me.role==="manager" && document.querySelector("#sheet.show .setlist")) openRP("set");
+  render(true); if (isTeamRole(S.me.role) && document.querySelector("#sheet.show .setlist")) openRP("set");
   toast(k==="none"?"Du trägst jetzt keinen Rahmen.":`Du trägst jetzt „${FRAMES[k]?.name||""}“.`);
 }
 function frameCard(x, note){
@@ -3823,7 +3824,7 @@ function rpSettings(){
   if (real.role==="lead" && own){ const fw=(()=>{ try { return localStorage.getItem("lda_fw_test")==="1"; } catch(e){ return false; } })();
     out.push(row("🎆","Silvester-Vorschau","Feuerwerk im Hintergrund und die Silvester-Aufgabe (unter Ansicht „Creator: Vorschau“) schon jetzt ansehen. Nur bei dir.",`<button class="btn ghost small" data-fwprev="1">${fw?"Aus":"An"}</button>`)); }
   /* Manager haben kein Profil: ihr Rucksack mit den Manager-Rahmen sitzt hier (Zofy 14.12.) */
-  if (me.role==="manager" && window.FRAMES && myFrames(me.email).length) out.push(bagBlock(me.email));
+  if (isTeamRole(me.role) && window.FRAMES && myFrames(me.email).length) out.push(bagBlock(me.email));
   if (me.role==="creator" && window.FRAMES && myFrames(me.email).length)
     out.push(`<div class="setrow"><span class="kic">${ic("i-star")}</span><span class="dt"><label class="setchk"><input type="checkbox" id="ring-front" ${ringFront()?"checked":""}><b>Fortschrittsbalken vor dem Rahmen</b></label><small class="muted">Zeigt deinen Stufen-Fortschritt halb durchsichtig über deinem Profilrahmen.</small></span></div>`);
   if (out.length===1+(rpLead()&&!S.noUpd40?1:0)) out.pop();
@@ -6369,7 +6370,7 @@ document.addEventListener("click", async e => {
     return toast(on?"Silvester-Vorschau aus.":"Silvester-Vorschau an 🎆 Feuerwerk startet gleich. Die Aufgabe siehst du unter Ansicht „Creator: Vorschau“."); }
   if (t.dataset.ovround){ S.ovRound=t.dataset.ovround; render(true); return; }
   if (t.dataset.bcpop){ closeSheet(); if (t.dataset.bcpop==="go"){ S.tab="lernen"; S.learn="bootcamp"; render(); } return; }
-  if (t.dataset.frnews){ closeSheet(); if (t.dataset.frnews==="bag" && S.me.role==="manager"){ S.rpTab="set"; openRP("set"); setTimeout(()=>$("#sheet .bag")?.scrollIntoView({ behavior:"smooth", block:"center" }), 200); return; }
+  if (t.dataset.frnews){ closeSheet(); if (t.dataset.frnews==="bag" && isTeamRole(S.me.role)){ S.rpTab="set"; openRP("set"); setTimeout(()=>$("#sheet .bag")?.scrollIntoView({ behavior:"smooth", block:"center" }), 200); return; }
     if (t.dataset.frnews==="bag"){ S.tab="profil"; render(); setTimeout(()=>$(".bag")?.scrollIntoView({ behavior:"smooth", block:"center" }), 150); } return; }
   if (t.id==="bs-mgr") return backstageManagersOnly();
   if (t.id==="ro-preview") return rosterPreview();

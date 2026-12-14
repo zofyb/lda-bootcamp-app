@@ -504,7 +504,7 @@
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 260 260" width="${size}" height="${size}" aria-hidden="true" style="overflow:visible"${vid?` data-frvid="frames/${key}.mp4#t=${F.st||0}"${F.oy?` data-froy="${F.oy}"`:""}${F.clock?` data-frclock="1"`:""}${once?` data-fronce="1"`:""}`:""}><image href="${img}" x="-100" y="${-150+(F.oy||0)}" width="400" height="400"/></svg>${F.snow && vid && !once && size>=120 ? snowSvg(size) : ""}`; }
     let s=F.svg("fr"+(uid++)+"_", !!round);
     if (still) s=s.replace(/<animate[^>]*\/>/g,"");
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${round?"0 0 200 200":"-30 -30 260 260"}" width="${size}" height="${size}" aria-hidden="true">${s}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${round?"0 0 200 200":"-30 -30 260 260"}" width="${size}" height="${size}" aria-hidden="true"${F.team?` style="overflow:visible"`:""}>${s}</svg>`;   /* Team-Rahmen: Flügel und Sterne ragen etwas über */
   }
   /* Rahmen komplett in ein Quadrat eingepasst (Kopfzeile): nichts ragt heraus. Gibt das SVG plus Lage des Lochs in % zurück. */
   window.frameFit = key => {
@@ -534,5 +534,48 @@
    <g transform="translate(${f(SX)} ${f(SY)}) rotate(-12) scale(1.2)" filter="url(#${u}n)"><animate attributeName="opacity" values="1;1;.3;1;.15;1;1;.6;1" keyTimes="0;.42;.44;.46;.48;.5;.8;.82;1" dur="4s" repeatCount="indefinite"/>
      <rect x="-25" y="-12" width="50" height="24" rx="5" fill="#1a0618" fill-opacity=".85" stroke="#FFC94A" stroke-width="1.6"/>
      <text x="0" y="4.6" text-anchor="middle" font-size="13" ${FONT} fill="#fff1cc" stroke="#FFB017" stroke-width=".4" letter-spacing="1.5">NEU</text></g>`; } };
+  /* Team-Rahmen (Zofy 14.12.): nur für Manager und Agenturleitung, automatisch über die Rolle (app.js TEAM_FRAMES), nur App.
+     Abgerundetes Sechseck wie im LIVEdream-Logo aus Schwarzmetall mit Goldrand, drehende Kompass-Skala, Bolzen leuchten nacheinander,
+     Licht läuft die Kante entlang, Metallflügel mit Glanz, drei Vier-Zack-Sterne oben, Militär-Schild „TEAM“ unten.
+     TEAM_PLATE: 1 = Rangleiste mit Rang-Streifen, 2 = Wappenschild mit Spitze */
+  const TEAM_PLATE = 1;
+  const rhex=(R,rc,cx=100,cy=100)=>{ const V=[...Array(6)].map((_,k)=>{ const [x,y]=P(R,-90+60*k); return [x+cx-100, y+cy-100]; }); let d="";
+    V.forEach((v,k)=>{ const a=V[(k+5)%6], b=V[(k+1)%6], t=rc/Math.hypot(v[0]-a[0],v[1]-a[1]);
+      d+=(k?"L":"M")+f(v[0]+(a[0]-v[0])*t)+" "+f(v[1]+(a[1]-v[1])*t)+"Q"+f(v[0])+" "+f(v[1])+" "+f(v[0]+(b[0]-v[0])*t)+" "+f(v[1]+(b[1]-v[1])*t); });
+    return d+"Z"; };
+  const holeC=r=>`M${100-r} 100a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`;
+  FR["team"] = { name:"Team", team:true, svg:(u)=>{
+    const TF=`font-family="Michroma,Orbitron,sans-serif"`, G=`url(#${u}gd)`;
+    const wing=s=>{ let g=""; for (let k=0;k<5;k++){ const y=72+k*13, len=58-k*8, x0=100+s*92-s*k*2, x1=x0+s*len;
+        g+=`<path d="M${f(x0)} ${y}L${f(x1)} ${y-6+k*1.5}L${f(x1-s*6)} ${y+9}L${f(x0)} ${y+10}Z" fill="url(#${u}mt)" stroke="${G}" stroke-width="1"/>`; } return g; };
+    const bolts=[...Array(6)].map((_,k)=>{ const [x,y]=P(98,-90+60*k); return `<circle cx="${f(x)}" cy="${f(y)}" r="3.2" fill="#0b070e" stroke="${G}" stroke-width="1"/><circle cx="${f(x)}" cy="${f(y)}" r="1.5" fill="#FFC94A" opacity=".2"><animate attributeName="opacity" values=".2;1;.2;.2" keyTimes="0;.08;.3;1" dur="4.8s" begin="${(k*.8).toFixed(1)}s" repeatCount="indefinite"/></circle>`; }).join("");
+    const ticks=[...Array(36)].map((_,k)=>{ const a=k*10, l=k%3?3:6, [x1,y1]=P(83,a), [x2,y2]=P(83+l,a); return `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${k%9?"#a98bd0":"#FFC94A"}" stroke-opacity="${k%9?.45:.9}" stroke-width="${k%3?.8:1.3}"/>`; }).join("");
+    const stars=[[0,-27,15,.5],[-27,-15,10,0],[27,-15,10,1]].map(([dx,y,sz,b])=>`<path d="${star4(100+dx,y,sz)}" fill="${G}" stroke="#5a3d12" stroke-width=".5" opacity=".7"><animate attributeName="opacity" values=".7;1;1;.7" keyTimes="0;.15;.5;1" dur="3.6s" begin="${b}s" repeatCount="indefinite"/></path>`).join("");
+    let plate; const y=202;
+    if (TEAM_PLATE===1){ const x0=33, x1=167, c=9, y0=y-16, y1=y+16;
+      const st=s=>[0,1,2].map(k=>{ const x=100+s*(59-k*5); return `<path d="M${f(x-3)} ${y+8}L${f(x+1)} ${y-8}H${f(x+3.6)}L${f(x-.4)} ${y+8}Z" fill="${G}"/>`; }).join("");
+      plate=`<path d="M${x0+c} ${y0}H${x1-c}L${x1} ${y0+c}V${y1-c}L${x1-c} ${y1}H${x0+c}L${x0} ${y1-c}V${y0+c}Z" fill="#0f0913" stroke="${G}" stroke-width="2"/>
+        <path d="M${x0+c+1} ${y0+3}H${x1-c-1}L${x1-3} ${y0+c+1}V${y1-c-1}L${x1-c-1} ${y1-3}H${x0+c+1}L${x0+3} ${y1-c-1}V${y0+c+1}Z" fill="none" stroke="#7b3fc4" stroke-width=".9"/>${st(-1)}${st(1)}
+        <text x="100" y="${y+5.6}" text-anchor="middle" font-size="16" ${TF} fill="${G}" letter-spacing="4">TEAM</text>`; }
+    else { const x0=38, x1=162, y0=y-17;
+      plate=`<path d="M${x0} ${y0}H${x1}L${x1-6} ${y+9}L100 ${y+24}L${x0+6} ${y+9}Z" fill="#0f0913" stroke="${G}" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M${x0+7} ${y0+4}H${x1-7}L${x1-11} ${y+7}L100 ${y+19.5}L${x0+11} ${y+7}Z" fill="none" stroke="#7b3fc4" stroke-width=".9" stroke-linejoin="round"/>
+        <text x="100" y="${y+3.4}" text-anchor="middle" font-size="16.5" ${TF} fill="${G}" letter-spacing="5.6">TEAM</text>
+        <path d="M92 ${y+10}L100 ${y+14.5}L108 ${y+10}" fill="none" stroke="${G}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="${x0+6}" cy="${y0+5}" r="1.6" fill="${G}"/><circle cx="${x1-6}" cy="${y0+5}" r="1.6" fill="${G}"/>`; }
+    return `<defs><linearGradient id="${u}gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dc9e"/><stop offset=".5" stop-color="#c9a45c"/><stop offset="1" stop-color="#8a6a2c"/></linearGradient>
+       <linearGradient id="${u}mt" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#3a2a44"/><stop offset=".45" stop-color="#1c1222"/><stop offset="1" stop-color="#0b070e"/></linearGradient>
+       <linearGradient id="${u}sh" gradientUnits="userSpaceOnUse" x1="-60" y1="0" x2="-20" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/><animateTransform attributeName="gradientTransform" type="translate" values="0 0;300 0;300 0" keyTimes="0;.45;1" dur="5s" repeatCount="indefinite"/></linearGradient>
+       <clipPath id="${u}wc">${wing(-1)}${wing(1)}</clipPath></defs>
+     ${wing(-1)}${wing(1)}
+     <g clip-path="url(#${u}wc)"><rect x="-40" y="55" width="280" height="80" fill="url(#${u}sh)" opacity=".8"/></g>
+     <path d="${rhex(112,21,100,102)} ${holeC(79)}" fill="#07040a" fill-opacity=".55" fill-rule="evenodd"/>
+     <path d="${rhex(109,20)} ${holeC(79)}" fill="url(#${u}mt)" fill-rule="evenodd"/>
+     <path d="${rhex(102,17)}" fill="none" stroke="#7b3fc4" stroke-width="1"/>
+     <path d="${rhex(109,20)}" fill="none" stroke="${G}" stroke-width="2.6"/>
+     <path d="${rhex(109,20)}" fill="none" stroke="#fff3c8" stroke-width="2" stroke-linecap="round" stroke-dasharray="30 600" opacity=".9"><animate attributeName="stroke-dashoffset" values="0;-630" dur="6s" repeatCount="indefinite"/></path>
+     <g>${ticks}${spin(40)}</g>
+     <circle cx="100" cy="100" r="80" fill="none" stroke="${G}" stroke-width="1.6"/>
+     ${bolts}${stars}${plate}`; } };
   window.FRAMES=FR; window.frameSvg=frameSvg;
 })();
