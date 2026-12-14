@@ -1782,7 +1782,7 @@ function moreTiles(){
   return `<div class="tiles">${it.map(([k,i,l,n])=>`<button class="tile" data-tab="${k}"><span class="tic">${ic(i)}</span>${l}${n?`<i class="dot">${n}</i>`:""}</button>`).join("")}<a class="tile" href="${esc(MERCH_URL())}" target="_blank" rel="noopener"><span class="tic">${ic("i-heart")}</span>Merch-Shop</a>${waTile()}${partnerTiles()}</div>`;
 }
 function leadStart(){ if (S.me.role==="manager") return mgrStart(); const own=S.me.role==="lead" && !S.viewAs;
-  return teamNudge() + leadDash() + todayCard() + lpCard() +(own ? riserBlock(S.real.email) : "") + giftCard() + (S.me.role==="lead" ? aTile(S.me.email) + (window.krLeadCard?.()||"") : "") + eowCard() + (own ? mBadgeBlock(S.real.email) : "") + (S.me.role==="lead" ? `<div class="sec"><span>Bereiche</span></div>${moreTiles()}${tourCards()}` : ""); }
+  return teamNudge() + leadDash() + todayCard() +(own ? riserBlock(S.real.email) : "") + giftCard() + (S.me.role==="lead" ? aTile(S.me.email) + (window.krLeadCard?.()||"") : "") + eowCard() + lpCard() + (own ? mBadgeBlock(S.real.email) : "") + (S.me.role==="lead" ? `<div class="sec"><span>Bereiche</span></div>${moreTiles()}${tourCards()}` : ""); }
 function tourCards(){
   if (S.real?.role!=="lead" || S.viewAs) return "";
   const c=(r,t,x)=>`<button class="tcard" data-tourprev="${r}"><span class="tci">${ic("i-compass")}</span><span><b>${t}</b><small>${x}</small></span><span class="tplay">${ic("i-play")}</span></button>`;
@@ -3146,29 +3146,31 @@ function lpPace(e){
   return app+live;
 }
 const lpDate = d => d.toLocaleDateString("de-DE", d.getFullYear()===new Date().getFullYear() ? { day:"numeric", month:"numeric" } : { day:"numeric", month:"numeric", year:"2-digit" });
-function lpModel(){
+function lpModel(list){
   const now=Date.now();
-  return allCreators().filter(m=>!m.preview && !isBlocked(m)).map(m=>{
+  return (list||allCreators()).filter(m=>!m.preview && !isBlocked(m)).map(m=>{
     const xp=xpOf(m.email), L=levelOf(xp), pace=lpPace(m.email);
     const steps=LEVELS.filter(([min])=>min>xp).map(([min,name])=>{ const d=pace>0 ? Math.ceil((min-xp)/pace) : null; return { name, min, days:d, at:d!=null && d<=730 ? new Date(now+d*DAY) : null }; });
     return { m, xp, L, pace, miss:L.next ? L.next-xp : 0, next:steps[0]||null, steps };
   }).sort((a,b)=>(a.next?.days??1e9)-(b.next?.days??1e9) || b.xp-a.xp);
 }
 const lpWhen = s => !s ? "höchste Stufe" : s.at ? (s.days<=1 ? "morgen" : "ca. "+lpDate(s.at)) : s.days==null ? "kein Tempo" : "über 2 Jahre";
-function lpCard(){
-  if (!lpOn()) return "";
-  const R=lpModel(); if (!R.length) return "";
+/* Leitung (Zofy 14.12.): Stufen-Verteilung oben, darunter alle Creator gegliedert nach Zeit. Platz: unter "Empfehlung der Woche".
+   Manager (mgr gesetzt): nur die eigenen Creator, ohne Verteilung. Platz: unter "Aufgaben für deine Creator". Creator sehen das nie. */
+function lpCard(mgr){
+  if (S.noUpd9) return "";
+  if (mgr ? !(S.real?.role==="lead" || (S.me?.role==="manager" && S.me.email===mgr)) : !lpOn()) return "";
+  const R=lpModel(mgr ? peopleOf(mgr) : null); if (!R.length) return "";
   const all=S.lpAll, y=new Date().getFullYear(), mo=new Date().getMonth();
-  /* Zofy 14.12.: Stufen-Verteilung oben (Entwurf C), darunter gegliedert nach Zeit wie Entwurf B */
   const grp=[["Diese Woche",r=>r.next?.days!=null && r.next.days<=7],["Diesen Monat",r=>r.next?.at && r.next.at<=new Date(y,mo+1,0,23,59)],["Nächsten Monat",r=>r.next?.at && r.next.at<=new Date(y,mo+2,0,23,59)],["Später",r=>r.next?.at],["Gerade kein Tempo",()=>true]];
-  const dist=`<div class="lpdist">${LEVELS.map(([,name],i)=>{ const n=R.filter(r=>r.L.i===i).length; return `<span class="${n?"":"z"}"><b>${n}</b>${esc(name)}</span>`; }).join("")}</div>`;
+  const dist=mgr ? "" : `<div class="lpdist">${LEVELS.map(([,name],i)=>{ const n=R.filter(r=>r.L.i===i).length; return `<span class="${n?"":"z"}"><b>${n}</b>${esc(name)}</span>`; }).join("")}</div>`;
   const left=all?R:R.slice(0,8), used=new Set();
   const item=r=>`<button class="lpitem" data-creator="${esc(r.m.email)}"><span class="lpi1"><span class="lpwho">${esc(label(r.m))} <small class="lplv">${esc(r.L.name)}</small></span><span class="lpwhen">${r.next?`${esc(r.next.name)} ${lpWhen(r.next)}`:"höchste Stufe"}</span></span><span class="lvbar"><i style="width:${r.L.pct}%"></i></span><small>${fmtN(r.xp)} EP${r.next?` · noch ${fmtN(r.miss)} bis ${esc(r.next.name)}`:""}${r.steps[1]?.at?` · ${esc(r.steps[1].name)} ${lpWhen(r.steps[1])}`:""}</small></button>`;
   const html=grp.map(([t,f])=>{ const g=left.filter(r=>!used.has(r) && f(r)); g.forEach(r=>used.add(r)); if (!g.length) return "";
     return `<div class="lpg"><b>${t} <small>${g.length}</small></b>${g.map(item).join("")}</div>`; }).join("");
-  return `<div class="sec"><span>Level-Prognose</span><small>wer wann aufsteigt</small></div><div class="panel lplist">${dist}${html}
+  return `<div class="sec"><span>Level-Prognose</span><small>${mgr?"deine Creator":"wer wann aufsteigt"}</small></div><div class="panel lplist">${dist}${html}
     ${R.length>8?`<button class="lnk" data-lpall="1">${all?"Weniger zeigen":`Alle ${R.length} zeigen`}</button>`:""}
-    <p class="lpnote">Stand heute. Tempo aus den letzten 14 Tagen App plus letztem Backstage-Monat. Nur für die Leitung sichtbar.</p></div>`;
+    <p class="lpnote">Stand heute. Tempo aus den letzten 14 Tagen App plus letztem Backstage-Monat. ${mgr?"Nur du und die Leitung sehen das.":"Nur für die Leitung sichtbar."}</p></div>`;
 }
 /* Monatsbericht für die Agentur (Zofy 6.12.): Zahlen eines Monats als PDF, nur @Handles (keine Klarnamen).
    Zahlen aus RPC month_report (update-47) + Backstage-Liste (S.bs). Das PDF zeichnet bericht.js. */
@@ -5523,6 +5525,7 @@ function mgrBlock(mgr){
           <button class="btn small" id="mt-add">An alle meine Creator schicken</button>
           <small class="muted">Deine Creator sehen sie auf ihrer Startseite und bekommen ${MXP.cdone} Punkte fürs Erledigen. Du bekommst ${MXP.task} Punkte plus ${MXP.done} für jeden, der sie erledigt.</small>`}
     </div>`}
+    ${lpCard(mgr)}
     ${st.length?`<div class="sec"><span>Länger nicht betreut</span><small>${st.length}</small></div>
       <p class="muted" style="margin:0 0 8px">Seit über 2 Wochen kein Gespräch und nichts im Leitfaden.</p>
       <div class="pendl">${st.slice(0,12).map(x=>keyBtn(x.k, x.at?`seit ${Math.floor((Date.now()-x.at)/DAY)} Tg.`:"noch nie")).join("")}${st.length>12?`<span class="chip">+${st.length-12} weitere</span>`:""}</div>`:""}
