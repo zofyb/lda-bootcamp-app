@@ -104,7 +104,7 @@ window.wfCard = () => {
 function howSheet(){
   const E = D().energie;
   sheet(`<div class="sh"><span class="eyebrow">Ideen-Würfel</span><h2>So sammelst du <em>Würfel-Energie</em></h2></div>
-    <ul class="qzlist"><li>Aufgabe vom Manager oder der Leitung genehmigt: <b>+${E.aufgabe}</b></li><li>Video eingereicht (Videoidee der Woche oder Video-Feedback): <b>+${E.video}</b></li><li>Nachricht im Lounge-Chat: <b>+${E.lounge}</b> (höchstens ${E.loungeMaxTag} am Tag)</li></ul>
+    <ul class="qzlist"><li>Aufgabe vom Manager oder der Leitung genehmigt: <b>+${E.aufgabe}</b></li><li>Video eingereicht (Videoidee der Woche, Trend der Woche oder Video-Feedback): <b>+${E.video}</b></li><li>Nachricht im Lounge-Chat: <b>+${E.lounge}</b> (höchstens ${E.loungeMaxTag} am Tag)</li></ul>
     <p class="soft">Bei ${E.voll} ist der Balken voll und du darfst würfeln, höchstens einmal am Tag. Jeder Wurf gibt dir eine Idee für dein Live und die Mechanik, mit der du sie umsetzt. Manchmal würfelst du eine neue Mechanik-Karte frei.</p>`);
 }
 async function roll(btn){

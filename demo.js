@@ -76,7 +76,7 @@ const db = {
   ],
   blocked: [{value:"alt.agent", name:"Beispiel-Agent", created_at:iso(now-36e5)},{value:"alt.agent@demo", name:"Beispiel-Agent", created_at:iso(now-36e5)}],
   boot_apps: [{creator_email:"c7@demo", note:"Ich gehe 4× die Woche live, aber meine Zuschauer bleiben nicht lange. Ich will lernen, wie ich sie halte.", status:"offen", created_at:iso(now-5*36e5)}],
-  settings: [{key:"start", value:start}, {key:"bc_apply_until", value:new Date(Date.now()+14*864e5).toISOString().slice(0,10)},{key:"anim_whatsapp", value:"0170 0000000"}, {key:"partner_papaya", value:JSON.stringify({ info:"Beispieltext: Was Papaya Given anbietet. Kontakt läuft über uns.", link:"", label:"" })}],
+  settings: [{key:"start", value:start}, {key:"bc_apply_until", value:new Date(Date.now()+14*864e5).toISOString().slice(0,10)},{key:"anim_whatsapp", value:"0170 0000000"}, {key:"trend_woche", value:JSON.stringify({ wk:(d => { d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.toISOString().slice(0,10); })(new Date(Date.now() + 36e5)), t:"Beispiel-Trend: Copy the Monkey", x:"Wirf ein Kuscheltier und mach seine Landepose nach.\nMusik: nur aus der Commercial Music Library.", l:"https://www.tiktok.com/@tiktok" })}, {key:"partner_papaya", value:JSON.stringify({ info:"Beispieltext: Was Papaya Given anbietet. Kontakt läuft über uns.", link:"", label:"" })}],
   questions: [
     {id:"q1", body:"Wie oft sollte ich pro Woche live gehen?", created_at:iso(now-3*D), published:true, answer:"Empfehlung: mindestens 3 Lives pro Woche, die du sicher schaffst."},
     {id:"q2", body:"Was mache ich, wenn jemand im Live nur stänkert?", created_at:iso(now-D), published:false, cat:"frage"},
