@@ -2,6 +2,7 @@
 -- Creator reichen ihr Trend-Video als TikTok-Link ein (eins pro Trend-Woche), die Leitung genehmigt: 15 EP
 --   (xp_events kind 'trend', ref = Montag der Woche). Die Leitung kann ein Video als "repostet" markieren.
 -- Eingereichte Trend-Videos zählen auch für die Würfel-Energie (+30, wie andere Videos).
+-- Video-Feedback zählt für die Würfel-Energie erst, wenn der Manager geantwortet hat (Zofy 14.12.).
 -- Braucht update-49 und update-50. Kann gefahrlos mehrfach ausgeführt werden.
 -- In Supabase: SQL Editor > New query > alles einfügen > Run
 
@@ -77,7 +78,7 @@ language sql stable security definer set search_path = public as $$
       40 * (select count(*) from public.auftrag_nachweise n, p where n.creator_email = p.em and n.status = 'ok' and n.reviewed_at >= p.ab)
     + 30 * (select count(*) from public.vi_abgaben a, p where a.email = p.em and a.status <> 'nein' and a.created_at >= p.ab)
     + 30 * (select count(*) from public.trend_abgaben t, p where t.email = p.em and t.status <> 'nein' and t.created_at >= p.ab)
-    + 30 * (select count(*) from public.video_feedback f, p where f.email = p.em and f.created_at >= p.ab)
+    + 30 * (select count(*) from public.video_feedback f, p where f.email = p.em and f.feedback is not null and f.created_at >= p.ab)
     + 10 * coalesce((select sum(least(3, c)) from (
               select count(*) as c from public.chat_msgs m, p where m.email = p.em and m.created_at >= p.ab
               group by (m.created_at at time zone 'Europe/Berlin')::date) t), 0)
