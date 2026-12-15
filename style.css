@@ -2381,3 +2381,16 @@ body.dragfiles .dz.over{outline-style:solid;outline-color:var(--gold);background
 .lplist .lnk{justify-self:start;margin-top:6px}
 .lpnote{margin:6px 2px 0;font-size:11px;color:var(--muted)}
 .lpwho .lplv{font:500 11px var(--body);color:var(--muted);margin-left:4px}
+
+/* Unterlagen nur auf Anfrage (Zofy 15.12.) */
+.paper.lock{display:grid;place-items:center;color:var(--gold)}
+.paper.lock::after{display:none}
+.paper.lock svg{width:20px;height:20px;transform:rotate(6deg)}
+.reqdoc small{color:var(--muted)}
+.rowbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.bcpop .chk{margin:6px 0 2px;text-align:left;align-items:flex-start;line-height:1.35}
+.bcpop .chk input{margin-top:3px;flex:0 0 auto}
+.reqask .frnbtns{flex-wrap:wrap}
+.vw-mark{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2;display:flex;flex-wrap:wrap;align-content:space-around;justify-content:space-around;gap:60px 40px;padding:40px;transform:rotate(-24deg) scale(1.4);opacity:.09;font-weight:600;font-size:15px;color:#fff;white-space:nowrap}
+.vw-wrap{position:relative;flex:1;display:flex;min-height:0}
+.vw-wrap>.vw-body{flex:1}

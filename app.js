@@ -379,6 +379,8 @@ async function refreshNow(){
   S.areas=a.data||[]; S.members=m.data||[]; S.subs=s.data||[];
   const [p,ac,st,ex] = await Promise.all([ sb.from("progress").select("*"), sb.from("activity").select("*"), sb.from("settings").select("*"), sb.from("extras").select("*").order("sort").order("created_at") ]);
   S.noExtras = !!ex.error; S.extras = ex.data || [];
+  /* Unterlagen nur auf Anfrage (Update 66, Zofy 15.12.): eigene Anfragen bzw. für die Leitung alle */
+  { const xr=await sb.from("extra_requests").select("*").order("created_at"); S.noUpd66=!!xr.error; S.xreqs=xr.data||[]; }
   const [sn,qu,sv,tp] = await Promise.all([ sb.from("snapshots").select("*"), sb.from("questions").select("*").order("created_at",{ascending:false}), sb.from("survey").select("*"), sb.rpc("top5") ]);
   S.noUpd5 = !!(sn.error || qu.error || sv.error);
   if (S.real?.role==="lead" || S.me?.role==="lead" || S.real?.role==="manager"){ const ro=await sb.from("roster").select("*").order("handle"); S.noRoster=!!ro.error; S.roster=ro.data||[]; }
@@ -662,7 +664,7 @@ function render(keepScroll){
   afterRender(); watchAni(); fab(); useTrackView();
   hydrate().catch(console.error);
   window.tourAuto?.(); pwAsk();
-  autoDraw(); frameNews(); bootNews(); rpNews(); lookNews(); window.updNews?.(); frameVids(); window.adventIntro?.(); fitNames();
+  autoDraw(); frameNews(); bootNews(); rpNews(); lookNews(); window.updNews?.(); frameVids(); window.adventIntro?.(); fitNames(); reqPops();
 }
 /* Stufen-Titel (Newcomer, Rising Star …) neben dem Profilbild: Schrift so groß wie möglich, aber immer ganz lesbar (Zofy 2.12.) */
 function fitNames(){
@@ -941,7 +943,7 @@ function introPending(){
 }
 function introView(){
   const w=welcomeExtra(), e=S.me.email;
-  const more=S.extras.filter(x=>x.kind!=="reward" && !x.variant && x.level==null && x.id!==w.id && ((audOf(x)==="bootcamp") || (audOf(x)==="all" && x.area==null)));
+  const more=S.extras.filter(x=>x.kind!=="reward" && !x.variant && x.level==null && !x.on_request && x.id!==w.id &&((audOf(x)==="bootcamp") || (audOf(x)==="all" && x.area==null)));
   const seen=storeGet("ldb-extras-"+e)||[], ok=S.introOk || S.showIntro || S.me.preview || !!S.viewAs;
   return `<div class="intro">
   <div class="stack"><span class="eyebrow">Willkommen im LIVEdream Creator Bootcamp</span><h1>Schön, dass du da bist, <em>${esc(firstName(S.me))}</em></h1>
@@ -1013,17 +1015,134 @@ function backfillPoster(path, url){
 const ytId = u => (String(u||"").match(/(?:youtu\.be\/|v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/)||[])[1];
 /* Akademie-Inhalte, die ein Creator wirklich sehen und antippen kann (zählen für EP und den Punkt auf der Kachel):
    ohne Belohnungen, Varianten, Stufen-Freischaltungen und Bootcamp-/Team-Inhalte; TikTok-Videos nur mit Link */
-const akItems = () => S.extras.filter(x=>x.kind!=="reward" && !x.variant && x.level==null && audOf(x)==="all"
+const akItems = () => S.extras.filter(x=>x.kind!=="reward" && !x.variant && x.level==null && audOf(x)==="all" && !x.on_request
   && !(isLgCat(x.category) && x.path && x.path!=="youtube")
   && (x.kind==="tiktok" ? !!x.link : !!(ytId(x.link) || (x.path && x.path!=="youtube"))));
 function akSeen(id){
   /* Stufen-Freischaltungen, Rahmen-Varianten und Belohnungen bringen nie EP und zählen nicht als „neu“ (Zofy 9.12.) */
-  const xx=S.extras.find(x=>String(x.id)===String(id)); if (xx && (xx.level!=null || xx.variant || xx.kind==="reward")) return;
+  const xx=S.extras.find(x=>String(x.id)===String(id)); if (xx && (xx.level!=null || xx.variant || xx.kind==="reward" || xx.on_request)) return; /* auch „nur auf Anfrage“: nie EP, nie „neu“ (Zofy 15.12.) */
   award("extra", String(id)).then(n=>{ if (n) render(true); });
   if (S.viewAs || !S.me) return;
   const k="ldb-extras-"+S.me.email, seen=storeGet(k)||[]; if (!seen.includes(id)){ seen.push(id); storeSet(k,seen); setTimeout(()=>render(true),400); }
 }
+/* ---------- Unterlagen nur auf Anfrage (Zofy 15.12.: Setup-Anleitung GoXLR + LIVE Studio) ----------
+   Gesperrt mit Schloss, Anfrage geht nur an die Leitungsperson, die sie hochgeladen hat. Freigabe bleibt dauerhaft.
+   Keine EP, kein „Neu“, zählt nicht für den Punkt auf der Kachel. */
+/* In „Creator: Vorschau“ läuft alles nur lokal (S.prevReqs / S.prevAsk), damit die Leitung den Ablauf ansehen kann */
+const myReqs = () => S.me?.preview ? (S.prevReqs ||= []) : (S.xreqs||[]).filter(r=>r.email===S.me?.email);
+const myReq = id => myReqs().find(r=>String(r.extra_id)===String(id));
+const prvGet = k => S.me?.preview ? (S.prevAsk ||= {})[k] : storeGet(k);
+const prvSet = (k, v) => { if (S.me?.preview) (S.prevAsk ||= {})[k]=v; else storeSet(k, v); };
+const reqOwner = x => !!(x?.on_request && S.real?.role==="lead" && S.real.email && String(x.owner_email||"").toLowerCase()===S.real.email.toLowerCase());
+const openReqs = () => (S.xreqs||[]).filter(r=>r.status==="offen" && reqOwner(S.extras.find(x=>String(x.id)===String(r.extra_id))));
+function reqCard(x){
+  const r=myReq(x.id), st=r?.status;
+  if (st==="frei") return `<button type="button" class="doc" data-view="${esc(x.path)}" data-vt="${esc(x.title)}" data-vmark="1"><span class="paper"></span><span><b>${esc(x.title)} <span class="tag">Freigeschaltet</span></b><small class="muted">${fileKind(x.path)} · ansehen · nur für dich${x.note?" · "+esc(x.note):""}</small></span></button>`;
+  const sub = st==="offen" ? "Angefragt · die Leitung prüft deine Anfrage" : st==="abgelehnt" ? "Nicht freigegeben · tippen, um neu anzufragen" : "Nur auf Anfrage · tippen, um Zugang anzufragen";
+  return `<button type="button" class="doc reqdoc" data-xreq="${esc(x.id)}"><span class="paper lock">${ic("i-lock")}</span><span><b>${esc(x.title)}</b><small class="muted">${sub}${x.note?" · "+esc(x.note):""}</small></span></button>`;
+}
+const REQ_HINT = `<p>Diese Unterlage ist, genau wie alle anderen Unterlagen der LIVEdream Academy, <b>nicht zur Weitergabe bestimmt</b>. Bitte nicht abfotografieren, nicht teilen und nicht weiterschicken.</p>
+  <p>Zugang bekommen nur diejenigen, die <b>wirklich mit diesem Setup streamen</b>. Nach der Freigabe kannst du sie jederzeit in der Akademie ansehen.</p>`;
+function reqSheet(id, fromAsk){
+  const x=S.extras.find(e=>String(e.id)===String(id)); if (!x) return;
+  const st=myReq(id)?.status;
+  if (st==="offen") return sheet(`<div class="bcpop"><span class="bcic">${ic("i-lock")}</span><span class="eyebrow">Nur auf Anfrage</span><h2>${esc(x.title)}</h2>
+    <p>Deine Anfrage ist angekommen. Sobald sie freigegeben ist, bekommst du hier in der App Bescheid.</p>
+    <div class="frnbtns"><button class="btn ghost" data-xreqx="1">Alles klar</button>${S.me.preview?`<button class="btn small" data-xsim="${esc(x.id)}">Vorschau: Freigabe simulieren</button>`:""}</div></div>`, true);
+  sheet(`<div class="bcpop"><span class="bcic">${ic("i-lock")}</span><span class="eyebrow">Nur auf Anfrage</span><h2>${esc(x.title)}</h2>
+    ${REQ_HINT}
+    <label class="chk"><input type="checkbox" id="xreq-ok"> Ich streame mit diesem Setup und gebe die Unterlage nicht weiter.</label>
+    <div class="frnbtns"><button class="btn gold" data-xreqgo="${esc(x.id)}">Zugang anfragen</button><button class="btn ghost" data-xreqx="1">${fromAsk?"Doch nicht":"Abbrechen"}</button></div></div>`, true);
+}
+async function reqSend(id){
+  if (!$("#xreq-ok")?.checked) return toast("Bitte erst das Häkchen setzen.");
+  const done = () => sheet(`<div class="bcpop"><span class="bcic">${ic("i-check")}</span><span class="eyebrow">Anfrage gesendet</span><h2>Danke!</h2>
+    <p>Deine Anfrage ist bei der Leitung. Sobald sie freigegeben ist, bekommst du hier in der App Bescheid und findest die Unterlage in der Akademie.</p>
+    <div class="frnbtns"><button class="btn ghost" data-xreqx="1">Alles klar</button>${S.me.preview?`<button class="btn small" data-xsim="${esc(id)}">Vorschau: Freigabe simulieren</button>`:""}</div></div>`, true);
+  if (S.me.preview){ S.prevReqs=(S.prevReqs||[]).filter(r=>String(r.extra_id)!==String(id)).concat({ extra_id:id, email:S.me.email, status:"offen", created_at:new Date().toISOString() });
+    closeSheet(true); render(true); toast("Vorschau: nichts gespeichert."); return done(); }
+  if (S.viewAs || readOnly()) { closeSheet(true); return toast("In der Ansicht wird nichts gespeichert."); }
+  const old=myReq(id);
+  if (old && old.status==="abgelehnt"){ const d=await sb.from("extra_requests").delete().eq("extra_id",id).eq("email",S.me.email); if (d.error) return fail(d.error); }
+  const r=await sb.from("extra_requests").insert({ extra_id:id, email:S.me.email });
+  if (r.error && !/duplicate/i.test(r.error.message||"")) return fail(r.error);
+  closeSheet(true); await refresh(); render(true); done();
+}
+async function reqDecide(id, email, status){
+  if (S.viewAs) return toast("In der Ansicht wird nichts gespeichert.");
+  const r = status==="weg" ? await sb.from("extra_requests").delete().eq("extra_id",id).eq("email",email)
+                           : await sb.from("extra_requests").update({ status }).eq("extra_id",id).eq("email",email);
+  if (r.error) return fail(r.error);
+  await refresh(); render(true); toast(status==="frei"?"Freigegeben.":status==="weg"?"Zugang entzogen.":"Abgelehnt.");
+}
+/* Wasserzeichen im Betrachter: @Name der Person, damit weitergegebene Fotos zuzuordnen sind */
+const reqMark = () => { const h=String(S.me?.handle||"").replace(/^@/,""); return (h?"@"+h:"LIVEdream")+" · nur für dich"; };
+/* Einmal-Frage an alle (Zofy 15.12.): Ja / Nein / Vielleicht später (kommt nach 7 Tagen einmal wieder) */
+const askKey = id => "ldb-xask-"+id+"-"+S.me.email;
+function reqAskAnswer(id, a){
+  const k=askKey(id), o=prvGet(k)||{};
+  prvSet(k, { a, t:Date.now(), again:o.again || (o.a==="spaeter" ? 1 : 0) });
+  if (a==="ja") return reqSheet(id, true);
+  closeSheet(true);
+  toast(a==="spaeter" ? "Okay, wir fragen dich später nochmal. Du findest sie auch in der Akademie." : "Alles klar. Falls du es dir anders überlegst: Du kannst sie jederzeit in der Akademie anfragen.");
+}
+const popBusy = () => !!(document.querySelector("#sheet.show, .tour, #win.show, #viewer") || S.openArea || S.qz);
+let reqPopWait=null;
+function reqPops(){
+  /* Besitzerin (Zofy): neue Anfragen einmal als Pop-up, danach Punkt an „Akademie & Inhalte“ */
+  if (!reqPopWait && S.me && !S.viewAs && S.real?.role==="lead" && S.me.role==="lead"){
+    const k="ldb-xreqnew-"+S.real.email, told=storeGet(k)||[], nu=openReqs().filter(r=>!told.includes(r.extra_id+"|"+r.email));
+    if (!nu.length) return;
+    reqPopWait=setTimeout(()=>{ reqPopWait=null;
+      if (popBusy()) return setTimeout(reqPops, 2500);
+      storeSet(k, told.concat(nu.map(r=>r.extra_id+"|"+r.email)));
+      const names=nu.map(r=>{ const m=member(r.email); return m?.handle?"@"+String(m.handle).replace(/^@/,""):(m?.nick||"jemand"); });
+      sheet(`<div class="bcpop"><span class="bcic">${ic("i-lock")}</span><span class="eyebrow">Neue Anfrage${nu.length>1?"n":""}</span>
+        <h2>${nu.length} ${nu.length>1?"Personen möchten":"Person möchte"} Zugang</h2>
+        <p>${names.map(esc).join(", ")}</p><p class="muted">Freigeben oder ablehnen kannst nur du, unter Akademie &amp; Inhalte.</p>
+        <div class="frnbtns"><button class="btn gold" data-tab="akademie">Ansehen</button><button class="btn ghost" data-xreqx="1">Später</button></div></div>`, true);
+    }, 3000);
+    return;
+  }
+  /* Creator + Manager; Leitung sieht es unter Ansicht „Creator: Vorschau“ (nur lokal) */
+  if (reqPopWait || !S.me || S.noUpd66 || (S.me.role!=="creator" && S.me.role!=="manager") || (!S.me.preview && (S.viewAs || S.real?.email!==S.me.email))) return;
+  const me=S.me.email, freeKey="ldb-xfree-"+me, told=prvGet(freeKey)||[];
+  const free=myReqs().find(r=>r.status==="frei" && !told.includes(String(r.extra_id)) && S.extras.some(x=>String(x.id)===String(r.extra_id)));
+  const ask=free ? null : S.extras.find(x=>{ if (!x.on_request || !x.ask_text || myReq(x.id)) return false;
+    const o=prvGet(askKey(x.id)); return !o || (o.a==="spaeter" && !o.again && Date.now()-o.t >= 7*864e5); });
+  if (!free && !ask) return;
+  reqPopWait=setTimeout(()=>{ reqPopWait=null;
+    if (popBusy() || rpNewsWait || autoDrawT) return setTimeout(reqPops, 2500);
+    if (free){
+      const x=S.extras.find(y=>String(y.id)===String(free.extra_id)); told.push(String(free.extra_id)); prvSet(freeKey, told);
+      return sheet(`<div class="bcpop"><span class="bcic">${ic("i-check")}</span><span class="eyebrow">Freigeschaltet</span><h2>${esc(x.title)}</h2>
+        <p>Deine Anfrage wurde freigegeben. Du kannst dir die Unterlage jetzt ansehen, und zwar jederzeit wieder in der Akademie.</p>
+        <p class="muted">Denk dran: nur für dich, bitte nicht weitergeben.</p>
+        <div class="frnbtns"><button class="btn gold" data-xfree="${esc(x.id)}">Jetzt ansehen</button><button class="btn ghost" data-xreqx="1">Später</button></div></div>`, true, true);
+    }
+    const o=prvGet(askKey(ask.id));
+    if (o && o.a==="spaeter") prvSet(askKey(ask.id), Object.assign(o, { again:1 }));
+    sheet(`<div class="bcpop reqask"><span class="bcic">${ic("i-mic")}</span><span class="eyebrow">Kurze Frage</span><h2>${esc(ask.ask_text)}</h2>
+      <p>Dafür gibt es die <b>${esc(ask.title)}</b>. Sie ist nur auf Anfrage erhältlich.</p>
+      <p class="muted">Du kannst sie auch später jederzeit in der Akademie anfragen.</p>
+      <div class="frnbtns"><button class="btn gold" data-xask="ja" data-xid="${esc(ask.id)}">Ja</button><button class="btn ghost" data-xask="nein" data-xid="${esc(ask.id)}">Nein</button><button class="btn ghost" data-xask="spaeter" data-xid="${esc(ask.id)}">Vielleicht später</button></div></div>`, true, true);
+  }, 3500);
+}
+/* Freigabe-Liste: sieht NUR die Leitungsperson, die die Unterlage hochgeladen hat */
+function reqAdmin(){
+  const mine=S.extras.filter(reqOwner); if (!mine.length || S.viewAs) return "";
+  const who=e=>{ const m=member(e); return esc(m?.handle?("@"+String(m.handle).replace(/^@/,"")):(m?.nick||"ohne Namen")); };
+  return mine.map(x=>{
+    const rs=(S.xreqs||[]).filter(r=>String(r.extra_id)===String(x.id)), op=rs.filter(r=>r.status==="offen"), fr=rs.filter(r=>r.status==="frei"), ab=rs.filter(r=>r.status==="abgelehnt");
+    const row=(r,btns)=>`<div class="row"><span><b>${who(r.email)}</b><small class="muted">${ROLE_NAME[member(r.email)?.role]||""}${r.decided_at?" · "+new Date(r.decided_at).toLocaleDateString("de-DE"):" · angefragt "+new Date(r.created_at).toLocaleDateString("de-DE")}</small></span><span class="rowbtns">${btns}</span></div>`;
+    return `<div class="panel stack"><div class="wkh"><span>ANFRAGEN · ${esc(x.title.toUpperCase())}</span><small class="muted">nur du gibst frei</small></div>
+      ${op.length?op.map(r=>row(r,`<button class="btn small gold" data-xdec="frei" data-xid="${esc(x.id)}" data-xem="${esc(r.email)}">Freigeben</button><button class="btn small ghost" data-xdec="abgelehnt" data-xid="${esc(x.id)}" data-xem="${esc(r.email)}">Ablehnen</button>`)).join(""):`<p class="muted">Keine offenen Anfragen.</p>`}
+      ${fr.length?`<details><summary class="muted">Freigeschaltet (${fr.length})</summary>${fr.map(r=>row(r,`<button class="btn small ghost" data-xdec="weg" data-xid="${esc(x.id)}" data-xem="${esc(r.email)}">Entziehen</button>`)).join("")}</details>`:""}
+      ${ab.length?`<details><summary class="muted">Abgelehnt (${ab.length})</summary>${ab.map(r=>row(r,`<button class="btn small ghost" data-xdec="frei" data-xid="${esc(x.id)}" data-xem="${esc(r.email)}">Doch freigeben</button>`)).join("")}</details>`:""}
+    </div>`; }).join("");
+}
 function extraCard(x, seen){
+  if (x.on_request && S.me?.role!=="lead") return reqCard(x);
   const yt=ytId(x.link);
   if (yt) return `<button class="doc ytdoc" data-yt="${esc(yt)}" data-ytx="${esc(x.id)}"><span class="paper vid yt"><img src="https://i.ytimg.com/vi/${esc(yt)}/mqdefault.jpg" alt="" loading="lazy">${ic("i-play")}</span><span><b>${esc(x.title)}${seen && !seen.includes(x.id)?' <span class="tag gold">Neu</span>':""}</b><small class="muted">Video${x.path && x.path!=="youtube"?" + Präsentation":""}${x.note?" · "+esc(x.note):""}</small></span></button>`;
   const ims=list(x.images).filter(Boolean);
@@ -1464,12 +1583,14 @@ function academyView(){
     <label class="f" for="ak-dev">Nur bei Freischaltung: für wen?<select id="ak-dev"><option value="">Für alle</option><option value="pc">Nur PC-Streamer (Greenscreen)</option><option value="handy">Nur Handy-Streamer (freigestellt, kein Greenscreen)</option></select></label></div>
     <label class="f" for="ak-yt">YouTube-Link (optional, Video auf „Nicht gelistet“ stellen)<input id="ak-yt" type="url" placeholder="https://youtu.be/…"></label>
     <label class="f" for="ak-file">Datei, z. B. Präsentation als PDF (max. 50 MB, optional, wenn ein YouTube-Link da ist). Mehrere Fotos auf einmal = ein Inhalt zum Durchblättern<input id="ak-file" type="file" multiple></label>
-    <button class="btn small" id="ak-add">Hinzufügen</button></div>`;
+    ${S.noUpd66?"":`<label class="chk"><input type="checkbox" id="ak-req"> Nur auf Anfrage: gesperrt, Creator und Manager fragen Zugang an, nur du gibst frei (keine EP)</label>
+    <label class="f" for="ak-ask">Nur bei „auf Anfrage“: Frage, die allen einmal als Pop-up gestellt wird (optional)<input id="ak-ask" type="text" maxlength="300" placeholder="z. B. Hast du ein GoXLR und möchtest wissen, wie man das Setup mit LIVE Studio aufbaut?"></label>`}
+    <button class="btn small" id="ak-add">Hinzufügen</button></div>` + reqAdmin();
   const cats=Object.keys(groups).sort((a,b)=>a.localeCompare(b));
   if (!cats.length) h += `<div class="panel"><p class="muted">Hier kommen bald Schulungen und Infos rein.</p></div>`;
   for (const c of cats){
     h += `<div class="wkh"><span>${esc(c.toUpperCase())}</span>${lead&&groups[c].length>1?`<small class="muted">Zum Sortieren am ⠿ ziehen</small>`:""}</div><div class="extras" ${lead&&!S.viewAs?"data-sortable":""}>${groups[c].map(x=> lead
-      ? `<div class="row" data-sid="${esc(x.id)}"><div class="head"><span class="drag" aria-label="Ziehen zum Sortieren">⠿</span>${extraCard(x,seen)}</div><div class="actions"><span class="tag">${x.level!=null?"Freischaltung ab Stufe "+x.level:audOf(x)==="team"?"nur Team":"alle Creator"}</span>${isVid(x.path)?vCoverBtn(x.path):""}<button class="chip" data-delextra="${esc(x.id)}">${S.confirmDelete===x.id?"Wirklich löschen?":"Löschen"}</button></div></div>`
+      ? `<div class="row" data-sid="${esc(x.id)}"><div class="head"><span class="drag" aria-label="Ziehen zum Sortieren">⠿</span>${extraCard(x,seen)}</div><div class="actions"><span class="tag">${x.level!=null?"Freischaltung ab Stufe "+x.level:x.on_request?"nur auf Anfrage"+(reqOwner(x)?"":" · gibt frei, wer es hochgeladen hat"):audOf(x)==="team"?"nur Team":"alle Creator"}</span>${isVid(x.path)?vCoverBtn(x.path):""}<button class="chip" data-delextra="${esc(x.id)}">${S.confirmDelete===x.id?"Wirklich löschen?":"Löschen"}</button></div></div>`
       : extraCard(x,seen)).join("")}</div>`;
   }
   h += logosBlock(lgUps, lead && !S.viewAs);
@@ -1780,7 +1901,7 @@ function profileView(email){
 }
 function moreTiles(){
   const qn=S.questions.filter(qNew).length;
-  const it=[...(S.real?.role==="lead"&&!S.noUpd40?[["meldungen","i-tool","App-Meldungen",(S.rep||[]).filter(r=>r.status==="neu").length]]:[]),...(S.noUpd38?[]:[["auftraege","i-list","Aufgaben für Creator",aToReview().length]]),...(S.real?.role==="lead" && window.adventActive?.()?[["advent","i-gift","Adventskalender"]]:[]),...(S.real?.role==="lead"?[["nutzung","i-list","App-Nutzung"],["bericht","i-gem","Monatsbericht"],["faq","i-chat","Fragen-Bot",window.fvOpen?.()||0]]:[]),["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte"],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(window.chatReady?.()?[["lounge","i-chat","Lounge-Chat",window.chatDot()],["wand","i-palette","Traumwand"]]:[]),...(S.noUpd24?[]:[["memory","i-game","Memory"]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.real?.role==="lead"&&!S.noUpd9?[["stufen","i-gift","Stufen-Belohnungen"]]:[]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",bkNew()]])];
+  const it=[...(S.real?.role==="lead"&&!S.noUpd40?[["meldungen","i-tool","App-Meldungen",(S.rep||[]).filter(r=>r.status==="neu").length]]:[]),...(S.noUpd38?[]:[["auftraege","i-list","Aufgaben für Creator",aToReview().length]]),...(S.real?.role==="lead" && window.adventActive?.()?[["advent","i-gift","Adventskalender"]]:[]),...(S.real?.role==="lead"?[["nutzung","i-list","App-Nutzung"],["bericht","i-gem","Monatsbericht"],["faq","i-chat","Fragen-Bot",window.fvOpen?.()||0]]:[]),["fragen","i-mail","Sag's uns & Umfrage",qn],["personen","i-people","Teilnehmer"],...(S.noUpd22?[]:[["team","i-team","Unser Team"]]),...(S.real?.role==="lead"?[["reg","i-user","Registrierungen"],...(S.noUpd21?[]:[["bapps","i-learn","Bootcamp-Bewerbungen",S.bapps.filter(a=>a.status==="offen").length]])]:[]),["recruit","i-rocket","Recruiting",S.refs.filter(r=>r.status==="offen").length],["themenedit","i-grid","Themen & Start"],["akademie","i-learn","Akademie & Inhalte",openReqs().length],["anim","i-spark","Animationen"],...(S.noUpd16?[]:[["match","i-sword","Match-Börse",matchDot()],["erfolge","i-trophy","Erfolge-Wand",winDot()],["mwand","i-trophy","Manager-Wand",mwDot()]]),...(window.chatReady?.()?[["lounge","i-chat","Lounge-Chat",window.chatDot()],["wand","i-palette","Traumwand"]]:[]),...(S.noUpd24?[]:[["memory","i-game","Memory"]]),...(S.noUpd19?[]:[["mteam","i-crown","Manager-Rangliste"]]),...(S.noUpd9?[]:[["lvrank","i-trophy","App-Rangliste"]]),...(S.noUpd9?[]:[["rw","i-gift","Live-Belohnungen"]]),...(S.real?.role==="lead"&&!S.noUpd9?[["stufen","i-gift","Stufen-Belohnungen"]]:[]),...(S.noUpd14?[]:[["termine","i-clock","1:1-Termine",bkNew()]])];
   return `<div class="tiles">${it.map(([k,i,l,n])=>`<button class="tile" data-tab="${k}"><span class="tic">${ic(i)}</span>${l}${n?`<i class="dot">${n}</i>`:""}</button>`).join("")}<a class="tile" href="${esc(MERCH_URL())}" target="_blank" rel="noopener"><span class="tic">${ic("i-heart")}</span>Merch-Shop</a>${waTile()}${partnerTiles()}</div>`;
 }
 function leadStart(){ if (S.me.role==="manager") return mgrStart(); const own=S.me.role==="lead" && !S.viewAs;
@@ -4415,6 +4536,7 @@ async function addExtra(pre="ex"){
   const q=id=>$(`#${pre}-${id}`);
   const title=q("title").value.trim(), note=q("note").value.trim()||null, f=q("file").files[0], ytRaw=q("yt")?.value.trim()||"";
   if (ytRaw && !ytId(ytRaw)) return toast("Das ist kein gültiger YouTube-Link.");
+  if (ytRaw && q("req")?.checked) return toast("„Nur auf Anfrage“ geht nur mit genau einer Datei (z. B. PDF), ohne YouTube-Link.");
   if (ytRaw && !f){
     const audience=q("aud")?.value||null, category=q("cat")?.value.trim()||null, level=+(q("level")?.value)||null;
     if (!title) return toast("Bitte einen Titel eingeben.");
@@ -4424,6 +4546,7 @@ async function addExtra(pre="ex"){
   }
   if (!title || !f) return toast("Bitte Titel und Datei auswählen.");
   const fsAll=[...q("file").files];
+  if (q("req")?.checked && (fsAll.length>1 || ytRaw)) return toast("„Nur auf Anfrage“ geht nur mit genau einer Datei (z. B. PDF), ohne YouTube-Link.");
   if (fsAll.length>1) return addExtraMulti(pre, q, title, note, ytRaw, fsAll);
   const vid=/^video\//.test(f.type)||isVid(f.name), ext=(f.name.match(/\.([a-z0-9]{2,5})$/i)?.[1]||(vid?"mp4":"pdf")).toLowerCase(), area=+(q("area")?.value)||null, kind=q("kind")?.value||"extra", audience=q("aud")?.value||null, category=q("cat")?.value.trim()||null, level=+(q("level")?.value)||null;
   if (f.size>MAX_FILE) return toast("Die Datei ist größer als 50 MB.");
@@ -4432,7 +4555,9 @@ async function addExtra(pre="ex"){
     const path=`extra-${Date.now()}.${ext}`; let r=await sb.storage.from("unterlagen").upload(path,f,{contentType:f.type||"application/octet-stream"}); if(r.error) throw r.error;
     if (vid){ q("add").textContent="Vorschaubild …"; const ou=URL.createObjectURL(f); await savePoster(path, ou); URL.revokeObjectURL(ou); }
     const device=(level || kind==="reward") ? (q("dev")?.value||null) : null;
-    r=await sb.from("extras").insert(Object.assign({ title, note, path, area, sort:S.extras.length }, ytRaw?{ link:ytRaw }:{}, kind==="reward"?{kind}:{}, audience?{audience, category}:{}, level?{level, category:"Freischaltungen"}:{}, device?{device}:{})); if(r.error) throw r.error;
+    /* Nur auf Anfrage (Update 66, Zofy 15.12.): Besitzerin = wer hochlädt, nur sie gibt frei; für alle Creator gesperrt sichtbar */
+    const onReq=!!q("req")?.checked && !level && kind!=="reward", askText=onReq ? (q("ask")?.value.trim()||null) : null;
+    r=await sb.from("extras").insert(Object.assign({ title, note, path, area, sort:S.extras.length }, ytRaw?{ link:ytRaw }:{}, kind==="reward"?{kind}:{}, audience?{audience, category}:{}, level?{level, category:"Freischaltungen"}:{}, device?{device}:{}, onReq?{ on_request:true, owner_email:S.real.email, audience:"all", ask_text:askText }:{})); if(r.error) throw r.error;
     await refresh(); render(true); toast("Extra hinzugefügt.");
   } catch(e){ fail(e); render(true); }
 }
@@ -6311,7 +6436,16 @@ document.addEventListener("click", async e => {
     const cur=S.calKeep?.id===ed.id?S.calKeep.list:calImgs(ed); S.calKeep={ id:ed.id, list:cur.filter(p=>p!==t.dataset.cfimgx) };
     t.closest("span")?.remove(); const first=$("#cf-keep span"); if (first && !first.querySelector("em")) first.insertAdjacentHTML("beforeend","<em>Vorschau</em>");
     return toast("Foto wird beim Speichern entfernt."); }
-  if (t.dataset.view){ e.preventDefault(); window.openView?.(t.dataset.view, t.dataset.vt||"");
+  /* Unterlagen nur auf Anfrage (Zofy 15.12.) */
+  if (t.dataset.xreq) return reqSheet(t.dataset.xreq);
+  if (t.dataset.xreqgo) return reqSend(t.dataset.xreqgo);
+  if (t.dataset.xreqx){ closeSheet(true); return; }
+  if (t.dataset.xsim){ const r=(S.prevReqs||[]).find(y=>String(y.extra_id)===String(t.dataset.xsim)); if (r){ r.status="frei"; r.decided_at=new Date().toISOString(); }
+    closeSheet(true); render(true); return toast("Vorschau: so sieht es nach deiner Freigabe aus."); }
+  if (t.dataset.xdec) return reqDecide(t.dataset.xid, t.dataset.xem, t.dataset.xdec);
+  if (t.dataset.xask) return reqAskAnswer(t.dataset.xid, t.dataset.xask);
+  if (t.dataset.xfree){ closeSheet(true); const x=S.extras.find(y=>String(y.id)===String(t.dataset.xfree)); if (x) window.openView?.(x.path, x.title, 0, { mark: reqMark() }); return; }
+  if (t.dataset.view){ e.preventDefault(); window.openView?.(t.dataset.view, t.dataset.vt||"", 0, t.dataset.vmark ? { mark: reqMark() } : undefined);
     if (t.dataset.extra) akSeen(t.dataset.extra);
     if (t.dataset.n) setTimeout(()=>markStep(+t.dataset.n,"handout_at"),300);
     return; }

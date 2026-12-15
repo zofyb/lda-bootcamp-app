@@ -36,10 +36,17 @@ const db = {
     {id:"s10", creator_email:"c5@demo", area:2, points:2, files:[], submitted_at:iso(now-4*D), rated_by:"demo@demo", rated_at:iso(now-4*D)}
   ],
   progress: [], snapshots: [],
+  /* Unterlage nur auf Anfrage (Update 66, Zofy 15.12.): Luna hat angefragt, Kevin ist freigeschaltet, Jenny abgelehnt */
+  extra_requests: [
+    {extra_id:"e12", email:"c1@demo", status:"offen", created_at:iso(now-1*D)},
+    {extra_id:"e12", email:"c2@demo", status:"frei", created_at:iso(now-3*D), decided_at:iso(now-2*D)},
+    {extra_id:"e12", email:"c3@demo", status:"abgelehnt", created_at:iso(now-4*D), decided_at:iso(now-3*D)}
+  ],
   level_draws: [ {creator_email:"c2@demo", level:2, extra_id:"v22"}, {creator_email:"c3@demo", level:2, extra_id:"v24"}, {creator_email:"c5@demo", level:2, extra_id:"v21"} ],
   extras: [
     {id:"e0", title:"Begrüßung zum Bootcamp", note:"So läuft das Bootcamp", path:"demo-0.mp4", audience:"bootcamp", kind:"extra"},
     {id:"e1", title:"Richtlinien & Tabus", note:"Was im Live erlaubt ist", path:"demo-1.pdf", audience:"all", category:"Infos", kind:"extra"},
+    {id:"e12", title:"Setup-Anleitung für GoXLR + LIVE Studio", note:"GoXLR, OBS, LIVE Studio, Alert-Tool", path:"demo-2.pdf", audience:"all", category:"Infos", kind:"extra", on_request:true, owner_email:"demo@demo", ask_text:"Hast du ein GoXLR und möchtest wissen, wie man das Setup mit LIVE Studio aufbaut?"},
     {id:"e2", title:"Geschenke mit Extra-Wirkung", note:"Beschützer, Superfan, Schatzkiste", path:"demo-2.pdf", audience:"all", category:"Infos", kind:"extra"},
     {id:"e9", title:"Neue Geschenke im Dezember", note:"Fotos zum Durchblättern", path:"demo-foto-4.png", images:["demo-foto-4.png","demo-foto-5.png","demo-foto-6.png","demo-foto-7.png"], audience:"all", category:"Infos", kind:"extra"},
     {id:"e3", title:"Schulung Videoproduktion", note:"Aufzeichnung der Agentur-Schulung", path:"demo-3.mp4", audience:"all", category:"Schulungen", kind:"extra"},

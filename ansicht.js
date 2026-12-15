@@ -93,7 +93,8 @@
 
   /* Mehrere Fotos (z. B. Kampagne mit 3 Bildern, Zofy 9.12.): openView([pfad1, pfad2, …], titel, start).
      Blättern mit ‹ ›, Pfeiltasten oder Wischen. Alles bleibt „nur ansehen“. */
-  window.openView = async function(path, title, start){
+  /* opts.mark: Wasserzeichen (z. B. „@name · nur für dich“) für Unterlagen nur auf Anfrage (Zofy 15.12.) */
+  window.openView = async function(path, title, start, opts){
     close();
     const list = Array.isArray(path) ? path.filter(Boolean) : null;
     if (list && !list.length) return;
@@ -106,7 +107,7 @@
     el.innerHTML = `<div class="vw-top"><div class="vw-t"><b>${esc_(title || "Ansehen")}</b><small class="vw-sub muted">${kind === "pdf" ? "PDF" : kind === "img" ? "Bild" : kind === "video" ? "Video" : "Datei"}</small></div>
       <div class="vw-zoom" ${kind === "pdf" || kind === "img" ? "" : "hidden"}><button type="button" data-vz="-1" aria-label="Kleiner">−</button><button type="button" data-vz="1" aria-label="Größer">+</button></div>
       <button type="button" class="vw-x" aria-label="Schließen">✕</button></div>
-      <div class="vw-body"><div class="vw-load"><span class="spin"></span><small class="muted">Wird geladen …</small></div></div>
+      ${opts?.mark ? `<div class="vw-wrap">` : ""}<div class="vw-body"><div class="vw-load"><span class="spin"></span><small class="muted">Wird geladen …</small></div></div>${opts?.mark ? `<div class="vw-mark" aria-hidden="true">${Array(40).fill(`<span>${esc_(opts.mark)}</span>`).join("")}</div></div>` : ""}
       ${gal ? `<button type="button" class="vw-nav prev" data-vnav="-1" aria-label="Vorheriges Foto">‹</button><button type="button" class="vw-nav next" data-vnav="1" aria-label="Nächstes Foto">›</button>
       <div class="vw-dots" aria-hidden="true">${gal.map((_, i) => `<i class="${i === gi ? "on" : ""}"></i>`).join("")}</div>` : ""}
       <div class="vw-foot muted">Nur zum Ansehen in der App. Bitte nicht abfotografieren oder weitergeben.${isLead() ? ` <button type="button" class="chip vw-dl">Original herunterladen (nur Leitung)</button>` : ""}</div>`;
