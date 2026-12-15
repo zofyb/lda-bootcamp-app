@@ -3421,11 +3421,18 @@ function frameOf(email){
   if (ch && FRAMES[ch] && FRAMES[ch].wear!==false && (ch!==START_FRAME || startOn(p) || p?.preview || email==="__preview")) return ch;
   const own=myFrames(email), lv=own.filter(f=>f.lv).sort((a,b)=>a.lv-b.lv); return lv.length ? lv[lv.length-1].k : own.length ? own[0].k : null;
 }
+/* Rucksack-Vorschau (Zofy 15.12.): der GANZE Rahmen passt in ein Quadrat so breit wie die Kachel, nichts ragt über den Rand.
+   Datei-Rahmen über frameFit (Bild komplett eingepasst), gezeichnete Rahmen bewegt wie bisher; das Foto sitzt genau im Loch. */
+function bagPrev(k, p=S.me){
+  const F=k && FRAMES[k];
+  const f=!F ? { svg:"", cx:50, cy:50, d:56 } : F.file ? window.frameFit(k) : { svg:frameSvg(k,80), cx:50, cy:50, d:F.team?52:56 };
+  return `<span class="bagfr${F?.team?" team":""}" style="--cx:${f.cx}%;--cy:${f.cy}%;--d:${f.d}%;--dn:${f.d}"><span class="lava">${avaInner(p)}</span>${f.svg}</span>`;
+}
 function bagBlock(email){
   if (!window.FRAMES || !["creator","manager","lead"].includes(S.me.role) || email!==S.me.email) return "";
   const fs=myFrames(email), cur=frameOf(email);
   if (!fs.length) return `<div class="sec"><span>🎒 Rucksack</span><small>Profilrahmen</small></div><div class="panel bag"><p class="muted" style="margin:0">Noch leer. Ab Stufe 2 (Rookie) bekommst du deinen ersten Profilrahmen, er landet dann hier.</p></div>`;
-  const it=(k,t,s)=>`<button class="bagit${(k||"none")===(cur||"none")?" on":""}" data-frpick="${k||"none"}" aria-pressed="${(k||"none")===(cur||"none")}"><span class="frprev"><span class="lava">${avaInner(S.me)}</span>${k?frameSvg(k,80):""}</span><b>${esc(t)}</b><small>${(k||"none")===(cur||"none")?"Trägst du gerade":esc(s)}</small></button>`;
+  const it=(k,t,s)=>`<button class="bagit${(k||"none")===(cur||"none")?" on":""}" data-frpick="${k||"none"}" aria-pressed="${(k||"none")===(cur||"none")}">${bagPrev(k)}<b>${esc(t)}</b><small>${(k||"none")===(cur||"none")?"Trägst du gerade":esc(s)}</small></button>`;
   return `<div class="sec"><span>🎒 Rucksack</span><small>${fs.length} ${fs.length===1?"Rahmen":"Rahmen"} · tippen zum Tragen</small></div>
   <div class="bag">${fs.map(f=>it(f.k, FRAMES[f.k].name, f.from)).join("")}${it(null,"Ohne Rahmen","nur Profilbild")}</div>
   ${cur && FRAMES[cur]?.tt ? `<div class="frbtns bagtt"><button class="chip" data-frdl="${esc(cur)}" data-frmode="pic">${ic("i-cam")} TikTok-Profilbild mit Rahmen</button><button class="chip" data-frdl="${esc(cur)}" data-frmode="frame">Nur TikTok-Rahmen (PNG)</button></div>` : ""}`;
@@ -5219,7 +5226,7 @@ function profileSheetHtml(D){
       ${mine && cr && S.members.some(m=>m.email===e)?`<button class="chip" data-creator="${esc(e)}" data-pfclose="1">Betreuung öffnen</button>`:""}</div>
     ${bs.length?`<div class="sec"><span>Abzeichen</span><small>${bs.length}</small></div><div class="hexes">${bs.map(hexBadge).join("")}</div>`:""}
     ${frs.length?`<div class="sec"><span>🎒 Gesammelte Profilrahmen</span><small>${frs.length}</small></div>
-      <div class="bag pfbag">${frs.map(f=>`<span class="bagit${f.k===cur?" on":""}"><span class="frprev"><span class="lava">${avaInner(p)}</span>${frameSvg(f.k,80)}</span><b>${esc(FRAMES[f.k].name)}</b><small>${f.k===cur?"Trägt gerade":esc(f.from)}</small></span>`).join("")}</div>`:""}
+      <div class="bag pfbag">${frs.map(f=>`<span class="bagit${f.k===cur?" on":""}">${bagPrev(f.k,p)}<b>${esc(FRAMES[f.k].name)}</b><small>${f.k===cur?"Trägt gerade":esc(f.from)}</small></span>`).join("")}</div>`:""}
     ${wins.length?`<div class="sec"><span>Auf der Erfolge-Wand</span><small>${wins.length}</small></div>${wins.map(w=>`<div class="pfwin"><small class="muted">${esc(agoTxt(w.created_at))}</small><p>${esc(String(w.body).slice(0,160))}${String(w.body).length>160?"…":""}</p></div>`).join("")}`:""}
     ${D.noData?`<p class="muted small" style="text-align:center">Stufe und Abzeichen erscheinen hier nach dem nächsten Update.</p>`:""}
   </div>`;
