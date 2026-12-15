@@ -502,7 +502,9 @@
       if (F.flat) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 260 260" width="${size}" height="${size}" aria-hidden="true"><image href="frames/${key}${size>=120?"":"-s"}.webp" x="-20" y="-20" width="240" height="240"/></svg>`;
       const vid=!still && (size>=120 || once || anim) && F.video!==false, img=`frames/${key}${size>=100?"":"-s"}.webp`;
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 260 260" width="${size}" height="${size}" aria-hidden="true" style="overflow:visible"${vid?` data-frvid="frames/${key}.mp4#t=${F.st||0}"${F.oy?` data-froy="${F.oy}"`:""}${F.clock?` data-frclock="1"`:""}${once?` data-fronce="1"`:""}`:""}><image href="${img}" x="-100" y="${-150+(F.oy||0)}" width="400" height="400"/></svg>${F.snow && vid && !once && size>=120 ? snowSvg(size) : ""}`; }
-    let s=F.svg("fr"+(uid++)+"_", !!round);
+    /* Team-Rahmen klein (unter 70 px: Kopfzeile, Listen, Lounge): kompakte Form mit Eck-Sternen statt Flügeln, sonst ragt er zu weit raus (Zofy 15.12.) */
+    const compact=!!F.team && size<70;
+    let s=F.svg("fr"+(uid++)+"_", !!round, compact);
     if (still) s=s.replace(/<animate[^>]*\/>/g,"");
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${round?"0 0 200 200":"-30 -30 260 260"}" width="${size}" height="${size}" aria-hidden="true"${F.team?` style="overflow:visible"`:""}>${s}</svg>`;   /* Team-Rahmen: Flügel und Sterne ragen etwas über */
   }
@@ -544,7 +546,7 @@
       d+=(k?"L":"M")+f(v[0]+(a[0]-v[0])*t)+" "+f(v[1]+(a[1]-v[1])*t)+"Q"+f(v[0])+" "+f(v[1])+" "+f(v[0]+(b[0]-v[0])*t)+" "+f(v[1]+(b[1]-v[1])*t); });
     return d+"Z"; };
   const holeC=r=>`M${100-r} 100a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`;
-  FR["team"] = { name:"Team", team:true, svg:(u)=>{
+  FR["team"] = { name:"Team", team:true, svg:(u,R,compact)=>{
     const TF=`font-family="Michroma,Orbitron,sans-serif"`, G=`url(#${u}gd)`;
     const wing=s=>{ let g=""; for (let k=0;k<5;k++){ const y=72+k*13, len=58-k*8, x0=100+s*92-s*k*2, x1=x0+s*len;
         g+=`<path d="M${f(x0)} ${y}L${f(x1)} ${y-6+k*1.5}L${f(x1-s*6)} ${y+9}L${f(x0)} ${y+10}Z" fill="url(#${u}mt)" stroke="${G}" stroke-width="1"/>`; } return g; };
@@ -558,7 +560,9 @@
     const SPL=n=>` calcMode="spline" keySplines="${Array(n).fill(".45 0 .2 1").join(";")}"`;
     const corner=a=>{ const [x,y]=P(124,a); return `<g transform="translate(${f(x)} ${f(y)}) rotate(${a+90})"><g transform="scale(.01)"><animateTransform attributeName="transform" type="scale" values="1;1;.01;.01;1" keyTimes="0;.3;.38;.92;1" dur="10s"${SPL(4)} repeatCount="indefinite"/>
         ${st4(0,0,13,0)}${st4(-24,11,8.5,.6)}${st4(24,11,8.5,1.2)}</g></g>`; };
-    const corners=[-30,30,150,210].map(corner).join("");
+    /* kompakt: Sterne fest an den Ecken (etwas näher und kleiner, damit alles im Bild bleibt), keine Flügel */
+    const cornerC=a=>{ const [x,y]=P(117,a); return `<g transform="translate(${f(x)} ${f(y)}) rotate(${a+90}) scale(.8)">${st4(0,0,13,0)}${st4(-24,11,8.5,.6)}${st4(24,11,8.5,1.2)}</g>`; };
+    const corners=[-30,30,150,210].map(compact?cornerC:corner).join("");
     const wingA=sd=>{ const px=100+sd*90; return `<g transform="translate(${px} 100)"><g transform="scale(1 1)"><animateTransform attributeName="transform" type="scale" values=".01 1;.01 1;1 1;1 1;.01 1;.01 1" keyTimes="0;.38;.48;.85;.92;1" dur="10s"${SPL(5)} repeatCount="indefinite"/>
         <g transform="translate(${-px} -100)">${wing(sd)}<g clip-path="url(#${u}wc)"><rect x="-40" y="55" width="280" height="80" fill="url(#${u}sh)" opacity=".8"/></g></g></g></g>`; };
     let plate; const y=202;
@@ -581,7 +585,7 @@
        <linearGradient id="${u}sg" gradientUnits="userSpaceOnUse" x1="-60" y1="0" x2="-20" y2="0"><stop offset="0" stop-color="#fff8e0" stop-opacity="0"/><stop offset=".5" stop-color="#fff8e0" stop-opacity=".9"/><stop offset="1" stop-color="#fff8e0" stop-opacity="0"/><animateTransform attributeName="gradientTransform" type="translate" values="0 0;300 0;300 0" keyTimes="0;.45;1" dur="5s" repeatCount="indefinite"/></linearGradient>
        <linearGradient id="${u}ps" gradientUnits="userSpaceOnUse" x1="40" y1="0" x2="62" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff8e0" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/><animateTransform attributeName="gradientTransform" type="translate" values="-30 0;110 0;110 0" keyTimes="0;.4;1" dur="4.2s" begin="1s" repeatCount="indefinite"/></linearGradient>
        <clipPath id="${u}wc">${wing(-1)}${wing(1)}</clipPath></defs>
-     ${wingA(-1)}${wingA(1)}
+     ${compact?"":wingA(-1)+wingA(1)}
      <path d="${rhex(112,21,100,102)} ${holeC(79)}" fill="#07040a" fill-opacity=".55" fill-rule="evenodd"/>
      <path d="${rhex(109,20)} ${holeC(79)}" fill="url(#${u}mt)" fill-rule="evenodd"/>
      <path d="${rhex(102,17)}" fill="none" stroke="#7b3fc4" stroke-width="1"/>
