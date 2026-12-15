@@ -1036,6 +1036,8 @@ const prvSet = (k, v) => { if (S.me?.preview) (S.prevAsk ||= {})[k]=v; else stor
 const reqOwner = x => !!(x?.on_request && S.real?.role==="lead" && S.real.email && String(x.owner_email||"").toLowerCase()===S.real.email.toLowerCase());
 const openReqs = () => (S.xreqs||[]).filter(r=>r.status==="offen" && reqOwner(S.extras.find(x=>String(x.id)===String(r.extra_id))));
 function reqCard(x){
+  /* Manager haben immer Zugang (Zofy 15.12.: um es ihren Creatorn zu erklären) */
+  if (S.me?.role==="manager") return `<button type="button" class="doc" data-view="${esc(x.path)}" data-vt="${esc(x.title)}" data-vmark="1"><span class="paper"></span><span><b>${esc(x.title)} <span class="tag">Für Manager offen</span></b><small class="muted">${fileKind(x.path)} · ansehen · Creator bekommen sie nur auf Anfrage${x.note?" · "+esc(x.note):""}</small></span></button>`;
   const r=myReq(x.id), st=r?.status;
   if (st==="frei") return `<button type="button" class="doc" data-view="${esc(x.path)}" data-vt="${esc(x.title)}" data-vmark="1"><span class="paper"></span><span><b>${esc(x.title)} <span class="tag">Freigeschaltet</span></b><small class="muted">${fileKind(x.path)} · ansehen · nur für dich${x.note?" · "+esc(x.note):""}</small></span></button>`;
   const sub = st==="offen" ? "Angefragt · die Leitung prüft deine Anfrage" : st==="abgelehnt" ? "Nicht freigegeben · tippen, um neu anzufragen" : "Nur auf Anfrage · tippen, um Zugang anzufragen";
@@ -1104,9 +1106,22 @@ function reqPops(){
     }, 3000);
     return;
   }
-  /* Creator + Manager; Leitung sieht es unter Ansicht „Creator: Vorschau“ (nur lokal) */
+  /* Creator (Frage + Freigeschaltet) und Manager (Info); Leitung sieht es unter Ansicht „Creator: Vorschau“ (nur lokal) */
   if (reqPopWait || !S.me || S.noUpd66 || (S.me.role!=="creator" && S.me.role!=="manager") || (!S.me.preview && (S.viewAs || S.real?.email!==S.me.email))) return;
   const me=S.me.email, freeKey="ldb-xfree-"+me, told=prvGet(freeKey)||[];
+  /* Manager: einmal Info-Pop-up, dass es die Anleitung gibt (kein Anfragen nötig) */
+  if (S.me.role==="manager"){
+    const mx=S.extras.find(x=>x.on_request && !storeGet("ldb-xmgr-"+x.id+"-"+me)); if (!mx) return;
+    reqPopWait=setTimeout(()=>{ reqPopWait=null;
+      if (popBusy() || rpNewsWait || autoDrawT) return setTimeout(reqPops, 2500);
+      storeSet("ldb-xmgr-"+mx.id+"-"+me, 1);
+      sheet(`<div class="bcpop"><span class="bcic">${ic("i-learn")}</span><span class="eyebrow">Neu für Manager</span><h2>${esc(mx.title)}</h2>
+        <p>In der Akademie gibt es jetzt diese Anleitung. Schau sie dir gerne an, damit du deinen Creatorn das Setup erklären kannst.</p>
+        <p class="muted">Für dich ist sie immer offen. Creator bekommen sie nur auf Anfrage, und auch für dich gilt: bitte nicht weitergeben.</p>
+        <div class="frnbtns"><button class="btn gold" data-xfree="${esc(mx.id)}">Jetzt ansehen</button><button class="btn ghost" data-xreqx="1">Später</button></div></div>`, true, true);
+    }, 3500);
+    return;
+  }
   const free=myReqs().find(r=>r.status==="frei" && !told.includes(String(r.extra_id)) && S.extras.some(x=>String(x.id)===String(r.extra_id)));
   const ask=free ? null : S.extras.find(x=>{ if (!x.on_request || !x.ask_text || myReq(x.id)) return false;
     const o=prvGet(askKey(x.id)); return !o || (o.a==="spaeter" && !o.again && Date.now()-o.t >= 7*864e5); });
@@ -1583,8 +1598,8 @@ function academyView(){
     <label class="f" for="ak-dev">Nur bei Freischaltung: für wen?<select id="ak-dev"><option value="">Für alle</option><option value="pc">Nur PC-Streamer (Greenscreen)</option><option value="handy">Nur Handy-Streamer (freigestellt, kein Greenscreen)</option></select></label></div>
     <label class="f" for="ak-yt">YouTube-Link (optional, Video auf „Nicht gelistet“ stellen)<input id="ak-yt" type="url" placeholder="https://youtu.be/…"></label>
     <label class="f" for="ak-file">Datei, z. B. Präsentation als PDF (max. 50 MB, optional, wenn ein YouTube-Link da ist). Mehrere Fotos auf einmal = ein Inhalt zum Durchblättern<input id="ak-file" type="file" multiple></label>
-    ${S.noUpd66?"":`<label class="chk"><input type="checkbox" id="ak-req"> Nur auf Anfrage: gesperrt, Creator und Manager fragen Zugang an, nur du gibst frei (keine EP)</label>
-    <label class="f" for="ak-ask">Nur bei „auf Anfrage“: Frage, die allen einmal als Pop-up gestellt wird (optional)<input id="ak-ask" type="text" maxlength="300" placeholder="z. B. Hast du ein GoXLR und möchtest wissen, wie man das Setup mit LIVE Studio aufbaut?"></label>`}
+    ${S.noUpd66?"":`<label class="chk"><input type="checkbox" id="ak-req"> Nur auf Anfrage: für Creator gesperrt, sie fragen Zugang an, nur du gibst frei (keine EP). Manager haben immer Zugang</label>
+    <label class="f" for="ak-ask">Nur bei „auf Anfrage“: Frage, die allen Creatorn einmal als Pop-up gestellt wird (optional; Manager bekommen automatisch ein Info-Pop-up)<input id="ak-ask" type="text" maxlength="300" placeholder="z. B. Hast du ein GoXLR und möchtest wissen, wie man das Setup mit LIVE Studio aufbaut?"></label>`}
     <button class="btn small" id="ak-add">Hinzufügen</button></div>` + reqAdmin();
   const cats=Object.keys(groups).sort((a,b)=>a.localeCompare(b));
   if (!cats.length) h += `<div class="panel"><p class="muted">Hier kommen bald Schulungen und Infos rein.</p></div>`;

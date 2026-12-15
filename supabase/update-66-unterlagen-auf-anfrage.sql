@@ -1,8 +1,8 @@
 -- Update 66 (15.12.2026): Unterlagen "nur auf Anfrage" (Zofy: Setup-Anleitung für GoXLR + LIVE Studio)
--- Creator und Manager sehen die Unterlage gesperrt und können Zugang anfragen. Freigeben kann NUR die Person aus
+-- Creator sehen die Unterlage gesperrt und können Zugang anfragen. Manager haben immer Zugang (Zofy 15.12.). Freigeben kann NUR die Person aus
 -- der Leitung, die die Unterlage hochgeladen hat (owner_email). Die Freigabe bleibt dauerhaft gespeichert.
 -- Die Datei selbst ist im Speicher geschützt: nur Leitung und freigegebene Personen bekommen einen Link.
--- Optional: ask_text = Frage, die allen einmal als Pop-up gestellt wird (Ja / Nein / Vielleicht später).
+-- Optional: ask_text = Frage, die allen Creatorn einmal als Pop-up gestellt wird (Ja / Nein / Vielleicht später).
 -- Braucht setup.sql und update-6. Kann gefahrlos mehrfach ausgeführt werden.
 -- In Supabase: SQL Editor > New query > alles einfügen > Run
 
@@ -27,11 +27,11 @@ language sql stable security definer set search_path = public as $$
     where e.id = x and e.on_request and lower(coalesce(e.owner_email,'')) = public.my_email());
 $$;
 
--- Darf ich diese Datei aus "unterlagen" laden? (alles Normale wie bisher; geschützte nur Leitung + Freigegebene)
+-- Darf ich diese Datei aus "unterlagen" laden? (alles Normale wie bisher; geschützte nur Leitung, Manager + Freigegebene)
 create or replace function public.unterlage_ok(p text) returns boolean
 language sql stable security definer set search_path = public as $$
   select public.my_role() is not null and (
-    public.is_lead()
+    public.my_role() in ('lead','manager')
     or not exists (select 1 from public.extras e where e.on_request and e.path = p)
     or exists (select 1 from public.extras e join public.extra_requests r on r.extra_id = e.id
                where e.on_request and e.path = p and r.email = public.my_email() and r.status = 'frei'));
