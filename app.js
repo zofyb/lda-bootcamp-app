@@ -1138,7 +1138,7 @@ function reqPops(){
     const o=prvGet(askKey(ask.id));
     if (o && o.a==="spaeter") prvSet(askKey(ask.id), Object.assign(o, { again:1 }));
     sheet(`<div class="bcpop reqask"><span class="bcic">${ic("i-mic")}</span><span class="eyebrow">Kurze Frage</span><h2>${esc(ask.ask_text)}</h2>
-      <p>Dafür gibt es die <b>${esc(ask.title)}</b>. Sie ist nur auf Anfrage erhältlich.</p>
+      <p>Dafür gibt es die Anleitung <b>„${esc(ask.title)}“</b>. Sie ist nur auf Anfrage erhältlich.</p>
       <p class="muted">Du kannst sie auch später jederzeit in der Akademie anfragen.</p>
       <div class="frnbtns"><button class="btn gold" data-xask="ja" data-xid="${esc(ask.id)}">Ja</button><button class="btn ghost" data-xask="nein" data-xid="${esc(ask.id)}">Nein</button><button class="btn ghost" data-xask="spaeter" data-xid="${esc(ask.id)}">Vielleicht später</button></div></div>`, true, true);
   }, 3500);
