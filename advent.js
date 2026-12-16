@@ -74,7 +74,8 @@ const openedCount = () => { let n=0; for (let d=1;d<=24;d++) if (isOpen(d)) n++;
 
 /* Für app.js (Rucksack) und lounge.js (Stempel): was man hinter Türchen gefunden hat */
 window.adventFrames = email => { const out=[]; for (const d of [6,24]){ const has=email===mine() && (preview() ? PV.has(d) : (S.xp||[]).some(x=>x.creator_email===email && x.kind==="advent" && x.ref===dayKey(d))); if (has) out.push({ k:D[d].k, from:`Adventskalender · ${d}. Dezember` }); } return out; };
-window.adventStamps = () => { const out=[]; for (const d of [9,16,19,21])  /* Zofy 13.12.: Kerze von 14 auf 21 */ if (isOpen(d)) out.push(D[d].k); return out; };
+window.adventStamps = () => { if (S.real?.role==="lead" && !S.viewAs) return [9,16,19,21].map(d=>D[d].k);  /* Zofy 16.12.: Leitung hat alle Advents-Stempel */
+  const out=[]; for (const d of [9,16,19,21])  /* Zofy 13.12.: Kerze von 14 auf 21 */ if (isOpen(d)) out.push(D[d].k); return out; };
 window.adventActive = active;
 /* Zofy 9.12.: Weihnachts-Look für den Live-Plan, sobald Türchen 18 offen ist (Leitung sieht ihn immer) */
 window.adventXmasLooks = () => [[18,"x","Weihnachten"],[22,"w","Winternacht"]].filter(([d])=>isOpen(d) || S.real?.role==="lead").map(([,k,n])=>[k,n]);

@@ -132,7 +132,13 @@ db.members.forEach(m=>{ if(m.role==="creator" && m.bootcamp===undefined) m.bootc
     {id:"av3", owner_email:"demo@demo", weekday:1, t_from:"11:00", t_to:"13:00", minutes:30, how:"WhatsApp-Anruf"},
     {id:"av4", owner_email:"demo@demo", weekday:3, t_from:"18:00", t_to:"20:00", minutes:30, how:"WhatsApp-Anruf"},
     {id:"av5", owner_email:"max@demo", weekday:2, t_from:"19:00", t_to:"21:00", minutes:30, how:"WhatsApp-Anruf"}];
+  db.avail.push({id:"av6", owner_email:"lena@demo", weekday:0, day:(()=>{ const x=new Date(); x.setDate(x.getDate()+3); return x.toISOString().slice(0,10); })(), t_from:"14:00", t_to:"16:00", minutes:30, how:"Videoanruf"});
+  db.avail.forEach(a=>{ if (a.day) a.weekday=(new Date(a.day+"T12:00").getDay()+6)%7+1; });
   db.avail_off=[];
+  /* update-67: Wunschzeit-Anfragen außerhalb der festen Zeiten */
+  db.booking_requests=[
+    {id:"rq1", owner_email:"lena@demo", creator_email:"c7@demo", starts_at:at(2,15).toISOString(), minutes:30, how:"WhatsApp-Anruf", topic:"Ich kann nur nachmittags, wegen der Arbeit.", status:"offen", created_at:new Date(Date.now()-2*36e5).toISOString()},
+    {id:"rq2", owner_email:"demo@demo", creator_email:"c5@demo", starts_at:at(4,10).toISOString(), minutes:30, how:"Telefon", topic:"Frage zur Auszahlung", status:"offen", created_at:new Date(Date.now()-36e5).toISOString()}];
   db.bookings=[
     {id:"bk1", owner_email:"lena@demo", creator_email:"c2@demo", starts_at:nextDow(1,11,30), minutes:30, how:"WhatsApp-Anruf", topic:"Meine Lives laufen gerade schlecht, ich brauche Ideen."},
     {id:"bk2", owner_email:"demo@demo", creator_email:"c5@demo", starts_at:nextDow(3,18), minutes:30, how:"WhatsApp-Anruf", topic:"Wie komme ich in die Top 5?", created_at:new Date(Date.now()-3*36e5).toISOString()},
@@ -267,6 +273,16 @@ window.supabase = { createClient(){ return {
   rpc:async(n,a)=>{
     if (n==="answer_talk"){ const t=(db.talks||[]).find(x=>x.id===a.tid); if (t&&t.status==="offen") t.status=a.ok?"ok":"nein"; return { data:"ok", error:null }; }
     if (n==="top5") return { data:top5(), error:null };
+    if (n==="request_slot"){ const me=window.LDA_APP?.S?.me, mg=me?.manager_email; if (!mg) return { data:"missing", error:null };
+      const st=new Date(a.st), day=st.toISOString().slice(0,10); if (+st<Date.now()+36e5) return { data:"late", error:null };
+      if (db.avail_off.some(o=>o.owner_email===mg && o.day===day)) return { data:"off", error:null };
+      if (db.booking_requests.some(r=>r.creator_email===me.email && r.status==="offen")) return { data:"open", error:null };
+      db.booking_requests.unshift({ id:"rq"+Math.random().toString(36).slice(2), owner_email:mg, creator_email:me.email, starts_at:st.toISOString(), minutes:a.mins||30, how:a.h, topic:a.t||null, status:"offen", created_at:new Date().toISOString() }); return { data:"ok", error:null }; }
+    if (n==="cancel_request"){ db.booking_requests=db.booking_requests.filter(r=>r.id!==a.rid); return { data:"ok", error:null }; }
+    if (n==="decide_request"){ const r=db.booking_requests.find(x=>x.id===a.rid); if (!r) return { data:"missing", error:null };
+      r.status=a.ok?"ok":"nein"; r.decided_at=new Date().toISOString();
+      if (a.ok) db.bookings.push({ id:"bk"+Math.random().toString(36).slice(2), owner_email:r.owner_email, creator_email:r.creator_email, starts_at:r.starts_at, minutes:r.minutes, how:r.how, topic:r.topic, created_at:new Date().toISOString() });
+      return { data:"ok", error:null }; }
     if (n==="finish_silvester") return { data:new Date().toISOString(), error:null };
     if (n==="set_ziel2027") return { data:null, error:null };
     if (n==="set_stream_device"){ const me=window.LDA_APP?.S?.me?.email, m=db.members.find(x=>x.email===me); if (m && !m.stream_device) m.stream_device=a.d; return { data:null, error:null }; }

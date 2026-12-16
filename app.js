@@ -422,6 +422,9 @@ async function refreshNow(){
   const tm=await sb.from("team").select("*").order("sort"); S.noUpd22=!!tm.error; S.team=tm.data||[]; S.noUpd23=S.noUpd22 || !!(await sb.from("team").select("email").limit(1)).error;
   if (!S.noUpd22 && S.real?.role==="lead"){ const bl=await sb.from("blocked").select("*").order("created_at"); S.blocked=bl.data||[]; } else S.blocked=[];
   S.noUpd14=!!(av.error||ao.error||bk.error); S.av=av.data||[]; S.avOff=ao.data||[]; S.bk=bk.data||[];
+  /* update-67: einmalige Zeiten (avail.day) + Wunschzeit-Anfragen außerhalb der festen Zeiten */
+  if (!S.noUpd14){ const br=await sb.from("booking_requests").select("*").gte("created_at", new Date(Date.now()-30*DAY).toISOString()).order("created_at",{ ascending:false });
+    S.noUpd67=!!br.error; S.breq=br.data||[]; } else { S.noUpd67=true; S.breq=[]; }
   if (!S.noUpd14 && S.real?.role==="creator"){ const bz=await sb.rpc("busy_times"); S.busy=new Set(Array.isArray(bz.data)?bz.data.map(x=>+new Date(x)):[]); }
   const cl=await sb.from("calendar").select("*").order("starts"); S.noUpd7=!!cl.error; S.cal=cl.data||[];
   /* update-62 (mehrere Fotos bei Kampagnen + Akademie-Inhalten): nur die Leitung prüft einmal, ob die Spalten da sind */
@@ -665,6 +668,7 @@ function render(keepScroll){
   hydrate().catch(console.error);
   window.tourAuto?.(); pwAsk();
   autoDraw(); frameNews(); bootNews(); rpNews(); lookNews(); window.updNews?.(); frameVids(); window.adventIntro?.(); fitNames(); reqPops();
+  if (me.role!=="creator" && !S.noUpd67) setTimeout(reqPopup, 700);
 }
 /* Stufen-Titel (Newcomer, Rising Star …) neben dem Profilbild: Schrift so groß wie möglich, aber immer ganz lesbar (Zofy 2.12.) */
 function fitNames(){
@@ -1843,6 +1847,7 @@ function startView(){
   ${remindRows(myReminders())}
   ${cheerInCards(e)}
   ${window.btCreatorStart?.()||""}
+  ${termStartCard()}
   ${myWeekCard(e)}
   ${window.krStart?.()||""}
   ${xpTodayBlock(e)}
@@ -2121,13 +2126,18 @@ const bkAt = b => new Date(b.starts_at);
 const upBk = () => (S.bk||[]).filter(b=>+bkAt(b)+b.minutes*6e4 > Date.now()).sort((a,b)=>bkAt(a)-bkAt(b));
 const myBooking = () => S.me?.role==="creator" ? upBk().find(b=>b.creator_email===S.me.email) : null;
 const soonBooked = () => S.noUpd14 ? 0 : upBk().filter(b=>b.owner_email===S.me.email && +bkAt(b) < Date.now()+7*DAY).length;
+const myBkReq = () => S.me?.role==="creator" ? (S.breq||[]).find(r=>r.creator_email===S.me.email && r.status==="offen" && +new Date(r.starts_at)>Date.now()) : null;
+const myReqNo = () => S.me?.role==="creator" ? (S.breq||[]).filter(r=>r.creator_email===S.me.email && r.status==="nein" && r.decided_at && +new Date(r.decided_at)>Date.now()-7*DAY) : [];
+const reqOpenFor = owner => (S.breq||[]).filter(r=>r.owner_email===owner && r.status==="offen" && +new Date(r.starts_at)>Date.now()).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
+const liveRules = owner => (S.av||[]).filter(a=>a.owner_email===owner && (!a.day || a.day>=isoDay(new Date())));
+const ruleDay = a => a.day ? `${fmtDayS(new Date(a.day+"T12:00"))} (einmalig)` : WDL[a.weekday-1];
 const termOwner = () => S.me.role==="creator" ? S.me.manager_email : S.me.email;
 /* Zahlen auf Kacheln zeigen nur Neues, das man noch nicht angesehen hat (4.12.). Laufendes/Anstehendes steht klein darunter. */
 const pl = (n,a,b) => n===1 ? a : b;
 const myKey = k => k+"-"+S.me.email;
 function seenTs(k){ let v=storeGet(k); if (v==null){ v=Date.now(); storeSet(k,v); } return v; }
 function bkNew(){ if (S.noUpd14 || S.viewAs || !S.me) return 0; const seen=seenTs(myKey("ldb-bkseen"));
-  return upBk().filter(b=>b.owner_email===S.me.email && b.created_at && +new Date(b.created_at)>seen).length; }
+  return upBk().filter(b=>b.owner_email===S.me.email && b.created_at && +new Date(b.created_at)>seen).length + (S.noUpd67?0:reqOpenFor(S.me.email).length); }
 function bkMarkSeen(){ if (!S.viewAs && S.me) storeSet(myKey("ldb-bkseen"), Date.now()); }
 function calNew(list){ if (S.noUpd7 || S.viewAs || !S.me) return []; const k=myKey("ldb-calseen"); let seen=storeGet(k);
   if (!Array.isArray(seen)){ seen=(S.cal||[]).filter(c=>!isDraft(c)).map(c=>String(c.id)); storeSet(k,seen); }
@@ -2145,7 +2155,7 @@ function busySet(owner){
 const bookable = x => !x.busy && +x.at > Date.now()+36e5 && +x.at < Date.now()+56*DAY;
 function daySlots(owner, d){
   const key=isoDay(d), off=(S.avOff||[]).some(o=>o.owner_email===owner && o.day===key), busy=busySet(owner), seen=new Set(), list=[];
-  if (!off) (S.av||[]).filter(a=>a.owner_email===owner && +a.weekday===isoDow(d)).forEach(a=>{
+  if (!off) (S.av||[]).filter(a=>a.owner_email===owner && (a.day ? a.day===key : +a.weekday===isoDow(d))).forEach(a=>{
     for (let m=toMin(a.t_from); m+a.minutes<=toMin(a.t_to); m+=a.minutes){
       const at=new Date(d.getFullYear(),d.getMonth(),d.getDate(),Math.floor(m/60),m%60);
       if (!seen.has(+at)){ seen.add(+at); list.push({ at, minutes:a.minutes, how:a.how }); } } });
@@ -2169,6 +2179,25 @@ function termCal(owner, staff){
   }
   return h+`</div><div class="tleg">${staff?`<span><i class="tl has"></i>Deine Zeiten</span><span><i class="tn">1</i>Gebucht</span><span><i class="tl off"></i>Gesperrt</span>`:`<span><i class="tl has"></i>Freie Termine</span>`}</div></div>`;
 }
+/* Creator-Start: große 1:1-Karte (Zofy 16.12., Entwurf A). Gebucht oder angefragt: nur eine schmale Zeile. Leitungs-Vorschau zeigt ein Beispiel. */
+function termStartCard(){
+  if (S.noUpd14) return "";
+  const me=S.me, prev=!!me.preview, mg=prev?null:member(me.manager_email);
+  if (!prev && !mg) return "";
+  const n=prev?"deinem Manager":esc(firstName(mg)), b=prev?null:myBooking(), rq=prev?null:myBkReq();
+  const line=(t,s)=>`<button class="remind tteaser" data-tab="termine"><span class="kic">${ic("i-clock")}</span><div><b>${t}</b><small>${s}</small></div><span class="rgo">${ic("i-chev")}</span></button>`;
+  if (b){ const d=bkAt(b), k=isoDay(d); if ([isoDay(new Date()), isoDay(new Date(Date.now()+DAY))].includes(k)) return "";
+    return line(`Dein 1:1 mit ${n}`, `${fmtDayS(d)}, ${fmtTime(d)} Uhr · ${esc(b.how)}`); }
+  if (rq){ const d=new Date(rq.starts_at); return line(`Deine Anfrage bei ${n}`, `${fmtDayS(d)}, ${fmtTime(d)} Uhr · wartet auf Bestätigung`); }
+  let next=null;
+  if (!prev){ const d0=new Date(); d0.setHours(0,0,0,0);
+    for (let i=0;i<56 && !next;i++){ const d=new Date(d0); d.setDate(d0.getDate()+i); next=daySlots(mg.email,d).list.find(bookable)||null; } }
+  const sub = prev ? "Hier steht die nächste freie Zeit des Managers" : next ? `Nächste freie Zeit: ${fmtDayS(next.at)}, ${fmtTime(next.at)} Uhr` : S.noUpd67 ? "Gerade keine freien Zeiten" : "Gerade keine festen Zeiten, frag einfach an";
+  return `<div class="tcard"><span class="tcava">${prev?`<span class="tcph">${ic("i-user")}</span>`:lvRing(mg.email,58,{badge:false})}</span>
+    <div><span class="tcey">Dein Manager</span><h3>1:1-Gespräch mit ${prev?"deinem Manager":n}</h3><p>Fragen, Probleme oder neue Ideen? Buch dir jederzeit ein Gespräch.</p></div>
+    <div class="tcbt"><small>${sub}</small><button class="btn small gold" data-tab="termine">${ic("i-clock")} Termin buchen</button></div>
+    ${S.noUpd67?"":`<small class="tcq">Keine Zeit passt? <button type="button" ${prev?'data-tab="termine"':'id="rq-open"'}>Wunschzeit anfragen</button></small>`}</div>`;
+}
 function termTeaser(){
   if (S.noUpd14 || S.me.preview) return "";
   const me=S.me;
@@ -2185,23 +2214,95 @@ function termView(){
   return S.me.role==="creator" ? termCreator() : termStaff();
 }
 function termCreator(){
-  const me=S.me, mg=member(me.manager_email), mine=myBooking();
+  const me=S.me, mg=member(me.manager_email), mine=myBooking(), rq=myBkReq();
   let h=`<div class="stack"><span class="eyebrow">1:1-Termin</span><h1>Termin mit <em>${esc(mg?firstName(mg):"deinem Manager")}</em></h1>
     <p class="muted">Tipp auf einen markierten Tag und such dir eine freie Zeit aus.</p></div>`;
-  if (!mg) return h+`<div class="panel"><p class="muted" style="margin:0">Dir ist gerade noch kein Manager zugeordnet. Sobald das passiert ist, kannst du hier einen Termin buchen.</p></div>`;
+  if (!mg) return h+`<div class="panel"><p class="muted" style="margin:0">Dir ist gerade noch kein Manager zugeordnet. Möchtest du trotzdem sprechen? Schreib uns einfach bei WhatsApp.</p></div>`;
   if (mine){ const d=bkAt(mine);
     h+=`<div class="panel stack tmine"><span class="eyebrow">Dein Termin</span><b class="tbig">${fmtDay(d)}, ${fmtTime(d)} Uhr</b>
       <small class="muted">${mine.minutes} Min. · ${esc(mine.how)} mit ${esc(firstName(mg))}</small>${mine.topic?`<p class="soft" style="margin:0">„${esc(mine.topic)}“</p>`:""}
       <div class="actions"><button class="btn small ghost" data-bkcancel="${esc(mine.id)}">${S.confirmDelete==="bk"+mine.id?"Wirklich absagen?":"Termin absagen"}</button></div>
       <small class="muted">Ist der Termin vorbei oder abgesagt, kannst du den nächsten buchen.</small></div>`; }
-  if (!(S.av||[]).some(a=>a.owner_email===mg.email)) return h+`<div class="panel"><p class="muted" style="margin:0">${esc(firstName(mg))} hat noch keine Zeiten für Termine eingestellt. Schau bald wieder rein.</p></div>`;
+  h+=reqStatusCreator(mg);
+  if (!liveRules(mg.email).length) return h+`<div class="panel stack"><p class="muted" style="margin:0">${esc(firstName(mg))} hat gerade keine festen Zeiten eingetragen.${S.noUpd67?" Schau bald wieder rein.":" Du kannst trotzdem eine Wunschzeit anfragen."}</p>${reqButton(mine,rq)}</div>`;
   h+=termCal(mg.email,false);
   if (S.tDay){ const d=new Date(S.tDay+"T00:00"), ds=daySlots(mg.email,d), vis=ds.list.filter(x=>+x.at>Date.now());
     h+=`<div class="panel stack tdayv"><b class="tbig">${fmtDay(d)}</b>
-      ${!vis.length?`<p class="muted" style="margin:0">An diesem Tag gibt es keine freien Zeiten.</p>`
+      ${ds.off?`<p class="muted" style="margin:0">An diesem Tag ist ${esc(firstName(mg))} nicht verfügbar.</p>`:!vis.length?`<p class="muted" style="margin:0">An diesem Tag gibt es keine freien Zeiten.</p>`
       :`<div class="tslots">${vis.map(x=>bookable(x)&&!mine?`<button class="tslot" data-tbook="${+x.at}">${fmtTime(x.at)}<small>${x.minutes} Min.</small></button>`:`<span class="tslot gone">${fmtTime(x.at)}<small>${x.busy?"vergeben":mine?"–":"zu kurzfristig"}</small></span>`).join("")}</div>
        <small class="muted">${esc(vis[0].how)} mit ${esc(firstName(mg))}${mine?" · Du hast schon einen Termin.":""}</small>`}</div>`; }
+  if (!S.noUpd67) h+=`<div class="panel stack treqbox"><b>Keine Zeit passt?</b><small class="muted">Frag ${esc(firstName(mg))} eine Wunschzeit außerhalb der festen Zeiten an. ${esc(firstName(mg))} muss sie erst bestätigen.</small>${reqButton(mine,rq)}</div>`;
   return h;
+}
+/* Wunschzeit-Anfrage (update-67): Creator fragt außerhalb der festen Zeiten an, Manager bestätigt oder lehnt ab. Nicht an gesperrten Tagen. */
+function reqButton(mine, rq){
+  if (S.noUpd67) return "";
+  if (mine) return `<small class="muted">Du hast schon einen Termin. Danach kannst du wieder anfragen.</small>`;
+  if (rq) return `<small class="muted">Du hast schon eine offene Anfrage (siehe oben).</small>`;
+  return `<button class="btn small ghost" id="rq-open">${ic("i-clock")} Wunschzeit anfragen</button>`;
+}
+function reqStatusCreator(mg){
+  if (S.noUpd67) return "";
+  const rq=myBkReq(), no=myReqNo();
+  let h="";
+  if (rq){ const d=new Date(rq.starts_at);
+    h+=`<div class="panel stack treq"><span class="eyebrow">Deine Anfrage</span><b class="tbig">${fmtDay(d)}, ${fmtTime(d)} Uhr</b>
+      <small class="muted">${rq.minutes} Min. · ${esc(rq.how)} · wartet auf Bestätigung von ${esc(firstName(mg))}</small>${rq.topic?`<p class="soft" style="margin:0">„${esc(rq.topic)}“</p>`:""}
+      <div class="actions"><button class="btn small ghost" data-rqcancel="${esc(rq.id)}">${S.confirmDelete==="rq"+rq.id?"Wirklich zurückziehen?":"Anfrage zurückziehen"}</button></div></div>`; }
+  no.forEach(r=>{ const d=new Date(r.starts_at); h+=`<div class="panel"><small class="muted">${esc(firstName(mg))} kann ${fmtDayS(d)}, ${fmtTime(d)} Uhr leider nicht. Such dir gern eine andere Zeit aus.</small></div>`; });
+  return h;
+}
+function openReq(){
+  const mg=member(S.me.manager_email); if (!mg) return;
+  const n=esc(firstName(mg)), minD=isoDay(new Date()), maxD=isoDay(new Date(Date.now()+56*DAY));
+  const offs=(S.avOff||[]).filter(o=>o.owner_email===mg.email && o.day>=minD).map(o=>o.day).sort();
+  sheet(`<div class="sh"><span class="eyebrow">Wunschzeit anfragen</span><h2>Termin bei ${n} anfragen</h2></div>
+    <p class="muted" style="margin:0">Diese Zeit liegt außerhalb der festen Zeiten von ${n}. ${n} muss die Anfrage erst bestätigen. Erst dann steht der Termin.</p>
+    ${offs.length?`<small class="muted">Nicht verfügbar: ${offs.slice(0,12).map(d=>fmtDayS(new Date(d+"T12:00"))).join(", ")}${offs.length>12?" …":""}</small>`:""}
+    <div class="grid2"><label class="f" for="rq-day">Tag<input id="rq-day" type="date" min="${minD}" max="${maxD}" value="${isoDay(new Date(Date.now()+DAY))}"></label>
+    <label class="f" for="rq-time">Uhrzeit<input id="rq-time" type="time" step="900" value="18:00"></label>
+    <label class="f" for="rq-min">Länge<select id="rq-min">${[15,30,45,60].map(m=>`<option value="${m}" ${m===30?"selected":""}>${m} Min.</option>`).join("")}</select></label>
+    <label class="f" for="rq-how">Wie<select id="rq-how">${HOW.map(x=>`<option>${x}</option>`).join("")}</select></label></div>
+    <label class="f" for="rq-topic">Worüber möchtest du sprechen?<textarea id="rq-topic" maxlength="500" placeholder="Zum Beispiel: Ich brauche Hilfe bei meinem Live-Plan"></textarea></label>
+    <button class="btn" id="rq-send">${ic("i-check")} Anfrage schicken</button>`);
+}
+const REQ_MSG = { ok:"Anfrage geschickt. Du siehst hier, sobald sie bestätigt ist.", off:"An diesem Tag ist dein Manager nicht verfügbar. Bitte wähl einen anderen Tag.", late:"Zu kurzfristig: bitte mindestens 1 Stunde vorher anfragen.", far:"Bitte höchstens 8 Wochen im Voraus anfragen.", has:"Du hast schon einen offenen Termin.", open:"Du hast schon eine offene Anfrage.", missing:"Dir ist noch kein Manager zugeordnet.", role:"Anfragen geht nur als Creator." };
+async function sendReq(){
+  if (S.viewAs || S.me.preview) return toast("In der Vorschau wird nichts angefragt.");
+  const day=$("#rq-day").value, tm=$("#rq-time").value; if (!day || !tm) return toast("Bitte Tag und Uhrzeit eintragen.");
+  if ((S.avOff||[]).some(o=>o.owner_email===S.me.manager_email && o.day===day)) return toast(REQ_MSG.off);
+  const st=new Date(day+"T"+tm); if (isNaN(+st)) return toast("Bitte Tag und Uhrzeit prüfen.");
+  const btn=$("#rq-send"); btn.disabled=true;
+  const r=await sb.rpc("request_slot",{ st:st.toISOString(), mins:+$("#rq-min").value, h:$("#rq-how").value, t:$("#rq-topic").value.trim() }); if (r.error){ btn.disabled=false; return fail(r.error); }
+  if (r.data!=="ok"){ btn.disabled=false; return toast(REQ_MSG[r.data]||"Das hat nicht geklappt."); }
+  closeSheet(); toast(REQ_MSG.ok); await refresh(); render(true);
+}
+async function cancelReq(id){
+  if (S.viewAs || S.me.preview) return toast("In der Vorschau wird nichts geändert.");
+  if (S.confirmDelete!=="rq"+id){ S.confirmDelete="rq"+id; return render(true); }
+  S.confirmDelete=null; const r=await sb.rpc("cancel_request",{ rid:id }); if (r.error) return fail(r.error);
+  toast(r.data==="ok"?"Anfrage zurückgezogen.":"Die Anfrage wurde schon beantwortet."); await refresh(); render(true);
+}
+async function decideReq(id, ok){
+  if (S.viewAs) return toast("In der Vorschau wird nichts gespeichert.");
+  const r=await sb.rpc("decide_request",{ rid:id, ok }); if (r.error) return fail(r.error);
+  closeSheet();
+  toast(r.data==="ok"?(ok?"Bestätigt. Der Termin steht jetzt im Kalender.":"Abgelehnt. Der Creator sieht das in der App."):r.data==="taken"?"Zu dieser Zeit hast du schon einen Termin.":r.data==="late"?"Die Zeit ist schon vorbei.":"Die Anfrage gibt es nicht mehr.");
+  await refresh(); render(true);
+}
+/* Manager/Leitung: Pop-up bei neuen Anfragen (einmal pro Anfrage) */
+function reqPopup(){
+  if (S.noUpd67 || S.viewAs || !S.me || S.me.role==="creator" || document.querySelector("#sheet.show")) return;
+  const k=myKey("ldb-rqseen"), seen=storeGet(k)||[], fresh=reqOpenFor(S.me.email).filter(r=>!seen.includes(r.id));
+  if (!fresh.length) return;
+  storeSet(k, [...seen, ...fresh.map(r=>r.id)].slice(-200));
+  const r=fresh[0], c=member(r.creator_email), d=new Date(r.starts_at);
+  sheet(`<div class="sh"><span class="eyebrow">Neue Terminanfrage</span><h2>${esc(c?label(c):"Ein Creator")} fragt ein 1:1 an</h2></div>
+    <p style="margin:0"><b>${fmtDay(d)}, ${fmtTime(d)} Uhr</b> · ${r.minutes} Min. · ${esc(r.how)}</p>
+    <p class="muted" style="margin:0">Die Zeit liegt außerhalb deiner festen Zeiten. Bestätigst du, steht der Termin fest im Kalender.</p>
+    ${r.topic?`<p class="soft" style="margin:0">„${esc(r.topic)}“</p>`:""}
+    ${fresh.length>1?`<small class="muted">Dazu ${fresh.length-1} weitere ${pl(fresh.length-1,"Anfrage","Anfragen")} unter 1:1-Termine.</small>`:""}
+    <div class="actions"><button class="btn small gold" data-rqok="${esc(r.id)}">${ic("i-check")} Bestätigen</button><button class="btn small ghost" data-rqno="${esc(r.id)}">Ablehnen</button><button class="btn small ghost" data-rqlater="1">Später</button></div>`);
 }
 function openBook(ms){
   const mg=member(S.me.manager_email), d=new Date(+ms), x=daySlots(mg?.email, new Date(d.getFullYear(),d.getMonth(),d.getDate())).list.find(s=>+s.at===+ms); if (!x) return;
@@ -2225,15 +2326,18 @@ async function cancelMine(id){
   toast(r.data==="ok"?"Termin abgesagt.":"Der Termin konnte nicht mehr abgesagt werden."); await refresh(); render(true);
 }
 function termStaff(){
-  const me=S.me, lead=S.real.role==="lead" && !S.viewAs, rules=(S.av||[]).filter(a=>a.owner_email===me.email).sort((a,b)=>a.weekday-b.weekday||toMin(a.t_from)-toMin(b.t_from));
+  const me=S.me, lead=S.real.role==="lead" && !S.viewAs, rules=liveRules(me.email).sort((a,b)=>(a.day?1:0)-(b.day?1:0)||(a.day||"").localeCompare(b.day||"")||a.weekday-b.weekday||toMin(a.t_from)-toMin(b.t_from));
   const opt=(v,l,sel)=>`<option value="${v}" ${sel?"selected":""}>${l}</option>`;
   const ed=S.avEdit?rules.find(a=>String(a.id)===String(S.avEdit)):null; if (!ed) S.avEdit=null;
-  const rulesPanel=`<div class="panel stack"><h2>Meine festen Zeiten</h2>
-    <p class="muted" style="margin:0">Zum Beispiel montags 11 bis 13 Uhr. Daraus macht die App Termine im Kalender, die deine Creator buchen können.</p>
-    ${rules.length?`<div class="trules">${rules.map(a=>`<div class="trule"><b>${WDL[a.weekday-1]}</b><span>${hm(a.t_from)}–${hm(a.t_to)} Uhr · ${a.minutes} Min. · ${esc(a.how)}</span><span class="tbtns"><button class="tx" data-avedit="${esc(a.id)}" aria-label="Zeit bearbeiten">✎</button><button class="tx" data-avdel="${esc(a.id)}" aria-label="Zeit löschen">×</button></span></div>`).join("")}</div>`:""}
-    ${ed?`<p class="tedit">Du bearbeitest: <b>${WDL[ed.weekday-1]} ${hm(ed.t_from)}–${hm(ed.t_to)} Uhr</b>. Bereits gebuchte Termine bleiben bestehen.</p>`:""}
+  const once=!S.noUpd67 && (S.avRep ? S.avRep==="einmal" : !!ed?.day);
+  const rulesPanel=`<div class="panel stack"><h2>Meine freien Zeiten</h2>
+    <p class="muted" style="margin:0">Zum Beispiel jeden Montag 11 bis 13 Uhr, oder nur einmal an einem bestimmten Tag. Daraus macht die App Termine im Kalender, die deine Creator buchen können.</p>
+    ${rules.length?`<div class="trules">${rules.map(a=>`<div class="trule"><b>${ruleDay(a)}</b><span>${hm(a.t_from)}–${hm(a.t_to)} Uhr · ${a.minutes} Min. · ${esc(a.how)}</span><span class="tbtns"><button class="tx" data-avedit="${esc(a.id)}" aria-label="Zeit bearbeiten">✎</button><button class="tx" data-avdel="${esc(a.id)}" aria-label="Zeit löschen">×</button></span></div>`).join("")}</div>`:""}
+    ${ed?`<p class="tedit">Du bearbeitest: <b>${ruleDay(ed)} ${hm(ed.t_from)}–${hm(ed.t_to)} Uhr</b>. Bereits gebuchte Termine bleiben bestehen.</p>`:""}
     <div class="tform" id="av-form">
-      <label class="f" for="av-wd">Wochentag<select id="av-wd">${WDL.map((w,i)=>opt(i+1,w,ed?+ed.weekday===i+1:i===0)).join("")}</select></label>
+      ${S.noUpd67?"":`<label class="f" for="av-rep">Wie oft<select id="av-rep">${opt("woche","Jede Woche",!once)}${opt("einmal","Nur einmal",once)}</select></label>`}
+      ${once?`<label class="f" for="av-day">Datum<input id="av-day" type="date" min="${isoDay(new Date())}" value="${esc(ed?.day||isoDay(new Date(Date.now()+DAY)))}"></label>`
+        :`<label class="f" for="av-wd">Wochentag<select id="av-wd">${WDL.map((w,i)=>opt(i+1,w,ed?+ed.weekday===i+1:i===0)).join("")}</select></label>`}
       <label class="f" for="av-from">Von<input id="av-from" type="time" value="${ed?hm(ed.t_from):"11:00"}" step="900"></label>
       <label class="f" for="av-to">Bis<input id="av-to" type="time" value="${ed?hm(ed.t_to):"13:00"}" step="900"></label>
       <label class="f" for="av-min">Termin-Länge<select id="av-min">${[15,20,30,45,60].map(m=>opt(m,m+" Min.",ed?+ed.minutes===m:m===30)).join("")}</select></label>
@@ -2243,12 +2347,17 @@ function termStaff(){
       :`<button class="btn small" id="av-add">${ic("i-clock")} Zeit hinzufügen</button>`}</div>`;
   let h=`<div class="stack"><span class="eyebrow">1:1-Termine</span><h1>Meine <em>Termine</em></h1>
     <p class="muted">Tipp auf einen Tag, um deine Termine zu sehen. Einzelne Tage kannst du sperren, zum Beispiel im Urlaub.</p></div>`;
+  const reqs=reqOpenFor(me.email);
+  if (reqs.length) h+=`<div class="panel stack treqs"><span class="eyebrow">Anfragen außerhalb deiner Zeiten</span>
+    <small class="muted">Diese Creator möchten zu einer Wunschzeit sprechen. Bestätigst du, steht der Termin fest.</small>
+    ${reqs.map(r=>{ const c=member(r.creator_email), d=new Date(r.starts_at); return `<div class="titem bk"><b>${fmtDayS(d)}<br>${fmtTime(d)}</b><div><span>${esc(c?label(c):"Creator")}</span>${r.topic?`<small>„${esc(r.topic)}“</small>`:""}<small>${r.minutes} Min. · ${esc(r.how)}</small>
+      <div class="actions" style="margin-top:6px"><button class="btn small gold" data-rqok="${esc(r.id)}">Bestätigen</button><button class="btn small ghost" data-rqno="${esc(r.id)}">Ablehnen</button></div></div></div>`; }).join("")}</div>`;
   if (!rules.length) h+=rulesPanel;
   h+=termCal(me.email,true);
-  if (S.tDay){ const d=new Date(S.tDay+"T00:00"), ds=daySlots(me.email,d), wdRules=rules.some(a=>+a.weekday===isoDow(d));
-    h+=`<div class="panel stack tdayv"><div class="tdhead"><b class="tbig">${fmtDay(d)}</b>${wdRules?`<button class="btn small ghost" data-avoff="${S.tDay}">${ds.off?"Tag wieder freigeben":"Tag sperren"}</button>`:""}</div>
-      ${ds.off?`<p class="muted" style="margin:0">Dieser Tag ist gesperrt. Creator können hier nichts buchen.</p>`:""}
-      ${!ds.list.length&&!ds.off?`<p class="muted" style="margin:0">An diesem Tag hast du keine festen Zeiten.</p>`:""}
+  if (S.tDay){ const d=new Date(S.tDay+"T00:00"), ds=daySlots(me.email,d), past=S.tDay<isoDay(new Date());
+    h+=`<div class="panel stack tdayv"><div class="tdhead"><b class="tbig">${fmtDay(d)}</b>${past?"":`<button class="btn small ghost" data-avoff="${S.tDay}">${ds.off?"Tag wieder freigeben":"Tag sperren"}</button>`}</div>
+      ${ds.off?`<p class="muted" style="margin:0">Dieser Tag ist gesperrt. Creator können hier nichts buchen und nichts anfragen.</p>`:""}
+      ${!ds.list.length&&!ds.off?`<p class="muted" style="margin:0">An diesem Tag hast du keine freien Zeiten.</p>`:""}
       ${ds.list.length?`<div class="tlist">${ds.list.map(x=>{ const b=x.booking, c=b&&member(b.creator_email);
         return `<div class="titem ${b?"bk":""}"><b>${fmtTime(x.at)}</b><div>${b?`<span>${esc(c?label(c):"Creator")}${c&&c.handle&&c.name?" · "+esc(c.name):""}</span>${b.topic?`<small>„${esc(b.topic)}“</small>`:""}<small>${b.minutes} Min. · ${esc(b.how)}</small>`:`<small>frei · ${x.minutes} Min.</small>`}</div>
           ${b?`<button class="chip" data-bkfree="${esc(b.id)}">${S.confirmDelete==="bf"+b.id?"Wirklich absagen?":"Absagen"}</button>`:""}</div>`; }).join("")}</div>`:""}</div>`; }
@@ -2256,11 +2365,17 @@ function termStaff(){
   h+=`<div class="sec"><span>Nächste Termine</span><small>${next.length}</small></div>
     ${next.length?`<div class="list">${next.slice(0,8).map(b=>{ const c=member(b.creator_email); return `<button class="row tnext" data-tday="${isoDay(bkAt(b))}"><b>${fmtDayS(bkAt(b))}, ${fmtTime(bkAt(b))} Uhr</b><small class="muted">${esc(c?label(c):"Creator")}${b.topic?" · „"+esc(b.topic)+"“":""}</small></button>`; }).join("")}</div>`:`<p class="muted">Noch keine Buchungen.</p>`}`;
   if (rules.length) h+=rulesPanel;
+  { const t0=isoDay(new Date()), offs=(S.avOff||[]).filter(o=>o.owner_email===me.email && o.day>=t0).map(o=>o.day).sort();
+    h+=`<div class="panel stack"><h2>Zeitraum sperren</h2>
+      <p class="muted" style="margin:0">Zum Beispiel Urlaub oder Feiertage. In dieser Zeit können Creator nichts buchen und keine Wunschzeit anfragen. Schon gebuchte Termine bleiben bestehen.</p>
+      ${offs.length?`<small class="muted">Gesperrt: ${offRanges(offs)}</small>`:""}
+      <div class="grid2"><label class="f" for="off-from">Von<input id="off-from" type="date" min="${t0}"></label><label class="f" for="off-to">Bis<input id="off-to" type="date" min="${t0}"></label></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" id="off-range">Sperren</button>${offs.length?`<button class="btn small ghost" id="off-range-free">Zeitraum wieder freigeben</button>`:""}</div></div>`; }
   if (lead){
     const others=upBk().filter(b=>b.owner_email!==me.email), owners=[...new Set([...others.map(b=>b.owner_email), ...(S.av||[]).filter(a=>a.owner_email!==me.email).map(a=>a.owner_email)])];
     h+=`<div class="sec"><span>Ganzes Team</span><small>nur Leitung</small></div>
       ${owners.length?`<div class="list">${owners.map(o=>{ const xs=others.filter(b=>b.owner_email===o), rs=(S.av||[]).filter(a=>a.owner_email===o);
-        return `<div class="row"><div class="head"><b>${esc(member(o)?.name||o)}</b><small class="muted">${xs.length} gebucht · ${rs.map(a=>`${WDL[a.weekday-1].slice(0,2)} ${hm(a.t_from)}–${hm(a.t_to)}`).join(", ")||"keine festen Zeiten"}</small></div>
+        return `<div class="row"><div class="head"><b>${esc(member(o)?.name||o)}</b><small class="muted">${xs.length} gebucht · ${rs.filter(a=>!a.day||a.day>=isoDay(new Date())).map(a=>`${a.day?fmtDayS(new Date(a.day+"T12:00")):WDL[a.weekday-1].slice(0,2)} ${hm(a.t_from)}–${hm(a.t_to)}`).join(", ")||"keine festen Zeiten"}${reqOpenFor(o).length?` · ${reqOpenFor(o).length} offene ${pl(reqOpenFor(o).length,"Anfrage","Anfragen")}`:""}</small></div>
           ${xs.map(b=>{ const c=member(b.creator_email); return `<div class="tsub"><b>${fmtDayS(bkAt(b))}, ${fmtTime(bkAt(b))} Uhr</b> <small class="muted">${esc(c?label(c):"Creator")}${b.topic?" · „"+esc(b.topic)+"“":""}</small></div>`; }).join("")}</div>`; }).join("")}</div>`
       :`<p class="muted">Die anderen haben noch keine Zeiten eingestellt.</p>`}`;
   }
@@ -2268,13 +2383,15 @@ function termStaff(){
 }
 async function addRule(){
   if (S.viewAs) return toast("In der Vorschau wird nichts gespeichert.");
-  const weekday=+$("#av-wd").value, t_from=$("#av-from").value, t_to=$("#av-to").value, minutes=+$("#av-min").value, how=$("#av-how").value;
+  const day=$("#av-day")?.value||null; if ($("#av-day") && !day) return toast("Bitte ein Datum auswählen.");
+  if (day && day<isoDay(new Date())) return toast("Das Datum liegt in der Vergangenheit.");
+  const weekday=day?isoDow(new Date(day+"T12:00")):+$("#av-wd").value, t_from=$("#av-from").value, t_to=$("#av-to").value, minutes=+$("#av-min").value, how=$("#av-how").value;
   if (!t_from || !t_to) return toast("Bitte Von und Bis eintragen.");
   if (toMin(t_to)-toMin(t_from) < minutes) return toast("Bis muss mindestens eine Termin-Länge nach Von liegen.");
   $("#av-add").disabled=true;
-  const eid=S.avEdit, row={ weekday, t_from, t_to, minutes, how };
+  const eid=S.avEdit, row={ weekday, t_from, t_to, minutes, how, ...(S.noUpd67?{}:{ day }) };
   const r=eid?await sb.from("avail").update(row).eq("id",eid):await sb.from("avail").insert({ owner_email:S.real.email, ...row }); if (r.error){ fail(r.error); return render(true); }
-  S.avEdit=null; toast(`${WDL[weekday-1]} ${t_from}–${t_to} Uhr ${eid?"geändert":"gespeichert"}.`); await refresh(); render(true);
+  S.avEdit=null; S.avRep=null; toast(`${day?fmtDayS(new Date(day+"T12:00"))+" (einmalig)":WDL[weekday-1]} ${t_from}–${t_to} Uhr ${eid?"geändert":"gespeichert"}.`); await refresh(); render(true);
 }
 async function delRule(id){
   if (S.viewAs) return toast("In der Vorschau wird nichts gespeichert.");
@@ -2288,6 +2405,27 @@ async function toggleOff(day){
   const r = off ? await sb.from("avail_off").delete().eq("owner_email",S.real.email).eq("day",day) : await sb.from("avail_off").insert({ owner_email:S.real.email, day });
   if (r.error) return fail(r.error);
   toast(off?"Tag wieder freigegeben.":"Tag gesperrt. Schon gebuchte Termine bleiben bestehen."); await refresh(); render(true);
+}
+/* Gesperrte Tage als Zeiträume anzeigen: "21.12.–01.01., 05.01." */
+function offRanges(days){
+  const out=[]; let a=null, b=null; const nx=d=>isoDay(new Date(new Date(d+"T12:00").getTime()+DAY)), f=d=>new Date(d+"T12:00").toLocaleDateString("de-DE",{ day:"2-digit", month:"2-digit" });
+  days.forEach(d=>{ if (b && nx(b)===d) b=d; else { if (a) out.push(a===b?f(a):f(a)+"–"+f(b)); a=b=d; } }); if (a) out.push(a===b?f(a):f(a)+"–"+f(b));
+  return out.join(", ");
+}
+function rangeDays(){
+  const a=$("#off-from").value, b=$("#off-to").value||a; if (!a) return toast("Bitte Von auswählen."), null;
+  if (b<a) return toast("Bis liegt vor Von."), null;
+  const out=[]; for (let d=new Date(a+"T12:00"); isoDay(d)<=b && out.length<93; d.setDate(d.getDate()+1)) out.push(isoDay(d));
+  return out;
+}
+async function offRange(free){
+  if (S.viewAs) return toast("In der Vorschau wird nichts gespeichert.");
+  const days=rangeDays(); if (!days) return;
+  const have=new Set((S.avOff||[]).filter(o=>o.owner_email===S.real.email).map(o=>o.day));
+  const r = free ? await sb.from("avail_off").delete().eq("owner_email",S.real.email).in("day",days)
+    : (days.filter(d=>!have.has(d)).length ? await sb.from("avail_off").insert(days.filter(d=>!have.has(d)).map(day=>({ owner_email:S.real.email, day }))) : { error:null });
+  if (r.error) return fail(r.error);
+  toast(free?`${days.length} ${pl(days.length,"Tag","Tage")} wieder freigegeben.`:`${days.length} ${pl(days.length,"Tag","Tage")} gesperrt. Schon gebuchte Termine bleiben bestehen.`); await refresh(); render(true);
 }
 async function freeBooking(id){
   if (S.viewAs) return toast("In der Vorschau wird nichts gespeichert.");
@@ -2309,6 +2447,13 @@ function myReminders(){
   if (me.role==="creator") drawsOpen(me.email).forEach(lv=>out.unshift({ id:"lvdraw"+lv, hot:true, t:`Stufe ${lv} erreicht: Deine Belohnung wartet 🎁`, s:"Antippen und eine von mehreren Varianten ziehen", go:`data-lvdraw="${lv}"` }));
   if (!S.noUpd24) giftNew().forEach(g=>out.unshift({ id:"gift"+g.id, t:`Du hast ein Geschenk von ${esc(fullLabel(member(g.from_email))||"jemandem")} 🎁`, s:"Antippen zum Auspacken", go:`data-gopen="${esc(g.id)}"` }));
   if (me.role==="manager") (window.adventNudge?.()||[]).forEach(x=>out.unshift(x));
+  if (!S.noUpd67){
+    if (me.role!=="creator"){ const rq=reqOpenFor(me.email);
+      if (rq.length) out.unshift({ id:"rq"+rq.map(r=>r.id).join("").slice(-40), hot:true, t:rq.length===1?`${esc(label(member(rq[0].creator_email))||"Ein Creator")} fragt ein 1:1 außerhalb deiner Zeiten an`:`${rq.length} Terminanfragen außerhalb deiner Zeiten`, s:rq.length===1?`${fmtDayS(new Date(rq[0].starts_at))}, ${fmtTime(new Date(rq[0].starts_at))} Uhr · bestätigen oder ablehnen`:"Bitte bestätigen oder ablehnen", go:`data-tab="termine"` }); }
+    else (S.breq||[]).filter(r=>r.creator_email===me.email && r.status!=="offen" && r.decided_at && +new Date(r.decided_at)>Date.now()-3*DAY).forEach(r=>{ const d=new Date(r.starts_at), n=esc(firstName(member(r.owner_email))||"Dein Manager");
+      out.unshift(r.status==="ok" ? { id:"rqd"+r.id, t:`${n} hat deine Wunschzeit bestätigt`, s:`${fmtDayS(d)}, ${fmtTime(d)} Uhr · ${esc(r.how)}`, go:`data-tab="termine"` }
+        : { id:"rqd"+r.id, t:`${n} kann zu deiner Wunschzeit leider nicht`, s:`${fmtDayS(d)}, ${fmtTime(d)} Uhr · such dir eine andere Zeit aus`, go:`data-tab="termine"` }); });
+  }
   if (!S.noUpd14 && me.role==="manager" && !(S.av||[]).some(a=>a.owner_email===me.email))
     out.unshift({ id:"avset"+t, hot:true, t:"Trag deine festen Zeiten für 1:1-Termine ein", s:"Erst dann können deine Creator ein Gespräch bei dir buchen.", go:`data-tab="termine"` });
   if (!S.noUpd7){
@@ -2328,6 +2473,7 @@ function mgrNews(){
   allCreators().filter(c=>mine.has(c.email) && c.created_at && +new Date(c.created_at)>since).forEach(c=>out.push({ at:c.created_at, ic:"i-people", t:`${who(c.email)} ist jetzt in der App`, go:`data-creator="${esc(c.email)}"` }));
   S.subs.filter(x=>mine.has(x.creator_email) && +new Date(x.submitted_at)>since).forEach(x=>out.push({ at:x.submitted_at, ic:"i-check", t:`${who(x.creator_email)} hat Thema ${x.area} abgegeben${x.points==null?" · wartet auf Bewertung":""}`, go:x.points==null?`data-tab="bewerten"`:`data-creator="${esc(x.creator_email)}"` }));
   if (!S.noUpd14) (S.bk||[]).filter(b=>b.owner_email===S.me.email && b.created_at && +new Date(b.created_at)>since).forEach(b=>out.push({ at:b.created_at, ic:"i-clock", t:`${who(b.creator_email)} hat ein 1:1 gebucht: ${fmtDayS(bkAt(b))}, ${fmtTime(bkAt(b))} Uhr`, go:`data-tday="${isoDay(bkAt(b))}" data-tab2="termine"` }));
+  if (!S.noUpd67) (S.breq||[]).filter(r=>r.owner_email===S.me.email && +new Date(r.created_at)>since).forEach(r=>out.push({ at:r.created_at, ic:"i-clock", t:`${who(r.creator_email)} fragt ein 1:1 außerhalb deiner Zeiten an: ${fmtDayS(new Date(r.starts_at))}, ${fmtTime(new Date(r.starts_at))} Uhr${r.status==="offen"?" · wartet auf dich":r.status==="ok"?" · bestätigt":" · abgelehnt"}`, go:`data-tab="termine"` }));
   (S.qres||[]).filter(q=>mine.has(q.creator_email) && q.created_at && +new Date(q.created_at)>since).forEach(q=>{ const t=qzType(q.quiz,q.result); out.push({ at:q.created_at, ic:"i-quiz", t:`${who(q.creator_email)} hat ein Quiz gemacht${t?": "+esc(t.name):""}`, go:`data-creator="${esc(q.creator_email)}"` }); });
   (S.goals||[]).filter(g=>mine.has(g.creator_email) && g.done && g.month===ymNow()).forEach(g=>out.push({ at:g.updated_at||g.created_at||0, ic:"i-trophy", t:`${who(g.creator_email)} hat das Monatsziel erreicht: ${esc(g.title)}`, go:`data-creator="${esc(g.creator_email)}"` }));
   wallOf(true).filter(w=>w.author_email!==S.me.email && +new Date(w.created_at)>since).forEach(w=>out.push({ at:w.created_at, ic:"i-trophy", t:`${esc(firstName(member(w.author_email))||w.name||"")} auf der Manager-Wand: ${esc(String(w.body).slice(0,60))}${String(w.body).length>60?"…":""}`, go:`data-tab="mwand"` }));
@@ -2358,7 +2504,7 @@ function mgrStart(){
     ${riserBlock(me.email)}
     ${mBadgeBlock(me.email)}
     <div class="sec"><span>Bereiche</span></div>
-    <div class="tiles">${tile("creator","i-people","Meine Creator")}${tile("bt\" data-btv=\"","i-cal","Betreuungsplan")}${tile("fv","i-chat","Fragen-Bot")}${tile("bewerten","i-check","Bewerten")}${S.noUpd38?"":tile("auftraege","i-list","Aufgaben"+(aToReview().length?` <i class="dot">${aToReview().length}</i>`:""))}${S.noUpd14?"":tile("termine","i-clock","1:1-Termine")}${tile("kalender","i-cal","Kalender")}${tile("akademie","i-learn","Akademie")}${S.noUpd22?"":tile("team","i-team","Unser Team")}${tile("kr\" data-krv=\"mfb","i-play","Video-Feedback"+(window.krMgrOpen?.()?` <i class="dot">${window.krMgrOpen()}</i>`:""))}${S.noUpd16?"":tile("mwand","i-trophy","Manager-Wand"+(mwDot()?` <i class="dot">${mwDot()}</i>`:""))}${S.noUpd24?"":tile("memory","i-game","Memory")}</div>`;
+    <div class="tiles">${tile("creator","i-people","Meine Creator")}${tile("bt\" data-btv=\"","i-cal","Betreuungsplan")}${tile("fv","i-chat","Fragen-Bot")}${tile("bewerten","i-check","Bewerten")}${S.noUpd38?"":tile("auftraege","i-list","Aufgaben"+(aToReview().length?` <i class="dot">${aToReview().length}</i>`:""))}${S.noUpd14?"":tile("termine","i-clock","1:1-Termine"+(bkNew()?` <i class="dot">${bkNew()}</i>`:""))}${tile("kalender","i-cal","Kalender")}${tile("akademie","i-learn","Akademie")}${S.noUpd22?"":tile("team","i-team","Unser Team")}${tile("kr\" data-krv=\"mfb","i-play","Video-Feedback"+(window.krMgrOpen?.()?` <i class="dot">${window.krMgrOpen()}</i>`:""))}${S.noUpd16?"":tile("mwand","i-trophy","Manager-Wand"+(mwDot()?` <i class="dot">${mwDot()}</i>`:""))}${S.noUpd24?"":tile("memory","i-game","Memory")}</div>`;
 }
 
 /* ---------- Unser Team: Manager + Agenturleitung mit Bild, Name, @TikTok (Tippen öffnet das Profil). Leitung pflegt alles. ---------- */
@@ -6375,13 +6521,21 @@ document.addEventListener("click", async e => {
   if (t.dataset.lvdrop){ lvDrop(t.dataset.lvdrop); return render(true); }
   if (t.id==="av-add") return addRule();
   if (t.id==="sl-book") return bookSlot();
+  if (t.id==="rq-open") return openReq();
+  if (t.id==="rq-send") return sendReq();
+  if (t.dataset.rqcancel) return cancelReq(t.dataset.rqcancel);
+  if (t.dataset.rqok) return decideReq(t.dataset.rqok, true);
+  if (t.dataset.rqno) return decideReq(t.dataset.rqno, false);
+  if (t.dataset.rqlater){ closeSheet(); return; }
+  if (t.id==="off-range") return offRange(false);
+  if (t.id==="off-range-free") return offRange(true);
   if (t.dataset.tnav){ const m=tMonth(); S.tMonth=new Date(m.getFullYear(), m.getMonth()+ +t.dataset.tnav, 1); return render(true); }
   if (t.dataset.tday){ if (t.dataset.tab2){ S.tab=t.dataset.tab2; S.creator=null; } S.tDay = t.dataset.tday; const d=new Date(t.dataset.tday+"T00:00"); S.tMonth=new Date(d.getFullYear(), d.getMonth(), 1); render(true); return $(".tdayv")?.scrollIntoView({ behavior:"smooth", block:"nearest" }); }
   if (t.dataset.tbook) return openBook(t.dataset.tbook);
   if (t.dataset.bkcancel) return cancelMine(t.dataset.bkcancel);
   if (t.dataset.avdel) return delRule(t.dataset.avdel);
-  if (t.dataset.avedit){ S.avEdit=t.dataset.avedit; S.confirmDelete=null; render(true); return setTimeout(()=>$("#av-form")?.scrollIntoView({behavior:"smooth",block:"center"}),60); }
-  if (t.id==="av-cancel"){ S.avEdit=null; return render(true); }
+  if (t.dataset.avedit){ S.avEdit=t.dataset.avedit; S.avRep=null; S.confirmDelete=null; render(true); return setTimeout(()=>$("#av-form")?.scrollIntoView({behavior:"smooth",block:"center"}),60); }
+  if (t.id==="av-cancel"){ S.avEdit=null; S.avRep=null; return render(true); }
   if (t.dataset.avoff) return toggleOff(t.dataset.avoff);
   if (t.dataset.bkfree) return freeBooking(t.dataset.bkfree);
   if (t.dataset.tt){ akSeen(t.dataset.tt); return; }  if (t.dataset.bd){ try { sheet(badgeInfo(JSON.parse(t.dataset.bd)), true); } catch(_){} return; }
@@ -6538,6 +6692,7 @@ document.addEventListener("click", async e => {
   if (t.id==="ae-save") return saveArea();
 });
 document.addEventListener("change", e => {
+  if (e.target.id==="av-rep"){ S.avRep=e.target.value; return render(true); }
   if (e.target.dataset.vcover) return setVideoCover(e.target.dataset.vcover, e.target.files[0]);
   if (e.target.dataset.ttcover) return ttSetCover(e.target.dataset.ttcover, e.target.files[0]);
   if (e.target.dataset.tmphoto){ const f=e.target.files[0]; e.target.value=""; return teamPhoto(e.target.dataset.tmphoto, f); }

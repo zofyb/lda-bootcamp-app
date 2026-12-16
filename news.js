@@ -3,18 +3,21 @@
 (() => {
 const L = window.LDA_LIB;
 const { S, ic, sheet, closeSheet, storeGet, storeSet } = L;
-const UPD = "2026-12-15";
+const UPD = "2026-12-16";
 const NEWS = {
   creator: [
-    ["i-fire", "Trend der Woche einreichen", "Mach den Trend der Woche nach, poste dein Video und reich den TikTok-Link direkt im Trend ein. Gibt die Leitung es frei, bekommst du 15 EP. Die besten Videos reposten wir auf LIVEdream."],
-    ["i-chat", "Deine Videos in der Lounge", "Beim Einreichen von Trend oder Videoidee kannst du dein Video auch in der Lounge teilen. Schreib kurz etwas dazu, nach der Freigabe sehen es alle."]
+    ["i-clock", "1:1-Gespräch direkt auf Start", "Auf deiner Startseite buchst du jetzt jederzeit ein Gespräch bei deinem Manager. Passt keine freie Zeit, frag eine Wunschzeit an. Dein Manager bestätigt sie dann."]
   ],
-  manager: [],
+  manager: [
+    ["i-clock", "Wunschzeit-Anfragen", "Creator können dir jetzt auch eine Zeit außerhalb deiner festen Zeiten vorschlagen. Du bekommst ein Pop-up und bestätigst oder lehnst unter 1:1-Termine ab. An gesperrten Tagen geht keine Anfrage."],
+    ["i-cal", "Zeiten einmalig + Zeitraum sperren", "Bei „Meine freien Zeiten“ wählst du jetzt „Jede Woche“ oder „Nur einmal“ an einem Datum. Urlaub sperrst du mit „Zeitraum sperren“ in einem Schritt."]
+  ],
   lead: [
-    ["i-fire", "Trend-Videos prüfen", "Creator können ihr Trend-der-Woche-Video einreichen. Unter „Videos & Trends“ genehmigt ihr es (15 EP) und markiert die Videos, die ihr repostet habt."],
-    ["i-chat", "Videos in der Lounge", "Creator können eingereichte Trend- und Videoideen-Videos mit kurzem Text in der Lounge teilen. Gepostet wird erst, wenn ihr genehmigt."]
+    ["i-clock", "1:1-Karte für Creator", "Creator sehen auf Start eine große Karte zum Buchen beim eigenen Manager, mit „Wunschzeit anfragen“. Wunschzeiten müssen bestätigt werden, an gesperrten Tagen geht keine Anfrage."],
+    ["i-cal", "Zeiten einmalig + Zeitraum sperren", "Unter 1:1-Termine: freie Zeiten „Nur einmal“ an einem Datum, und „Zeitraum sperren“ für Urlaub (z. B. 21.12. bis 01.01.)."]
   ]
 };
+/* Liste vom 15.12. (zur Info): Trend der Woche einreichen, Videos in der Lounge. */
 /* Liste vom 08.12. (zur Info): Ideen-Würfel, Live-Plan, Live-Check, Videoidee der Woche, Video-Feedback, Video-Typ-Quiz, Lektionen,
    Manager-Tagesplan, Betreuungsplan, Fragen-Bot-Vorschläge, Aufgaben-Vorlagen, Manager-Stufen. */
 let done = false, wait = null;
