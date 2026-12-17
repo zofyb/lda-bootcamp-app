@@ -4608,7 +4608,7 @@ function rosterPanel(){
   if (S.noRoster) return `<div class="panel"><p class="err">Für die TikTok-Liste zuerst update-6.sql in Supabase ausführen.</p></div>`;
   const P=S.rosterPreview, reg=h=>allCreators().find(m=>normH(m.handle)===h);
   let h=`<div class="panel stack"><h2>TikTok-Liste <small class="muted">(${S.roster.length})</small></h2>
-    <p class="muted">Nur wer auf dieser Liste steht, kann sich registrieren und die Academy nutzen.</p>
+    <p class="muted">Nur wer auf dieser Liste steht, kann sich registrieren und die Academy nutzen. <b>Neu im Monat dazugekommen?</b> Hier einfach eintragen, dann kann die Person sofort rein und muss nicht auf die nächste Backstage-Liste warten.</p>
     <h3 style="margin:4px 0 0">Einen Creator hinzufügen</h3>
     <div class="grid2">
       <label class="f" for="ro-one-handle">TikTok-Name<input id="ro-one-handle" type="text" placeholder="@name" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
@@ -4625,7 +4625,8 @@ function rosterPanel(){
       ${P.warn.length?`<br><span style="color:var(--err)">${P.warn.slice(0,8).map(esc).join("<br>")}</span>`:""}</div>
       <div class="actions"><button class="btn small gold" id="ro-apply">Ja, übernehmen</button><button class="btn small ghost" id="ro-cancel">Abbrechen</button></div>`
     : `<button class="btn small" id="ro-preview">Vorschau</button>`}</div></details></div>`;
-  if (S.roster.length) h += `<div class="list">${S.roster.map(r=>{ const m=reg(r.handle); return `<div class="row"><div class="head"><b>@${esc(r.handle)}</b><span class="actions">
+  if (S.roster.length) h += `<button class="btn small ghost" id="ro-showall">${S.roOpen?"Namen einklappen":`Alle ${S.roster.length} Namen anzeigen`}</button>`;
+  if (S.roster.length && S.roOpen) h += `<div class="list">${S.roster.map(r=>{ const m=reg(r.handle); return `<div class="row"><div class="head"><b>@${esc(r.handle)}</b><span class="actions">
       <button class="chip" data-robc="${esc(r.handle)}" title="Bootcamp an/aus">${r.bootcamp?"🎓 Bootcamp":"Nur Akademie"}</button>
       <button class="chip" data-rodel="${esc(r.handle)}">${S.confirmDelete==="ro:"+r.handle?"Wirklich entfernen?":"Entfernen"}</button></span></div>
       <span class="muted">${m?`✓ registriert (${esc(m.email)})`:"noch nicht registriert"} · ${esc(member(r.manager_email)?.name||"ohne Manager")}</span></div>`; }).join("")}</div>`;
@@ -4637,13 +4638,14 @@ function peopleView(){
   const m = S.editMember ? member(S.editMember) : null;
   const managers = S.members.filter(x=>x.role!=="creator");
   let h = `<div class="stack"><span class="eyebrow">Agenturleitung</span><h1><em>Teilnehmer</em></h1></div>${blockPanel()}${backstagePanel()}${rosterPanel()}
-  <div class="panel stack"><h2>${m?"Person bearbeiten":"Person hinzufügen"}</h2>
+  <div class="panel stack" id="pm-panel"><h2>${m?"Person bearbeiten":"Manager oder Leitung hinzufügen"}</h2>
+  ${m?"":`<p class="muted" style="margin:0">Creator kommen über die TikTok-Liste oben rein und registrieren sich selbst.</p>`}
   <div class="grid2">
     <label class="f" for="pm-email">E-Mail-Adresse<input id="pm-email" type="email" value="${esc(m?.email||"")}"></label>
-    <label class="f" for="pm-role">Rolle<select id="pm-role">${Object.entries(ROLE_NAME).map(([k,v])=>`<option value="${k}" ${(m?.role||"creator")===k?"selected":""}>${v}</option>`).join("")}</select></label>
+    <label class="f" for="pm-role">Rolle<select id="pm-role">${Object.entries(ROLE_NAME).filter(([k])=>k!=="creator"||m?.role==="creator").map(([k,v])=>`<option value="${k}" ${(m?.role||"manager")===k?"selected":""}>${v}</option>`).join("")}</select></label>
     <label class="f" for="pm-name">Name<input id="pm-name" type="text" value="${esc(m?.name||"")}"></label>
-    <label class="f" for="pm-handle">TikTok-Name (nur Creator)<input id="pm-handle" type="text" value="${esc(m?.handle||"")}"></label>
-    <label class="f" for="pm-mgr">Manager (nur Creator)<select id="pm-mgr"><option value="">–</option>${managers.map(x=>`<option value="${esc(x.email)}" ${m?.manager_email===x.email?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>
+    ${m?.role==="creator"?`<label class="f" for="pm-handle">TikTok-Name<input id="pm-handle" type="text" value="${esc(m?.handle||"")}"></label>
+    <label class="f" for="pm-mgr">Manager<select id="pm-mgr"><option value="">–</option>${managers.map(x=>`<option value="${esc(x.email)}" ${m?.manager_email===x.email?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>`:""}
   </div>
   <div class="actions"><button class="btn small" id="pm-save">${m?"Speichern":"Hinzufügen"}</button>${m?`<button class="btn small ghost" id="pm-cancel">Abbrechen</button><button class="btn small danger" id="pm-del">${S.confirmDelete===m.email?"Wirklich löschen? Auch alle Abgaben":"Löschen"}</button>`:""}</div></div>`;
   for (const r of ["lead","manager","creator"]){
@@ -4653,7 +4655,7 @@ function peopleView(){
   return h;
 }
 async function saveMember(){
-  const row = { email:lc($("#pm-email").value), role:$("#pm-role").value, name:$("#pm-name").value.trim(), handle:$("#pm-handle").value.trim().replace(/^@/,"")||null, manager_email:$("#pm-mgr").value||null };
+  const row = { email:lc($("#pm-email").value), role:$("#pm-role").value, name:$("#pm-name").value.trim(), handle:($("#pm-handle")?.value||"").trim().replace(/^@/,"")||null, manager_email:$("#pm-mgr")?.value||null };
   if (!/^\S+@\S+\.\S+$/.test(row.email) || !row.name) return toast("Bitte E-Mail und Namen ausfüllen.");
   if (row.role!=="creator"){ row.handle=null; row.manager_email=null; }
   const res = S.editMember ? await sb.from("members").update(row).eq("email", S.editMember) : await sb.from("members").insert(row);
@@ -6701,6 +6703,7 @@ document.addEventListener("click", async e => {
     if (t.dataset.frnews==="bag"){ S.tab="profil"; render(); setTimeout(()=>$(".bag")?.scrollIntoView({ behavior:"smooth", block:"center" }), 150); } return; }
   if (t.id==="bs-mgr") return backstageManagersOnly();
   if (t.id==="ro-one-add") return rosterAddOne();
+  if (t.id==="ro-showall"){ S.roOpen=!S.roOpen; return render(true); }
   if (t.id==="ro-preview") return rosterPreview();
   if (t.id==="ro-apply") return rosterApply();
   if (t.id==="ro-cancel"){ S.rosterPreview=null; return render(true); }
