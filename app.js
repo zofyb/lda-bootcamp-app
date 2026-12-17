@@ -4586,6 +4586,14 @@ async function rosterApply(){
   if (error) return fail(error);
   S.rosterPreview=null; await refresh(); render(true); toast(`Liste übernommen (${data} Namen).`);
 }
+async function rosterAddOne(){
+  const raw=$("#ro-one-handle").value, h=normH(raw), mgr=$("#ro-one-mgr").value;
+  if (!h || /\s/.test(h)) return toast("Bitte einen TikTok-Namen ohne Leerzeichen eintragen.");
+  const had=S.roster.some(r=>r.handle===h), row={ handle:h }; if (mgr) row.manager_email=mgr;
+  const { error }=await sb.rpc("import_roster",{ rows:[row], replace_all:false }); if(error) return fail(error);
+  await refresh(); render(true);
+  toast(had?`@${h} war schon auf der Liste${mgr?", Manager aktualisiert":""}.`:`@${h} ist auf der Liste und kann sich jetzt registrieren.`);
+}
 async function rosterToggle(h){
   const r=S.roster.find(x=>x.handle===h); if(!r) return;
   const { error }=await sb.rpc("import_roster",{ rows:[{ handle:h, bootcamp:!r.bootcamp }], replace_all:false }); if(error) return fail(error);
@@ -4600,14 +4608,23 @@ function rosterPanel(){
   if (S.noRoster) return `<div class="panel"><p class="err">Für die TikTok-Liste zuerst update-6.sql in Supabase ausführen.</p></div>`;
   const P=S.rosterPreview, reg=h=>allCreators().find(m=>normH(m.handle)===h);
   let h=`<div class="panel stack"><h2>TikTok-Liste <small class="muted">(${S.roster.length})</small></h2>
-    <p class="muted">Nur wer auf dieser Liste steht, kann sich registrieren und die Academy nutzen. Eine Zeile pro Creator: <b>TikTok-Name; Manager; Bootcamp (ja/nein)</b>. Du kannst die Spalten direkt aus Excel kopieren oder eine CSV-Datei wählen. Fehlt Manager oder Bootcamp, bleibt der bisherige Wert.</p>
+    <p class="muted">Nur wer auf dieser Liste steht, kann sich registrieren und die Academy nutzen.</p>
+    <h3 style="margin:4px 0 0">Einen Creator hinzufügen</h3>
+    <div class="grid2">
+      <label class="f" for="ro-one-handle">TikTok-Name<input id="ro-one-handle" type="text" placeholder="@name" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label class="f" for="ro-one-mgr">Manager<select id="ro-one-mgr"><option value="">– ohne Manager –</option>${S.members.filter(x=>x.role!=="creator").map(x=>`<option value="${esc(x.email)}">${esc(x.name)}</option>`).join("")}</select></label>
+    </div>
+    <div class="actions"><button class="btn small gold" id="ro-one-add">Hinzufügen</button></div>
+    <p class="muted" style="margin:0">Alle anderen auf der Liste bleiben unverändert. Steht der Name schon drauf, wird nur der Manager geändert.</p>
+    <details ${P?"open":""}><summary style="cursor:pointer;margin-top:8px"><b>Mehrere auf einmal</b> (Liste aus Excel oder CSV)</summary><div class="stack" style="margin-top:8px">
+    <p class="muted">Eine Zeile pro Creator: <b>TikTok-Name; Manager; Bootcamp (ja/nein)</b>. Du kannst die Spalten direkt aus Excel kopieren oder eine CSV-Datei wählen. Fehlt Manager oder Bootcamp, bleibt der bisherige Wert.</p>
     <textarea id="ro-text" placeholder="@luna.live; Parec; ja&#10;@gamer_kevin; Alan; nein">${esc(P?.text||"")}</textarea>
     <div class="actions"><label class="btn small ghost" for="ro-file">CSV-Datei wählen<input id="ro-file" type="file" accept=".csv,.txt,text/csv,text/plain" hidden></label></div>
     <label class="qopt" style="font-size:13px;color:var(--soft)"><input type="checkbox" id="ro-replace" ${P?.replace?"checked":""}> Liste ersetzen: Wer nicht in der neuen Liste steht, verliert den Zugang</label>
     ${P?`<div class="feedback gold"><b>Vorschau:</b> ${P.rows.length} Namen, davon ${P.neu} neu.${P.replace?` <b>${P.gone.length} verlieren den Zugang</b>${P.gone.length?": "+P.gone.slice(0,12).map(r=>"@"+esc(r.handle)).join(", ")+(P.gone.length>12?" …":""):""}.`:""}
       ${P.warn.length?`<br><span style="color:var(--err)">${P.warn.slice(0,8).map(esc).join("<br>")}</span>`:""}</div>
       <div class="actions"><button class="btn small gold" id="ro-apply">Ja, übernehmen</button><button class="btn small ghost" id="ro-cancel">Abbrechen</button></div>`
-    : `<button class="btn small" id="ro-preview">Vorschau</button>`}</div>`;
+    : `<button class="btn small" id="ro-preview">Vorschau</button>`}</div></details></div>`;
   if (S.roster.length) h += `<div class="list">${S.roster.map(r=>{ const m=reg(r.handle); return `<div class="row"><div class="head"><b>@${esc(r.handle)}</b><span class="actions">
       <button class="chip" data-robc="${esc(r.handle)}" title="Bootcamp an/aus">${r.bootcamp?"🎓 Bootcamp":"Nur Akademie"}</button>
       <button class="chip" data-rodel="${esc(r.handle)}">${S.confirmDelete==="ro:"+r.handle?"Wirklich entfernen?":"Entfernen"}</button></span></div>
@@ -6683,6 +6700,7 @@ document.addEventListener("click", async e => {
   if (t.dataset.frnews){ closeSheet(); if (t.dataset.frnews==="bag" && isTeamRole(S.me.role)){ S.rpTab="set"; openRP("set"); setTimeout(()=>$("#sheet .bag")?.scrollIntoView({ behavior:"smooth", block:"center" }), 200); return; }
     if (t.dataset.frnews==="bag"){ S.tab="profil"; render(); setTimeout(()=>$(".bag")?.scrollIntoView({ behavior:"smooth", block:"center" }), 150); } return; }
   if (t.id==="bs-mgr") return backstageManagersOnly();
+  if (t.id==="ro-one-add") return rosterAddOne();
   if (t.id==="ro-preview") return rosterPreview();
   if (t.id==="ro-apply") return rosterApply();
   if (t.id==="ro-cancel"){ S.rosterPreview=null; return render(true); }
