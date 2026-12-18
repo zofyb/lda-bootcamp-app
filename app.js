@@ -2712,7 +2712,7 @@ async function copyTxt(t, msg){ try{ await navigator.clipboard.writeText(t); toa
 
 /* ---------- Level-System: XP, Stufen, Hook des Tages, Impuls der Woche, Backstage, Monatsziel ---------- */
 const LEVELS = [[0,"Newcomer"],[800,"Rookie"],[2500,"Rising Star"],[5000,"Performer"],[9000,"Pro"],[15000,"Elite"],[25000,"Legend"]];
-const XP_LABEL = { videoidee:"Videoidee der Woche", trend:"Trend der Woche", filter:"LIVEdream-Filter", login:"Tagesbonus", streak:"7-Tage-Bonus", hook:"Hook des Tages", impuls:"Impuls der Woche", iq1:"Impuls-Frage", iq2:"Impuls-Frage", iq3:"Impuls-Frage", camp:"Kampagne gelesen", extra:"Akademie-Inhalt", advent:"Adventskalender", auftrag:"Aufgabe erledigt", bootcamp:"Bootcamp, frühere Runde" };
+const XP_LABEL = { videoidee:"Videoidee der Woche", trend:"Trend der Woche", login:"Tagesbonus", streak:"7-Tage-Bonus", hook:"Hook des Tages", impuls:"Impuls der Woche", iq1:"Impuls-Frage", iq2:"Impuls-Frage", iq3:"Impuls-Frage", camp:"Kampagne gelesen", extra:"Akademie-Inhalt", advent:"Adventskalender", auftrag:"Aufgabe erledigt", bootcamp:"Bootcamp, frühere Runde" };
 const fmtN = n => Number(n||0).toLocaleString("de-DE");
 const hnorm = h => lc(String(h||"").replace(/^@/,""));
 const ymNow = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}`; };

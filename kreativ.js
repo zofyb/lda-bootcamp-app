@@ -6,7 +6,7 @@
 (() => {
 const L = window.LDA_LIB;
 const { S, $, esc, ic, sheet, closeSheet, toast, fail, storeGet, storeSet, berlinDay } = L;
-const KR = window.KR = { v:"", wp:[], wahl:[], abg:[], tra:[], noTr:false, fla:[], noFl:false, fb:[], votw:[], noUpd:false, step:1, draft:null, lcSel:null, lcLen:120, vSel:{} };
+const KR = window.KR = { v:"", wp:[], wahl:[], abg:[], tra:[], noTr:false, fb:[], votw:[], noUpd:false, step:1, draft:null, lcSel:null, lcLen:120, vSel:{} };
 const VI = () => window.LDA_VI, LC = () => window.LDA_LIVECHECK;
 const DAYS = [["mo","Mo","Montag"],["di","Di","Dienstag"],["mi","Mi","Mittwoch"],["do","Do","Donnerstag"],["fr","Fr","Freitag"],["sa","Sa","Samstag"],["so","So","Sonntag"]];
 const MON = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
@@ -35,27 +35,23 @@ const hOf = e => { const m = L.member(e); return m?.handle ? "@" + L.cleanH(m.ha
 window.krLoad = async () => {
   if (!S.me || window.__DEMO) { KR.noUpd = !window.__DEMO; demoFill(); return; }
   const q = t => L.sb.from(t).select("*");
-  const [wp, vw, va, vf, vo, ta, s65, fa] = await Promise.all([
+  const [wp, vw, va, vf, vo, ta, s65] = await Promise.all([
     q("wochenplan").gte("week", addDays(today(), -14)),
     q("vi_wahl").gte("week", addDays(thisMon(), -56)),
     q("vi_abgaben").order("created_at", { ascending: false }).limit(400),
     q("video_feedback").order("created_at", { ascending: false }).limit(200),
     L.sb.rpc("video_der_woche"),
     q("trend_abgaben").order("created_at", { ascending: false }).limit(400),
-    L.sb.from("vi_abgaben").select("share_text").limit(1),
-    q("filter_abgaben").order("created_at", { ascending: false }).limit(500) ]);
+    L.sb.from("vi_abgaben").select("share_text").limit(1) ]);
   KR.noUpd = !!(wp.error || vw.error || va.error || vf.error);
   KR.wp = wp.data || []; KR.wahl = vw.data || []; KR.abg = va.data || []; KR.fb = vf.data || []; KR.votw = vo.error ? [] : (vo.data || []);
   KR.noTr = !!ta.error; KR.tra = ta.data || []; KR.no65 = !!s65.error;
-  KR.noFl = !!fa.error; KR.fla = fa.data || [];
 };
 function demoFill(){
   if (!window.__DEMO) return;
   const c = (S.members || []).filter(m => m.role === "creator").slice(1, 3);
   if (!KR._dtr && c.length) { KR._dtr = true;
     KR.tra = c.map((m, i) => ({ id: "demo-tr-" + i, email: m.email, week: thisMon(), titel: trend()?.t || "Trend der Woche", link: "https://www.tiktok.com/@tiktok", status: i ? "ok" : "offen", repost: false, share_text: i ? null : "Mein Teddy ist voll verdreht gelandet, schafft ihr das auch?" })); }
-  if (!KR._dfl && c.length) { KR._dfl = true;
-    KR.fla = [{ id: "demo-fl-0", email: c[0].email, filter: "studio", link: "https://www.tiktok.com/@tiktok", status: "offen", created_at: new Date().toISOString() }]; }
   if (KR._demo) return; KR._demo = true;
   KR.votw = [{ week: thisMon(), handle: "melubricks", link: "https://www.tiktok.com/@tiktok", typ: "sketch", nische: "humor" }];
 }
@@ -408,11 +404,11 @@ function leadView(){
     <div class="actions"><button class="btn" id="kr-tr-save">Speichern</button>${t.t ? `<button class="btn ghost small" id="kr-tr-del">Entfernen</button>` : ""}</div></div>
     <div class="sec"><span>Videoidee der Woche: zu prüfen (${open.length})</span></div>${open.length ? open.map(ab).join("") : `<p class="muted">Nichts offen.</p>`}
     <div class="sec"><span>Genehmigt diese Woche${votw ? " · Video der Woche gewählt ✓" : ""}</span></div>${wk.length ? wk.map(ab).join("") : `<p class="muted">Noch keine.</p>`}
-    ${trSec}${flLeadSec()}`;
+    ${trSec}`;
 }
 window.krLeadCard = () => {
   if (!isLead() || KR.noUpd) return "";
-  const n = KR.abg.filter(a => a.status === "offen").length + KR.tra.filter(a => a.status === "offen").length + KR.fla.filter(a => a.status === "offen").length, tr = trendNow() || (trend() && trend().wk > today() ? trend() : null);
+  const n = KR.abg.filter(a => a.status === "offen").length + KR.tra.filter(a => a.status === "offen").length, tr = trendNow() || (trend() && trend().wk > today() ? trend() : null);
   return `<button class="drow panel" data-tab="kr" data-krv="lead"><b>${n || "🎬"}</b><span>Videos &amp; Trends${n ? ": Videos prüfen" : ""}<small class="muted" style="display:block">${tr ? "Trend der Woche steht ✓" : "Trend der Woche fehlt noch"}</small></span>${ic("i-chev")}</button>`;
 };
 window.krMgrOpen = () => KR.noUpd ? 0 : KR.fb.filter(f => !f.feedback && fbMine(f)).length;
@@ -426,7 +422,6 @@ window.krStart = () => {
     `<button class="dcard" data-tab="kr" data-krv="lc"><span class="dic">${ic("i-check")}</span><b>Ich gehe gleich live</b><small>${lcN ? "Live-Check läuft" : "Live-Check"}</small></button>`,
     `<button class="dcard" data-tab="kr" data-krv="vi"><span class="dic">${ic("i-bulb")}</span><b>Videoidee der Woche</b><small>${!viStarted() ? "ab " + dShort(VI().start) : w ? (myAbg()?.status === "ok" ? "Erledigt ✓" : "Deine Idee ansehen") : "Typ + Nische wählen"}</small></button>`,
     tr ? `<button class="dcard" data-krtrend="1"><span class="dic">${ic("i-fire")}</span><b>Trend der Woche</b><small>${myTr()?.status === "ok" ? "Erledigt ✓" : esc(tr.t)}</small></button>` : "",
-    `<button class="dcard" data-tab="kr" data-krv="fl"><span class="dic">${ic("i-tiktok")}</span><b>LIVEdream-Filter</b><small>${flDoneN() ? flDoneN() + " von " + FILTERS.length + " erledigt" : FILTERS.length + " eigene TikTok-Filter"}</small></button>`,
     `<button class="dcard" data-tab="kr" data-krv="fb"><span class="dic">${ic("i-play")}</span><b>Video-Feedback</b><small>${fbNew ? fbNew + " neue Rückmeldung" : "Video an Manager"}</small>${fbNew ? `<i class="dot">${fbNew}</i>` : ""}</button>`
   ].filter(Boolean);
   return wpCard() + (window.wfCard?.() || "") + `<div class="daily kr-daily">${cards.join("")}</div>`;
@@ -455,47 +450,6 @@ function trendSheet(){
     <p class="muted" style="margin:0;font-size:12.5px">Achtung Musik: Nutze nur kommerzielle Musik aus der Commercial Music Library von TikTok oder deinen eigenen Ton. Den Sound aus dem Beispielvideo bitte nicht einfach übernehmen.</p>${trSubmit()}`);
 }
 
-/* ---------- LIVEdream-TikTok-Filter (Zofy 18.12., Variante C: Kachel auf Start + Filter-Aufgabe) ----------
-   Die eigenen TikTok-Filter der Agentur. Creator öffnen sie in TikTok und speichern sie dort als Favorit.
-   Aufgabe: Video mit einem Filter posten, Link einreichen, die Leitung genehmigt: 15 EP pro Filter (einmal je Filter).
-   Datenbank: supabase/update-68-tiktok-filter.sql (Tabelle filter_abgaben). Saubere Links ohne Teilen-Kennung. */
-const FILTERS = [
-  { k: "stream-overlay", n: "Stream-Overlay", l: "https://www.tiktok.com/sticker/LIVEdream-Stream-Overlay-5292452604" },
-  { k: "studio", n: "Studio", l: "https://www.tiktok.com/sticker/LIVEdream-Studio-5292458069" },
-  { k: "agentur-live", n: "Agentur-Live", l: "https://www.tiktok.com/sticker/LIVEdream-Agentur-Live-5292457524" },
-  { k: "weihnachten", n: "Weihnachten", l: "https://www.tiktok.com/sticker/LIVEdream-Weihnachten-5292454755" },
-  { k: "xmas-stream", n: "Xmas-Stream", l: "https://www.tiktok.com/sticker/LIVEdream-Xmas-Stream-5292458277" }
-];
-const flName = k => FILTERS.find(f => f.k === k)?.n || k;
-const myFl = k => KR.fla.find(a => a.email === myMail() && a.filter === k) || (preview() ? storeGet("ldb-fla-" + k) : null);
-const flDoneN = () => FILTERS.filter(f => myFl(f.k)?.status === "ok").length;
-function flView(){
-  demoFill();
-  const cr = isCreator(), off = KR.noFl && !preview();
-  const row = f => { const a = cr ? myFl(f.k) : null;
-    return `<div class="panel stack kr-fl"><b>${ic("i-tiktok")} LIVEdream ${esc(f.n)}</b>
-      <a class="btn" href="${esc(f.l)}" target="_blank" rel="noopener">Filter in TikTok öffnen</a>
-      ${!cr || off ? "" : a ? `<p style="margin:0">${a.status === "ok" ? "✅ Genehmigt, du hast <b>15 EP</b> bekommen." : a.status === "nein" ? `❌ Leider nicht genehmigt${a.reason ? `: ${esc(a.reason)}` : "."} Du kannst einen neuen Link einreichen.` : "⏳ Eingereicht, die Leitung schaut es sich an."}</p>
-        <a class="muted" href="${esc(a.link)}" target="_blank" rel="noopener">${esc(a.link)}</a>` : ""}
-      ${cr && !off && (!a || a.status === "nein") ? `<details><summary class="muted">Video mit diesem Filter gepostet? Link einreichen</summary><div class="stack" style="margin-top:8px">
-        <input data-krfllink="${f.k}" type="url" inputmode="url" placeholder="https://www.tiktok.com/@du/video/…"><button class="btn small" data-krflsend="${f.k}">Einreichen</button></div></details>` : ""}</div>`; };
-  return `<div class="stack"><span class="eyebrow">Unsere eigenen TikTok-Filter</span><h1>LIVEdream-<em>Filter</em></h1>
-    <p class="muted" style="margin:0">Tipp auf „Filter in TikTok öffnen“ und dann in TikTok auf <b>Zu Favoriten hinzufügen</b>. So findest du den Filter beim Filmen immer unter Effekte → Favoriten.</p>
-    <p class="muted" style="margin:0">Gerade gehen die Filter nur in <b>Videos</b>, noch nicht im LIVE.</p></div>
-    ${cr ? `<div class="panel stack"><b>${ic("i-fire")} Filter-Aufgabe</b><p class="muted" style="margin:0">Poste ein Video mit einem LIVEdream-Filter und reich den TikTok-Link hier ein. Gibt die Leitung es frei, bekommst du <b>15 EP</b>. Das geht einmal pro Filter.${off ? " Das Einreichen ist gleich da, die Leitung muss noch ein Update ausführen." : ` Stand: ${flDoneN()} von ${FILTERS.length}.`}</p></div>` : ""}
-    ${FILTERS.map(row).join("")}`;
-}
-function flLeadSec(){
-  if (KR.noFl && !window.__DEMO) return `<div class="sec"><span>LIVEdream-Filter</span></div><p class="muted">Das Einreichen von Filter-Videos ist da, sobald update-68 ausgeführt ist.</p>`;
-  const open = KR.fla.filter(a => a.status === "offen"), done = KR.fla.filter(a => a.status === "ok").slice(0, 10);
-  const r = a => `<div class="panel stack kr-fb"><b>${esc(hOf(a.email))}</b><small class="muted">Filter: LIVEdream ${esc(flName(a.filter))}</small>
-    <a href="${esc(a.link)}" target="_blank" rel="noopener">${esc(a.link)}</a>
-    ${a.status === "offen" ? `<input data-krflreason="${a.id}" maxlength="300" placeholder="Grund, falls abgelehnt (optional)"><div class="actions"><button class="btn small" data-krflok="${a.id}">✓ Genehmigen (15 EP)</button><button class="btn ghost small" data-krflno="${a.id}">Ablehnen</button></div>` : ""}</div>`;
-  return `<div class="sec"><span>LIVEdream-Filter: zu prüfen (${open.length})</span></div><p class="muted" style="margin:0;font-size:12.5px">Videos mit einem unserer TikTok-Filter. Genehmigt gibt es 15 EP, einmal pro Filter und Creator.</p><button class="btn ghost small" data-tab="kr" data-krv="fl">Filter-Seite ansehen</button>
-    ${open.length ? open.map(r).join("") : `<p class="muted">Nichts offen.</p>`}
-    ${done.length ? `<details class="panel"><summary class="muted">Zuletzt genehmigt (${done.length})</summary><div class="stack" style="margin-top:10px">${done.map(r).join("")}</div></details>` : ""}`;
-}
-
 /* ---------- Video der Woche (Erfolge-Wand) ---------- */
 window.krVotwCard = () => {
   const v = (KR.votw || [])[0]; if (!v || addDays(v.week, 14) <= today()) return "";
@@ -520,7 +474,7 @@ window.krBadges = email => {
 window.krView = () => {
   if (KR.noUpd && !preview()) return `<div class="panel"><p class="muted" style="margin:0">Diese Funktion ist gleich da. Die Leitung muss noch ein Update ausführen.</p></div>`;
   const v = KR.v;
-  const html = v === "wp" ? wpView() : v === "lc" ? lcView() : v === "vi" ? viView() : v === "fb" ? fbView() : v === "mfb" ? mfbView() : v === "lead" ? leadView() : v === "fl" ? flView() : v === "wf" ? (window.wfView?.() || "") : "";
+  const html = v === "wp" ? wpView() : v === "lc" ? lcView() : v === "vi" ? viView() : v === "fb" ? fbView() : v === "mfb" ? mfbView() : v === "lead" ? leadView() : v === "wf" ? (window.wfView?.() || "") : "";
   if (v === "wp" && KR.step === 2) setTimeout(paintPreviews, 0);
   if (v === "fb") myFb().forEach(f => f.feedback && storeSet("ldb-fbseen-" + f.id, 1));
   return html || `<p class="muted">Nichts zu sehen.</p>`;
@@ -580,19 +534,6 @@ document.addEventListener("click", async e => {
     if (window.__DEMO) { KR.tra = KR.tra.map(a => a.id === id ? { ...a, repost: v } : a); L.render(true); return; }
     el.disabled = true; const r = await L.sb.from("trend_abgaben").update({ repost: v }).eq("id", id).select().single();
     if (r.error) { el.disabled = false; return fail(r.error); } KR.tra = KR.tra.map(a => a.id === id ? r.data : a); toast(v ? "Als repostet markiert." : "Markierung entfernt."); L.render(true); return; }
-  /* LIVEdream-Filter */
-  if (d.krflsend) { const k = d.krflsend, link = (document.querySelector(`[data-krfllink="${k}"]`)?.value || "").trim();
-    if (!isTT(link)) return toast("Bitte einen TikTok-Link einfügen (https://www.tiktok.com/…).");
-    if (preview()) { storeSet("ldb-fla-" + k, { email: myMail(), filter: k, link, status: "offen" }); toast("In der Vorschau wird nichts gespeichert."); L.render(true); return; }
-    el.disabled = true; const old = myFl(k);
-    const r = old ? await L.sb.from("filter_abgaben").update({ link }).eq("id", old.id).select().single() : await L.sb.from("filter_abgaben").insert({ email: myMail(), filter: k, link }).select().single();
-    if (r.error) { el.disabled = false; return fail(r.error); }
-    KR.fla = KR.fla.filter(a => a.id !== r.data.id).concat(r.data); toast("Eingereicht! Die Leitung schaut es sich an."); L.render(true); return; }
-  if (d.krflok || d.krflno) { const id = d.krflok || d.krflno, reason = (document.querySelector(`[data-krflreason="${id}"]`)?.value || "").trim();
-    const upd = d.krflok ? { status: "ok" } : { status: "nein", reason: reason || null };
-    if (window.__DEMO) { KR.fla = KR.fla.map(a => a.id === id ? { ...a, ...upd } : a); toast("Vorschau: nichts gespeichert."); L.render(true); return; }
-    el.disabled = true; const r = await L.sb.from("filter_abgaben").update(upd).eq("id", id).select().single();
-    if (r.error) { el.disabled = false; return fail(r.error); } KR.fla = KR.fla.map(a => a.id === id ? r.data : a); toast(d.krflok ? "Genehmigt, 15 EP vergeben." : "Abgelehnt."); L.render(true); return; }
   /* Video-Feedback */
   if (el.id === "kr-fb-send") { const link = ($("#kr-fb-link")?.value || "").trim(), note = ($("#kr-fb-note")?.value || "").trim();
     if (!isTT(link)) return toast("Bitte einen TikTok-Link einfügen (https://www.tiktok.com/…).");
