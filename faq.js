@@ -2,6 +2,8 @@
    k = Stichwörter (klein, ohne Umlaute geht auch), who = "creator" | "staff" (Manager + Leitung) | "lead" (nur Agenturleitung, Zofy 10.12.: Leitungs-Ansichten nie für Manager) | weglassen für alle,
    go = Knopf zur passenden Seite: [Beschriftung, Tab, Lernen-Bereich (optional)] */
 window.LDA_FAQ = [
+  { q:"Wie bekomme ich Modis und wie schule ich sie?", k:["modi","modis","moderator","moderatoren","moderatorin","mod","mods","chat","stummschalten","sperren","fixieren","rechte","handout","leitfaden"],
+    a:"In der Akademie gibt es zwei Unterlagen dazu. Der „Modi-Leitfaden für Streamer“ ist für dich: wie du gute Modis findest, sie in TikTok ernennst, ihnen die richtigen Rechte gibst und sie schulst, mit Tipps je nach Content-Art. Das „Modi-Handout“ gibst du an deine Modis weiter: ihre Aufgaben im LIVE und die wichtigsten TikTok-Richtlinien kurz erklärt.", go:["Zur Akademie","akademie"] },
   { q:"Wo finde ich meine Bootcamp-Urkunde?", k:["urkunde","zertifikat","bestanden","drucken","ausdrucken","pdf","bootcamp","nachweis"], who:"creator",
     a:"Wenn du das Bootcamp bestanden hast, tippst du in deinem Profil auf das Abzeichen „Bestanden“ und dann auf „Urkunde herunterladen“. Du kannst sie als Bild oder als PDF zum Ausdrucken speichern. Sie bleibt dort dauerhaft, du kannst sie jederzeit neu laden. Auf der Urkunde steht nur dein TikTok-Name. Dort lädst du auch deinen Bootcamp-Rahmen für TikTok herunter (durchsichtiger Hintergrund)." },
   { q:"Warum ändern sich meine Live-Zahlen nicht?", k:["live","lives","zahlen","diamanten","aktualisiert","aktualisieren","stunden","live-zeit","livezeit","backstage","monat","stand","alt","falsch","fehlen","update"],

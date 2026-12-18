@@ -2,22 +2,23 @@
    Einmal pro Person und Update, getrennt für Creator, Manager und Leitung. Neues Update = neue UPD-Kennung + neue Listen. */
 (() => {
 const L = window.LDA_LIB;
-const { S, ic, sheet, closeSheet, storeGet, storeSet } = L;
+const { S, ic, sheet, closeSheet, storeGet, storeSet, esc } = L;
 /* Kennung pro Rolle: so sehen Creator/Manager die Liste vom 16.12. weiter, falls sie sie noch nicht gesehen haben. */
-const UPD = { creator:"2026-12-16", manager:"2026-12-16", lead:"2026-12-17" };
+const UPD = { creator:"2026-12-18", manager:"2026-12-18", lead:"2026-12-18" };
 const NEWS = {
   creator: [
-    ["i-clock", "1:1-Gespräch direkt auf Start", "Auf deiner Startseite buchst du jetzt jederzeit ein Gespräch bei deinem Manager. Passt keine freie Zeit, frag eine Wunschzeit an. Dein Manager bestätigt sie dann."]
+    ["i-learn", "Neu in der Akademie: 2 Modi-Handouts", "<b>Modi-Leitfaden für Streamer</b>: für dich als Streamer. Wie du gute Modis findest, in TikTok ernennst, ihnen die richtigen Rechte gibst und sie schulst, mit Tipps je nach Content-Art. <b>Modi-Handout</b>: zum Weitergeben an deine Modis. Ihre Aufgaben im LIVE und die wichtigsten TikTok-Richtlinien kurz erklärt."]
   ],
   manager: [
-    ["i-clock", "Wunschzeit-Anfragen", "Creator können dir jetzt auch eine Zeit außerhalb deiner festen Zeiten vorschlagen. Du bekommst ein Pop-up und bestätigst oder lehnst unter 1:1-Termine ab. An gesperrten Tagen geht keine Anfrage."],
-    ["i-cal", "Zeiten einmalig + Zeitraum sperren", "Bei „Meine freien Zeiten“ wählst du jetzt „Jede Woche“ oder „Nur einmal“ an einem Datum. Urlaub sperrst du mit „Zeitraum sperren“ in einem Schritt."]
+    ["i-learn", "Neu in der Akademie: 2 Modi-Handouts", "<b>Modi-Leitfaden für Streamer</b>: für die Streamer selbst. Modis finden, in TikTok ernennen, Rechte vergeben, schulen, Tipps je nach Content-Art. <b>Modi-Handout</b>: zum Weitergeben an die Modis deiner Creator. Aufgaben im LIVE und die wichtigsten TikTok-Richtlinien. Gern deinen Creatorn empfehlen."]
   ],
   lead: [
-    ["i-tiktok", "Neue Creator im Monat freischalten", "Unter Teilnehmer → TikTok-Liste gibt es jetzt zwei Felder: TikTok-Name und Manager. Auf „Hinzufügen“ tippen, dann kann sich die Person sofort registrieren, ohne auf die nächste Backstage-Liste zu warten. Alle anderen bleiben unverändert."],
-    ["i-team", "Manager oder Leitung hinzufügen", "Das Formular dafür steht jetzt direkt unter der TikTok-Liste. Die lange Namensliste ist eingeklappt („Alle Namen anzeigen“). Creator trägst du nur über die TikTok-Liste ein."]
+    ["i-learn", "Neu in der Akademie: 2 Modi-Handouts", "<b>Modi-Leitfaden für Streamer</b>: für die Streamer selbst. Modis finden, in TikTok ernennen, Rechte vergeben, schulen, Tipps je nach Content-Art. <b>Modi-Handout</b>: zum Weitergeben an die Modis deiner Creator. Aufgaben im LIVE und die wichtigsten TikTok-Richtlinien. Gern deinen Creatorn empfehlen."]
   ]
 };
+/* Liste vom 17.12. (Leitung, zur Info): TikTok-Liste zwei Felder, Team-Formular. Liste vom 16.12. (Creator/Manager): 1:1-Karte, Wunschzeiten, Zeiten einmalig + Zeitraum sperren. */
+/* Modi-Handouts in der Akademie (Zofy 18.12.): Knopf öffnet die Inhalte direkt, sonst geht es zur Akademie. */
+const modiItems = () => (S.extras || []).filter(x => /modi/i.test(x.title || "") && x.path && x.path !== "youtube" && !x.on_request && !x.variant && x.level == null && x.kind !== "reward");
 /* Leitung, Liste vom 16.12. (zur Info): 1:1-Karte auf Start, Zeiten einmalig + Zeitraum sperren. */
 /* Liste vom 15.12. (zur Info): Trend der Woche einreichen, Videos in der Lounge. */
 /* Liste vom 08.12. (zur Info): Ideen-Würfel, Live-Plan, Live-Check, Videoidee der Woche, Video-Feedback, Video-Typ-Quiz, Lektionen,
@@ -35,11 +36,15 @@ window.updNews = () => {
     done = true; storeSet(key, 1);
     const xs = NEWS[role];
     if (!xs?.length) return;
+    const mi = modiItems().slice(0, 2);
+    const akGo = role === "creator" ? 'data-tab="lernen" data-learn="akademie"' : 'data-tab="akademie"';
+    const btns = (mi.length ? mi.map(x => `<button class="btn ghost" data-updok="1" data-view="${esc(x.path)}" data-vt="${esc(x.title)}" data-extra="${esc(String(x.id))}">${esc(x.title)} öffnen</button>`).join("") : "")
+      + `<button class="btn ${mi.length ? "ghost" : "gold"}" data-updok="1" ${akGo}>Zur Akademie</button>`;
     sheet(`<div class="bcpop upd"><span class="bcic">${ic("i-spark")}</span>
       <span class="eyebrow">Neu in der App</span><h2>Das ist <em>neu</em></h2>
       <div class="updlist">${xs.map(([i, t, x]) => `<div class="updrow"><span class="bt-ic">${ic(i)}</span><div><b>${t}</b><p>${x}</p></div></div>`).join("")}</div>
-      <p class="muted" style="margin:0">Alles findest du auch in der App-Tour und im Fragen-Bot (das „?“ oben).</p>
-      <div class="frnbtns"><button class="btn gold" data-updok="1">Los geht's</button></div></div>`, true);
+      <p class="muted" style="margin:0">Du findest beide in der Akademie.</p>
+      <div class="frnbtns" style="flex-wrap:wrap">${btns}<button class="btn gold" data-updok="1">Alles klar</button></div></div>`, true);
   }, 3500);
 };
 document.addEventListener("click", e => { if (e.target.closest?.("[data-updok]")) { e.preventDefault(); closeSheet(); } });
