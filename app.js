@@ -667,7 +667,7 @@ function render(keepScroll){
   afterRender(); watchAni(); fab(); useTrackView();
   hydrate().catch(console.error);
   window.tourAuto?.(); pwAsk();
-  autoDraw(); frameNews(); bootNews(); rpNews(); lookNews(); window.updNews?.(); frameVids(); window.adventIntro?.(); fitNames(); reqPops();
+  autoDraw(); frameNews(); bootNews(); rpNews(); lookNews(); window.updNews?.(); frameVids(); window.adventIntro?.(); setTimeout(()=>window.ldaBrief?.(), 1200); fitNames(); reqPops();
   if (me.role!=="creator" && !S.noUpd67) setTimeout(reqPopup, 700);
 }
 /* Stufen-Titel (Newcomer, Rising Star …) neben dem Profilbild: Schrift so groß wie möglich, aber immer ganz lesbar (Zofy 2.12.) */
@@ -4114,6 +4114,8 @@ function rpSettings(){
     out.push(row("🎆","Silvester-Vorschau","Feuerwerk im Hintergrund und die Silvester-Aufgabe (unter Ansicht „Creator: Vorschau“) schon jetzt ansehen. Nur bei dir.",`<button class="btn ghost small" data-fwprev="1">${fw?"Aus":"An"}</button>`)); }
   /* Zofy 9.12./18.12.: Update-Pop-up „Neu in der App“ vorab ansehen, so wie Creator, Manager und Leitung es sehen */
   if (real.role==="lead" && own && window.updNewsPreview) out.push(row("✨","Update-Pop-up ansehen","So sieht das aktuelle „Neu in der App“-Pop-up aus. Speichert nichts.",`<span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost small" data-updprev="creator">Creator</button><button class="btn ghost small" data-updprev="manager">Manager</button><button class="btn ghost small" data-updprev="lead">Leitung</button></span>`));
+  /* Zofy 19.12.: Feiertags-Briefe (24./25./26./31.12.) vorab ansehen, als Creator- oder Manager-Fassung. Speichert nichts. */
+  if (real.role==="lead" && own && window.ldaBriefPreview) out.push(row("✉️","Feiertags-Briefe ansehen","Der Brief, der am 24., 25., 26. und 31.12. beim Öffnen der App erscheint. Erst Fassung wählen, dann Tag.",`<span style="display:flex;gap:6px;flex-wrap:wrap">${["24","25","26","31"].map(k=>`<button class="btn ghost small" data-brfprev="${k}">${k}.12.</button>`).join("")}<label class="setchk" style="width:100%"><input type="checkbox" id="brf-mgr"> Manager-Fassung</label></span>`));
   /* Manager haben kein Profil: ihr Rucksack mit den Manager-Rahmen sitzt hier (Zofy 14.12.) */
   if (isTeamRole(me.role) && window.FRAMES && myFrames(me.email).length) out.push(bagBlock(me.email));
   if (me.role==="creator" && window.FRAMES && myFrames(me.email).length)
@@ -6696,6 +6698,7 @@ document.addEventListener("click", async e => {
   if (t.dataset.frpick) return pickFrame(t.dataset.frpick);
   if (t.dataset.devpick){ if (S.me.preview) return pickDevice(t.dataset.devpick); if (S.viewAs) return toast("In der Vorschau wird nichts gespeichert."); return pickDevice(t.dataset.devpick); }
   if (t.dataset.updprev) return window.updNewsPreview?.(t.dataset.updprev);
+  if (t.dataset.brfprev) return window.ldaBriefPreview?.(t.dataset.brfprev, $("#brf-mgr")?.checked ? "manager" : "creator");
   if (t.dataset.fwprev){ const on=(()=>{ try { return localStorage.getItem("lda_fw_test")==="1"; } catch(e){ return false; } })();
     try { localStorage.setItem("lda_fw_test", on?"0":"1"); } catch(e){}
     window.ldaFwRecheck?.(); MF.clear(); render(true); t.textContent=on?"An":"Aus";
