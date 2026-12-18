@@ -29,10 +29,10 @@ const B = {
        "Wir sind froh, mit dir zusammenzuarbeiten, und freuen uns auf alles, was noch kommt. Genieß den Tag und lass dich feiern."] },
   "26": { kick:"26. Dezember · 2. Weihnachtstag", titel:"Durchatmen", sig:SIG,
     bg:"#0d1a3a", glow:"rgba(74,111,192,.55)", env:"#2b4c8c", ink:"#2b4c8c",
-    c:["heute ist der zweite Weihnachtsfeiertag, die perfekte Zeit, um mal zurückzuschauen.",
+    c:["heute ist der zweite Weihnachtsfeiertag, die perfekte Zeit, um mal durchzuatmen und dein Jahr Revue passieren zu lassen.",
        "Wo hast du angefangen, und wo stehst du heute? Wir sehen jeden Tag, wie viel Herz und Mühe in deinen Lives steckt. Danke für dein Vertrauen und für die schöne Zusammenarbeit in diesem Jahr.",
        "Tank heute noch einmal richtig auf. Ab morgen wartet in der App die Silvester-Aufgabe auf dich."],
-    m:["heute ist der zweite Weihnachtsfeiertag, die perfekte Zeit, um mal zurückzuschauen.",
+    m:["heute ist der zweite Weihnachtsfeiertag, die perfekte Zeit, um mal durchzuatmen und dein Jahr Revue passieren zu lassen.",
        "Wo hat dein Team angefangen, und wo steht es heute? Wir sehen jeden Tag, wie viel Herz du in deine Creator steckst. Danke für dein Vertrauen und für die schöne Zusammenarbeit in diesem Jahr.",
        "Tank heute noch einmal richtig auf. Ab morgen wartet auf deine Creator die Silvester-Aufgabe in der App."] },
   "31": { kick:"31. Dezember · Silvester", titel:"Volle Fahrt voraus", sig:"Auf ein starkes 2027!",
@@ -65,10 +65,11 @@ function show(k, role, who){
     <div class="brf-card"><div class="brf-body">${an?`<p class="brf-an">${esc(an)},</p>`:""}${txt.map(p=>`<p>${esc(p)}</p>`).join("")}</div>
       <div class="brf-sig">${esc(b.sig)}<br>dein Team der LIVEdream Agency</div>
       <button class="brf-ok">Danke, schließen</button></div>
-    <div class="brf-env"><svg viewBox="0 0 362 210" preserveAspectRatio="none" aria-hidden="true"><path class="brf-back" d="M0 50H362V210H0z"/>
-      <path class="brf-front" d="M0 50L181 160L362 50V210H0z"/><path d="M0 50L181 160L362 50" fill="none" stroke="#e2b25a" stroke-width="1.5"/>
-      <path d="M0 210L150 120M362 210L212 120" stroke="rgba(0,0,0,.25)" stroke-width="2"/></svg>
-      <div class="brf-flap"></div><span class="brf-seal"><img src="logos/logo-weiss.png" alt=""></span></div>
+    <div class="brf-eb"><svg viewBox="0 0 290 200" aria-hidden="true"><path class="brf-back" d="M0 0H290V200H0z"/><path class="brf-flapo" d="M0 0L145 -112L290 0z"/></svg></div>
+    <div class="brf-env"><svg viewBox="0 0 290 200" aria-hidden="true"><path class="brf-front" d="M0 0L145 112L290 0V200H0z"/>
+      <path d="M0 200L120 95M290 200L170 95" stroke="rgba(0,0,0,.22)" stroke-width="1.5" fill="none"/>
+      <path class="brf-flapc" d="M0 0L145 115L290 0z"/><path d="M0 0L145 115L290 0" fill="none" stroke="#e2b25a" stroke-width="1.2"/></svg>
+      <span class="brf-seal"><img src="logo.png" alt=""></span></div>
     <div class="brf-tap">Post für dich · tippen zum Öffnen</div>`;
   const close = () => { el.classList.add("bye"); setTimeout(() => el.remove(), 350); document.body.classList.remove("noscroll"); };
   const open = () => { if (!el.classList.contains("open")) el.classList.add("open"); };

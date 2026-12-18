@@ -2411,38 +2411,42 @@ label.f:has(> input[type="file"]){padding:12px;border:1px dashed rgba(201,160,90
 label.f:has(> input[type="file"]) .dzhint{font-size:12.5px;color:var(--soft)}
 label.f:has(> input[type="file"]) .dzhint::before{content:"⇩ ";color:var(--gold)}
 
-/* Feiertags-Briefe 24./25./26./31.12. (briefe.js, Zofy 19.12.): Umschlag in der Tagesfarbe geht auf, Brief gleitet heraus */
-.brf{position:fixed;inset:0;z-index:300;background:var(--bbg);overflow:hidden;font-family:var(--body);color:#fff;animation:brfIn .35s ease}
+/* Feiertags-Briefe 24./25./26./31.12. (briefe.js, Zofy 19.12.): Umschlag in der Tagesfarbe (echtes Briefformat) geht auf, Brief gleitet heraus */
+.brf{--ew:min(84vw,380px);--eh:calc(var(--ew) / 1.45);position:fixed;inset:0;z-index:300;background:var(--bbg);overflow:hidden;font-family:var(--body);color:#fff;animation:brfIn .35s ease}
 .brf.bye{opacity:0;transition:opacity .35s}
 @keyframes brfIn{from{opacity:0}}
 .brf-stars{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(1.5px 1.5px at 12% 8%,rgba(255,255,255,.55),transparent),radial-gradient(1px 1px at 78% 15%,rgba(255,255,255,.6),transparent),radial-gradient(1.5px 1.5px at 52% 4%,rgba(255,255,255,.4),transparent),radial-gradient(1px 1px at 90% 40%,rgba(255,255,255,.5),transparent),radial-gradient(1px 1px at 20% 46%,rgba(255,255,255,.35),transparent),radial-gradient(1px 1px at 64% 30%,rgba(255,255,255,.4),transparent)}
 .brf-glow{position:absolute;left:-20%;right:-20%;bottom:-12%;height:55%;pointer-events:none;background:radial-gradient(ellipse at 50% 70%,var(--bglow),transparent 65%)}
 .brf-x{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:5;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.3);color:#fff;font-size:17px;cursor:pointer}
-.brf-head{position:absolute;top:calc(40px + env(safe-area-inset-top));left:16px;right:16px;text-align:center;opacity:0;transform:translateY(-8px);transition:all .6s .9s}
+.brf-head{position:absolute;top:calc(36px + env(safe-area-inset-top));left:16px;right:16px;text-align:center;opacity:0;transform:translateY(-8px);transition:all .6s .9s}
 .brf-kick{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#e9c77b}
 .brf-head h2{font-family:"Michroma",var(--body);font-weight:400;font-size:clamp(20px,6.4vw,28px);margin:8px 0 0;letter-spacing:.02em;background:linear-gradient(180deg,#fff3d0,#e2b25a 60%,#b8862e);-webkit-background-clip:text;background-clip:text;color:transparent}
-.brf-card{position:absolute;left:50%;width:min(86vw,420px);top:calc(128px + env(safe-area-inset-top));max-height:calc(100% - 140px - min(52vw,240px,24vh) - env(safe-area-inset-top));overflow:auto;background:#fbf6ec;color:#2e2430;border-radius:10px;padding:22px 20px 18px;
-  box-shadow:0 0 0 1px #e2b25a,0 0 0 5px #fbf6ec,0 0 0 6px rgba(226,178,90,.35),0 20px 40px rgba(0,0,0,.5);
-  transform:translate(-50%,62vh) scale(.82);opacity:.0;transition:transform 1s cubic-bezier(.2,.8,.2,1) .45s,opacity .3s .45s;z-index:2}
-.brf-body{font-size:14px;line-height:1.55}.brf-body p{margin:0 0 10px}
-.brf-an{font-weight:600}
-.brf-sig{font-family:"Caveat",cursive;font-size:25px;line-height:1.1;color:var(--bink);margin-top:6px}
-.brf-ok{margin-top:14px;width:100%;border:0;border-radius:999px;padding:11px;background:var(--benv);color:#fff;font:600 14px var(--body);cursor:pointer}
-.brf-env{position:absolute;left:50%;width:min(94vw,460px);bottom:0;height:min(52vw,240px,24vh);transform:translate(-50%,-30vh);transition:transform .9s cubic-bezier(.3,.7,.2,1) .3s;z-index:3;pointer-events:none}
-.brf-env svg{position:absolute;inset:0;width:100%;height:100%}
-.brf-back{fill:var(--benv);filter:brightness(.7)}
+/* Umschlag: Rückseite (hinter dem Brief) und Vorderseite (vor dem Brief) liegen genau übereinander */
+.brf-eb,.brf-env{position:absolute;left:50%;width:var(--ew);height:var(--eh);top:calc(50% - var(--eh) / 2);margin-left:calc(var(--ew) / -2);transition:top .9s cubic-bezier(.3,.7,.2,1) .25s;pointer-events:none}
+.brf-eb{z-index:1}.brf-env{z-index:3}
+.brf-eb svg,.brf-env svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.brf-back{fill:var(--benv);filter:brightness(.62)}
 .brf-front{fill:var(--benv)}
-.brf-flap{position:absolute;left:0;right:0;top:23.8%;height:52%;background:var(--benv);filter:brightness(1.15);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:50% 0;transition:transform .5s ease,opacity .2s .35s;border-top:1.5px solid #e2b25a}
-.brf-seal{position:absolute;left:50%;top:76%;width:74px;height:74px;margin:-37px 0 0 -37px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--benv),#000 140%);border:2.5px solid #e2b25a;display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.45),inset 0 0 0 4px rgba(0,0,0,.18);z-index:2;transition:transform .5s,opacity .3s}
-.brf-seal img{width:44px;height:auto}
-.brf:not(.open) .brf-seal{top:62%;animation:brfPulse 1.6s ease-in-out infinite}
-@keyframes brfPulse{50%{transform:scale(1.08)}}
-.brf-tap{position:absolute;left:0;right:0;bottom:calc(18vh + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:rgba(255,255,255,.85);letter-spacing:.04em;transition:opacity .3s}
-/* geöffnet */
+.brf-flapc{fill:var(--benv);filter:brightness(1.12);transition:opacity .25s .15s}
+.brf-flapo{fill:var(--benv);filter:brightness(.8);transform-origin:50% 0;transform:scaleY(0);transition:transform .45s ease .1s}
+.brf-seal{position:absolute;left:50%;top:57.5%;width:calc(var(--ew) * .22);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--benv),#000 140%);border:2.5px solid #e2b25a;display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.45),inset 0 0 0 4px rgba(0,0,0,.18);transition:opacity .3s .1s}
+.brf-seal img{width:60%;height:auto}
+.brf:not(.open) .brf-seal{animation:brfPulse 1.6s ease-in-out infinite}
+@keyframes brfPulse{50%{transform:translate(-50%,-50%) scale(1.07)}}
+.brf-card{position:absolute;left:50%;width:min(78vw,360px);margin-left:calc(min(78vw,360px) / -2);top:calc(112px + env(safe-area-inset-top));max-height:calc(100% - 128px - var(--eh) * .62 - env(safe-area-inset-top));overflow:auto;background:#fbf6ec;color:#2e2430;border-radius:8px;padding:22px 20px 18px;
+  box-shadow:0 0 0 1px #e2b25a,0 0 0 5px #fbf6ec,0 0 0 6px rgba(226,178,90,.35),0 20px 40px rgba(0,0,0,.5);
+  transform:translateY(55vh) scale(.8);opacity:0;transition:transform 1s cubic-bezier(.2,.8,.2,1) .5s,opacity .3s .5s;z-index:2}
+.brf-body{font-size:14px;line-height:1.6}.brf-body p{margin:0 0 11px}
+.brf-an{font-weight:600}
+.brf-sig{font-family:"Caveat",cursive;font-size:25px;line-height:1.1;color:var(--bink);margin-top:8px}
+.brf-ok{margin-top:16px;width:100%;border:0;border-radius:999px;padding:11px;background:var(--benv);color:#fff;font:600 14px var(--body);cursor:pointer}
+.brf-tap{position:absolute;left:0;right:0;top:calc(50% + var(--eh) / 2 + 22px);text-align:center;font-size:13px;color:rgba(255,255,255,.85);letter-spacing:.04em;transition:opacity .3s}
+/* geöffnet: Lasche klappt nach oben, Umschlag rutscht nach unten, Brief gleitet heraus */
 .brf.open .brf-tap{opacity:0}
-.brf.open .brf-flap{transform:rotateX(180deg) translateY(2px);opacity:0}
-.brf.open .brf-seal{transform:scale(.9)}
-.brf.open .brf-env{transform:translate(-50%,0)}
-.brf.open .brf-card{transform:translate(-50%,0) scale(1);opacity:1}
+.brf.open .brf-flapc{opacity:0}
+.brf.open .brf-flapo{transform:scaleY(1)}
+.brf.open :is(.brf-eb,.brf-env){top:calc(100% - var(--eh) * .62)}
+.brf.open .brf-seal{opacity:0}
+.brf.open .brf-card{transform:none;opacity:1}
 .brf.open .brf-head{opacity:1;transform:none}
 .brf.still *{transition:none!important;animation:none!important}
