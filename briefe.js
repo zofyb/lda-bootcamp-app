@@ -68,7 +68,7 @@ function show(k, role, who){
     <div class="brf-env"><svg viewBox="0 0 362 210" preserveAspectRatio="none" aria-hidden="true"><path class="brf-back" d="M0 50H362V210H0z"/>
       <path class="brf-front" d="M0 50L181 160L362 50V210H0z"/><path d="M0 50L181 160L362 50" fill="none" stroke="#e2b25a" stroke-width="1.5"/>
       <path d="M0 210L150 120M362 210L212 120" stroke="rgba(0,0,0,.25)" stroke-width="2"/></svg>
-      <div class="brf-flap"></div><span class="brf-seal"><img src="logo.png" alt=""></span></div>
+      <div class="brf-flap"></div><span class="brf-seal"><img src="logos/logo-weiss.png" alt=""></span></div>
     <div class="brf-tap">Post für dich · tippen zum Öffnen</div>`;
   const close = () => { el.classList.add("bye"); setTimeout(() => el.remove(), 350); document.body.classList.remove("noscroll"); };
   const open = () => { if (!el.classList.contains("open")) el.classList.add("open"); };
