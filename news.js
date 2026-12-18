@@ -25,8 +25,7 @@ const NEWS = {
   ]
 };
 /* Liste vom 17.12. (Leitung, zur Info): TikTok-Liste zwei Felder, Team-Formular. Liste vom 16.12. (Creator/Manager): 1:1-Karte, Wunschzeiten, Zeiten einmalig + Zeitraum sperren. */
-/* Modi-Handouts in der Akademie (Zofy 18.12.): Knopf öffnet die Inhalte direkt, sonst geht es zur Akademie. */
-const modiItems = () => (S.extras || []).filter(x => /modi/i.test(x.title || "") && x.path && x.path !== "youtube" && !x.on_request && !x.variant && x.level == null && x.kind !== "reward");
+/* Modi-Handouts in der Akademie (Zofy 18.12.): Knopf führt zur Akademie. */
 /* Leitung, Liste vom 16.12. (zur Info): 1:1-Karte auf Start, Zeiten einmalig + Zeitraum sperren. */
 /* Liste vom 15.12. (zur Info): Trend der Woche einreichen, Videos in der Lounge. */
 /* Liste vom 08.12. (zur Info): Ideen-Würfel, Live-Plan, Live-Check, Videoidee der Woche, Video-Feedback, Video-Typ-Quiz, Lektionen,
@@ -34,10 +33,9 @@ const modiItems = () => (S.extras || []).filter(x => /modi/i.test(x.title || "")
 const showNews = (role, withModi) => {
   const xs = (withModi ? NEWS[role] || [] : []).concat(FL[role] ? [FL[role]] : []);
   if (!xs.length) return;
-  const mi = withModi ? modiItems().slice(0, 2) : [];
   const akGo = S.me?.role === "creator" ? 'data-tab="lernen" data-learn="akademie"' : 'data-tab="akademie"';
-  const flBtn = `<button class="btn ghost" data-updok="1" data-tab="kr" data-krv="fl">${role === "creator" ? "Zu den Filtern" : "Filter ansehen"}</button>`;
-  const btns = flBtn + (mi.length ? mi.map(x => `<button class="btn ghost" data-updok="1" data-view="${esc(x.path)}" data-vt="${esc(x.title)}" data-extra="${esc(String(x.id))}">${esc(x.title)} öffnen</button>`).join("") : "")
+  /* Zofy 19.12.: nur „Zur Akademie“, das direkte Öffnen der PDFs aus dem Pop-up klappte nicht */
+  const btns = `<button class="btn ghost" data-updok="1" data-tab="kr" data-krv="fl">${role === "creator" ? "Zu den Filtern" : "Filter ansehen"}</button>`
     + (withModi ? `<button class="btn ghost" data-updok="1" ${akGo}>Zur Akademie</button>` : "");
   sheet(`<div class="bcpop upd"><span class="bcic">${ic("i-spark")}</span>
     <span class="eyebrow">Neu in der App</span><h2>Das ist <em>neu</em></h2>
