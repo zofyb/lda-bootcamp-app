@@ -4112,6 +4112,8 @@ function rpSettings(){
   /* Zofy 9.12.: Leitung kann Feuerwerk + Silvester-Aufgabe schon vor dem 27.12. ansehen (nur auf diesem Gerät) */
   if (real.role==="lead" && own){ const fw=(()=>{ try { return localStorage.getItem("lda_fw_test")==="1"; } catch(e){ return false; } })();
     out.push(row("🎆","Silvester-Vorschau","Feuerwerk im Hintergrund und die Silvester-Aufgabe (unter Ansicht „Creator: Vorschau“) schon jetzt ansehen. Nur bei dir.",`<button class="btn ghost small" data-fwprev="1">${fw?"Aus":"An"}</button>`)); }
+  /* Zofy 9.12./18.12.: Update-Pop-up „Neu in der App“ vorab ansehen, so wie Creator, Manager und Leitung es sehen */
+  if (real.role==="lead" && own && window.updNewsPreview) out.push(row("✨","Update-Pop-up ansehen","So sieht das aktuelle „Neu in der App“-Pop-up aus. Speichert nichts.",`<span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost small" data-updprev="creator">Creator</button><button class="btn ghost small" data-updprev="manager">Manager</button><button class="btn ghost small" data-updprev="lead">Leitung</button></span>`));
   /* Manager haben kein Profil: ihr Rucksack mit den Manager-Rahmen sitzt hier (Zofy 14.12.) */
   if (isTeamRole(me.role) && window.FRAMES && myFrames(me.email).length) out.push(bagBlock(me.email));
   if (me.role==="creator" && window.FRAMES && myFrames(me.email).length)
@@ -6693,6 +6695,7 @@ document.addEventListener("click", async e => {
   if (t.dataset.frdl) return frameDownload(t.dataset.frdl, t.dataset.frmode);
   if (t.dataset.frpick) return pickFrame(t.dataset.frpick);
   if (t.dataset.devpick){ if (S.me.preview) return pickDevice(t.dataset.devpick); if (S.viewAs) return toast("In der Vorschau wird nichts gespeichert."); return pickDevice(t.dataset.devpick); }
+  if (t.dataset.updprev) return window.updNewsPreview?.(t.dataset.updprev);
   if (t.dataset.fwprev){ const on=(()=>{ try { return localStorage.getItem("lda_fw_test")==="1"; } catch(e){ return false; } })();
     try { localStorage.setItem("lda_fw_test", on?"0":"1"); } catch(e){}
     window.ldaFwRecheck?.(); MF.clear(); render(true); t.textContent=on?"An":"Aus";
