@@ -667,7 +667,7 @@ function render(keepScroll){
   afterRender(); watchAni(); fab(); useTrackView();
   hydrate().catch(console.error);
   window.tourAuto?.(); pwAsk();
-  autoDraw(); frameNews(); bootNews(); rpNews(); lookNews(); window.updNews?.(); frameVids(); window.adventIntro?.(); setTimeout(()=>window.ldaBrief?.(), 1200); fitNames(); reqPops();
+  autoDraw(); frameNews(); bootNews(); bcRemind(); rpNews(); lookNews(); window.updNews?.(); frameVids(); window.adventIntro?.(); setTimeout(()=>window.ldaBrief?.(), 1200); fitNames(); reqPops();
   if (me.role!=="creator" && !S.noUpd67) setTimeout(reqPopup, 700);
 }
 /* Stufen-Titel (Newcomer, Rising Star …) neben dem Profilbild: Schrift so groß wie möglich, aber immer ganz lesbar (Zofy 2.12.) */
@@ -818,6 +818,49 @@ function bootNews(){
       <p class="muted">Erzähl uns kurz, wo du stehst und warum du mitmachen willst. Wir lesen jede Bewerbung persönlich.</p>
       <div class="frnbtns"><button class="btn gold" data-bcpop="go">Jetzt bewerben</button><button class="btn ghost" data-bcpop="later">Später</button></div></div>`, true);
   }, 2500);
+}
+/* Bootcamp-Erinnerungen als Pop-up (Zofy 20.12.): nur für angenommene Teilnehmer der laufenden Runde.
+   Tag vor dem Start + Starttag, außerdem Samstag (Tag vor Abgabe) + Sonntag (Abgabetag) jeder Woche.
+   Abgabe-Pop-ups nur, wenn in der Woche noch etwas offen ist. Einmal pro Tag und Gerät. */
+let bcRemDone=false, bcRemWait=null;
+function bcRemKind(now=new Date()){
+  const s=startDate(); if (!s) return null;
+  const day=isoDay(now), dayBefore=d=>{ const x=new Date(d); x.setDate(x.getDate()-1); return isoDay(x); };
+  if (day===dayBefore(s)) return { k:"vorstart" };
+  if (day===isoDay(s)) return { k:"start" };
+  for (const w of weeks()){ const en=weekEnds(w); if (day===isoDay(en)) return { k:"heute", w }; if (day===dayBefore(en)) return { k:"morgen", w }; }
+  return null;
+}
+function bcRemHtml(r, e){
+  const wkAreas=w=>S.areas.filter(a=>a.week===w), names=as=>as.map(a=>`Thema ${a.n} „${esc(a.title)}“`).join(" und ");
+  const box=(icon,eye,h,body,go)=>`<div class="bcpop"><span class="bcic">${ic(icon)}</span><span class="eyebrow">${eye}</span><h2>${h}</h2>${body}
+    <div class="frnbtns"><button class="btn gold" data-bcpop="go">${go}</button><button class="btn ghost" data-bcpop="later">Später</button></div></div>`;
+  const s=startDate(), w1=wkAreas(weeks()[0]), end1=weekEnds(weeks()[0]);
+  if (r.k==="vorstart") return box("i-learn","Morgen geht's los","Dein Bootcamp startet <em>morgen</em>",
+    `<p>Ab ${esc(fmtLong(s))} um 0 Uhr ist Woche 1 offen: ${names(w1)}.</p><p class="muted">Pro Thema: Video ansehen, kurzes Quiz, Handout, dann deine Aufgabe abgeben. Abgabe ist immer sonntags bis 24 Uhr.</p>${!snapOf(e,"vorher")?`<p class="muted">Tipp: Lade heute schon dein Vorher-Bild hoch, einen Screenshot von deinem kompletten TikTok-Profil.</p>`:""}`,
+    !snapOf(e,"vorher")?"Vorher-Bild hochladen":"Zum Bootcamp");
+  if (r.k==="start") return box("i-learn","Heute geht's los","Dein Bootcamp <em>startet heute</em>",
+    `<p>Woche 1 ist jetzt offen: ${names(w1)}.</p><p class="muted">Abgabe für beide Themen ist ${esc(fmtLong(end1))} bis 24 Uhr. Dein Manager gibt dir Feedback zu jeder Aufgabe.</p>`,"Thema 1 starten");
+  const open=wkAreas(r.w).filter(a=>!subOf(e,a.n)), en=weekEnds(r.w);
+  return box("i-cal","Erinnerung · Woche "+r.w, r.k==="heute"?"Heute ist <em>Abgabe</em>":"Morgen ist <em>Abgabe</em>",
+    `<p>${r.k==="heute"?"Bis heute":"Bis morgen, "+esc(fmtLong(en))+","} 24 Uhr: ${names(open.length?open:wkAreas(r.w))}.</p><p class="muted">${r.k==="heute"?"Auch wenn noch nicht alles perfekt ist: gib ab, was du hast. Dein Manager hilft dir weiter.":"Noch ein Tag Zeit. Plan dir heute oder morgen kurz Zeit für deine Abgabe ein."}</p>`,"Zur Abgabe");
+}
+function bcRemind(){
+  if (bcRemDone || bcRemWait || !S.me || S.viewAs || S.me.preview || S.real?.email!==S.me.email || S.me.role!=="creator" || !inRound(S.me) || pastRound(S.me) || !S.areas.length) return;
+  const r=bcRemKind(); if (!r){ bcRemDone=true; return; }
+  if (r.w && !S.areas.some(a=>a.week===r.w && !subOf(S.me.email,a.n))){ bcRemDone=true; return; }
+  const key="ldb-bcrem-"+S.me.email+"-"+isoDay(new Date());
+  if (storeGet(key)){ bcRemDone=true; return; }
+  bcRemWait=setTimeout(()=>{ bcRemWait=null;
+    if ((!frNewsDone && window.FRAMES) || autoDrawT || bcNewsWait || document.querySelector("#sheet.show, .tour, #win.show, .brf") || S.openArea || S.qz) return bcRemind();
+    bcRemDone=true; storeSet(key, 1);
+    sheet(bcRemHtml(r, S.me.email), true);
+  }, 2500);
+}
+/* Vorschau für die Leitung (Einstellungen), speichert nichts */
+function bcRemPreview(k){
+  const s=startDate(), w=weeks()[0]; if (!s || !w) return toast("Erst ein Startdatum unter „Themen & Start“ setzen.");
+  sheet(bcRemHtml({ k, w }, "__preview__"), true);
 }
 function initSortables(){
   if (!window.Sortable || S.viewAs || S.me?.role!=="lead") return;
@@ -4116,6 +4159,8 @@ function rpSettings(){
   if (real.role==="lead" && own && window.updNewsPreview) out.push(row("✨","Update-Pop-up ansehen","So sieht das aktuelle „Neu in der App“-Pop-up aus. Speichert nichts.",`<span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost small" data-updprev="creator">Creator</button><button class="btn ghost small" data-updprev="manager">Manager</button><button class="btn ghost small" data-updprev="lead">Leitung</button></span>`));
   /* Zofy 19.12.: Feiertags-Briefe (24./25./26./31.12.) vorab ansehen, als Creator- oder Manager-Fassung. Speichert nichts. */
   if (real.role==="lead" && own && window.ldaBriefPreview) out.push(row("✉️","Feiertags-Briefe ansehen","Der Brief, der am 24., 25., 26. und 31.12. beim Öffnen der App erscheint. Erst Fassung wählen, dann Tag.",`<span style="display:flex;gap:6px;flex-wrap:wrap">${["24","25","26","31"].map(k=>`<button class="btn ghost small" data-brfprev="${k}">${k}.12.</button>`).join("")}<label class="setchk" style="width:100%"><input type="checkbox" id="brf-mgr"> Manager-Fassung</label></span>`));
+  /* Zofy 20.12.: Bootcamp-Erinnerungen (Tag vor Start, Starttag, Tag vor Abgabe, Abgabetag) vorab ansehen. Speichert nichts. */
+  if (real.role==="lead" && own) out.push(row("⏰","Bootcamp-Erinnerungen ansehen","Pop-ups für angenommene Teilnehmer: am Tag vor dem Start, am Starttag und jede Woche samstags und sonntags vor der Abgabe (nur wenn noch etwas offen ist).",`<span style="display:flex;gap:6px;flex-wrap:wrap">${[["vorstart","Tag vor Start"],["start","Starttag"],["morgen","Tag vor Abgabe"],["heute","Abgabetag"]].map(([k,l])=>`<button class="btn ghost small" data-bcremprev="${k}">${l}</button>`).join("")}</span>`));
   /* Manager haben kein Profil: ihr Rucksack mit den Manager-Rahmen sitzt hier (Zofy 14.12.) */
   if (isTeamRole(me.role) && window.FRAMES && myFrames(me.email).length) out.push(bagBlock(me.email));
   if (me.role==="creator" && window.FRAMES && myFrames(me.email).length)
@@ -6698,6 +6743,7 @@ document.addEventListener("click", async e => {
   if (t.dataset.frpick) return pickFrame(t.dataset.frpick);
   if (t.dataset.devpick){ if (S.me.preview) return pickDevice(t.dataset.devpick); if (S.viewAs) return toast("In der Vorschau wird nichts gespeichert."); return pickDevice(t.dataset.devpick); }
   if (t.dataset.updprev) return window.updNewsPreview?.(t.dataset.updprev);
+  if (t.dataset.bcremprev) return bcRemPreview(t.dataset.bcremprev);
   if (t.dataset.brfprev) return window.ldaBriefPreview?.(t.dataset.brfprev, $("#brf-mgr")?.checked ? "manager" : "creator");
   if (t.dataset.fwprev){ const on=(()=>{ try { return localStorage.getItem("lda_fw_test")==="1"; } catch(e){ return false; } })();
     try { localStorage.setItem("lda_fw_test", on?"0":"1"); } catch(e){}
