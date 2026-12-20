@@ -1213,7 +1213,7 @@ function rewardsBlock(e){
 function snapBlock(e){
   const ro=readOnly()||S.me.preview, v=snapOf(e,"vorher"), n=snapOf(e,"nachher");
   const lastOpen = S.areas.length && (S.subs.filter(s=>s.creator_email===e).length>=S.areas.length || currentWeek()===weeks().at(-1));
-  const slot=(k,x,lock)=>`<div class="snap">${x?`<a data-path="${esc(x.path)}" target="_blank" rel="noopener"><img data-img="${esc(x.path)}" alt="${k}"></a>`:`<div class="ph">${lock?"🔒":"＋"}</div>`}
+  const slot=(k,x,lock)=>`<div class="snap">${x?`<a data-path="${esc(x.path)}" target="_blank" rel="noopener"><img data-img="${esc(x.path)}" alt="${k}"></a>`:(!ro&&!lock?`<label class="ph" for="snap-${k}" role="button" aria-label="${k==="vorher"?"Vorher":"Nachher"}-Bild hochladen">＋</label>`:`<div class="ph">${lock?"🔒":"＋"}</div>`)}
     <small>${k==="vorher"?"Vorher":"Nachher"}</small>
     ${!ro&&!lock?`<label class="btn ghost small" for="snap-${k}">${x?"Ersetzen":"Hochladen"}<input id="snap-${k}" data-snap="${k}" type="file" accept="image/*" hidden></label>`:""}</div>`;
   return `<div class="panel stack"><div class="sh"><span class="eyebrow">Extra-Abzeichen 📸</span><h2>Vorher-<em>Nachher</em></h2></div>

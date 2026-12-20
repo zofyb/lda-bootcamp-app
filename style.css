@@ -239,6 +239,7 @@ fieldset.qedit legend{font-size:12px;font-weight:600;color:var(--lilac);padding:
 .snap{display:flex;flex-direction:column;gap:6px;align-items:stretch;text-align:center}
 .snap img,.snap .ph{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:12px;border:1px solid var(--line2);background:var(--panel2);display:block}
 .snap .ph{display:grid;place-items:center;font-size:26px;color:var(--muted)}
+.snap label.ph{cursor:pointer}
 .snap small{font-family:var(--head);font-size:11px;letter-spacing:.12em;color:var(--lilac);text-transform:uppercase}
 .snap label.btn{display:block;text-align:center}
 .toplist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
