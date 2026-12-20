@@ -309,8 +309,11 @@ async function load(){
   const email = lc(S.session.user.email);
   view.innerHTML = `<div class="ldr" role="status" aria-label="Lädt"><img class="lc" src="logo-cloud.png" alt=""><img class="ll" src="logos/wolke-linie.png" alt=""><div class="bar"></div><div class="lt">LIVEdream <b>Academy</b></div></div>`;
   try {
+    /* Schneller laden (20.12.): eigene Zeile und Rolle gleichzeitig holen statt nacheinander */
+    const roleQ = sb.rpc("my_role");
     let { data: me, error } = await sb.from("members").select("*").eq("email", email).maybeSingle();
     if (error) throw error;
+    const hadMe = !!me;
     $("#toplogo").hidden=false;
     const noAccess = msg => { who.innerHTML = `<button class="chip" id="logout">Abmelden</button>`; view.innerHTML = `<div class="panel stack"><h2>Kein Zugang</h2><p class="muted">${msg}</p></div>`; };
     if (!me) {
@@ -329,16 +332,16 @@ async function load(){
       if (!me) return noAccess(`Die Adresse ${esc(email)} ist noch nicht registriert. Melde dich ab und tippe auf „Neu hier? Registrieren“.`);
     }
     {
-      const { data: role } = await sb.rpc("my_role");
+      const { data: role } = hadMe ? await roleQ : await sb.rpc("my_role");
       if (!role && me.role!=="creator") return noAccess("Dein Zugang zur LIVEdream Academy ist nicht mehr aktiv. Wenn das ein Fehler ist, melde dich bei der Agenturleitung.");
       if (!role) return noAccess("Dein Zugang zur LIVEdream Academy ist abgelaufen, weil du nicht mehr auf unserer Creator-Liste stehst. Wenn das ein Fehler ist, melde dich bei deinem Manager.");
     }
     S.real = me; S.me = me; S.noUpd27 = !window.__DEMO && !("nick" in me); S.viewAs = ""; S._bye=false; if (!window.__DEMO) storeSet("ldb-lastmail", email);
-    if (me.role==="creator") {
-      const r = await sb.from("activity").upsert({ creator_email:email, day:isoDay(new Date()) }, { onConflict:"creator_email,day", ignoreDuplicates:true });
-      if (r?.error) console.warn(r.error);
-    }
-    await refresh();
+    /* Heutigen App-Tag eintragen und gleichzeitig alles laden; fehlt der Tag danach noch in der Liste, lokal ergänzen */
+    const actQ = me.role==="creator" ? sb.from("activity").upsert({ creator_email:email, day:isoDay(new Date()) }, { onConflict:"creator_email,day", ignoreDuplicates:true }) : null;
+    const [actR] = await Promise.all([ actQ, refresh() ]);
+    if (actR?.error) console.warn(actR.error);
+    else if (actQ && S.activity && !S.activity.some(x=>x.creator_email===email && x.day===isoDay(new Date()))) S.activity.push({ creator_email:email, day:isoDay(new Date()) });
     S._useLast=null; useLog("open");
     if (me.role==="creator") S.impAns=storeGet("ldb-imp-"+me.email)||{};
     if (me.role==="creator" || me.role==="manager") setTimeout(dailyPop, 1100);
@@ -369,73 +372,104 @@ async function xpLoad(){
   (r.data||[]).forEach(x=>have.set(k(x),x));
   return { data:[...have.values()], error:null };
 }
+/* Schneller laden (Zofy 20.12. „die App lädt mittlerweile auch etwas lange“):
+   Früher liefen hier rund 35 Abfragen nacheinander, jede wartete auf die vorige. Auf dem Handy kostet jede
+   Abfrage eine Hin- und Rückfahrt zum Server in Frankfurt, zusammen mehrere Sekunden.
+   Jetzt gehen alle voneinander unabhängigen Abfragen gleichzeitig los (Welle 1). Danach nur noch,
+   was auf Welle 1 aufbaut: fehlende Personen (Namen, Profilbilder) und die Bereiche Lounge, Kreativ, Würfel, Betreuung, Fragen-Vorschläge (Welle 2). */
+const NOQ = Promise.resolve({ data:null, error:null, skip:true });
 async function refreshNow(){
-  const [a,m,s] = await Promise.all([
-    sb.from("areas").select("*").order("n"),
-    sb.from("members").select("*").order("name"),
-    sb.from("submissions").select("*").order("submitted_at",{ascending:false})
-  ]);
-  for (const r of [a,m,s]) if (r.error) throw r.error;
+  const role=S.real?.role, lead=role==="lead", staffQ=S.me?.role!=="creator", q=t=>sb.from(t).select("*"), now=Date.now();
+  const J = {
+    a: sb.from("areas").select("*").order("n"),
+    m: sb.from("members").select("*").order("name"),
+    s: sb.from("submissions").select("*").order("submitted_at",{ascending:false}),
+    p: q("progress"), ac: q("activity"), st: q("settings"), ex: q("extras").order("sort").order("created_at"),
+    xr: q("extra_requests").order("created_at"),
+    sn: q("snapshots"), qu: q("questions").order("created_at",{ascending:false}), sv: q("survey"), tp: sb.rpc("top5"),
+    ro: (lead || S.me?.role==="lead" || role==="manager") ? q("roster").order("handle") : NOQ,
+    qr: q("quiz_results"),
+    xe: xpLoad(), bs: q("backstage"), gl: q("goals"), bt: sb.rpc("backstage_top",{ m:null }), rf: q("referrals").order("created_at",{ ascending:false }),
+    gc: staffQ ? q("guide_checks") : NOQ, gn: staffQ ? q("guide_notes") : NOQ,
+    av: q("avail").order("weekday"), ao: q("avail_off"), bk: q("bookings").gte("starts_at", new Date(now-DAY).toISOString()).order("starts_at"),
+    mp: q("match_posts").gte("until", new Date(now).toISOString()).order("live_at"), ml: q("match_likes").gte("created_at", new Date(now-16*DAY).toISOString()),
+    wi: q("wins").order("created_at",{ ascending:false }).limit(120), wr: q("win_reacts"),
+    wc: q("win_comments").order("created_at"), wcr: q("win_comment_reports"),
+    ld: q("level_draws"),
+    qc: lead ? sb.from("questions").select("cat").limit(1) : NOQ, us: lead ? sb.rpc("usage_info") : NOQ,
+    fo: q("follows"), gi: q("gifts").order("created_at",{ ascending:false }), al: sb.rpc("my_album"),
+    rs: lead ? q("rw_sent") : NOQ,
+    tk: q("talks").order("day",{ ascending:false }), mt: q("mtasks").order("week",{ ascending:false }), md: q("mtask_done"),
+    af: q("auftraege").order("start",{ ascending:false }), an: q("auftrag_nachweise"),
+    ch: q("cheers").order("created_at",{ ascending:false }).limit(400),
+    rp: q("app_reports").order("created_at",{ ascending:false }),
+    ba: q("boot_apps").order("created_at",{ ascending:false }),
+    tm: q("team").order("sort"), tm2: sb.from("team").select("email").limit(1), bl: lead ? q("blocked").order("created_at") : NOQ,
+    br: q("booking_requests").gte("created_at", new Date(now-30*DAY).toISOString()).order("created_at",{ ascending:false }),
+    bz: role==="creator" ? sb.rpc("busy_times") : NOQ,
+    cl: q("calendar").order("starts"),
+    c62: lead && S.noUpd62===undefined ? sb.from("calendar").select("images").limit(1) : NOQ, e62: lead && S.noUpd62===undefined ? sb.from("extras").select("images").limit(1) : NOQ,
+    ta: lead ? q("tasks").order("created_at") : NOQ,
+  };
+  const ks=Object.keys(J), vs=await Promise.all(ks.map(k=>J[k])), R={}; ks.forEach((k,i)=>R[k]=vs[i]);
+  for (const k of ["a","m","s"]) if (R[k].error) throw R[k].error;
+  const { a,m,s,p,ac,st,ex,xr,sn,qu,sv,tp,ro,qr,xe,bs,gl,bt,rf,gc,gn,av,ao,bk,mp,ml,wi,wr,wc,wcr,ld,qc,us,fo,gi,al,rs,tk,mt,md,af,an,ch,rp,ba,tm,tm2,bl,br,bz,cl,c62,e62,ta } = R;
   S.areas=a.data||[]; S.members=m.data||[]; S.subs=s.data||[];
-  const [p,ac,st,ex] = await Promise.all([ sb.from("progress").select("*"), sb.from("activity").select("*"), sb.from("settings").select("*"), sb.from("extras").select("*").order("sort").order("created_at") ]);
   S.noExtras = !!ex.error; S.extras = ex.data || [];
   /* Unterlagen nur auf Anfrage (Update 66, Zofy 15.12.): eigene Anfragen bzw. für die Leitung alle */
-  { const xr=await sb.from("extra_requests").select("*").order("created_at"); S.noUpd66=!!xr.error; S.xreqs=xr.data||[]; }
-  const [sn,qu,sv,tp] = await Promise.all([ sb.from("snapshots").select("*"), sb.from("questions").select("*").order("created_at",{ascending:false}), sb.from("survey").select("*"), sb.rpc("top5") ]);
+  S.noUpd66=!!xr.error; S.xreqs=xr.data||[];
   S.noUpd5 = !!(sn.error || qu.error || sv.error);
-  if (S.real?.role==="lead" || S.me?.role==="lead" || S.real?.role==="manager"){ const ro=await sb.from("roster").select("*").order("handle"); S.noRoster=!!ro.error; S.roster=ro.data||[]; }
-  const qr=await sb.from("quiz_results").select("*"); S.noUpd8=!!qr.error; S.qres=qr.data||[];
-  const [xe,bs,gl,bt,rf]=await Promise.all([ xpLoad(),sb.from("backstage").select("*"), sb.from("goals").select("*"), sb.rpc("backstage_top",{ m:null }), sb.from("referrals").select("*").order("created_at",{ ascending:false }) ]);
-  if (S.me?.role!=="creator"){ const [gc,gn]=await Promise.all([ sb.from("guide_checks").select("*"), sb.from("guide_notes").select("*") ]); S.noUpd13=!!(gc.error||gn.error); S.gchk=gc.data||[]; S.gnote=gn.data||[]; }
+  if (!ro.skip){ S.noRoster=!!ro.error; S.roster=ro.data||[]; }
+  S.noUpd8=!!qr.error; S.qres=qr.data||[];
+  if (staffQ){ S.noUpd13=!!(gc.error||gn.error); S.gchk=gc.data||[]; S.gnote=gn.data||[]; }
   S.noUpd11=!!rf.error; S.refs=rf.data||[];
   S.noUpd9=!!(xe.error||bs.error||gl.error); S.xp=xe.data||[]; S.bs=bs.data||[]; S.goals=gl.data||[]; S.bsTop=bt.error?[]:(bt.data||[]);
-  const [av,ao,bk]=await Promise.all([ sb.from("avail").select("*").order("weekday"), sb.from("avail_off").select("*"), sb.from("bookings").select("*").gte("starts_at", new Date(Date.now()-DAY).toISOString()).order("starts_at") ]);
-  const [mp,ml,wi,wr]=await Promise.all([ sb.from("match_posts").select("*").gte("until", new Date().toISOString()).order("live_at"), sb.from("match_likes").select("*").gte("created_at", new Date(Date.now()-16*DAY).toISOString()), sb.from("wins").select("*").order("created_at",{ ascending:false }).limit(120), sb.from("win_reacts").select("*") ]);
   S.noUpd16=!!(mp.error||ml.error||wi.error||wr.error); S.mp=mp.data||[]; S.ml=ml.data||[]; S.wins=wi.data||[]; S.wr=wr.data||[];
   /* Kommentare: Manager-Wand für Staff, Erfolge-Wand für alle (update-55: Wortfilter, Sperre, Melden) */
-  { const [wc,wcr]=await Promise.all([ sb.from("win_comments").select("*").order("created_at"), sb.from("win_comment_reports").select("*") ]);
-    S.wc=wc.error?[]:(wc.data||[]); S.noUpd55=!!wcr.error; S.wcr=wcr.data||[];
-    if (S.noUpd55 && S.me?.role==="creator") S.wc=[]; }
-  { const ld=await sb.from("level_draws").select("*"); S.noUpd28=!!ld.error; S.draws=ld.data||[]; }
-  if (S.real?.role==="lead"){ const qc=await sb.from("questions").select("cat").limit(1); S.noUpd29=!!qc.error; }
-  if (S.real?.role==="lead"){ const us=await sb.rpc("usage_info"); S.usage=us.error?null:us.data; }
-  { const [fo,gi]=await Promise.all([ sb.from("follows").select("*"), sb.from("gifts").select("*").order("created_at",{ ascending:false }) ]);
-    S.noUpd24=!!(fo.error||gi.error); S.follows=fo.data||[]; S.gifts=gi.data||[];
-    if (!S.noUpd24){ const al=await sb.rpc("my_album"); S.album=al.error?[]:(al.data||[]);
-      /* Creator sehen in members nur sich und ihren Manager: Namen der übrigen Kontakte per RPC nachladen */
-      const want=new Set(); S.follows.forEach(f=>{ want.add(f.follower); want.add(f.followee); }); S.gifts.forEach(g=>{ want.add(g.from_email); want.add(g.to_email); });
-      (S.wins||[]).forEach(w=>want.add(w.author_email)); (S.mp||[]).forEach(x=>want.add(x.author_email)); (S.wc||[]).forEach(c=>want.add(c.email));
-      const miss=[...want].filter(e=>e && !S.members.some(m=>m.email===e)); S.peers=[];
-      if (miss.length){ const pp=await sb.rpc("peer_people",{ emails:miss }); if (!pp.error) addPeers(pp.data); }
-      addPeers(S.album);
-      /* Ranglisten und Empfehlung der Woche zeigen Profilbild + Rahmen: fehlende Personen per @Handle nachladen (update-33) */
-      try { const hs=[...new Set([...lvRankTop().map(r=>r.h), eowPick()?.h].filter(h=>h && !personByH(h)))];
-        if (hs.length){ const ph=await sb.rpc("peer_people_h",{ handles:hs }); if (!ph.error) addPeers(ph.data); } } catch(e){ console.warn(e); } } }
-  if (S.real?.role==="lead"){ const rs=await sb.from("rw_sent").select("*"); S.noUpd37=!!rs.error; S.rwSent=rs.data||[]; } else S.rwSent=[];
-  const [tk,mt,md]=await Promise.all([ sb.from("talks").select("*").order("day",{ ascending:false }), sb.from("mtasks").select("*").order("week",{ ascending:false }), sb.from("mtask_done").select("*") ]);
+  S.wc=wc.error?[]:(wc.data||[]); S.noUpd55=!!wcr.error; S.wcr=wcr.data||[];
+  if (S.noUpd55 && S.me?.role==="creator") S.wc=[];
+  S.noUpd28=!!ld.error; S.draws=ld.data||[];
+  if (lead){ S.noUpd29=!!qc.error; S.usage=us.error?null:us.data; }
+  S.noUpd24=!!(fo.error||gi.error); S.follows=fo.data||[]; S.gifts=gi.data||[];
+  if (lead){ S.noUpd37=!!rs.error; S.rwSent=rs.data||[]; } else S.rwSent=[];
   S.noUpd19=!!(tk.error||mt.error||md.error); S.talks=tk.data||[]; S.mt=mt.data||[]; S.md=md.data||[];
-  { const [af,an]=await Promise.all([ sb.from("auftraege").select("*").order("start",{ ascending:false }), sb.from("auftrag_nachweise").select("*") ]);
-    S.noUpd38=!!(af.error||an.error); S.af=af.data||[]; S.an=an.data||[]; }
-  { const ch=await sb.from("cheers").select("*").order("created_at",{ ascending:false }).limit(400); S.noUpd41=!!ch.error; S.cheers=ch.data||[]; }
-  await rpLoad();
-  const ba=await sb.from("boot_apps").select("*").order("created_at",{ ascending:false }); S.noUpd21=!!ba.error; S.bapps=ba.data||[];
-  const tm=await sb.from("team").select("*").order("sort"); S.noUpd22=!!tm.error; S.team=tm.data||[]; S.noUpd23=S.noUpd22 || !!(await sb.from("team").select("email").limit(1)).error;
-  if (!S.noUpd22 && S.real?.role==="lead"){ const bl=await sb.from("blocked").select("*").order("created_at"); S.blocked=bl.data||[]; } else S.blocked=[];
+  S.noUpd38=!!(af.error||an.error); S.af=af.data||[]; S.an=an.data||[];
+  S.noUpd41=!!ch.error; S.cheers=ch.data||[];
+  S.noUpd40=!!rp.error; S.rep=rp.data||[];
+  S.noUpd21=!!ba.error; S.bapps=ba.data||[];
+  S.noUpd22=!!tm.error; S.team=tm.data||[]; S.noUpd23=S.noUpd22 || !!tm2.error;
+  S.blocked = !S.noUpd22 && lead ? (bl.data||[]) : [];
   S.noUpd14=!!(av.error||ao.error||bk.error); S.av=av.data||[]; S.avOff=ao.data||[]; S.bk=bk.data||[];
   /* update-67: einmalige Zeiten (avail.day) + Wunschzeit-Anfragen außerhalb der festen Zeiten */
-  if (!S.noUpd14){ const br=await sb.from("booking_requests").select("*").gte("created_at", new Date(Date.now()-30*DAY).toISOString()).order("created_at",{ ascending:false });
-    S.noUpd67=!!br.error; S.breq=br.data||[]; } else { S.noUpd67=true; S.breq=[]; }
-  if (!S.noUpd14 && S.real?.role==="creator"){ const bz=await sb.rpc("busy_times"); S.busy=new Set(Array.isArray(bz.data)?bz.data.map(x=>+new Date(x)):[]); }
-  const cl=await sb.from("calendar").select("*").order("starts"); S.noUpd7=!!cl.error; S.cal=cl.data||[];
+  if (!S.noUpd14){ S.noUpd67=!!br.error; S.breq=br.data||[]; } else { S.noUpd67=true; S.breq=[]; }
+  if (!S.noUpd14 && role==="creator") S.busy=new Set(Array.isArray(bz.data)?bz.data.map(x=>+new Date(x)):[]);
+  S.noUpd7=!!cl.error; S.cal=cl.data||[];
   /* update-62 (mehrere Fotos bei Kampagnen + Akademie-Inhalten): nur die Leitung prüft einmal, ob die Spalten da sind */
-  if (S.real?.role==="lead" && S.noUpd62===undefined){ const [c62,e62]=await Promise.all([ sb.from("calendar").select("images").limit(1), sb.from("extras").select("images").limit(1) ]); S.noUpd62=!!(c62.error||e62.error); }
-  if (!S.noUpd7 && S.real?.role==="lead"){ const tk=await sb.from("tasks").select("*").order("created_at"); S.tasks=tk.data||[]; }
-  await window.loungeLoad?.().catch(console.warn);
-  await window.krLoad?.().catch(console.warn); await window.wfLoad?.().catch(console.warn); await window.btLoad?.().catch(console.warn); await window.fvLoad?.().catch(console.warn);
+  if (!c62.skip) S.noUpd62=!!(c62.error||e62.error);
+  if (!S.noUpd7 && lead) S.tasks=ta.data||[];
   S.snaps = sn.data||[]; S.questions = qu.data||[]; S.survey = sv.data||[]; S.top = tp.error ? [] : (tp.data||[]);
   S.needsUpdate = !!(p.error || ac.error || st.error);
   S.progress = p.data||[]; S.activity = ac.data||[];
   S.settings = Object.fromEntries((st.data||[]).map(r=>[r.key,r.value]));
+  /* Welle 2: Personen nachladen + Bereiche aus den anderen Dateien, alles gleichzeitig */
+  const people = async () => {
+    if (S.noUpd24) return;
+    S.album=al.error?[]:(al.data||[]);
+    /* Creator sehen in members nur sich und ihren Manager: Namen der übrigen Kontakte per RPC nachladen */
+    const want=new Set(); S.follows.forEach(f=>{ want.add(f.follower); want.add(f.followee); }); S.gifts.forEach(g=>{ want.add(g.from_email); want.add(g.to_email); });
+    (S.wins||[]).forEach(w=>want.add(w.author_email)); (S.mp||[]).forEach(x=>want.add(x.author_email)); (S.wc||[]).forEach(c=>want.add(c.email));
+    const miss=[...want].filter(e=>e && !S.members.some(m=>m.email===e));
+    /* Ranglisten und Empfehlung der Woche zeigen Profilbild + Rahmen: fehlende Personen per @Handle nachladen (update-33) */
+    const known=h=>S.members.some(m=>hnorm(m.handle)===hnorm(h)) || (S.me && hnorm(S.me.handle)===hnorm(h));
+    let hs=[]; try { hs=[...new Set([...lvRankTop().map(r=>r.h), eowPick()?.h].filter(h=>h && !known(h)))]; } catch(e){ console.warn(e); }
+    const [pp,ph]=await Promise.all([ miss.length ? sb.rpc("peer_people",{ emails:miss }) : NOQ, hs.length ? sb.rpc("peer_people_h",{ handles:hs }) : NOQ ]);
+    S.peers=[];
+    if (!pp.skip && !pp.error) addPeers(pp.data);
+    addPeers(S.album);
+    if (!ph.skip && !ph.error) addPeers(ph.data);
+  };
+  const w=f=>Promise.resolve().then(()=>f?.()).catch(console.warn);
+  await Promise.all([ w(people), w(window.loungeLoad), w(window.krLoad), w(window.wfLoad), w(window.btLoad), w(window.fvLoad) ]);
 }
 
 /* ---------- Login ---------- */
