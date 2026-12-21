@@ -45,6 +45,30 @@ const showNews = (role, withModi) => {
 };
 /* Vorschau für die Leitung (Zofy 9.12.: alles Neue vorab ansehbar): Einstellungen → „Update-Pop-up ansehen“, speichert nichts */
 window.updNewsPreview = role => showNews(FL[role] ? role : "creator", false);
+/* Willkommens-Pop-up für NEUE Creator (Zofy 21.12.): einmal Stream-Leitfaden + Agenturvorstellung zeigen, beide liegen in der Akademie. */
+const showWelcomeDocs = () => {
+  const xs = [
+    ["i-learn", "Leitfaden Stream", "Alles für deine LIVEs: Tipps für mehr Zuschauer, Moderatoren, Events und Matches, die wichtigsten TikTok-Richtlinien, deine Privatsphäre, unsere WhatsApp-Gruppen und Antworten auf häufige Fragen."],
+    ["i-people", "Agenturvorstellung", "Lerne LIVEdream kennen: unser Team, was wir dir bieten, unsere App, die LIVE-Belohnungen und das Programm „Streamer werben Streamer“."]
+  ];
+  sheet(`<div class="bcpop upd"><span class="bcic">${ic("i-spark")}</span>
+    <span class="eyebrow">Willkommen bei LIVEdream</span><h2>Deine <em>Start-Unterlagen</em></h2>
+    <p class="muted" style="margin:0">Lies dir diese zwei Unterlagen am besten gleich in Ruhe durch. Darin steht alles Wichtige für deinen Start bei uns.</p>
+    <div class="updlist">${xs.map(([i, t, x]) => `<div class="updrow"><span class="bt-ic">${ic(i)}</span><div><b>${t}</b><p>${x}</p></div></div>`).join("")}</div>
+    <p class="muted" style="margin:0">Du findest beide jederzeit in der Akademie.</p>
+    <div class="frnbtns" style="flex-wrap:wrap"><button class="btn ghost" data-updok="1">Später</button><button class="btn gold" data-updok="1" data-tab="lernen" data-learn="akademie">Zur Akademie</button></div></div>`, true);
+};
+window.welcomeDocsPreview = showWelcomeDocs;
+let wDone = false, wWait = null;
+const welcomeDocs = () => {
+  const key = "ldb-willk-docs-" + S.me.email;
+  if (wDone || wWait) return;
+  if (storeGet(key)) { wDone = true; return; }
+  wWait = setTimeout(() => { wWait = null;
+    if (document.querySelector("#sheet.show, .tour, #win.show") || S.openArea || S.qz) return welcomeDocs();
+    wDone = true; storeSet(key, 1); showWelcomeDocs();
+  }, 3500);
+};
 let done = false, wait = null;
 window.updNews = () => {
   if (done || wait || !S.me || S.viewAs || S.me.preview || window.__DEMO || S.real?.email !== S.me.email) return;
@@ -52,7 +76,7 @@ window.updNews = () => {
   const key = "ldb-upd-" + UPD[role] + "-" + S.me.email;
   if (storeGet(key)) { done = true; return; }
   /* ganz neue Creator (Startliste läuft noch) brauchen keine „Neu“-Liste */
-  if (role === "creator" && !S.me.start_done && "start_done" in S.me) { done = true; storeSet(key, 1); return; }
+  if (role === "creator" && !S.me.start_done && "start_done" in S.me) { done = true; storeSet(key, 1); welcomeDocs(); return; }
   wait = setTimeout(() => { wait = null;
     if (document.querySelector("#sheet.show, .tour, #win.show") || S.openArea || S.qz) return window.updNews();
     done = true; storeSet(key, 1);
