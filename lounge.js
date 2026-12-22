@@ -160,7 +160,7 @@ window.loungeView = () => {
 function wallCard(){
   const key=wkOf(0), tiles=LG.wall[key];
   if (!tiles && !LG.wallLoading) setTimeout(()=>loadWall(key));
-  const mine=(tiles||[]).filter(t=>t.email===S.real?.email), n=WN();
+  const mine=(tiles||[]).filter(t=>t.email===S.real?.email), n=nOf(tiles);
   const mini=tiles?`<span class="wcmini" style="grid-template-columns:repeat(${n},1fr)">${Array.from({length:n*n},(_,i)=>{ const t=tiles.find(x=>x.slot===i); return t?`<img src="${esc(t.img)}" alt="">`:`<i></i>`; }).join("")}</span>`:`<span class="wcmini"></span>`;
   return `<button class="wallcard" id="wallcard" data-tab="wand">${mini}<span><b>🎨 Traumwand der Woche</b><small>${tiles?`${tiles.length} von ${n*n} Kacheln bemalt. `:""}${mine.length?`Du hast Kachel ${mine.map(t=>t.slot+1).join(", ")} gemalt ✓${!PER()||mine.length<PER()?" Noch eine?":""}`:"Such dir eine Kachel aus und mal mit!"}</small></span>${ic("i-chev")}</button>`;
 }
@@ -318,7 +318,7 @@ async function avatarImg(){
 }
 /* Nachbar-Kacheln: Ränder der Kacheln oben, unten, links, rechts (Zofy 2.12.), damit man über die Kante weitermalen kann */
 function nbOf(slot){
-  const n=WN(), w=LG.wall[wkOf(0)]||[], at=s=>w.find(x=>x.slot===s)?.img||null, r=Math.floor(slot/n), c=slot%n;
+  const w=LG.wall[wkOf(0)]||[], n=nOf(w), at=s=>w.find(x=>x.slot===s)?.img||null, r=Math.floor(slot/n), c=slot%n;
   const o={ t:r>0?at(slot-n):null, b:r<n-1?at(slot+n):null, l:c>0?at(slot-1):null, r:c<n-1?at(slot+1):null };
   return Object.values(o).some(Boolean) ? o : null;
 }
@@ -366,19 +366,21 @@ const blankPainter = () => { if (!P.ctx) return true; const d=P.ctx.getImageData
   for (let i=0;i<d.length;i+=16) if (Math.abs(d[i]-r)+Math.abs(d[i+1]-g)+Math.abs(d[i+2]-b)>24) return false; return true; };
 
 /* ---------- Traumwand ---------- */
-// Größe und Kacheln pro Person: settings 'traumwand' = { n:6, per:3 } (wie in der Datenbank)
-const WN = () => +(S.settings?.traumwand?.n) || 6;
+// Größe und Kacheln pro Person: settings 'traumwand' = { n:4, per:3 } (wie in der Datenbank), Standard jetzt 4 x 4 (Zofy 22.12.)
+const WN = () => +(S.settings?.traumwand?.n) || 4;
 const PER = () => +(S.settings?.traumwand?.per) || 0;   // 0 = unbegrenzt
+/* Zofy 22.12.: Wand jetzt 4 x 4. Ältere Wochen (6 x 6) bleiben in voller Größe sichtbar: Größe pro Woche = mindestens so groß wie die höchste bemalte Kachel. */
+const nOf = ts => Math.max(WN(), Math.ceil(Math.sqrt(1 + Math.max(-1, ...(ts||[]).map(t => +t.slot)))));
 const wkOf = off => { const d=new Date(berlinDay(new Date())+"T12:00:00Z"); d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7)+7*off); return d.toISOString().slice(0,10); };
 const wkTxt = k => { const a=new Date(k+"T12:00:00Z"), b=new Date(+a+6*864e5); const f=x=>`${x.getUTCDate()}.${x.getUTCMonth()+1}.`; return `${f(a)} bis ${f(b)}`; };
 window.wallView = () => {
   if (LG.noUpd) return soon();
   const key=wkOf(LG.wk), tiles=LG.wall[key], cur=LG.wk===0;
   if (!tiles) loadWall(key);
-  const n=WN(), mine=(tiles||[]).filter(t=>t.email===S.real?.email), left=lead()||!PER()?99:PER()-mine.length, canNew=cur && left>0 && !preview();
+  const n=nOf(tiles), mine=(tiles||[]).filter(t=>t.email===S.real?.email), left=lead()||!PER()?99:PER()-mine.length, canNew=cur && left>0 && !preview();
   const cells=[]; for (let i=0;i<n*n;i++){ const t=(tiles||[]).find(x=>x.slot===i);
     cells.push(t?`<button class="wt${t.email===S.real?.email?" mine":""}" data-wt="${i}" aria-label="Kachel ${i+1} von ${who(t)}"><img src="${esc(t.img)}" alt=""></button>`
-      : canNew?`<button class="wt free" data-wtnew="${i}" aria-label="Kachel ${i+1} bemalen">${i+1}</button>`:`<span class="wt empty">${i+1}</span>`); }
+      : canNew && i<WN()*WN()?`<button class="wt free" data-wtnew="${i}" aria-label="Kachel ${i+1} bemalen">${i+1}</button>`:`<span class="wt empty">${i+1}</span>`); }
   return `<div class="stack"><span class="eyebrow">Jede Woche neu</span><h1>Die <em>Traumwand</em></h1></div>
   ${segs("wand")}
   <p class="muted lgnote">Jede Woche darf jeder ${PER()?`bis zu ${PER()}`:"so viele"} Kacheln bemalen${PER()?"":", wie frei sind"}. Such dir eine freie Nummer aus und mal los. Deine Kachel kommt an ihren Platz und gleichzeitig in den Chat. Tipp auf eine bemalte Kachel, dann siehst du, wer sie gemalt hat. Am Montag kommt das fertige Kunstwerk auf die Erfolge-Wand, und eine neue Wand startet.</p>
@@ -414,7 +416,7 @@ async function wallArchive(){
   const key=wkOf(-1), title=`🎨 Traumwand ${wkTxt(key)}`;
   if (storeGet("ldb-wallpost-"+key) || (S.wins||[]).some(w=>String(w.body||"").startsWith(title))) return;
   const r=await L.sb.from("wall_tiles").select("*").eq("week", key); if (r.error || !r.data?.length) return;
-  const n=WN(), tiles=r.data.filter(t=>t.slot<n*n).sort((a,b)=>a.slot-b.slot), cv=document.createElement("canvas"), T=Math.round(960/n), G=0; /* nahtlos, ohne Fugen (Zofy 2.12.) */ cv.width=cv.height=n*T+(n+1)*G;
+  const n=nOf(r.data), tiles=r.data.filter(t=>t.slot<n*n).sort((a,b)=>a.slot-b.slot), cv=document.createElement("canvas"), T=Math.round(960/n), G=0; /* nahtlos, ohne Fugen (Zofy 2.12.) */ cv.width=cv.height=n*T+(n+1)*G;
   const ctx=cv.getContext("2d"); ctx.fillStyle="#0c0510"; ctx.fillRect(0,0,cv.width,cv.height);
   for (let i=0;i<n*n;i++){ ctx.fillStyle="#ffffff"; ctx.fillRect(G+(i%n)*(T+G), G+Math.floor(i/n)*(T+G), T, T); }
   await Promise.all(tiles.map(t=>new Promise(res=>{ const im=new Image(); im.onload=()=>{ ctx.drawImage(im, G+(t.slot%n)*(T+G), G+Math.floor(t.slot/n)*(T+G), T, T); res(); }; im.onerror=res; im.src=t.img; })));
