@@ -44,6 +44,32 @@ end $$;
 revoke all on function public.set_my_view(boolean) from public, anon;
 grant execute on function public.set_my_view(boolean) to authenticated;
 
+-- Schutz: niemand kann sein eigener Manager werden (auch nicht über TikTok-Liste oder Backstage-Upload).
+-- Zeigt eine Zuordnung auf die eigene Adresse, bleibt der bisherige Manager stehen.
+create or replace function public.no_self_manager() returns trigger
+language plpgsql as $$
+begin
+  if new.manager_email is not null and lower(new.manager_email) = lower(new.email) then
+    new.manager_email := case when tg_op = 'UPDATE' and lower(coalesce(old.manager_email,'')) <> lower(new.email) then old.manager_email else null end;
+  end if;
+  return new;
+end $$;
+drop trigger if exists no_self_manager on public.members;
+create trigger no_self_manager before insert or update of manager_email on public.members
+  for each row execute function public.no_self_manager();
+
+-- Betreuung enger (28.12.): Manager lesen Betreuungspläne, Lektionen und Beiträge nur noch für IHRE Creator,
+-- den Tagesplan nur für sich selbst. Vorher konnte jedes Manager-Konto technisch alle lesen (die App zeigte es nicht an).
+-- Wichtig, weil Sandro als Manager sonst Einträge seines eigenen Managers über ihn lesen könnte.
+drop policy if exists bp_read on public.betreuungsplan;
+create policy bp_read on public.betreuungsplan for select to authenticated using (public.is_lead() or public.manages(creator_email) or creator_email = public.my_email());
+drop policy if exists bl_read on public.betreuung_lektion;
+create policy bl_read on public.betreuung_lektion for select to authenticated using (public.is_lead() or public.manages(creator_email) or creator_email = public.my_email());
+drop policy if exists bpo_read on public.betreuung_post;
+create policy bpo_read on public.betreuung_post for select to authenticated using (public.is_lead() or public.manages(creator_email) or creator_email = public.my_email());
+drop policy if exists mt_read on public.mgr_tagesplan;
+create policy mt_read on public.mgr_tagesplan for select to authenticated using (public.is_lead() or manager_email = public.my_email());
+
 -- Sandro bekommt das Häkchen
 -- (Seine Backstage-Agent-E-Mail steht nur in der Kopie in den Projektdateien, nicht im öffentlichen Repo;
 --  sonst unter Teilnehmer > Person > "Agent-E-Mail in Backstage" eintragen.)
