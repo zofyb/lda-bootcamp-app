@@ -7,6 +7,8 @@
 
 alter table public.members add column if not exists also_manager boolean not null default false;
 alter table public.members add column if not exists view_manager boolean not null default false;
+-- Agent-E-Mail aus Backstage, falls sie nicht die Login-Adresse ist: der Backstage-Upload ordnet die Creator dann trotzdem diesem Konto zu
+alter table public.members add column if not exists agent_email text;
 
 -- Rolle: in der Manager-Ansicht 'manager' (ohne TikTok-Liste-Pflicht), sonst wie bisher
 create or replace function public.my_role() returns text
@@ -43,10 +45,12 @@ revoke all on function public.set_my_view(boolean) from public, anon;
 grant execute on function public.set_my_view(boolean) to authenticated;
 
 -- Sandro bekommt das Häkchen
+-- (Seine Backstage-Agent-E-Mail steht nur in der Kopie in den Projektdateien, nicht im öffentlichen Repo;
+--  sonst unter Teilnehmer > Person > "Agent-E-Mail in Backstage" eintragen.)
 update public.members set also_manager = true
  where role = 'creator' and lower(regexp_replace(trim(coalesce(handle,'')), '^@', '')) = 'sandroh4711';
 
 -- Prüfen (nur lesen): muss genau eine Zeile mit also_manager = true zeigen
-select handle, role, also_manager, view_manager, manager_email
+select handle, role, also_manager, view_manager, agent_email, manager_email
   from public.members
  where lower(regexp_replace(trim(coalesce(handle,'')), '^@', '')) = 'sandroh4711';

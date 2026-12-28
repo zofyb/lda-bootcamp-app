@@ -3787,6 +3787,8 @@ const TEAM_FRAMES = ["team"];   /* Rahmen, die Manager und Agenturleitung automa
 const isTeamRole = r => r==="manager" || r==="lead";
 /* Team-Mitglied: Manager, Leitung oder Creator mit Häkchen "auch Manager" (Zofy 28.12.) */
 const isStaff = m => !!m && (m.role!=="creator" || !!m.also_manager);
+/* Backstage-Agent-E-Mail, die nicht die Login-Adresse ist (z. B. Sandro): auf das App-Konto umbiegen (members.agent_email, update-70) */
+const agentMail = e => { const m=e && S.members.find(x=>x.agent_email && lc(x.agent_email)===e); return m ? m.email : e; };
 const MF = new Map();   /* kurzer Zwischenspeicher: lvRing fragt in Listen oft dieselben Personen ab */
 function myFrames(email){
   const c=MF.get(email); if (c && Date.now()-c.t<800) return c.v;
@@ -4042,7 +4044,7 @@ function parseBackstage(sheets){
     if (/\d\s*(h|std|min|m\b|s\b)/i.test(t)){ const g=rx=>{ const x=t.match(rx); return x?num(x[1]):0; };
       return g(/([\d.,]+)\s*(h|std)/i)+g(/([\d.,]+)\s*(min|m)(?![a-z])/i)/60+g(/([\d.,]+)\s*(s|sek)(?![a-z])/i)/3600; }
     return num(v); };
-  const out=rows.slice(hi+1).filter(r=>r && r[cH] && String(r[cH]).trim()).map(r=>({ handle:hnorm(String(r[cH]).trim()), diamonds:Math.round(num(r[cD])), days:Math.round(num(r[cT])), hours:cL>=0?Math.round(dur(r[cL])*100)/100:0, agent:cAg>=0?String(r[cAg]||"").trim().toLowerCase():"" }));
+  const out=rows.slice(hi+1).filter(r=>r && r[cH] && String(r[cH]).trim()).map(r=>({ handle:hnorm(String(r[cH]).trim()), diamonds:Math.round(num(r[cD])), days:Math.round(num(r[cT])), hours:cL>=0?Math.round(dur(r[cL])*100)/100:0, agent:cAg>=0?agentMail(String(r[cAg]||"").trim().toLowerCase()):"" }));
   if (!out.length) throw new Error("Die Datei enthält keine Creator-Zeilen.");
   const cP=col(/Datenzeitraum|Zeitraum/i), per=cP>=0 ? String(rows.slice(hi+1).find(r=>r&&r[cP])?.[cP]||"").match(/(\d{4})-(\d{2})-\d{2}\D+(\d{4})-(\d{2})-\d{2}/) : null;
   if (per) out.period={ from:per[0].slice(0,10), to:per[0].slice(-10), month: per[1]+"-"+per[2] };
@@ -4776,7 +4778,8 @@ function peopleView(){
     ${m?.role==="creator"?`<label class="f" for="pm-handle">TikTok-Name<input id="pm-handle" type="text" value="${esc(m?.handle||"")}"></label>
     <label class="f" for="pm-mgr">Manager<select id="pm-mgr"><option value="">–</option>${managers.filter(x=>x.email!==m?.email).map(x=>`<option value="${esc(x.email)}" ${m?.manager_email===x.email?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>`:""}
   </div>
-  ${m?.role==="creator" && "also_manager" in m ? `<label class="chk"><input type="checkbox" id="pm-also" ${m.also_manager?"checked":""}> <span><b>Ist auch Manager</b><small class="muted" style="display:block">Bleibt Creator mit Punkten und Level und kann oben zwischen Creator- und Manager-Ansicht wechseln. Creator ordnest du ihm wie bei jedem Manager zu.</small></span></label>`:""}
+  ${m?.role==="creator" && "also_manager" in m ? `<label class="chk"><input type="checkbox" id="pm-also" ${m.also_manager?"checked":""}> <span><b>Ist auch Manager</b><small class="muted" style="display:block">Bleibt Creator mit Punkten und Level und kann oben zwischen Creator- und Manager-Ansicht wechseln. Creator ordnest du ihm wie bei jedem Manager zu.</small></span></label>
+  <label class="f" for="pm-agent">Agent-E-Mail in Backstage (nur falls anders als die Login-Adresse)<input id="pm-agent" type="email" value="${esc(m.agent_email||"")}" placeholder="leer lassen, wenn gleich"></label>`:""}
   <div class="actions"><button class="btn small" id="pm-save">${m?"Speichern":"Hinzufügen"}</button>${m?`<button class="btn small ghost" id="pm-cancel">Abbrechen</button><button class="btn small danger" id="pm-del">${S.confirmDelete===m.email?"Wirklich löschen? Auch alle Abgaben":"Löschen"}</button>`:""}</div></div>`;
   for (const r of ["lead","manager","creator"]){
     const ps=S.members.filter(x=>x.role===r); if(!ps.length) continue;
@@ -4788,7 +4791,7 @@ async function saveMember(){
   const row = { email:lc($("#pm-email").value), role:$("#pm-role").value, name:$("#pm-name").value.trim(), handle:($("#pm-handle")?.value||"").trim().replace(/^@/,"")||null, manager_email:$("#pm-mgr")?.value||null };
   if (!/^\S+@\S+\.\S+$/.test(row.email) || !row.name) return toast("Bitte E-Mail und Namen ausfüllen.");
   if (row.role!=="creator"){ row.handle=null; row.manager_email=null; }
-  if (row.role==="creator" && $("#pm-also")){ row.also_manager=$("#pm-also").checked; if (!row.also_manager) row.view_manager=false; }
+  if (row.role==="creator" && $("#pm-also")){ row.also_manager=$("#pm-also").checked; if (!row.also_manager) row.view_manager=false; if ($("#pm-agent")) row.agent_email=lc($("#pm-agent").value.trim())||null; }
   const res = S.editMember ? await sb.from("members").update(row).eq("email", S.editMember) : await sb.from("members").insert(row);
   if (res.error) return fail(res.error.code==="23505"?"Diese E-Mail gibt es schon.":res.error);
   if (row.role==="creator" && row.handle && !S.noRoster){ const r2=await sb.rpc("import_roster",{ rows:[{ handle:row.handle, manager_email:row.manager_email, bootcamp:true }], replace_all:false }); if (r2.error) console.warn(r2.error); }
