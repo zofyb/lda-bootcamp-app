@@ -18,10 +18,10 @@ const db = {
     {email:"c1@demo", role:"creator", name:"Luna Beispiel", nick:"Luna", handle:"luna.live", manager_email:"lena@demo", avatar:"demo-av-luna"},
     {email:"c2@demo", role:"creator", name:"Kevin Beispiel", nick:"Kev", handle:"gamer_kevin", manager_email:"lena@demo", avatar:"demo-av-c2"},
     {email:"c3@demo", role:"creator", name:"Jenny Beispiel", handle:"jenny.mama", manager_email:"max@demo", avatar:"demo-av-c3"},
-    {email:"c4@demo", role:"creator", name:"Tim Beispiel", handle:"tim.talks", manager_email:"max@demo", avatar:"demo-av-c4"},
+    {email:"c4@demo", role:"creator", name:"Tim Beispiel", handle:"tim.talks", manager_email:"max@demo", avatar:"demo-av-c4", also_manager:true},
     {email:"c5@demo", role:"creator", name:"Sofia Beispiel", handle:"sofia.sings", manager_email:"demo@demo", avatar:"demo-av-c5"},
     {email:"c6@demo", role:"creator", name:"Mia Beispiel", handle:"mia.vibes", manager_email:"max@demo", bootcamp:false, avatar:"demo-av-c6", start_done:null},
-    {email:"c7@demo", role:"creator", name:"Noah Beispiel", handle:"noah.nights", manager_email:"lena@demo", bootcamp:false, start_done:null}
+    {email:"c7@demo", role:"creator", name:"Noah Beispiel", handle:"noah.nights", manager_email:"c4@demo", bootcamp:false, start_done:null}
   ],
   submissions: [
     {id:"s1", creator_email:"c1@demo", area:1, points:2, feedback:"Mega Bio, genau so!", note:"Profil komplett neu gemacht, Screenshots anbei.", files:[], submitted_at:iso(now-9*D), rated_by:"lena@demo", rated_at:iso(now-8*D)},

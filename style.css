@@ -51,6 +51,13 @@ p{margin:0;line-height:1.55}
 .switch{display:flex;flex-direction:column;gap:6px}
 .switch select{border-color:rgba(150,52,196,.4)}
 .viewnote{font-size:12px;color:var(--lilac)}
+/* Zwei Ansichten (28.12.): Creator, die auch Manager sind */
+.dualbar{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;border:1px solid var(--line2);border-radius:99px;background:var(--panel)}
+.dualbar .dl{font:600 11px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.dualbar .seg{flex:1;flex-wrap:nowrap;justify-content:flex-end}
+.dualbar .seg button{flex:1;max-width:150px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 10px}
+.dualbar .seg button svg{width:15px;height:15px}
+.dualbar .seg button:disabled{opacity:.6}
 /* Punkte-Ring */
 .hero{display:flex;gap:16px;align-items:center}
 .ring{width:100px;height:100px;flex:0 0 auto;position:relative}

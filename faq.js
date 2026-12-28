@@ -2,6 +2,10 @@
    k = Stichwörter (klein, ohne Umlaute geht auch), who = "creator" | "staff" (Manager + Leitung) | "lead" (nur Agenturleitung, Zofy 10.12.: Leitungs-Ansichten nie für Manager) | weglassen für alle,
    go = Knopf zur passenden Seite: [Beschriftung, Tab, Lernen-Bereich (optional)] */
 window.LDA_FAQ = [
+  { q:"Ich bin Creator und Manager. Wie wechsle ich die Ansicht?", who:"staff", k:["ansicht","wechseln","umschalten","creator und manager","beides","zwei ansichten","creator-ansicht","manager-ansicht","rolle"],
+    a:"Wenn du bei uns Creator und Manager zugleich bist, siehst du ganz oben unter dem Logo den Streifen „Ansicht“ mit „Creator“ und „Manager“. Ein Tipp genügt, die App lädt dann neu. Deine Punkte, dein Level und dein Fortschritt als Creator bleiben dabei immer erhalten. Die App merkt sich, welche Ansicht du zuletzt hattest." },
+  { q:"Wie mache ich einen Creator zusätzlich zum Manager?", who:"lead", k:["creator","manager","auch manager","beides","zwei ansichten","umschalten","rolle","agent"],
+    a:"Unter Teilnehmer die Person antippen und „Ist auch Manager“ anhaken. Sie bleibt Creator mit Punkten und Level, taucht aber überall als Manager auf (Zuordnung, TikTok-Liste, Manager-Rangliste) und kann oben zwischen beiden Ansichten wechseln. Creator ordnest du ihr wie bei jedem Manager zu.", go:["Zu Teilnehmer","personen"] },
   { q:"Wie bekomme ich Modis und wie schule ich sie?", k:["modi","modis","moderator","moderatoren","moderatorin","mod","mods","chat","stummschalten","sperren","fixieren","rechte","handout","leitfaden"],
     a:"In der Akademie gibt es zwei Unterlagen dazu. Der „Modi-Leitfaden für Streamer“ ist für dich: wie du gute Modis findest, sie in TikTok ernennst, ihnen die richtigen Rechte gibst und sie schulst, mit Tipps je nach Content-Art. Das „Modi-Handout“ gibst du an deine Modis weiter: ihre Aufgaben im LIVE und die wichtigsten TikTok-Richtlinien kurz erklärt.", go:["Zur Akademie","akademie"] },
   { q:"Wie mache ich jemanden in TikTok zum Modi?", k:["modi","moderator","ernennen","hinzufugen","hinzufügen","modi machen","moderatoren","einstellungen","verwalten"],

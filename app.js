@@ -336,9 +336,12 @@ async function load(){
       if (!role && me.role!=="creator") return noAccess("Dein Zugang zur LIVEdream Academy ist nicht mehr aktiv. Wenn das ein Fehler ist, melde dich bei der Agenturleitung.");
       if (!role) return noAccess("Dein Zugang zur LIVEdream Academy ist abgelaufen, weil du nicht mehr auf unserer Creator-Liste stehst. Wenn das ein Fehler ist, melde dich bei deinem Manager.");
     }
+    /* Zwei Ansichten (Zofy 28.12.): Creator-Konto mit Häkchen "auch Manager" kann zwischen Creator- und Manager-Ansicht wechseln.
+       Die Zeile bleibt Creator (Punkte, Level, Ranglisten); die Datenbank liefert in der Manager-Ansicht my_role() = 'manager'. */
+    if (me.role==="creator" && me.also_manager) me = { ...me, _dual:true, role: me.view_manager ? "manager" : "creator" };
     S.real = me; S.me = me; S.noUpd27 = !window.__DEMO && !("nick" in me); S.viewAs = ""; S._bye=false; if (!window.__DEMO) storeSet("ldb-lastmail", email);
     /* Heutigen App-Tag eintragen und gleichzeitig alles laden; fehlt der Tag danach noch in der Liste, lokal ergänzen */
-    const actQ = me.role==="creator" ? sb.from("activity").upsert({ creator_email:email, day:isoDay(new Date()) }, { onConflict:"creator_email,day", ignoreDuplicates:true }) : null;
+    const actQ = me.role==="creator" || me._dual ? sb.from("activity").upsert({ creator_email:email, day:isoDay(new Date()) }, { onConflict:"creator_email,day", ignoreDuplicates:true }) : null;
     const [actR] = await Promise.all([ actQ, refresh() ]);
     if (actR?.error) console.warn(actR.error);
     else if (actQ && S.activity && !S.activity.some(x=>x.creator_email===email && x.day===isoDay(new Date()))) S.activity.push({ creator_email:email, day:isoDay(new Date()) });
@@ -645,18 +648,42 @@ function applyView(){
   const v=S.viewAs;
   if (!v) S.me = S.real;
   else if (v==="__preview") S.me = { email:"__preview", role:"creator", name:"Vorschau", handle:"creator-vorschau", preview:true, frame:S.previewFrame };
+  else if (v.startsWith("mgr:")){ const m=member(v.slice(4)); S.me = m ? { ...m, role:"manager", _dual:true } : S.real; }
   else S.me = member(v) || S.real;
+}
+/* Zwei Ansichten (Zofy 28.12.): Streifen oben für Creator, die auch Manager sind (Häkchen "auch Manager").
+   Leitung sieht ihn in der Vorschau ("Ansicht" > Creator oder Manager dieser Person) und kann dort ohne Speichern umschalten. */
+function dualWho(){
+  if (!S.viewAs) return S.real?._dual ? S.real : null;
+  if (S.viewAs.startsWith("mgr:")) return S.me;
+  return S.me?.role==="creator" && S.me.also_manager ? S.me : null;
+}
+function dualBar(){
+  const d=dualWho(); if (!d) return "";
+  const mgr=d.role==="manager";
+  return `<div class="dualbar" role="group" aria-label="Ansicht wechseln"><span class="dl">Ansicht</span><div class="seg"><button data-dual="creator" aria-pressed="${!mgr}">${ic("i-user")} Creator</button><button data-dual="manager" aria-pressed="${mgr}">${ic("i-people")} Manager</button></div></div>`;
+}
+async function dualSwitch(v){
+  const d=dualWho(), mgr=v==="manager"; if (!d || (d.role==="manager")===mgr) return;
+  const reset=()=>Object.assign(S, { tab:null, creator:null, openArea:null, pend:null, qz:null, aDay:null });
+  if (S.viewAs){ S.viewAs = mgr ? "mgr:"+d.email : d.email; reset(); S.tab = mgr ? "uebersicht" : "start"; return render(); }
+  const btns=[...document.querySelectorAll("[data-dual]")]; btns.forEach(b=>b.disabled=true);
+  const { error } = await sb.rpc("set_my_view", { mgr });
+  if (error){ console.warn(error); btns.forEach(b=>b.disabled=false); return toast(/set_my_view|function|schema/i.test(error.message||"") ? "Das Umschalten braucht noch ein Datenbank-Update." : "Wechseln hat gerade nicht geklappt. Versuch's gleich nochmal."); }
+  reset(); window.scrollTo(0,0);
+  await load();
+  toast(mgr ? "Du bist jetzt in der Manager-Ansicht." : "Du bist jetzt in der Creator-Ansicht.");
 }
 function switcher(){
   if (S.real?.role!=="lead") return "";
-  const ms=S.members.filter(m=>m.role==="manager"||(m.role==="lead"&&m.email!==S.real.email&&creators().some(c=>c.manager_email===m.email)));
+  const ms=S.members.filter(m=>m.role==="manager"||m.also_manager||(m.role==="lead"&&m.email!==S.real.email&&creators().some(c=>c.manager_email===m.email)));
   const opt=(v,l)=>`<option value="${esc(v)}" ${S.viewAs===v?"selected":""}>${esc(l)}</option>`;
   return `<label class="f" for="viewas">Ansicht<select id="viewas">
     ${opt("","Agenturleitung (alles)")}
-    ${ms.length?`<optgroup label="Manager">${ms.map(m=>opt(m.email,"Manager: "+m.name)).join("")}</optgroup>`:""}
+    ${ms.length?`<optgroup label="Manager">${ms.map(m=>m.role==="creator"?opt("mgr:"+m.email,"Manager: "+label(m)+" (auch Creator)"):opt(m.email,"Manager: "+m.name)).join("")}</optgroup>`:""}
     <optgroup label="Creator">${opt("__preview","Creator: Vorschau (alle Themen offen)")}${allCreators().map(c=>opt(c.email,"Creator: "+label(c)+(c.bootcamp===false?" (nur Akademie)":""))).join("")}</optgroup>
   </select></label>
-  ${S.viewAs?`<p class="viewnote">Du siehst die App gerade so wie ${S.viewAs==="__preview"?"ein Creator":esc(S.me.role==="creator"?label(S.me):S.me.name)}.${S.me.role==="creator"?" Abgeben ist hier gesperrt, Video und Handout kannst du durchklicken.":""}</p>`:""}
+  ${S.viewAs?`<p class="viewnote">Du siehst die App gerade so wie ${S.viewAs==="__preview"?"ein Creator":esc(S.me.role==="creator"?label(S.me):S.me._dual?label(S.me)+" als Manager":S.me.name)}.${S.me.role==="creator"?" Abgeben ist hier gesperrt, Video und Handout kannst du durchklicken.":""}</p>`:""}
   ${S.needsUpdate?`<p class="err">Die Datenbank braucht noch das Update (update-2.sql). Bis dahin fehlen Startdatum, Fortschritt und Streak.</p>`:""}
   ${!S.needsUpdate&&(S.noExtras||S.noUpd5)?`<p class="err">Noch ein Datenbank-Update fehlt (${[S.noExtras&&"update-4.sql",S.noUpd5&&"update-5.sql"].filter(Boolean).join(", ")}).</p>`:""}`;
 }
@@ -668,7 +695,7 @@ function render(keepScroll){
   if (lastVK) SCROLL_AT[lastVK]=window.scrollY;
   applyView();
   const me=S.me;
-  const sw=$("#switch"); sw.innerHTML = switcher(); sw.hidden = !sw.innerHTML.trim();
+  const sw=$("#switch"); sw.innerHTML = dualBar() + switcher(); sw.hidden = !sw.innerHTML.trim();
   const st = me.role==="creator" && !me.preview ? streakInfo(me.email).cur : 0;
   who.innerHTML = me.role==="creator"
     ? `<button class="chip invchip" id="inv-open" aria-label="Streamer einladen">${ic("i-rocket")}<span>Einladen</span></button>${waBtn()}${rpBtn()}<button class="hbtn helpbtn" id="bot-open" aria-label="Fragen & Antworten" title="Fragen & Antworten">?</button>${S.noUpd9?`<button class="avabtn" data-tab="profil" aria-label="Mein Profil">${esc(initialOf(me))}</button>`:`<button class="avabtn rg" data-tab="profil" aria-label="Mein Profil">${hdrAva(me)}</button>`}`
@@ -701,7 +728,7 @@ function render(keepScroll){
   afterRender(); watchAni(); fab(); useTrackView();
   hydrate().catch(console.error);
   window.tourAuto?.(); pwAsk();
-  autoDraw(); frameNews(); bootNews(); bcRemind(); rpNews(); lookNews(); window.updNews?.(); frameVids(); window.adventIntro?.(); setTimeout(()=>window.ldaBrief?.(), 1200); fitNames(); reqPops();
+  autoDraw(); frameNews(); bootNews(); bcRemind(); dualNews(); rpNews(); lookNews(); window.updNews?.(); frameVids(); window.adventIntro?.(); setTimeout(()=>window.ldaBrief?.(), 1200); fitNames(); reqPops();
   if (me.role!=="creator" && !S.noUpd67) setTimeout(reqPopup, 700);
 }
 /* Stufen-Titel (Newcomer, Rising Star …) neben dem Profilbild: Schrift so groß wie möglich, aber immer ganz lesbar (Zofy 2.12.) */
@@ -803,6 +830,22 @@ function frameNews(){
 /* Bootcamp-Bewerbung (Zofy 2.12.): Pop-up höchstens einmal pro Woche bis zum Bewerbungsschluss, nur für Creator, die sich bewerben können.
    Wartet, bis andere Fenster (Rahmen, Tour, Ziehung) zu sind. Gemerkt pro Gerät und Woche. */
 let bcNewsDone=false, bcNewsWait=null;
+/* Info-Fenster (Zofy 28.12.): einmal erklären, dass Creator mit Häkchen "auch Manager" oben umschalten können */
+let dualNewsDone=false, dualNewsWait=null;
+function dualNews(){
+  if (dualNewsDone || dualNewsWait || !S.real?._dual || S.viewAs) return;
+  const key="ldb-dualnews-"+S.real.email;
+  if (storeGet(key)){ dualNewsDone=true; return; }
+  dualNewsWait=setTimeout(()=>{ dualNewsWait=null;
+    if (autoDrawT || document.querySelector("#sheet.show, .tour, #win.show") || S.openArea || S.qz) return dualNews();
+    dualNewsDone=true; storeSet(key, 1);
+    sheet(`<div class="bcpop"><span class="bcic">${ic("i-people")}</span>
+      <span class="eyebrow">Neu für dich</span><h2>Creator <em>und</em> Manager</h2>
+      <p>Du bist bei uns beides. Ganz oben unter dem Logo schaltest du jetzt mit einem Tipp zwischen <b>Creator</b> und <b>Manager</b> um.</p>
+      <p class="muted">Deine Punkte, dein Level und dein Fortschritt als Creator bleiben immer erhalten. Die App merkt sich deine letzte Ansicht.</p>
+      <div class="frnbtns"><button class="btn gold" data-dualnews="ok">Alles klar</button></div></div>`, true);
+  }, 1800);
+}
 /* Info-Fenster (Zofy 3.12.): einmal pro Person erklären, dass Probleme und Wünsche jetzt übers Werkzeug oben gehen */
 let rpNewsDone=false, rpNewsWait=null;
 function rpNews(){
@@ -2622,7 +2665,7 @@ function teamEditor(){
         <label class="f" for="tm-handle-${id}">TikTok-Name<input id="tm-handle-${id}" type="text" value="${esc(tmHandle(x)?"@"+tmHandle(x):"")}" placeholder="@name oder Profil-Link"></label>
         <label class="f" for="tm-title-${id}">Aufgabe (optional)<input id="tm-title-${id}" type="text" value="${esc(x?.title||"")}" placeholder="z. B. Manager"></label>
         <label class="f" for="tm-grp-${id}">Bereich<select id="tm-grp-${id}">${tmGroups().map(([g,l])=>`<option value="${g}" ${(x?.grp||"manager")===g?"selected":""}>${l}</option>`).join("")}</select></label>
-        ${S.noUpd23?"":`<label class="f" for="tm-email-${id}">Konto (füllt das Profil dann selbst aus)<select id="tm-email-${id}"><option value="">– kein Konto –</option>${S.members.filter(m=>m.role!=="creator").map(m=>`<option value="${esc(m.email)}" ${x?.email===m.email?"selected":""} ${S.team.some(y=>y!==x&&y.email===m.email)?"disabled":""}>${esc(m.name)}</option>`).join("")}</select></label>`}
+        ${S.noUpd23?"":`<label class="f" for="tm-email-${id}">Konto (füllt das Profil dann selbst aus)<select id="tm-email-${id}"><option value="">– kein Konto –</option>${S.members.filter(isStaff).map(m=>`<option value="${esc(m.email)}" ${x?.email===m.email?"selected":""} ${S.team.some(y=>y!==x&&y.email===m.email)?"disabled":""}>${esc(m.name)}</option>`).join("")}</select></label>`}
       </div>
       <div class="actions"><button class="btn small" data-tmsave="${esc(id)}">${x?"Speichern":"Hinzufügen"}</button>
         ${x?`<label class="chip" for="tm-ph-${id}">${ic("i-cam")} Profilbild ${x.photo?"ändern":"hochladen"}<input id="tm-ph-${id}" data-tmphoto="${esc(id)}" type="file" accept="image/*" hidden></label>
@@ -3438,7 +3481,7 @@ function nutzungView(){
     .sort((a,b)=> (b.n>0)-(a.n>0) || b.n-a.n || String(b.last||"").localeCompare(String(a.last||"")) || label(a.m).localeCompare(label(b.m)));
   const cnt=r=>ppl.filter(x=>role(x)===r), on=r=>cnt(r).filter(x=>x.n).length;
   const regs=new Set(allCreators().map(c=>hnorm(c.handle))), notReg=(S.roster||[]).filter(r=>!regs.has(hnorm(r.handle))).length;
-  const mgrs=S.members.filter(m=>m.role!=="creator" && allCreators().some(c=>c.manager_email===m.email));
+  const mgrs=S.members.filter(m=>isStaff(m) && allCreators().some(c=>c.manager_email===m.email));
   const row=x=>{
     const m=x.m, mgr=m.role==="creator" && m.manager_email ? member(m.manager_email) : null;
     const span=x.timed.length ? `${fmtTime(new Date(x.timed[0].at))}${x.timed.length>1?"–"+fmtTime(new Date(x.timed[x.timed.length-1].at)):""} Uhr · ${x.n} ${x.n===1?"Eintrag":"Einträge"}` : x.n ? "war in der App" : x.last ? `nichts · zuletzt ${esc(fmtDayS(new Date(x.last+"T12:00")))}` : "seit 30 Tagen nichts";
@@ -3567,7 +3610,7 @@ function rbModel(ym, D){
   const lvl=(C.levels||[]), lvBy={}; lvl.forEach(x=>{ const n=LEVELS[x.l-1]?.[1]||("Stufe "+x.l); lvBy[n]=(lvBy[n]||0)+1; });
   /* Manager-Tabelle: Zuordnung aus der Zugangsliste (Fallback: registrierte Creator) */
   const crOf=em=>{ const hs=new Set(roster.filter(r=>r.manager_email===em).map(r=>hnorm(r.handle))); regs.filter(c=>c.manager_email===em).forEach(c=>c.handle&&hs.add(hnorm(c.handle))); return hs; };
-  const mgrs=S.members.filter(m=>m.role!=="creator" && !m.preview && !isBlocked(m)).map(m=>{ const hs=crOf(m.email); if (!hs.size) return null;
+  const mgrs=S.members.filter(m=>isStaff(m) && !m.preview && !isBlocked(m)).map(m=>{ const hs=crOf(m.email); if (!hs.size) return null;
     const mine=regs.filter(c=>hs.has(hnorm(c.handle)));
     return { name:pubName(m)||label(m), cr:hs.size, reg:mine.length, act:mine.filter(c=>C.act?.[c.email]).length,
       dia:bc.filter(r=>hs.has(hnorm(r.handle))).reduce((a,r)=>a+Number(r.diamonds||0),0), rev:(C.reviews||{})[m.email]||0, bk:(C.bookings||{})[m.email]||0 };
@@ -3742,6 +3785,8 @@ const isFrame = p => /^frame:/.test(p||"");
 /* Rahmen im Rucksack: gezogene Stufen-Rahmen + Abzeichen-Rahmen (BADGE_FRAME / TYPE_FRAME, sobald das Design in frames.js steht) */
 const TEAM_FRAMES = ["team"];   /* Rahmen, die Manager und Agenturleitung automatisch haben (Zofy 14.12.: nur „Team“, keine Schneeballschlacht) */
 const isTeamRole = r => r==="manager" || r==="lead";
+/* Team-Mitglied: Manager, Leitung oder Creator mit Häkchen "auch Manager" (Zofy 28.12.) */
+const isStaff = m => !!m && (m.role!=="creator" || !!m.also_manager);
 const MF = new Map();   /* kurzer Zwischenspeicher: lvRing fragt in Listen oft dieselben Personen ab */
 function myFrames(email){
   const c=MF.get(email); if (c && Date.now()-c.t<800) return c.v;
@@ -3762,7 +3807,7 @@ function myFramesCalc(email){
   (window.silvesterFrames?.(email)||[]).forEach(a=>{ if (!out.some(o=>o.k===a.k)) out.push(a); });
   /* Manager und Leitung bekommen den Team-Rahmen automatisch über die Rolle (Zofy 14.12.) */
   { const m=member(email)||(S.me?.email===email?S.me:null);
-    if (isTeamRole(m?.role)) TEAM_FRAMES.forEach(k=>{ if (FRAMES[k] && !out.some(o=>o.k===k)) out.push({ k, from:"Nur fürs Team" }); }); }
+    if (isTeamRole(m?.role) || m?.also_manager) TEAM_FRAMES.forEach(k=>{ if (FRAMES[k] && !out.some(o=>o.k===k)) out.push({ k, from:"Nur fürs Team" }); }); }
   /* Alle Rahmen bleiben für immer (Zofy 8.12.), nur „Neu dabei“ nicht: jeder einmal verdiente Rahmen wird in members.frames_kept gemerkt (update-57) */
   { const m=member(email)||(S.me?.email===email?S.me:null), kept=Array.isArray(m?.frames_kept)?m.frames_kept:null;
     if (kept){ kept.forEach(k=>{ if (k!==START_FRAME && FRAMES[k] && FRAMES[k].wear!==false && !out.some(o=>o.k===k)) out.push({ k, lv:FRAMES[k].lv, from:keptFrom(k) }); });
@@ -4016,7 +4061,7 @@ function backstagePanel(){
     ${P?"":`<label class="drop" id="bs-drop" for="bs-file"><span class="ic">📊</span><strong>Excel-Datei hier ablegen oder antippen</strong><small>Danach erscheint die Vorschau mit dem Knopf zum Speichern.</small></label>`}
     ${S.bsErr?`<p class="err" style="margin:0">${esc(S.bsErr)}</p>`:""}
     ${P?`<div class="bsprev"><p>${P.period?`Zeitraum laut Datei: ${esc(P.period.from)} bis ${esc(P.period.to)}. `:""}<b>${P.rows.length} Creator</b> erkannt, davon ${P.rows.filter(r=>known.has(r.handle)).length} mit Konto in der App.</p>
-      ${P.rows.some(r=>r.agent)?(()=>{ const staff=new Set(S.members.filter(m=>m.role!=="creator").map(m=>m.email)), withM=P.rows.filter(r=>staff.has(r.agent)).length, without=P.rows.length-withM;
+      ${P.rows.some(r=>r.agent)?(()=>{ const staff=new Set(S.members.filter(isStaff).map(m=>m.email)), withM=P.rows.filter(r=>staff.has(r.agent)).length, without=P.rows.length-withM;
         const inList=new Set(P.rows.map(r=>r.handle)), gone=(S.roster||[]).filter(r=>!inList.has(r.handle));
         return `<label class="qopt" style="font-size:13px;color:var(--soft)"><input type="checkbox" id="bs-roster" checked> Auch die TikTok-Liste aktualisieren: alle Creator aus der Datei bekommen Zugang, Manager laut Spalte „Agent“ (${withM} mit Manager, ${without} ohne: dort bleibt der bisherige Manager)</label>
         <label class="qopt" style="font-size:13px;color:var(--soft)"><input type="checkbox" id="bs-replace"> Wer nicht in der Datei steht, verliert den Zugang${gone.length?` (${gone.length}: ${gone.slice(0,10).map(r=>"@"+esc(r.handle)).join(", ")}${gone.length>10?" …":""})`:" (niemand)"}</label>`; })():""}
@@ -4043,7 +4088,7 @@ async function backstageSave(){
   if (r.error) return fail(r.error);
   let extra="";
   if ($("#bs-roster")?.checked && !S.noRoster){
-    const staff=new Set(S.members.filter(m=>m.role!=="creator").map(m=>m.email));
+    const staff=new Set(S.members.filter(isStaff).map(m=>m.email));
     const rr=await sb.rpc("import_roster",{ rows:P.rows.map(x=>staff.has(x.agent)?{ handle:x.handle, manager_email:x.agent }:{ handle:x.handle }), replace_all:!!$("#bs-replace")?.checked });
     if (rr.error) return fail(rr.error);
     extra=` TikTok-Liste aktualisiert (${rr.data} Namen).`;
@@ -4054,7 +4099,7 @@ async function backstageSave(){
 async function backstageManagersOnly(){
   const P=S.bsPrev; if (!P || S.noRoster) return;
   const replace=!!$("#bs-replace")?.checked, btn=$("#bs-mgr"); if (btn) btn.disabled=true;
-  const staff=new Set(S.members.filter(m=>m.role!=="creator").map(m=>m.email));
+  const staff=new Set(S.members.filter(isStaff).map(m=>m.email));
   const rr=await sb.rpc("import_roster",{ rows:P.rows.map(x=>staff.has(x.agent)?{ handle:x.handle, manager_email:x.agent }:{ handle:x.handle }), replace_all:replace });
   if (rr.error){ if (btn) btn.disabled=false; return fail(rr.error); }
   S.bsPrev=null; await refresh(); render(true); toast(`Manager-Zuordnung übernommen (${rr.data} Namen). Zahlen unverändert.`);
@@ -4644,7 +4689,7 @@ async function taskDelete(id){
 /* ---------- TikTok-Liste (Zugang) ---------- */
 const normH = h => String(h||"").trim().replace(/^@/,"").toLowerCase();
 function parseRoster(text){
-  const staff=S.members.filter(m=>m.role!=="creator"), rows=[], warn=[];
+  const staff=S.members.filter(isStaff), rows=[], warn=[];
   const lines=String(text||"").replace(/\r/g,"").split("\n").map(l=>l.trim()).filter(Boolean);
   lines.forEach((l,i)=>{
     const c=l.split(/\t|;|,/).map(x=>x.trim().replace(/^"|"$/g,""));
@@ -4696,7 +4741,7 @@ function rosterPanel(){
     <h3 style="margin:4px 0 0">Einen Creator hinzufügen</h3>
     <div class="grid2">
       <label class="f" for="ro-one-handle">TikTok-Name<input id="ro-one-handle" type="text" placeholder="@name" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-      <label class="f" for="ro-one-mgr">Manager<select id="ro-one-mgr"><option value="">– ohne Manager –</option>${S.members.filter(x=>x.role!=="creator").map(x=>`<option value="${esc(x.email)}">${esc(x.name)}</option>`).join("")}</select></label>
+      <label class="f" for="ro-one-mgr">Manager<select id="ro-one-mgr"><option value="">– ohne Manager –</option>${S.members.filter(isStaff).map(x=>`<option value="${esc(x.email)}">${esc(x.name)}</option>`).join("")}</select></label>
     </div>
     <div class="actions"><button class="btn small gold" id="ro-one-add">Hinzufügen</button></div>
     <p class="muted" style="margin:0">Alle anderen auf der Liste bleiben unverändert. Steht der Name schon drauf, wird nur der Manager geändert.</p>
@@ -4720,7 +4765,7 @@ function rosterPanel(){
 /* ---------- Teilnehmer verwalten ---------- */
 function peopleView(){
   const m = S.editMember ? member(S.editMember) : null;
-  const managers = S.members.filter(x=>x.role!=="creator");
+  const managers = S.members.filter(isStaff);
   let h = `<div class="stack"><span class="eyebrow">Agenturleitung</span><h1><em>Teilnehmer</em></h1></div>${blockPanel()}${backstagePanel()}${rosterPanel()}
   <div class="panel stack" id="pm-panel"><h2>${m?"Person bearbeiten":"Manager oder Leitung hinzufügen"}</h2>
   ${m?"":`<p class="muted" style="margin:0">Creator kommen über die TikTok-Liste oben rein und registrieren sich selbst.</p>`}
@@ -4729,12 +4774,13 @@ function peopleView(){
     <label class="f" for="pm-role">Rolle<select id="pm-role">${Object.entries(ROLE_NAME).filter(([k])=>k!=="creator"||m?.role==="creator").map(([k,v])=>`<option value="${k}" ${(m?.role||"manager")===k?"selected":""}>${v}</option>`).join("")}</select></label>
     <label class="f" for="pm-name">Name<input id="pm-name" type="text" value="${esc(m?.name||"")}"></label>
     ${m?.role==="creator"?`<label class="f" for="pm-handle">TikTok-Name<input id="pm-handle" type="text" value="${esc(m?.handle||"")}"></label>
-    <label class="f" for="pm-mgr">Manager<select id="pm-mgr"><option value="">–</option>${managers.map(x=>`<option value="${esc(x.email)}" ${m?.manager_email===x.email?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>`:""}
+    <label class="f" for="pm-mgr">Manager<select id="pm-mgr"><option value="">–</option>${managers.filter(x=>x.email!==m?.email).map(x=>`<option value="${esc(x.email)}" ${m?.manager_email===x.email?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>`:""}
   </div>
+  ${m?.role==="creator" && "also_manager" in m ? `<label class="chk"><input type="checkbox" id="pm-also" ${m.also_manager?"checked":""}> <span><b>Ist auch Manager</b><small class="muted" style="display:block">Bleibt Creator mit Punkten und Level und kann oben zwischen Creator- und Manager-Ansicht wechseln. Creator ordnest du ihm wie bei jedem Manager zu.</small></span></label>`:""}
   <div class="actions"><button class="btn small" id="pm-save">${m?"Speichern":"Hinzufügen"}</button>${m?`<button class="btn small ghost" id="pm-cancel">Abbrechen</button><button class="btn small danger" id="pm-del">${S.confirmDelete===m.email?"Wirklich löschen? Auch alle Abgaben":"Löschen"}</button>`:""}</div></div>`;
   for (const r of ["lead","manager","creator"]){
     const ps=S.members.filter(x=>x.role===r); if(!ps.length) continue;
-    h += `<div class="grp">${ROLE_NAME[r]} (${ps.length})</div><div class="list">${ps.map(p=>`<button class="row" data-edit="${esc(p.email)}"><div class="head"><b>${esc(r==="creator"?label(p):p.name)}${isBlocked(p)?` <span class="blk">${ic("i-lock")} gesperrt</span>`:""}</b><span class="muted">${r==="creator"?esc(member(p.manager_email)?.name||"ohne Manager"):""}</span></div><span class="muted">${esc(p.email)}</span></button>`).join("")}</div>`;
+    h += `<div class="grp">${ROLE_NAME[r]} (${ps.length})</div><div class="list">${ps.map(p=>`<button class="row" data-edit="${esc(p.email)}"><div class="head"><b>${esc(r==="creator"?label(p):p.name)}${isBlocked(p)?` <span class="blk">${ic("i-lock")} gesperrt</span>`:""}</b><span class="muted">${r==="creator"?esc(member(p.manager_email)?.name||"ohne Manager")+(p.also_manager?" · auch Manager":""):""}</span></div><span class="muted">${esc(p.email)}</span></button>`).join("")}</div>`;
   }
   return h;
 }
@@ -4742,6 +4788,7 @@ async function saveMember(){
   const row = { email:lc($("#pm-email").value), role:$("#pm-role").value, name:$("#pm-name").value.trim(), handle:($("#pm-handle")?.value||"").trim().replace(/^@/,"")||null, manager_email:$("#pm-mgr")?.value||null };
   if (!/^\S+@\S+\.\S+$/.test(row.email) || !row.name) return toast("Bitte E-Mail und Namen ausfüllen.");
   if (row.role!=="creator"){ row.handle=null; row.manager_email=null; }
+  if (row.role==="creator" && $("#pm-also")){ row.also_manager=$("#pm-also").checked; if (!row.also_manager) row.view_manager=false; }
   const res = S.editMember ? await sb.from("members").update(row).eq("email", S.editMember) : await sb.from("members").insert(row);
   if (res.error) return fail(res.error.code==="23505"?"Diese E-Mail gibt es schon.":res.error);
   if (row.role==="creator" && row.handle && !S.noRoster){ const r2=await sb.rpc("import_roster",{ rows:[{ handle:row.handle, manager_email:row.manager_email, bootcamp:true }], replace_all:false }); if (r2.error) console.warn(r2.error); }
@@ -5636,7 +5683,7 @@ const giftNew = () => giftsIn().filter(g=>!g.opened_at);
 const berlinDay = d => new Date(d).toLocaleDateString("sv-SE",{ timeZone:"Europe/Berlin" });
 const sentToday = () => giftsOut().filter(g=>berlinDay(g.created_at)===berlinDay(new Date()));
 function giftTargets(){
-  const me=S.me.email, staff=S.members.filter(m=>m.role!=="creator" && m.email!==me && !m.preview);
+  const me=S.me.email, staff=S.members.filter(m=>isStaff(m) && m.email!==me && !m.preview);
   if (S.me.role==="creator") return followingOf().map(member).filter(c=>c && c.role==="creator" && c.email!==me);
   const own = S.me.role==="lead" ? allCreators() : peopleOf(me);
   return [...staff, ...own];
@@ -6107,7 +6154,7 @@ function anPool(){ return (S.me.role==="lead" ? allCreators() : peopleOf(S.me.em
 function anForm(){
   const N=anState(), lead=S.me.role==="lead", pool=anPool();
   const q=normH(N.q), hits=N.target==="auswahl" && q ? pool.filter(c=>!N.sel.includes(c.email) && [c.handle,nickOf(c),lead?c.name:""].some(x=>lc(String(x||"")).includes(q))).slice(0,30) : [];
-  const mgrs=lead ? S.members.filter(m=>m.role!=="creator" && peopleOf(m.email).length) : [];
+  const mgrs=lead ? S.members.filter(m=>isStaff(m) && peopleOf(m.email).length) : [];
   return `<div class="panel stack anew">
     <div class="sh"><span class="eyebrow">Neue Aufgabe</span><h2>Aufgabe <em>stellen</em></h2></div>
     <div class="seg" role="group" aria-label="Rhythmus">${Object.keys(AP).map(p=>`<button data-anp="${p}" aria-pressed="${N.period===p}">${AP[p][0]} · ${AP[p][1]} EP</button>`).join("")}</div>
@@ -6404,7 +6451,7 @@ function regCsv(){
 }
 function mteamView(){
   if (S.noUpd19) return soonUpd16("Manager-","Rangliste");
-  const staff=S.members.filter(m=>m.role==="manager" || (m.role==="lead" && (peopleOf(m.email).length || pendingOf(m.email).length)));
+  const staff=S.members.filter(m=>m.role==="manager" || m.also_manager || (m.role==="lead" && (peopleOf(m.email).length || pendingOf(m.email).length)));
   const rows=staff.map(m=>{ const xp=mxpOf(m.email), team=teamKeys(m.email), s=talkedSet(m.email); return { m, xp, L:mLevel(xp), team:team.length, done:team.filter(k=>s.has(k)).length, stale:staleList(m.email).length, task:!!weekTask(m.email) }; }).sort((a,b)=>b.xp-a.xp);
   const mon=MONTHS[new Date().getMonth()];
   return `<div class="stack"><span class="eyebrow">Nur für die Leitung</span><h1>Manager-<em>Rangliste</em></h1>
@@ -6478,6 +6525,8 @@ document.addEventListener("click", async e => {
   const t = e.target.closest("button,a"); if (!t) return;
   if (t.dataset.creator) S.aDay = t.dataset.aday2 ? { e:t.dataset.creator, d:t.dataset.aday2 } : null;
   if (t.dataset.aday){ S.aDay={ e:S.creator, d:t.dataset.aday }; return render(true); }
+  if (t.dataset.dual) return dualSwitch(t.dataset.dual);
+  if (t.dataset.dualnews){ closeSheet(); return; }
   if (t.dataset.ampf!==undefined){ S.ampF=t.dataset.ampf; return render(true); }
   if (t.dataset.feedw!==undefined){ S.feedW=t.dataset.feedw; S.feedAll=false; return render(true); }
   if (t.dataset.feedall){ S.feedAll=!S.feedAll; return render(true); }
