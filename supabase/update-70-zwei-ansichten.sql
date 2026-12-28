@@ -59,12 +59,12 @@ create trigger no_self_manager before insert or update of manager_email on publi
   for each row execute function public.no_self_manager();
 
 -- Betreuung enger (28.12.): Manager lesen Betreuungspläne, Lektionen und Beiträge nur noch für IHRE Creator,
--- den Tagesplan nur für sich selbst. Vorher konnte jedes Manager-Konto technisch alle lesen (die App zeigte es nicht an).
+-- den Tagesplan nur für sich selbst. Plan und Lektionsstand sieht der Creator selbst nicht mehr (die App zeigt sie ihm ohnehin nicht). Vorher konnte jedes Manager-Konto technisch alle lesen (die App zeigte es nicht an).
 -- Wichtig, weil Sandro als Manager sonst Einträge seines eigenen Managers über ihn lesen könnte.
 drop policy if exists bp_read on public.betreuungsplan;
-create policy bp_read on public.betreuungsplan for select to authenticated using (public.is_lead() or public.manages(creator_email) or creator_email = public.my_email());
+create policy bp_read on public.betreuungsplan for select to authenticated using (public.is_lead() or public.manages(creator_email));
 drop policy if exists bl_read on public.betreuung_lektion;
-create policy bl_read on public.betreuung_lektion for select to authenticated using (public.is_lead() or public.manages(creator_email) or creator_email = public.my_email());
+create policy bl_read on public.betreuung_lektion for select to authenticated using (public.is_lead() or public.manages(creator_email));
 drop policy if exists bpo_read on public.betreuung_post;
 create policy bpo_read on public.betreuung_post for select to authenticated using (public.is_lead() or public.manages(creator_email) or creator_email = public.my_email());
 drop policy if exists mt_read on public.mgr_tagesplan;
