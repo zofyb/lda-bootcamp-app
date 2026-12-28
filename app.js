@@ -881,20 +881,45 @@ function lookNews(){
 function bootNews(){
   if (bcNewsDone || bcNewsWait || !S.me || S.viewAs || S.real?.email!==S.me.email || !mayApply() || !applyUntil() || !startDate()) return;
   const key="ldb-bcpop-"+S.me.email+"-"+curRound();
-  if (storeGet(key)===weekKey()){ bcNewsDone=true; return; }
+  const last=applyLastDays(), val=last?"last-"+isoDay(new Date()):weekKey();
+  if (storeGet(key)===val){ bcNewsDone=true; return; }
   bcNewsWait=setTimeout(()=>{ bcNewsWait=null;
-    if ((!frNewsDone && window.FRAMES) || autoDrawT || document.querySelector("#sheet.show, .tour, #win.show") || S.openArea || S.qz) return bootNews();
+    if ((!frNewsDone && window.FRAMES) || autoDrawT || document.querySelector("#sheet.show, .tour, #win.show, .brf") || S.openArea || S.qz) return bootNews();
     if (!mayApply()) { bcNewsDone=true; return; }
-    bcNewsDone=true; storeSet(key, weekKey());
-    const u=applyUntil(), days=Math.max(0, Math.ceil((u.getTime()-Date.now())/DAY));
-    sheet(`<div class="bcpop"><span class="bcic">${ic("i-learn")}</span>
+    bcNewsDone=true; storeSet(key, val);
+    sheet(bcApplyHtml(last), true);
+  }, 2500);
+}
+/* Letzte Chance (Zofy 28.12.): am Tag vor dem Bewerbungsschluss (2) und am Schlusstag (1) jeden Tag einmal,
+   zusätzlich zum wöchentlichen Pop-up. Nur für Creator, die sich noch bewerben können. */
+function applyLastDays(now=new Date()){
+  const u=applyUntil(); if (!u) return 0;
+  const d=Math.round((new Date(u.getFullYear(),u.getMonth(),u.getDate())-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/DAY);
+  return d===0?1:d===1?2:0;
+}
+/* Vorschau für die Leitung (Einstellungen), speichert nichts */
+function bcApplyPreview(k){
+  if (!startDate() || !applyUntil()) return toast("Erst Startdatum und Bewerbungsschluss unter „Themen & Start“ setzen.");
+  sheet(bcApplyHtml(k==="week"?0:k==="last1"?1:2), true);
+}
+function bcApplyHtml(last){
+  const u=applyUntil(), days=Math.max(0, Math.ceil((u.getTime()-Date.now())/DAY));
+  if (last){ const today=last===1;
+    return `<div class="bcpop"><span class="bcic">${ic("i-learn")}</span>
+      <span class="eyebrow">Letzte Chance · Bewerbung bis ${today?"heute":"morgen"}</span><h2>Hast du schon am <em>Bootcamp</em> teilgenommen?</h2>
+      ${curRound()==="2027-01"?`<p>Wegen der vielen Neuzugänge haben wir den Bewerbungsschluss bis <b>${esc(fmtLong(u))}</b> verlängert.</p>`:""}
+      <p>Das Bootcamp ist unser 4-Wochen-Programm für Creator: 8 Themen rund um deine Lives und Videos, und dein Manager gibt dir Feedback zu jeder Aufgabe.</p>
+      <p>Wir empfehlen es dir wirklich. Es ist nicht zeitaufwendig: pro Woche 2 Themen mit kurzem Video, Quiz und einer Aufgabe, die du gut neben deinen Lives schaffst. Der perfekte Start ins neue Jahr!</p>
+      ${bcExpect()}
+      <div class="bcwhen"><span>📅 <b>${esc(roundText())}</b></span><span>⏳ Bewerben bis <b>${today?"heute":"morgen"}, 24 Uhr</b></span></div>
+      <div class="frnbtns"><button class="btn gold" data-bcpop="go">Jetzt bewerben</button><button class="btn ghost" data-bcpop="later">Später</button></div></div>`; }
+  return `<div class="bcpop"><span class="bcic">${ic("i-learn")}</span>
       <span class="eyebrow">Neu: Bewerbung offen</span><h2>${MONTHS[startDate().getMonth()]}-Bootcamp: <em>bist du dabei?</em></h2>
       <p>4 Wochen, 8 Themen, dein Manager gibt dir Feedback zu jeder Aufgabe.</p>
       ${bcExpect()}
       <div class="bcwhen"><span>📅 <b>${esc(roundText())}</b></span><span>⏳ Bewerben bis <b>${esc(fmtLong(u))}</b>${days<=7?` (noch ${days===0?"heute":days===1?"1 Tag":days+" Tage"})`:""}</span></div>
       <p class="muted">Erzähl uns kurz, wo du stehst und warum du mitmachen willst. Wir lesen jede Bewerbung persönlich.</p>
-      <div class="frnbtns"><button class="btn gold" data-bcpop="go">Jetzt bewerben</button><button class="btn ghost" data-bcpop="later">Später</button></div></div>`, true);
-  }, 2500);
+      <div class="frnbtns"><button class="btn gold" data-bcpop="go">Jetzt bewerben</button><button class="btn ghost" data-bcpop="later">Später</button></div></div>`;
 }
 /* Bootcamp-Erinnerungen als Pop-up (Zofy 20.12.): nur für angenommene Teilnehmer der laufenden Runde.
    Tag vor dem Start + Starttag, außerdem Samstag (Tag vor Abgabe) + Sonntag (Abgabetag) jeder Woche.
@@ -4242,6 +4267,7 @@ function rpSettings(){
   /* Zofy 19.12.: Feiertags-Briefe (24./25./26./31.12.) vorab ansehen, als Creator- oder Manager-Fassung. Speichert nichts. */
   if (real.role==="lead" && own && window.ldaBriefPreview) out.push(row("✉️","Feiertags-Briefe ansehen","Der Brief, der am 24., 25., 26. und 31.12. beim Öffnen der App erscheint. Erst Fassung wählen, dann Tag.",`<span style="display:flex;gap:6px;flex-wrap:wrap">${["24","25","26","31"].map(k=>`<button class="btn ghost small" data-brfprev="${k}">${k}.12.</button>`).join("")}<label class="setchk" style="width:100%"><input type="checkbox" id="brf-mgr"> Manager-Fassung</label></span>`));
   /* Zofy 20.12.: Bootcamp-Erinnerungen (Tag vor Start, Starttag, Tag vor Abgabe, Abgabetag) vorab ansehen. Speichert nichts. */
+  if (real.role==="lead" && own) out.push(row("📣","Bewerbungs-Pop-ups ansehen","Für Creator, die sich noch bewerben können: einmal pro Woche bis zum Bewerbungsschluss, dazu am Tag vor dem Schluss und am Schlusstag (letzte Chance).",`<span style="display:flex;gap:6px;flex-wrap:wrap">${[["week","Wöchentlich"],["last2","Tag vor Schluss"],["last1","Schlusstag"]].map(([k,l])=>`<button class="btn ghost small" data-bcapprev="${k}">${l}</button>`).join("")}</span>`));
   if (real.role==="lead" && own) out.push(row("⏰","Bootcamp-Erinnerungen ansehen","Pop-ups für angenommene Teilnehmer: am Tag vor dem Start, am Starttag und jede Woche samstags und sonntags vor der Abgabe (nur wenn noch etwas offen ist).",`<span style="display:flex;gap:6px;flex-wrap:wrap">${[["vorstart","Tag vor Start"],["start","Starttag"],["morgen","Tag vor Abgabe"],["heute","Abgabetag"]].map(([k,l])=>`<button class="btn ghost small" data-bcremprev="${k}">${l}</button>`).join("")}</span>`));
   /* Manager haben kein Profil: ihr Rucksack mit den Manager-Rahmen sitzt hier (Zofy 14.12.) */
   if (isTeamRole(me.role) && window.FRAMES && myFrames(me.email).length) out.push(bagBlock(me.email));
@@ -6832,6 +6858,7 @@ document.addEventListener("click", async e => {
   if (t.dataset.updprev) return window.updNewsPreview?.(t.dataset.updprev);
   if (t.dataset.wdprev) return window.welcomeDocsPreview?.();
   if (t.dataset.bcremprev) return bcRemPreview(t.dataset.bcremprev);
+  if (t.dataset.bcapprev) return bcApplyPreview(t.dataset.bcapprev);
   if (t.dataset.brfprev) return window.ldaBriefPreview?.(t.dataset.brfprev, $("#brf-mgr")?.checked ? "manager" : "creator");
   if (t.dataset.fwprev){ const on=(()=>{ try { return localStorage.getItem("lda_fw_test")==="1"; } catch(e){ return false; } })();
     try { localStorage.setItem("lda_fw_test", on?"0":"1"); } catch(e){}
