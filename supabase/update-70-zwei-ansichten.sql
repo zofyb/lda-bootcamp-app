@@ -70,6 +70,12 @@ create policy bpo_read on public.betreuung_post for select to authenticated usin
 drop policy if exists mt_read on public.mgr_tagesplan;
 create policy mt_read on public.mgr_tagesplan for select to authenticated using (public.is_lead() or manager_email = public.my_email());
 
+-- Sag's uns nur für die Leitung (Zofy 28.12.): anonyme Nachrichten liest nur die Agenturleitung.
+-- Manager und Creator sehen nur, was die Leitung veröffentlicht hat. Vorher konnten alle Manager alles lesen.
+drop policy if exists q_read on public.questions;
+create policy q_read on public.questions for select to authenticated using (
+  public.is_lead() or (published and public.my_role() is not null));
+
 -- Sandro bekommt das Häkchen
 -- (Seine Backstage-Agent-E-Mail steht nur in der Kopie in den Projektdateien, nicht im öffentlichen Repo;
 --  sonst unter Teilnehmer > Person > "Agent-E-Mail in Backstage" eintragen.)
