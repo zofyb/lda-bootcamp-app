@@ -18,6 +18,8 @@
     return lib;
   }
   const isLead = () => window.LDA_APP?.S?.me?.role === "lead";
+  /* Supabase-Verbindung kommt aus app.js (dort seit 13.12. in einer eigenen Hülle, daher nicht mehr global) */
+  const db = () => { const c = window.LDA_LIB?.sb; if (!c) throw new Error("keine Verbindung"); return c; };
   const no = e => { e.preventDefault(); return false; };
 
   function close(){
@@ -30,7 +32,7 @@
   }
 
   async function signed(path, sec){
-    const { data, error } = await sb.storage.from("unterlagen").createSignedUrl(path, sec || 600);
+    const { data, error } = await db().storage.from("unterlagen").createSignedUrl(path, sec || 600);
     if (error || !data?.signedUrl) throw error || new Error("kein Link");
     return data.signedUrl;
   }
@@ -119,7 +121,7 @@
       const z = e.target.closest("[data-vz]");
       if (z && cur?.redraw){ const steps = [1, 1.5, 2, 3], i = steps.indexOf(cur.zoom); cur.zoom = steps[Math.max(0, Math.min(steps.length - 1, i + +z.dataset.vz))]; cur.redraw(); return; }
       if (e.target.closest(".vw-dl")){
-        try { const { data } = await sb.storage.from("unterlagen").createSignedUrl(cur?.path || path, 300, { download: true }); if (data?.signedUrl) location.href = data.signedUrl; } catch (_) {}
+        try { const { data } = await db().storage.from("unterlagen").createSignedUrl(cur?.path || path, 300, { download: true }); if (data?.signedUrl) location.href = data.signedUrl; } catch (_) {}
       }
     });
     document.body.appendChild(el); document.body.classList.add("noscroll");
